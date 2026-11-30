@@ -13,10 +13,9 @@ type Tx = Prisma.TransactionClient;
  * joining, the one initial grant, ranking, settlement and the final result use
  * the existing season-ID-keyed paths unchanged.
  *
- * Operating days are Korean calendar days. The operator names the first and
- * the last operating day (inclusive, Asia/Seoul — fixed UTC+9, no DST); the
- * exclusive trading boundary `endAt` is always 00:00 KST of the day after the
- * last operating day, derived here, so it can never be typed nine hours off.
+ * The approved operating days are inclusive Korean calendar days. An exact
+ * `endAt` is an exclusive trading boundary on or immediately after the last
+ * operating day. Its default is 00:00 KST after that day.
  */
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,6 +33,7 @@ export type ScheduledSeasonRequest = {
   seasonId: string;
   name?: string;
   startAt?: string;
+  endAt?: string;
   firstDayKst?: string;
   lastDayKst?: string;
   initialCapitalKrw?: string;
@@ -82,11 +82,12 @@ export function formatKstInstant(instant: Date): string {
 
 /**
  * The operator's schedule: an exact start (ISO with Z or an offset) that must
- * fall on the approved first KST day, and the last KST operating day. The end
- * is derived, never typed: 00:00 KST after the last day (exclusive).
+ * fall on the approved first KST day. The last instant before the exclusive
+ * end must fall on the approved last KST day.
  */
 export function resolveSeasonSchedule(input: {
   startAt?: string;
+  endAt?: string;
   firstDayKst?: string;
   lastDayKst?: string;
 }): SeasonSchedule {
@@ -104,9 +105,19 @@ export function resolveSeasonSchedule(input: {
   const operatingDays = (last.getTime() - first.getTime()) / DAY_MS + 1;
   if (operatingDays > MAX_OPERATING_DAYS)
     fail(`A season of ${operatingDays} days is not plausible.`);
+  const endAt =
+    input.endAt === undefined
+      ? new Date(last.getTime() + DAY_MS)
+      : parseLaunchStart(input.endAt, 'end-at');
+  if (endAt.getTime() <= startAt.getTime())
+    fail('end-at must be after start-at.');
+  if (kstDayOf(new Date(endAt.getTime() - 1)) !== lastDayKst)
+    fail(
+      `end-at is ${formatKstInstant(endAt)}; the last instant before it must be on the approved last day ${lastDayKst}.`,
+    );
   return {
     startAt,
-    endAt: new Date(last.getTime() + DAY_MS),
+    endAt,
     firstDayKst,
     lastDayKst,
   };

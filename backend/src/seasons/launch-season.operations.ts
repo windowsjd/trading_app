@@ -33,14 +33,17 @@ export async function seasonDatabaseNow(tx: Tx): Promise<Date> {
   return clock.now;
 }
 
-export function parseLaunchStart(value: string): Date {
+export function parseLaunchStart(
+  value: string,
+  option: 'start-at' | 'end-at' = 'start-at',
+): Date {
   if (
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(
       value,
     )
   ) {
     throw /* @diagnosticSurface internal: Operator-only launch guard; CLI or existing BatchService records this failure. */ new Error(
-      'start-at must be an ISO date-time with Z or an explicit offset.',
+      `${option} must be an ISO date-time with Z or an explicit offset.`,
     );
   }
   const start = new Date(value);
@@ -76,7 +79,7 @@ export function parseLaunchStart(value: string): Date {
     );
   if (!Number.isFinite(start.getTime()))
     throw /* @diagnosticSurface internal: Operator-only launch guard; CLI or existing BatchService records this failure. */ new Error(
-      'Invalid start-at.',
+      `Invalid ${option}.`,
     );
   return start;
 }

@@ -40,7 +40,8 @@ export type LaunchRequest = {
   kind?: 'test' | 'release';
   testUserIds?: string[];
   // Regular seasons (prepare-season / reschedule-season,
-  // docs/season-schedule-operations.md): KST operating days, end derived.
+  // docs/season-schedule-operations.md): KST operating days and optional exact end.
+  endAt?: string;
   name?: string;
   firstDayKst?: string;
   lastDayKst?: string;
@@ -121,6 +122,13 @@ export async function inspectLaunchRequest(
     !request.actorUserId
   )
     throw new Error('An explicit action, season ID and actor ID are required.');
+  if (
+    request.endAt !== undefined &&
+    !['prepare-season', 'reschedule-season'].includes(request.action)
+  )
+    throw new Error(
+      '--end-at is only for prepare-season and reschedule-season.',
+    );
   const actor = await tx.user.findUnique({
     where: { id: request.actorUserId },
     select: { id: true, role: true, status: true },
@@ -280,6 +288,7 @@ export async function applyLaunchPlan(
 
 const REGULAR_SEASON_OPTIONS = [
   ['--name', 'name'],
+  ['--end-at', 'endAt'],
   ['--first-day-kst', 'firstDayKst'],
   ['--last-day-kst', 'lastDayKst'],
   ['--initial-capital-krw', 'initialCapitalKrw'],
@@ -319,6 +328,7 @@ function flags(argv: string[]) {
         '--backup-ref',
         '--workers-stopped',
         '--name',
+        '--end-at',
         '--first-day-kst',
         '--last-day-kst',
         '--initial-capital-krw',
@@ -330,6 +340,8 @@ function flags(argv: string[]) {
       throw new Error(`Unknown option ${key}`);
   if (result.has('--apply') && result.has('--dry-run'))
     throw new Error('apply and dry-run are mutually exclusive.');
+  if (result.has('--apply') && result.has('--end-at'))
+    throw new Error('--apply reads the end from the reviewed --plan.');
   return result;
 }
 

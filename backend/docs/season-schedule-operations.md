@@ -1,4 +1,4 @@
-# 일반 시즌 생성·시작 운영 절차 (2026-11-14, current)
+# 일반 시즌 생성·시작 운영 절차 (2026-11-30, current)
 
 두 번째 `season0`부터 쓰는 **일반 시즌**(launch 아님) 준비 절차다. 코드: `src/seasons/scheduled-season.operations.ts`,
 CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작, 실제 PostgreSQL 검증
@@ -15,19 +15,20 @@ CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작,
 - 그래서 이후 시즌은 `launch_kind = NULL`인 **일반 시즌**으로 만든다. CHECK의 일반 분기에는 기간 제한이 없고, 기존 lifecycle
   작업이 `upcoming → active`(시작 시각, 분당 tick) → `ended`(종료 시각) 전환을 이미 지원한다. 참가·초기 지급·랭킹·정산·최종 결과는
   모두 시즌 ID 기준 기존 경로 그대로다. **DB 스키마·마이그레이션·API·정산/랭킹 산식은 바꾸지 않았다.**
-- 결과: 21일 고정은 launch 행에만 적용된다. 이번 시즌의 16일(2026-11-14~11-29)은 운영자가 정한 기간 그대로이며 12월로
-  늘리지 않는다. 기존 launch 계약·검증은 우회하거나 완화하지 않았다.
 - `displayBadge`(beta)는 기존 정책대로 launch 행에만 붙는다. 일반 시즌에는 붙지 않는다(이름이 같아도).
 
 ## 2. 날짜 규칙 (Asia/Seoul)
 
-- 운영자는 **첫 운영일·마지막 운영일(KST, 양끝 포함)** 과 정확한 시작 시각을 준다. 종료 경계 `endAt`은 입력받지 않고
-  **마지막 운영일 다음날 00:00 KST**로 계산한다(배타적 경계: `now < endAt`일 때만 거래). 9시간 밀린 값이 들어갈 수 없다.
-- `--start-at`은 `Z` 또는 명시 offset이 있는 ISO 시각만 받고, KST 날짜가 `--first-day-kst`와 다르면 거부한다.
-  DB 시각 기준으로 미래가 아니면 거부한다(**소급 등록 없음**). 그래서 적용 시점이 11-15 이후면 11-14 시작 계획은 자동으로
-  거부되고, 운영자가 날짜를 바꾸지 않는 한 진행되지 않는다.
+- `--first-day-kst`와 `--last-day-kst`는 앱에 표시할 양끝 운영일이다. `--end-at` 생략 시 기존 방식대로 마지막 운영일 다음 날
+  00:00 KST를 종료 경계로 계산한다.
+- **설계 의도**는 2026-12-14 **06:00 KST**처럼 확정된 오전 6시 종료를 정확히 저장하는 것이다. `prepare-season`과
+  `reschedule-season`의 `--end-at`이 지정되면 그 시각을 배타적 경계로 저장한다. `endAt - 1ms`의 KST 날짜가
+  `--last-day-kst`와 같아야 한다. 거래는 `now < endAt`까지만 허용된다.
+- `--start-at`과 `--end-at`은 `Z` 또는 명시적 오프셋이 있는 ISO 시각을 받는다. 시작의 KST 날짜는 `--first-day-kst`와
+  같아야 하며, 종료는 시작보다 뒤여야 한다. DB 시각 기준으로 시작이 미래여야 한다. 이번 적용을 11월 30일 23:00 KST 전에
+  안전하게 완료할 수 없으면 중단한다.
 - DB 세션은 UTC여야 한다(`seasonDatabaseNow`가 확인). 저장은 UTC instant, 앱은 고정 KST 포맷터로 표시한다.
-- 앱 홈 상단 표시(`2026.11.14 ~ 2026.11.29`) = `startAt`의 KST 날짜 ~ (`endAt − 1ms`)의 KST 날짜. plan의
+- 앱 홈 상단 표시(`2026.11.30 ~ 2026.12.14`) = `startAt`의 KST 날짜 ~ (`endAt − 1ms`)의 KST 날짜. plan의
   `schedule.appDisplay`가 같은 규칙으로 미리 보여 준다.
 
 ## 3. 검증(코드가 거부하는 것)
@@ -45,39 +46,43 @@ CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작,
 
 | 항목 | 값 |
 | --- | --- |
-| 시즌 ID(제안) | `sea_2026_s0_20261114` (새 ID, `sea_2026_s0_release` 재사용 금지) |
+| 시즌 ID | `sea_2026_s0_20261130` |
 | 이름 | `season0` |
-| 운영 기간 | 2026-11-14 ~ 2026-11-29 KST (16일) |
-| 시작 | 2026-11-14 중 운영자가 정한 미래 시각(예: 20:00 KST = 11:00Z) |
-| 종료 경계 | 2026-11-30 00:00 KST = 2026-11-29T15:00:00Z (자동 계산) |
+| 운영 기간 | 2026.11.30 ~ 2026.12.14 KST |
+| 시작 | 2026-11-30 23:00 KST = `2026-11-30T14:00:00Z` |
+| 종료 경계 | 2026-12-14 06:00 KST = `2026-12-13T21:00:00Z` |
+| 유형 | 일반 시즌 (`launchKind = null`) |
 | 초기 가상자본 | 10,000,000 KRW |
 | 최종 랭킹 자격 | 서로 다른 5종목 AND 인정 거래대금 300% (`--min-turnover-ratio 3`) |
-| 수수료 | `sea_2026_s0_release`에서 복사 (0.001 / 0.001) |
+| 수수료 | 정산 완료된 `sea_2026_s0_20261114`의 거래·환전 수수료를 복사 |
 
 ## 5. 명령 (backend/에서)
 
-`.env.local`이 운영 DB를 가리키므로 아래 명령은 운영 대상이다. dry run은 READ ONLY 트랜잭션이며 `PGOPTIONS`로 세션도
-읽기 전용으로 고정한다. 계획 파일은 덮어쓰지 않고(0600) 운영자만 읽는 곳에 둔다.
+운영 서비스의 DB 연결 정보와 CLI 대상의 호스트·포트·DB명을 대조한다. DB 현재 시각, 신규 ID와 감사 기록 미존재, 두 과거
+시즌의 `settled` 상태, 기간 충돌·활성/예정 중복 여부, 수수료 원본, lifecycle·랭킹·정산 작업 실행 상태를 확인한다. 적용 전에
+같은 DB의 백업 식별자 또는 Render PITR 복구 가능 시점과 절차도 확인한다. 검증에 실패하면 적용을 중단한다. Dry Run은
+READ ONLY 트랜잭션이며 `PGOPTIONS`로 세션도 읽기 전용으로 고정한다. 계획 파일은 운영자만 읽을 수 있게 생성한다(0600).
 
 ```sh
 # 1) 읽기 전용 계획 (감사 행도 쓰지 않음)
-PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000 -c lock_timeout=1000' \
-pnpm run season:launch --action prepare-season --season-id sea_2026_s0_20261114 \
+TZ=UTC PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000 -c lock_timeout=1000' \
+pnpm run season:launch --action prepare-season --season-id sea_2026_s0_20261130 \
   --actor-user-id "$OPERATOR_USER_ID" --name season0 \
-  --start-at 2026-11-14T20:00:00+09:00 --first-day-kst 2026-11-14 --last-day-kst 2026-11-29 \
+  --start-at 2026-11-30T23:00:00+09:00 --end-at 2026-12-14T06:00:00+09:00 \
+  --first-day-kst 2026-11-30 --last-day-kst 2026-12-14 \
   --initial-capital-krw 10000000 --min-traded-instruments 5 --min-turnover-ratio 3 \
-  --fee-source-season-id sea_2026_s0_release --out "$PLAN"
+  --fee-source-season-id sea_2026_s0_20261114 --out "$PLAN"
 
 # 2) 검토: inspection.preview.schedule(startAtKst/endAtKst/appDisplay), season(자본·자격),
 #    feeSource, before(겹치는 upcoming/active 없음, armed 없음)
 
 # 3) 별도 승인 후에만 (계획 이후 상태가 바뀌면 지문 불일치로 거부 → 새 계획)
-pnpm run season:launch --apply --plan "$PLAN" --backup-ref "$VERIFIED_BACKUP_REF" \
-  --confirm "<CLI가 출력한 host:port/database>/sea_2026_s0_20261114"
+TZ=UTC pnpm run season:launch --apply --plan "$PLAN" --backup-ref "$VERIFIED_BACKUP_REF" \
+  --confirm "<CLI가 출력한 host:port/database>/sea_2026_s0_20261130"
 ```
 
-시작 시각이 계획보다 늦어져야 하면(아직 시작 전·활동 0건): `--action reschedule-season --season-id … --start-at …
---first-day-kst … --last-day-kst …`로 새 계획 → 승인 → apply. 시작이 지난 시즌의 날짜는 바꾸지 않는다.
+시작 전·활동 0건인 일반 시즌의 일정 변경은 `--action reschedule-season`으로 새 계획과 승인을 거친다. 이번 일정에는
+2026-11-30 23:00 KST 시작에 대한 승인만 적용된다.
 
 ## 6. 적용 후 확인 (읽기 전용)
 
@@ -87,11 +92,12 @@ SELECT id, name, status, start_at, end_at, launch_kind, launch_armed, suspended_
        final_ranking_min_traded_instruments, final_ranking_min_turnover_ratio
 FROM seasons ORDER BY start_at;                                   -- 새 행 upcoming, 기존 행 불변
 SELECT action, target_id, created_at FROM operator_audit_logs
-WHERE target_type = 'launch_season' ORDER BY created_at DESC LIMIT 3;  -- launch_season.prepare-season
+WHERE target_type = 'launch_season' AND target_id = 'sea_2026_s0_20261130';  -- prepare-season 1행
+SELECT count(*) FROM season_participants WHERE season_id = 'sea_2026_s0_20261130';  -- 시작 전 0건
 -- 시작 1~2분 후: lifecycle이 활성화했는지
 SELECT status, count(*), max(started_at) FROM ops_job_runs
 WHERE job_name = 'season_lifecycle_transition' AND started_at > now() - interval '10 minutes' GROUP BY status;
-SELECT id, status FROM seasons WHERE id = 'sea_2026_s0_20261114';  -- active
+SELECT id, status FROM seasons WHERE id = 'sea_2026_s0_20261130';  -- active
 -- 첫 참가 후: 계정 1개, 지갑 4개, initial_grant 1건 10,000,000
 ```
 
@@ -103,12 +109,13 @@ SELECT id, status FROM seasons WHERE id = 'sea_2026_s0_20261114';  -- active
 
 ## 7. 종료·정산
 
-종료 경계(11-30 00:00 KST) 다음 tick에 lifecycle이 `ended`, 같은/다음 tick에 정산 작업이 자격 판정 → 선물 최종 종료 →
-평가 → 최종 순위(적격자만) → `settled`. 이 경로는 바뀌지 않았다. 확인: `seasons.status = settled`, `season_rankings`의
-final 행 = 적격자 수, 시즌 계정 전원 `closed`, 앱 최종 결과(`/records/me/seasons/:id/final-result`).
+12월 14일 06:00 KST부터 주문 및 환전 경로가 신규 거래를 차단한다. lifecycle은 해당 경계에 도달한 tick에서 `ended`로
+전환한다. 자격 판정은 `[startAt, endAt)`의 인정 거래를 집계하며, 정산은 `endAt` 기준 선물 Last 가격 증거와 자산 평가를
+사용해 적격자의 최종 순위를 확정하고 `settled`로 전환한다. 종료 후 `seasons.status = settled`, 적격자 수와 일치하는 final
+랭킹 행, 시즌 계정 `closed`, 앱 최종 결과(`/records/me/seasons/:id/final-result`)를 확인한다.
 
 ## 8. 실패 시
 
-- 시작 전: `reschedule-season`(활동 0건일 때). 행 삭제 도구는 만들지 않았다.
+- 적용 전 검증 실패 또는 23:00 KST 도달 시 이번 생성 절차를 중단한다.
 - 시작 후 lifecycle 실패: 원인을 고치고 기존 lifecycle로 재시도한다. status를 수동으로 바꾸지 않는다.
-- 이전 시즌(`sea_2026_s0_release`)은 어떤 동작도 건드리지 않는다. 새 시즌의 생성·활성화·정산은 이전 시즌의 정산 상태와 독립이다.
+- 생성의 쓰기 범위는 신규 시즌 1행과 해당 감사 1행이다. 과거 두 시즌의 결과 및 계정·금융 기록은 시즌 ID별로 보존된다.

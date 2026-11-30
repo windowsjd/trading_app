@@ -31,8 +31,13 @@ const SCHEDULE = {
   firstDayKst: '2026-11-14',
   lastDayKst: '2026-11-29',
 };
+const NOVEMBER_30_SCHEDULE = {
+  startAt: '2026-11-30T23:00:00+09:00',
+  firstDayKst: '2026-11-30',
+  lastDayKst: '2026-12-14',
+};
 
-describe('regular season schedule (KST operating days, derived exclusive end)', () => {
+describe('regular season schedule (KST operating days, exclusive end)', () => {
   it('2026-11-14 ~ 2026-11-29 KST ends at 2026-11-30 00:00 KST = 2026-11-29T15:00:00Z', () => {
     const schedule = resolveSeasonSchedule(SCHEDULE);
     expect(schedule.startAt.toISOString()).toBe('2026-11-14T11:00:00.000Z');
@@ -47,6 +52,49 @@ describe('regular season schedule (KST operating days, derived exclusive end)', 
       lastTradingInstantKst: '2026-11-29T23:59:59.999+09:00',
       appDisplay: '2026.11.14 ~ 2026.11.29',
     });
+  });
+
+  it.each(['2026-12-14T06:00:00+09:00', '2026-12-13T21:00:00Z'])(
+    'keeps the approved morning boundary when passed as %s',
+    (endAt) => {
+      const schedule = resolveSeasonSchedule({
+        ...NOVEMBER_30_SCHEDULE,
+        endAt,
+      });
+      expect(describeSeasonSchedule(schedule)).toMatchObject({
+        operatingDays: 15,
+        startAtUtc: '2026-11-30T14:00:00.000Z',
+        startAtKst: '2026-11-30T23:00:00.000+09:00',
+        endAtUtc: '2026-12-13T21:00:00.000Z',
+        endAtKst: '2026-12-14T06:00:00.000+09:00',
+        endIsExclusive: true,
+        lastTradingInstantKst: '2026-12-14T05:59:59.999+09:00',
+        appDisplay: '2026.11.30 ~ 2026.12.14',
+      });
+    },
+  );
+
+  it.each([
+    ['2026-12-14T06:00:00', /explicit offset/],
+    ['2026-12-32T06:00:00+09:00', /Invalid calendar/],
+    ['2026-12-14T00:00:00+09:00', /approved last day/],
+    ['2026-12-15T06:00:00+09:00', /approved last day/],
+    ['2026-11-30T23:00:00+09:00', /after start-at/],
+    ['2026-11-30T22:00:00+09:00', /after start-at/],
+  ])('refuses an invalid explicit end %s', (endAt, message) => {
+    expect(() =>
+      resolveSeasonSchedule({ ...NOVEMBER_30_SCHEDULE, endAt }),
+    ).toThrow(message);
+  });
+
+  it('accepts explicit midnight after the last operating day', () => {
+    const schedule = resolveSeasonSchedule({
+      ...SCHEDULE,
+      endAt: '2026-11-30T00:00:00+09:00',
+    });
+    expect(schedule.endAt.getTime()).toBe(
+      resolveSeasonSchedule(SCHEDULE).endAt.getTime(),
+    );
   });
 
   it('a UTC or KST spelling of the same start is the same instant; the KST day decides', () => {

@@ -26,6 +26,10 @@ import { RecordsService } from '../src/records/records.service';
 import { SeasonFinalResultService } from '../src/records/season-final-result.service';
 import { DEVELOPMENT_SEASON_ID } from '../src/seasons/season-availability.policy';
 import {
+  assertSeasonTradable,
+  SeasonLifecycleError,
+} from '../src/seasons/season-lifecycle.policy';
+import {
   lockSeasonAdministration,
   seasonDatabaseNow,
 } from '../src/seasons/launch-season.operations';
@@ -284,18 +288,21 @@ async function main() {
   const startAt = new Date(now.getTime() + 6000);
   const firstDayKst = kstDayOf(startAt);
   const lastDayKst = addDays(firstDayKst, 15);
+  const endAtKst = `${lastDayKst}T06:00:00.000+09:00`;
+  const endAt = new Date(endAtKst);
   const request: LaunchRequest = {
     action: 'prepare-season',
     seasonId: nextId,
     actorUserId: admin.id,
     name: 'season0',
     startAt: startAt.toISOString(),
+    endAt: endAtKst,
     firstDayKst,
     lastDayKst,
     initialCapitalKrw: '10000000',
     minTradedInstruments: '5',
     minTurnoverRatio: '3',
-    feeSourceSeasonId: releaseId,
+    feeSourceSeasonId: previousId,
   };
   const seasonsBefore = await db.season.count();
   const auditsBefore = await db.operatorAuditLog.count();
@@ -322,17 +329,19 @@ async function main() {
     'the preview is a regular season0 with 10,000,000 KRW and 5 instruments AND 300%',
   );
   ok(
-    preview.feeSource.tradeFeeRate === '0.001000' &&
-      preview.feeSource.fxFeeRate === '0.001000',
-    'fees are copied from the named source season',
+    preview.feeSource.status === 'settled' &&
+      preview.feeSource.tradeFeeRate === '0.001000' &&
+      preview.feeSource.fxFeeRate === '0.002000',
+    'fees are copied from the immediately preceding settled season',
   );
   ok(
     preview.schedule.operatingDays === 16 &&
-      preview.schedule.endAtKst ===
-        `${addDays(lastDayKst, 1)}T00:00:00.000+09:00` &&
+      preview.schedule.endAtKst === endAtKst &&
+      preview.schedule.endAtUtc === endAt.toISOString() &&
+      preview.schedule.endIsExclusive === true &&
       preview.schedule.lastTradingInstantKst ===
-        `${lastDayKst}T23:59:59.999+09:00`,
-    'the plan shows 16 KST days ending at the next KST midnight (exclusive)',
+        `${lastDayKst}T05:59:59.999+09:00`,
+    'the plan shows 16 KST days ending at 06:00 KST (exclusive)',
   );
   await rejected(
     planLaunchRequest(db, environment, { ...request, actorUserId: carol.id }),
@@ -401,6 +410,19 @@ async function main() {
     /DB identity/,
     'a plan for another DB is refused',
   );
+  await rejected(
+    applyLaunchPlan(
+      db,
+      environment,
+      {
+        ...plan,
+        request: { ...request, endAt: `${lastDayKst}T07:00:00+09:00` },
+      },
+      { backupRef: 'local-fixture', confirm: `${confirm}/${nextId}` },
+    ),
+    /changed since approval/,
+    'an altered end instant invalidates the reviewed plan',
+  );
   // A competing plan for another ID over the same window, reviewed at the same time.
   const rival = await planLaunchRequest(db, environment, {
     ...request,
@@ -440,11 +462,10 @@ async function main() {
       created.suspendedAt === null &&
       created.tradingCutoffAt === null &&
       created.startAt.getTime() === startAt.getTime() &&
-      created.endAt.getTime() ===
-        kstDayStart(addDays(lastDayKst, 1)).getTime() &&
+      created.endAt.getTime() === endAt.getTime() &&
       created.initialCapitalKrw.equals('10000000') &&
       created.tradeFeeRate.equals('0.001') &&
-      created.fxFeeRate.equals('0.001') &&
+      created.fxFeeRate.equals('0.002') &&
       created.finalRankingMinTradedInstruments === 5 &&
       created.finalRankingMinTurnoverRatio?.equals(3) === true,
     'the stored season keeps the exact UTC instants and the copied fees',
@@ -452,7 +473,7 @@ async function main() {
   ok(
     kstDayOf(created.startAt) === firstDayKst &&
       kstDayOf(new Date(created.endAt.getTime() - 1)) === lastDayKst &&
-      kstDayOf(created.endAt) === addDays(lastDayKst, 1),
+      kstDayOf(created.endAt) === lastDayKst,
     'stored instants read back on the approved KST days',
   );
   const audit = await db.operatorAuditLog.findFirstOrThrow({
@@ -523,6 +544,7 @@ async function main() {
       seasonId: winnerId,
       actorUserId: admin.id,
       startAt: later.toISOString(),
+      endAt: endAt.toISOString(),
       firstDayKst,
       lastDayKst,
     });
@@ -530,11 +552,13 @@ async function main() {
       backupRef: 'local-fixture',
       confirm: `${confirm}/${winnerId}`,
     });
+    const updated = await db.season.findUniqueOrThrow({
+      where: { id: winnerId },
+    });
     ok(
-      (
-        await db.season.findUniqueOrThrow({ where: { id: winnerId } })
-      ).startAt.getTime() === later.getTime(),
-      'an unused upcoming season can be rescheduled before its start',
+      updated.startAt.getTime() === later.getTime() &&
+        updated.endAt.toISOString() === endAt.toISOString(),
+      'rescheduling an unused season accepts the explicit end in UTC',
     );
   }
   await rejected(
@@ -697,6 +721,35 @@ async function main() {
   );
 
   // --- The new season ends and settles independently -----------------------
+  const activeSeason = await db.season.findUniqueOrThrow({
+    where: { id: winnerId },
+  });
+  const lastTradingInstant = new Date(activeSeason.endAt.getTime() - 1);
+  assert.doesNotThrow(() =>
+    assertSeasonTradable(activeSeason, lastTradingInstant),
+  );
+  assert.throws(
+    () => assertSeasonTradable(activeSeason, activeSeason.endAt),
+    (error) =>
+      error instanceof SeasonLifecycleError && error.code === 'SEASON_ENDED',
+  );
+  assertions += 2;
+  for (const [instant, expectedToEnd] of [
+    [lastTradingInstant, false],
+    [activeSeason.endAt, true],
+  ] as const) {
+    const result = await lifecycle.run({
+      idempotencyKey: `schedule-${run}-preview-end-${instant.getTime()}`,
+      now: instant.toISOString(),
+      dryRun: true,
+    });
+    ok(
+      (
+        result.data.run.resultPayloadJson as { endedSeasonIds: string[] }
+      ).endedSeasonIds.includes(winnerId) === expectedToEnd,
+      'lifecycle selects the season for ending exactly at the stored 06:00 KST instant',
+    );
+  }
   // Fixture-only shortcut: bring the boundary forward (16 days cannot pass in a
   // test). Production never edits endAt.
   const shortEnd = new Date((await dbNow()).getTime() + 2000);
