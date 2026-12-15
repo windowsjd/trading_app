@@ -244,9 +244,9 @@ describe('overall menu and server privacy setting', () => {
     const menu = overallMenu(false);
     assert.equal(menu.rows.length, 6);
     for (const row of menu.rows) {
-      const { borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor } = row.props.style;
-      assert.deepEqual([borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor],
-        [undefined, undefined, undefined, 16, 'row', 'space-between', semantic.border], row.props.testID);
+      const { borderWidth, borderRadius, backgroundColor, minHeight, paddingVertical, flexDirection, justifyContent, borderBottomColor } = row.props.style;
+      assert.deepEqual([borderWidth, borderRadius, backgroundColor, minHeight, paddingVertical, flexDirection, justifyContent, borderBottomColor],
+        [undefined, undefined, undefined, 74, 24, 'row', 'space-between', semantic.border], row.props.testID);
       assert.equal('borderBottomWidth' in row.props.style, true, row.props.testID);
       const children = React.Children.toArray(row.props.children) as any[];
       assert.equal(children.length, 2, row.props.testID);

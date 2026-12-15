@@ -49,19 +49,31 @@ function setup(options: Options = {}) {
     /** A write or a stop that has not finished (the app may close meanwhile). */
     writeGate: null as Promise<void> | null,
     stopGate: null as Promise<void> | null,
+    startGate: null as Promise<void> | null,
+    trackingGate: null as Promise<void> | null,
+    event: (...args: unknown[]) => {
+      assert.equal(args.length, 0);
+      return Promise.resolve();
+    },
   };
   const measurement = createAdMeasurement({
     platform,
     sdk: {
       available: () => options.available ?? true,
-      keepsWithdrawals: options.keepsWithdrawals ?? platform === 'android',
-      getTracking: async () => { h.calls.push('getTracking'); return h.tracking; },
+      keepsWithdrawals: options.keepsWithdrawals ?? true,
+      getTracking: async () => {
+        h.calls.push('getTracking');
+        if (h.trackingGate) await h.trackingGate;
+        return h.tracking;
+      },
       requestTracking: async () => { h.calls.push('requestTracking'); h.tracking = options.prompted ?? granted; return h.tracking; },
       start: async (consent) => {
         h.calls.push(`start:${consent}`);
+        if (h.startGate) await h.startGate;
         if (h.startFails) throw new Error('native failure');
         return h.startResult;
       },
+      logCompletedRegistration: (...args) => { h.calls.push('registration'); return h.event(...args); },
       stop: async (consent) => {
         h.calls.push(`stop:${consent}`);
         if (h.stopGate) await h.stopGate;
@@ -82,7 +94,9 @@ function setup(options: Options = {}) {
   const sdkCalls = () => h.calls.filter((call) => call.startsWith('start') || call.startsWith('stop') || call === 'requestTracking');
   const starts = () => h.calls.filter((call) => call.startsWith('start')).length;
   const saved = () => parseConsentRecord(h.record);
-  return { h, measurement, sdkCalls, starts, saved, state: () => measurement.getState() };
+  return { h, measurement, sdkCalls, starts, saved,
+    registrations: () => h.calls.filter((call) => call === 'registration').length,
+    state: () => measurement.getState() };
 }
 
 /** The next app launch on the same device: only what was stored survives. */
@@ -368,11 +382,15 @@ describe('광고 성과 측정 on Android', () => {
 });
 
 describe('광고 성과 측정 on iOS', () => {
-  it('agreeing asks 앱 추적 허용 once and measures only once it is allowed', async () => {
+  it('saves app consent before the separate ATT request and starts only when authorized', async () => {
     const s = setup({ platform: 'ios', tracking: undetermined, prompted: granted });
     await s.measurement.init();
     assert.deepEqual(s.h.calls, ['read', 'getTracking']);
     await s.measurement.answer('granted');
+    assert.deepEqual(s.sdkCalls(), []);
+    assert.equal(s.saved()?.choice, 'granted');
+    await s.measurement.requestSystemTracking();
+    await s.measurement.requestSystemTracking();
     assert.deepEqual(s.sdkCalls(), ['requestTracking', `start:${NOW}`]);
     assert.equal(s.state().active, true);
   });
@@ -381,6 +399,7 @@ describe('광고 성과 측정 on iOS', () => {
     const s = setup({ platform: 'ios', tracking: undetermined, prompted: denied });
     await s.measurement.init();
     assert.equal(await s.measurement.answer('granted'), 'saved');
+    await s.measurement.requestSystemTracking();
     assert.deepEqual(s.sdkCalls(), ['requestTracking']);
     assert.equal(s.saved()?.choice, 'granted');
     assert.equal(s.saved()?.sdkOn, false);
@@ -392,12 +411,13 @@ describe('광고 성과 측정 on iOS', () => {
     const declining = setup({ platform: 'ios', tracking: undetermined });
     await declining.measurement.init();
     await declining.measurement.answer('declined');
+    await declining.measurement.requestSystemTracking();
     assert.deepEqual(declining.sdkCalls(), []);
 
     const refused = setup({ platform: 'ios', tracking: denied });
     await refused.measurement.init();
     await refused.measurement.answer('granted');
-    await refused.measurement.answer('granted');
+    await refused.measurement.requestSystemTracking();
     assert.deepEqual(refused.sdkCalls(), []);
   });
 
@@ -407,12 +427,18 @@ describe('광고 성과 측정 on iOS', () => {
     assert.deepEqual(s.sdkCalls(), [`start:${DECIDED}`]);
     s.h.tracking = denied;
     await s.measurement.refreshTracking();
-    assert.deepEqual(s.sdkCalls(), [`start:${DECIDED}`, `stop:${DECIDED}`]);
+    assert.deepEqual(s.sdkCalls(), [`start:${DECIDED}`, 'stop:']);
     assert.equal(s.saved()?.sdkOn, false);
+    assert.equal(s.saved()?.choice, 'granted');
     s.h.tracking = granted;
+    s.h.startResult = 'nextLaunch';
     await s.measurement.refreshTracking();
-    assert.deepEqual(s.sdkCalls(), [`start:${DECIDED}`, `stop:${DECIDED}`, `start:${DECIDED}`]);
-    assert.equal(s.state().active, true);
+    assert.deepEqual(s.sdkCalls(), [`start:${DECIDED}`, 'stop:', `start:${DECIDED}`]);
+    assert.equal(s.state().deferred, true);
+    assert.equal(s.state().active, false);
+    const next = relaunch(s, { platform: 'ios', tracking: granted });
+    await next.measurement.init();
+    assert.equal(next.state().active, true);
   });
 
   it('a consent from before 앱 추적 허용 was refused starts nothing on launch', async () => {
@@ -437,8 +463,8 @@ describe('광고 성과 측정 on iOS', () => {
     assert.equal(unmeasured.state().active, false);
     assert.equal(unmeasured.saved()?.choice, 'declined');
 
-    // iOS keeps no withdrawal of its own: an unsaved one stops this session only.
-    const failing = setup({ platform: 'ios', record: stored('granted', true), tracking: granted });
+    // When neither store can keep the withdrawal, this process still stops.
+    const failing = setup({ platform: 'ios', record: stored('granted', true), tracking: granted, stopKept: false });
     await failing.measurement.init();
     failing.h.writeFails = true;
     assert.equal(await failing.measurement.answer('declined'), 'failed');
@@ -453,7 +479,7 @@ describe('광고 성과 측정 fails closed', () => {
     await s.measurement.init();
     assert.equal(await s.measurement.answer('granted'), 'failed');
     assert.deepEqual(s.sdkCalls(), []);
-    assert.equal(s.state().prompt, 'none');
+    assert.equal(s.state().prompt, 'launch');
     assert.equal(s.state().choice === null, true);
   });
 
@@ -516,7 +542,110 @@ describe('광고 성과 측정 prompts', () => {
     const [first, second] = await Promise.all([s.measurement.answer('granted'), s.measurement.answer('declined')]);
     assert.equal(first, 'saved');
     assert.equal(second, 'saved');
-    assert.deepEqual(s.sdkCalls(), [`start:${NOW}`, `stop:${NOW}`]);
+    assert.deepEqual(s.sdkCalls(), [`stop:${NOW}`]);
     assert.equal(s.saved()?.choice, 'declined');
+  });
+});
+
+describe('Meta CompleteRegistration', () => {
+  it('calls the fixed event with no parameters only after startup has confirmed', async () => {
+    const s = setup({ record: stored('granted', true) });
+    let started!: () => void;
+    s.h.startGate = new Promise((resolve) => { started = resolve; });
+    const init = s.measurement.init();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(s.starts(), 1);
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 0);
+    started();
+    await init;
+    assert.equal(s.registrations(), 0);
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 1);
+  });
+
+  it('drops registration immediately under missing, declined, old or corrupt consent, missing SDK and failed start', async () => {
+    for (const options of [
+      {},
+      { record: stored('declined', false) },
+      { record: stored('granted', true, '2026-11-21') },
+      { record: stored('granted', true).replace(DECIDED, 'broken') },
+      { readFails: true },
+      { available: false, record: stored('granted', true) },
+      { startFails: true, record: stored('granted', true) },
+    ]) {
+      const s = setup(options);
+      await s.measurement.init();
+      s.measurement.logCompletedRegistration();
+      assert.equal(s.registrations(), 0, JSON.stringify(options));
+      await s.measurement.answer('granted');
+      assert.equal(s.registrations(), 0, 'a later grant never replays the event');
+    }
+  });
+
+  it('drops events before ATT authorization, during an ATT re-check and after revocation', async () => {
+    for (const tracking of [null, denied, undetermined]) {
+      const s = setup({ platform: 'ios', tracking, record: stored('granted', false) });
+      await s.measurement.init();
+      s.measurement.logCompletedRegistration();
+      assert.equal(s.registrations(), 0);
+    }
+    const s = setup({ platform: 'ios', tracking: granted, record: stored('granted', true) });
+    await s.measurement.init();
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 1);
+    s.h.tracking = denied;
+    let rechecked!: () => void;
+    s.h.trackingGate = new Promise((resolve) => { rechecked = resolve; });
+    const refreshing = s.measurement.refreshTracking();
+    s.measurement.logCompletedRegistration();
+    rechecked();
+    await refreshing;
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 1);
+  });
+
+  it('drops events once withdrawal is requested, even if both the stop and write fail', async () => {
+    const s = setup({ record: stored('granted', true), stopFails: true });
+    await s.measurement.init();
+    s.h.writeFails = true;
+    const withdrawing = s.measurement.answer('declined');
+    s.measurement.logCompletedRegistration();
+    assert.equal(await withdrawing, 'failed');
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 0);
+    assert.equal(s.state().active, true);
+  });
+
+  it('does not start the SDK if a withdrawal arrives while marking a pending start', async () => {
+    const s = setup({ platform: 'ios', tracking: denied, record: stored('granted', false) });
+    await s.measurement.init();
+    s.h.tracking = granted;
+    let finishWrite!: () => void;
+    s.h.writeGate = new Promise((resolve) => { finishWrite = resolve; });
+    const refreshing = s.measurement.refreshTracking();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(s.h.calls.at(-1), 'write');
+    const withdrawing = s.measurement.answer('declined');
+    s.measurement.logCompletedRegistration();
+    finishWrite();
+    await refreshing;
+    assert.equal(await withdrawing, 'saved');
+    assert.equal(s.starts(), 0);
+    assert.equal(s.registrations(), 0);
+    assert.equal(s.saved()?.choice, 'declined');
+  });
+
+  it('does not wait for an event and swallows synchronous and asynchronous SDK errors', async () => {
+    const s = setup({ record: stored('granted', true) });
+    await s.measurement.init();
+    s.h.event = () => { throw new Error('bridge failure'); };
+    assert.doesNotThrow(() => s.measurement.logCompletedRegistration());
+    s.h.event = () => Promise.reject(new Error('SDK failure'));
+    s.measurement.logCompletedRegistration();
+    s.h.event = () => new Promise(() => undefined);
+    s.measurement.logCompletedRegistration();
+    assert.equal(await s.measurement.answer('declined'), 'saved');
+    assert.equal(s.registrations(), 3);
   });
 });

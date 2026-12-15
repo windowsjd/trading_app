@@ -10,11 +10,11 @@
  * Changing a document's text means raising its version on both sides
  * (legalDocuments.test.ts pins each text to its version).
  *
- * 2026-11-21: the privacy policy's 광고 성과 측정 (Meta) and 앱 안 광고 (Google
- * AdMob) additions are a draft awaiting legal review; before release the
- * published page must carry this exact text (frontend/docs/meta-ad-measurement.md).
+ * The 2026-12-15 Meta update is a draft for operator and legal review.
+ * Synchronize the approved text with the published page before release.
  */
 import { PRIVACY_VERSION, TERMS_VERSION } from './legal.ts';
+import { AD_MEASUREMENT_NOTICE, AD_MEASUREMENT_TRANSFER } from '../features/adMeasurement/consent.ts';
 
 export type LegalBlock =
   | { kind: 'paragraph'; text: string }
@@ -187,7 +187,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     '프로필 사진은 선택 항목입니다. 푸시알림을 허용하면 Expo Push Token, 기기 플랫폼 정보 등 알림 전달에 필요한 정보를 처리합니다. (2항)',
     '서비스를 이용하면 가상 투자계정, 가상자금 잔액, 주문·체결 내역, 보유종목, 선물 포지션, 손익·수익률, 시즌 참가·순위·등급, 친구 관계, 고객문의, 알림 설정 기록이 생성되며, 보안·세션 관리·장애 대응을 위해 IP 주소, User-Agent 등 접속정보가 자동으로 생성됩니다. (2항)',
     '실명, 전화번호, 생년월일, 성별, 주소, 위치정보, 연락처, 마이크 녹음정보는 수집하지 않습니다. 회사 서버는 광고 ID를 수집하거나 저장하지 않습니다. (2항)',
-    '광고 성과 측정은 선택 항목입니다. 따로 동의한 경우에만 앱 설치·실행 기록과 광고 식별자 등 기기 정보를 Meta Platforms, Inc.에 제공해 Meta 광고의 앱 설치 성과를 측정하며(iOS는 앱 추적 허용도 필요), 동의하지 않아도 서비스 이용에 제한이 없고 MY → 설정에서 언제든 철회할 수 있습니다. 앱 안 광고를 제공하는 Google AdMob은 광고 제공·측정과 부정 이용 방지를 위해 광고 ID 등 기기 정보를 처리할 수 있습니다. (2항·4항·6항)',
+    '광고 성과 측정은 선택 항목입니다. 따로 동의한 경우에만 앱 설치·실행·회원가입 완료 기록과 광고 식별자 등 기기 정보를 Meta Platforms, Inc.에 제공해 Facebook·Instagram 광고의 성과를 측정하고 최적화하며(iOS는 앱 추적 허용도 필요), 동의하지 않아도 서비스 이용에 제한이 없고 MY → 설정에서 언제든 철회할 수 있습니다. 앱 안 광고를 제공하는 Google AdMob은 광고 제공·측정과 부정 이용 방지를 위해 광고 ID 등 기기 정보를 처리할 수 있습니다. (2항·4항·6항)',
     '항목별 기준에 따라 보관한 뒤 삭제합니다. 예를 들어 로그인 세션·접속정보는 세션 만료 또는 폐기 후 90일, 서버 오류 로그는 30일, 운영·보안 감사로그는 1년, 고객문의는 처리 완료 후 3년간 보관합니다. (3항)',
     '회원탈퇴 시 이메일·닉네임·비밀번호 해시 등 직접 식별정보는 삭제하거나 탈퇴회원용 임의 식별정보로 대체하고, 프로필 사진·친구 관계·푸시 토큰·개인 설정은 삭제합니다. 모의투자·시즌 기록은 개인 식별정보와의 연결을 제거하고 확정된 시즌 결과 유지에 필요한 범위만 보관합니다. (3항·5항)',
     'Render, Cloudflare R2, Resend, Expo 등에 개인정보 처리를 위탁하며, 일부 정보는 싱가포르·미국 등 국외에서 처리될 수 있습니다. 업체별 처리 목적·항목과 처리 지역·보관정책은 전문 4항에서 확인할 수 있습니다. (4항)',
@@ -203,7 +203,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         '시즌 참가, 순위·등급 산정 및 확정 결과 유지',
         '친구 기능, 고객문의, 공지 및 푸시알림 제공',
         '앱 안 광고 제공(Google AdMob)',
-        '광고 성과 측정(선택 동의 시): Meta 광고를 통한 앱 설치·실행 성과 측정',
+        `광고 성과 측정(선택 동의 시) · ${AD_MEASUREMENT_TRANSFER.purpose}`,
         '부정 이용 방지, 계정 보안, 운영 감사, 장애 분석 및 서비스 안정성 확보',
       )],
     },
@@ -222,7 +222,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             ['접속·보안', 'IP 주소, User-Agent, 로그인 세션 정보, 요청 식별자, 오류·진단정보', '자동 생성', '보안, 세션 관리, 운영 감사, 장애 대응'],
             ['푸시알림', 'Expo Push Token, 기기 플랫폼 정보, 알림 전달에 필요한 내부 식별정보', '알림 허용 시', '주문 체결·강제청산·주문 실패·친구 요청·공지·시즌 관련 알림 제공'],
             ['이메일 인증', '인증코드 해시, 인증 시도 횟수, 만료시각, 요청 횟수 제한용 IP 해시', '인증 과정에서 생성', '회원가입·비밀번호 재설정·계정삭제 본인확인'],
-            ['광고 성과 측정', '앱 설치·실행·종료 기록과 사용 시간, 광고 식별자(Android 광고 ID, iOS는 앱 추적 허용 시 IDFA), Meta SDK가 기기에 만드는 임의 식별자, 기기 모델·OS 버전·언어·시간대·통신사·화면 크기, 앱 버전, 설치 경로, IP 주소, Meta SDK 오류 기록', '선택(별도 동의)', 'Meta 광고를 통한 앱 설치·실행 성과 측정'],
+            ['광고 성과 측정', AD_MEASUREMENT_TRANSFER.items, '선택(별도 동의)', AD_MEASUREMENT_TRANSFER.purpose],
             ['앱 안 광고', '광고 ID 등 기기 식별정보, 기기·앱 정보, IP 주소, 광고 노출·클릭 정보', '광고가 표시될 때 Google AdMob이 처리', '앱 안 광고 제공·측정, 부정 이용 방지'],
           ],
         },
@@ -248,7 +248,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             ['푸시 토큰', '로그아웃, 알림 권한 해제, 무효 응답 또는 회원탈퇴 시 삭제'],
             ['프로필 이미지', '교체·삭제 또는 회원탈퇴 시 삭제'],
             ['광고 성과 측정 동의 여부', '이용자의 기기에 저장. 철회하면 변경되고 앱을 삭제하면 함께 삭제'],
-            ['Meta에 제공된 광고 성과 측정 정보', 'Meta의 데이터 정책에서 정한 기간'],
+            ['Meta에 제공된 광고 성과 측정 정보', AD_MEASUREMENT_TRANSFER.retention],
             ['회원 식별정보', '회원탈퇴 시 이메일·닉네임·비밀번호 해시 등 직접 식별정보를 삭제하거나 탈퇴회원용 임의 식별정보로 대체'],
             ['모의투자·시즌 기록', '회원탈퇴 시 개인 식별정보와의 연결을 제거하고, 확정된 랭킹·시즌 결과 유지에 필요한 범위의 기록만 보관'],
           ],
@@ -277,10 +277,12 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         kind: 'table',
         columns: ['받는 자', '목적', '항목', '이전 국가·방법', '보유 기간'],
         rows: [
-          ['Meta Platforms, Inc.', '광고 성과 측정(이용자가 따로 동의한 경우에만): Meta 광고를 통한 앱 설치·실행 성과 측정', '2항의 광고 성과 측정 항목', '미국 등 Meta가 정보를 처리하는 국가, 앱을 사용하는 동안 인터넷으로 전송', 'Meta의 데이터 정책에서 정한 기간'],
+          [AD_MEASUREMENT_TRANSFER.recipient, `${AD_MEASUREMENT_TRANSFER.purpose} (별도 선택 동의 시)`, '2항의 광고 성과 측정 항목', AD_MEASUREMENT_TRANSFER.transfer, AD_MEASUREMENT_TRANSFER.retention],
           ['Google LLC (AdMob)', '앱 안 광고 제공·측정, 부정 이용 방지', '2항의 앱 안 광고 항목', '미국 등 Google이 정보를 처리하는 국가, 광고가 표시될 때 인터넷으로 전송', 'Google의 정책에서 정한 기간'],
         ],
-      }],
+      },
+      { kind: 'link', label: AD_MEASUREMENT_NOTICE.contact, url: AD_MEASUREMENT_TRANSFER.privacyUrl },
+      p(AD_MEASUREMENT_NOTICE.excluded)],
     },
     {
       heading: '5. 개인정보의 파기 및 회원탈퇴 시 처리',
@@ -301,7 +303,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         p('이용자는 앱의 MY → 설정 → 회원탈퇴에서 본인 확인 후 계정을 삭제할 수 있습니다. 앱을 설치하지 않은 경우에도 아래 웹페이지에서 가입 이메일 인증을 통해 계정 삭제를 요청할 수 있습니다.'),
         { kind: 'link', label: 'Trading Class 계정 삭제 페이지', url: ACCOUNT_DELETION_PAGE_URL },
         p('탈퇴가 완료된 계정은 복구되지 않습니다. 같은 이메일로 다시 가입할 수 있으나 기존 거래기록이나 투자계정은 복원되지 않습니다.'),
-        p('광고 성과 측정 동의는 앱의 MY → 설정(로그인하지 않고 둘러보는 중에는 투자모드 탭)에서 언제든 철회할 수 있으며, 철회하면 그때부터 Meta에 정보를 보내지 않습니다. iOS에서는 기기 설정의 개인정보 보호 및 보안 → 추적에서 앱 추적 허용을 끌 수 있고, Android에서는 기기 설정의 광고 메뉴에서 광고 ID를 삭제하거나 재설정할 수 있습니다.'),
+        p(`${AD_MEASUREMENT_NOTICE.withdrawal} 철회 전 이미 전송된 데이터는 Meta의 정책에 따라 처리됩니다. iOS에서는 기기 설정의 개인정보 보호 및 보안 → 추적에서 앱 추적 허용을 끌 수 있고, Android에서는 기기 설정의 광고 메뉴에서 광고 ID를 삭제하거나 재설정할 수 있습니다.`),
       ],
     },
     {

@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
   content: { ...getScreenContentStyle(Platform.OS), paddingHorizontal: 16, paddingVertical: 4 },
   // An open row across the content width: the label, then the chevron at the end, over a hairline.
   row: {
-    minHeight: 56,
-    paddingVertical: 16,
+    minHeight: 74,
+    paddingVertical: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

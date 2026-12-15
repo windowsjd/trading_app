@@ -68,6 +68,7 @@ function createSessionHarness({ mutateSource } = {}) {
   };
   const mocks = new Map([
     ['axios', http],
+    ['react-native', { Platform: { OS: 'web' } }],
     ['@react-native-async-storage/async-storage', storage],
     [resolve('src/constants/env.ts'), { API_BASE_URL: 'http://fixture.invalid/api/v1' }],
   ]);

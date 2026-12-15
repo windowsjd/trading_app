@@ -140,7 +140,29 @@ describe('react-native-fbsdk-next patch', () => {
       'android/src/main/java/com/facebook/reactnative/androidsdk/FBSDKPackage.java',
       'android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java',
       'expo-module.config.json',
+      'ios/RCTFBSDK/core/RCTFBSDKSettings.m',
     ]);
+  });
+
+  it('exports a parameterless event with a native run-state guard on each platform', () => {
+    const android = read(`${installed}/android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java`);
+    const ios = read(`${installed}/ios/RCTFBSDK/core/RCTFBSDKSettings.m`);
+    assert.match(android, /logCompletedRegistration\(final Promise promise\)[^]*?if \(measurementRunning && !stoppedWhileRunning && FacebookSdk.isFullyInitialized\(\)\)/);
+    assert.match(ios, /logCompletedRegistration:\(RCTPromiseResolveBlock\)resolve rejecter:[^]*?if \(measurementStarted && !measurementStopped && trackingAuthorized\(\)/);
+    assert.deepEqual(android.match(/\.logEvent\([^\n]+/g), ['.logEvent(AppEventsConstants.EVENT_NAME_COMPLETED_REGISTRATION);']);
+    assert.deepEqual(ios.match(/logEvent:[^\n]+/g), ['logEvent:FBSDKAppEventNameCompletedRegistration];']);
+    for (const bridge of [android, ios]) assert.equal(/setUserID|setUserData|\.flush\(|\bflush\]/.test(bridge), false);
+  });
+
+  it('blocks iOS startup without ATT and discards old event files before reinitializing after a stop', () => {
+    const ios = read(`${installed}/ios/RCTFBSDK/core/RCTFBSDKSettings.m`);
+    assert.match(ios, /consent.length == 0 \|\| !trackingAuthorized\(\)/);
+    assert.match(ios, /if \(measurementStopped\) \{\s*resolve\(@"nextLaunch"\);/);
+    assert.match(ios, /!discardPriorMeasurement\(&error\)[^]*?\[FBSDKApplicationDelegate.sharedInstance initializeSDK\]/);
+    assert.match(ios, /@"com-facebook-sdk-AppEventsPersistedEvents.json", @"com-facebook-sdk-AppEventsTimeSpent.json"/);
+    assert.match(ios, /\[FBSDKApplicationDelegate.sharedInstance initializeSDK\];\s*measurementStarted = YES;\s*\[FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:YES\]/);
+    assert.match(ios, /measurementStopped = YES;\s*FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly/);
+    assert.match(ios, /UIApplicationDidBecomeActiveNotification[^]*?if \(!trackingAuthorized\(\)\) \{\s*stopRunningMeasurement\(\)/);
   });
 });
 
@@ -156,9 +178,14 @@ describe('data boundary in the app code', () => {
   walk(resolve('src'));
   const using = (pattern: RegExp) => files.filter((file) => pattern.test(read(file))).sort();
 
-  it('never imports the Meta library JavaScript (no event, login, share or Graph module)', () => {
+  it('never imports the Meta library JavaScript or accesses its general event or identity APIs', () => {
     assert.deepEqual(using(/(?:from |import |import\(|require\()['"]react-native-fbsdk-next/), []);
-    assert.deepEqual(using(/AppEventsLogger|logEvent\(|setUserData|setUserID/), []);
+    assert.deepEqual(using(/AppEventsLogger|logEvent\(|logPurchase\(|setUserData|setUserID|setAdvertiserTrackingEnabled/), []);
+    assert.deepEqual(using(/logCompletedRegistration\(/), [
+      'src/features/adMeasurement/controller.ts',
+      'src/features/adMeasurement/metaSdk.native.ts',
+      'src/features/auth/api.ts',
+    ]);
   });
 
   it('reaches the Meta SDK and 앱 추적 허용 from one adapter only', () => {
@@ -166,10 +193,11 @@ describe('data boundary in the app code', () => {
     assert.deepEqual(using(/(?:from |import |import\(|require\()['"]expo-tracking-transparency['"]/), ['src/features/adMeasurement/metaSdk.native.ts']);
   });
 
-  it('starts and stops Android only through the calls that confirm it', () => {
+  it('uses only the patched measurement calls from JS', () => {
     const adapter = read('src/features/adMeasurement/metaSdk.native.ts');
-    assert.equal(adapter.includes('android().startMeasurement(consent)'), true);
-    assert.equal(adapter.includes('android().stopMeasurement(consent)'), true);
-    assert.equal(/setAutoInitEnabled|activateApp/.test(adapter), false);
+    assert.equal(adapter.includes('sdk().startMeasurement(consent)'), true);
+    assert.equal(adapter.includes('sdk().stopMeasurement(consent)'), true);
+    assert.equal(adapter.includes('sdk().logCompletedRegistration()'), true);
+    assert.equal(/initializeSDK|setAutoInitEnabled|activateApp|\.flush\(/.test(adapter), false);
   });
 });

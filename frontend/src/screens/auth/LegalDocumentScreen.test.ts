@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { ACCOUNT_DELETION_PAGE_URL, LEGAL_DOCUMENTS, legalDocumentText } from '../../constants/legalDocuments.ts';
+import { AD_MEASUREMENT_NOTICE, AD_MEASUREMENT_TRANSFER } from '../../features/adMeasurement/consent.ts';
 const { interactionHarness, React, act } = createRequire(import.meta.url)('../../../test/interactionTestHarness.cjs');
 
 /** The real screen over the real document data; navigation and Linking are the boundaries. */
@@ -56,13 +57,15 @@ describe('LegalDocumentScreen (signup 자세히 보기)', () => {
     });
   }
 
-  it('opens the web deletion page and the contact address; a failure says so without leaving', async () => {
+  it('opens the Meta privacy policy, web deletion page and contact address, and reports a failed link', async () => {
     const screen = open('privacy');
     try {
       const links = screen.hosts((n) => n.props.accessibilityRole === 'link');
-      assert.deepEqual(links.map((n: any) => n.props.accessibilityLabel), ['Trading Class 계정 삭제 페이지', 'admin@nanghwa.com']);
+      assert.deepEqual(links.map((n: any) => n.props.accessibilityLabel), [
+        AD_MEASUREMENT_NOTICE.contact, 'Trading Class 계정 삭제 페이지', 'admin@nanghwa.com',
+      ]);
       for (const link of links) await act(async () => { link.props.onPress(); });
-      assert.deepEqual(screen.opened, [ACCOUNT_DELETION_PAGE_URL, 'mailto:admin@nanghwa.com']);
+      assert.deepEqual(screen.opened, [AD_MEASUREMENT_TRANSFER.privacyUrl, ACCOUNT_DELETION_PAGE_URL, 'mailto:admin@nanghwa.com']);
     } finally { act(() => screen.renderer.unmount()); }
     const failing = open('terms', async () => { throw new Error('no handler'); });
     try {

@@ -1,4 +1,5 @@
 import { apiClient } from '../../services/api/client';
+import { adMeasurement } from '../adMeasurement/adMeasurement';
 import type { ApiSuccessResponse } from '../../models/dto/common';
 import type { UserRole, UserStatus } from '../../models/dto/user';
 
@@ -88,6 +89,10 @@ export async function login(payload: LoginRequestDto) {
   return response.data.data;
 }
 
+// The server consumes the signup proof in the create-user transaction. Keep only
+// successful response IDs in memory to ignore a replay within this process.
+const completedSignupIds = new Set<string>();
+
 export async function signup(payload: SignupRequestDto) {
   const response = await apiClient.post<ApiSuccessResponse<SignupResponseDto>>(
     '/auth/signup',
@@ -95,7 +100,14 @@ export async function signup(payload: SignupRequestDto) {
     { skipSessionAuth: true },
   );
 
-  return response.data.data;
+  const result = response.data.data;
+  const user = result?.user;
+  if (response.status === 201 && response.data.success === true && user?.status === 'active'
+      && typeof user.id === 'string' && user.id && !completedSignupIds.has(user.id)) {
+    completedSignupIds.add(user.id);
+    adMeasurement.logCompletedRegistration();
+  }
+  return result;
 }
 
 export async function logout(refreshToken?: string | null) {
