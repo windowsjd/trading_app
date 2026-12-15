@@ -205,9 +205,9 @@ export default function MarketSearchScreen({ navigation, route }: Props) {
             />
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <MarketAssetRow item={item} ticker={tickersByAssetId.get(item.id)}
-            isStale={staleAssetIds.has(item.id)} onPress={openAsset} />
+            isStale={staleAssetIds.has(item.id)} onPress={openAsset} last={index === items.length - 1} />
         )}
         ListFooterComponent={
           searchQuery.isFetchNextPageError ? (
@@ -231,15 +231,16 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', paddingVertical: 32, gap: 12 },
   loadingText: { fontSize: 14, color: semantic.secondary, textAlign: 'center' },
   content: { ...getScreenContentStyle(Platform.OS), padding: 16, paddingBottom: 24 },
-  header: {
-    padding: 12, borderRadius: 14,
-    backgroundColor: semantic.surface, gap: 12, marginBottom: 12 },
+  // Open, like the market list's header: on the canvas, no card around it.
+  header: { gap: 12, marginBottom: 4 },
+  // The pill the market list's 종목 검색 entry opens.
   searchInput: {
-    borderWidth: 1,
+    minHeight: 48,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: semantic.input,
     fontSize: 16,
   },

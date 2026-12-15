@@ -48,7 +48,8 @@ export default function MarketSortControl({ value, onChange }: {
 }
 const styles = StyleSheet.create({
   control: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
-  criterion: { minWidth: 0, flexShrink: 1, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 8 },
+  // Text-only criteria; a press shows a pill, like the segments above.
+  criterion: { minWidth: 0, flexShrink: 1, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 9999 },
   text: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: semantic.secondary },
   // Contiguous upper/lower targets never overlap. Align the triangles toward
   // their shared boundary, leaving a 2px visual gap in a transparent 44 × 48 area.

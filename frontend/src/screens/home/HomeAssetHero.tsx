@@ -17,7 +17,7 @@ type Props = {
   compactBottom?: boolean;
   compactTop?: boolean;
   unavailableMessage?: string;
-  /** An optional column to the right of the numbers; the total is fitted beside it (fitHeroTotal). Home passes none. */
+  /** Season tier emblem, to the right of the numbers. */
   aside?: React.ReactNode;
 };
 

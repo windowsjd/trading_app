@@ -185,8 +185,9 @@ function createHomeHarness(mode = 'general') {
   const homeComponents = ['HomeAccountContext', 'HomeHoldings', 'HomeHotMarket'].flatMap(name => {
     const module = load(resolve(__dirname, `../src/screens/home/${name}.tsx`), mocks);
     mocks[`./${name}`] = { ...module, __esModule: true };
-    // The season tier is a compact badge the account box draws beside the nickname.
-    return module.HomeTierBadge ? [module.default, module.HomeTierBadge] : [module.default];
+    // The season tier emblem is rendered beside the total assets (hero aside),
+    // its name on the asset trend disclosure's line.
+    return module.HomeTierBadge ? [module.default, module.HomeTierBadge, module.HomeTierName] : [module.default];
   });
   mocks['./HomeAssetHero'] = { default: hero, __esModule: true };
   const charts = load(

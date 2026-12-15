@@ -20,8 +20,8 @@ export default function SeasonBadgeCard({ badge }: { badge: SeasonBadge }) {
       rank={badge.finalRank}
       figures={{ returnRate: badge.returnRate, totalAssetKrw: badge.totalAssetKrw }}
       figureLabels={{ rate: '최종 수익률', total: '최종 자산' }}
-      header={() => (
-        <SeasonTitle testID={`${prefix}-season`} style={styles.seasonName} name={badge.seasonName} displayBadge={badge.displayBadge} />
+      header={(foreground) => (
+        <SeasonTitle testID={`${prefix}-season`} style={[styles.seasonName, foreground]} name={badge.seasonName} displayBadge={badge.displayBadge} />
       )}
     />
   );

@@ -326,12 +326,13 @@ function SheetBody({ visible, progress, drag, native, reduced, onClose, onSelect
                 </View>
               )
             }
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <MarketAssetRow
                 item={item}
                 ticker={tickersByAssetId.get(item.id)}
                 isStale={staleAssetIds.has(item.id)}
                 onPress={select}
+                last={index === items.length - 1}
               />
             )}
             ListFooterComponent={
@@ -421,7 +422,8 @@ const styles = StyleSheet.create({
   scopeChipTextActive: { color: semantic.onAccent, fontWeight: '600' },
   sortRow: { alignItems: 'flex-end' },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: 12, paddingTop: 4 },
+  // The open rows share the controls' 16 gutter.
+  listContent: { paddingHorizontal: 16, paddingTop: 4 },
   inlineWarning: {
     borderRadius: 10,
     paddingHorizontal: 12,

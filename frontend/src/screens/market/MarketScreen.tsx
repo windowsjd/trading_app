@@ -185,11 +185,12 @@ export default function MarketScreen({ navigation, route }: Props) {
         onEndReachedThreshold={0.4}
         refreshControl={refresh.refreshControl}
         ListHeaderComponent={
-          // One header card (segments and the list's own controls) on every
-          // list; the 선물 rows sit below it at the Spot rows' width.
+          // One open header (segments and the list's own controls) on the
+          // screen canvas, no card around it; the 선물 rows sit below it at the
+          // Spot rows' width.
           <View>
           {/* The quest spotlight on the list starts below this header (spot rows only). */}
-          <View ref={futuresMarket ? undefined : questGuideTarget('market-list-header')} collapsable={false} style={styles.headerSection}>
+          <View testID="market-list-header" ref={futuresMarket ? undefined : questGuideTarget('market-list-header')} collapsable={false} style={styles.headerSection}>
             <View ref={questGuideTarget('market-tabs')} collapsable={false}>
               <SegmentedControl testID="market-tabs" accessibilityLabel="시장 선택" value={selectedTab} onChange={setSelectedTab}
                 options={TABS.map(tab => ({ key: tab.key, label: tab.label, testID: tab.key === 'domestic_stock'
@@ -265,13 +266,14 @@ export default function MarketScreen({ navigation, route }: Props) {
             message="현재 조건에서 조회 가능한 종목이 없습니다."
           />
         )}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <MarketAssetRow
             item={item}
             ticker={tickersByAssetId.get(item.id) ?? null}
             isStale={staleAssetIds.has(item.id)}
             priceError={priceErrorsByAssetId.get(item.id)}
             onPress={openAsset}
+            last={index === items.length - 1}
           />
         )}
         ListFooterComponent={
@@ -296,14 +298,16 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
   // FlatList rows keep their existing spacing; the header owns section gaps.
   content: { ...getHeaderScreenContentStyle(Platform.OS), gap: 0 },
-  headerSection: {
-    paddingHorizontal: 12, borderRadius: 14,
-    backgroundColor: semantic.surface, gap: SCREEN_SECTION_GAP, marginBottom: SCREEN_SECTION_GAP },
+  // Open: on the screen canvas at the rows' gutter, no fill or corner.
+  headerSection: { gap: SCREEN_SECTION_GAP, marginBottom: 4 },
+  // A pill like the segments above it; the hairline keeps it on the light canvas.
   searchEntry: {
-    borderWidth: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     backgroundColor: semantic.raised,
   },

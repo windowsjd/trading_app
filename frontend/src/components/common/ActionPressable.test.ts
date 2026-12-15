@@ -401,8 +401,9 @@ describe('ActionPressable touch feedback', () => {
     assert.equal(prices, 2);
     assert.deepEqual(h.animations.map((a: any) => a.options.duration), [rippleMotion.spreadDuration, rippleMotion.fadeDuration],
       'only the pressed row\'s own ink moves: it spread, then faded');
-    // The card's 1px border: its ink follows the border's inner curve (radius 12 - 1).
-    assert.equal(flatten(inkLayer(renderer).props.style).borderRadius, 11);
+    // An open row (2026-12-15) has no corner or frame: its ink fills the row edge to edge.
+    const layer = flatten(inkLayer(renderer).props.style);
+    assert.deepEqual([layer.borderRadius === undefined, layer.borderWidth === undefined], [true, true]);
   });
 });
 

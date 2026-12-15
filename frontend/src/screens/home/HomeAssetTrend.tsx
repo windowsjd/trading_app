@@ -14,12 +14,14 @@ export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
 
 /**
  * The disclosure (a pill right under the total assets) and its content are
- * adjacent in both account modes. Collapsed by default: the daily history is
- * read only once it is opened. Open, the chart sits on the canvas with no box
- * of its own, under a row of period pills.
+ * adjacent in both account modes. A season account's tier name shares the
+ * disclosure's row (`trailing`), centered on the same line under the emblem
+ * above it. Collapsed by default: the daily history is read only once it is
+ * opened. Open, the chart sits on the canvas with no box of its own, under a
+ * row of period pills.
  */
 export default function HomeAssetTrend({
-  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general,
+  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
 }: {
   expanded: boolean;
   onToggle: () => void;
@@ -30,6 +32,7 @@ export default function HomeAssetTrend({
   failed: boolean;
   error?: unknown;
   general: boolean;
+  trailing?: React.ReactNode;
 }) {
   const points = useMemo(() => equity?.points.map((point) => ({
     x: point.snapshotDate,
@@ -47,7 +50,7 @@ export default function HomeAssetTrend({
       // 36 visible, 44 to touch.
       hitSlop={{ top: 4, bottom: 4 }}
       feedback="button"
-      style={styles.toggle}
+      style={[styles.toggle, !!trailing && styles.toggleLead]}
     >
       <Text style={styles.toggleText}>자산추이 보기</Text>
       <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
@@ -55,7 +58,7 @@ export default function HomeAssetTrend({
   );
   return (
     <View style={styles.container}>
-      {toggle}
+      {trailing ? <View style={styles.toggleRow}>{trailing}{toggle}</View> : toggle}
       {expanded ? (
         <View testID="home-trend-chart" style={styles.card}>
           <View style={styles.header}>
@@ -111,6 +114,10 @@ const styles = StyleSheet.create({
   // A pill at the hero's left edge.
   toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
     paddingHorizontal: 14, borderRadius: 9999, backgroundColor: semantic.secondaryActionSurface },
+  // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
+  // tier name under the emblem and moves the disclosure to the next line.
+  toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
+  toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
   toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
   // Open on the canvas: no surface, border or inset of its own.
   card: { paddingTop: 16, gap: 12, minWidth: 0 },

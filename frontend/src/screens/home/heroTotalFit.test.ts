@@ -10,8 +10,7 @@ const { interactionHarness, React, act, flatten } = require('../../../test/inter
 // Emblem columns as Home sizes them (TierEmblem: prepared silhouette × size/160 × optical scale).
 const OPTICAL = { bronze: 1, silver: 1.005, gold: 1.01, platinum: 1.015, diamond: 0.985, whale: 1.065 } as const;
 const emblemWidth = (tier: keyof typeof OPTICAL, size: number) => preparation[tier].displayAt160.width * size / 160 * OPTICAL[tier];
-// The widest column the hero's aside slot is fitted for: the tier emblem Home drew there until 2026-12-12
-// (100 / 132 / 140 by phone and text size), and Home's content width (16 dp gutters).
+// Home's emblem size rule (HomeAccountContext homeTierBadgeSize) and content width (16 dp gutters).
 const badgeSize = (width: number, fontScale: number) => width < 360 || fontScale > 1.3 ? 100 : width < 400 ? 132 : 140;
 const row = (width: number) => width - 32;
 // A conservative model of the bold tabular total at 36: digits 21, commas 10, 원 36 (dp).

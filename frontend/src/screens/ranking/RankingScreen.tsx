@@ -631,9 +631,9 @@ function MyRankingCard({
 }
 
 /**
- * 내 순위 on the flat standing card (StandingCard, shared with 내 뱃지): the
+ * 내 순위 on the season tier card (StandingCard, shared with 내 뱃지): the
  * profile, 내 순위 with the rank, then the return rate and total assets of my
- * ranking row, as the list shows them, and my tier's emblem beside them.
+ * ranking row, as the list shows them.
  */
 function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
   me?: MeDto; ranking: Extract<MyRankingDto, { state: 'available' }> | null; rankType?: RankingRankType; seasonId?: string; focused: boolean;
@@ -641,10 +641,10 @@ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
   return (
     <StandingCard testIDPrefix="ranking-my" tier={getRankingTier(ranking, rankType)} rankLabel="내 순위" rank={ranking?.rank}
       settled={rankType === 'final'} figures={ranking}
-      header={() => me ? (
+      header={(foreground) => me ? (
         <View style={styles.profile}>
           <ProfileAvatar profileImageUrl={me.profileImageUrl} size={36} testID="ranking-my-avatar" />
-          <Text style={styles.myName}>{me.nickname}</Text>
+          <Text style={[styles.myName, foreground]}>{me.nickname}</Text>
         </View>
       ) : null}
       // The tier is read from this publication's season and rank type for me: a tier change within them

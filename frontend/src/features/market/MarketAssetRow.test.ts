@@ -5,6 +5,9 @@ import { it } from 'node:test';
 const require = createRequire(import.meta.url);
 const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
 
+/** The harness's StyleSheet.hairlineWidth: the open rows' divider. */
+const HAIRLINE = 0.5;
+
 const strings = (node: any): string[] =>
   node.children.flatMap((child: any) => (typeof child === 'string' ? [child] : strings(child)));
 
@@ -96,9 +99,10 @@ it('a closed US market\'s last confirmed close is labeled 종가 without its ses
   assert.equal([r.node('market-last-close-live'), r.node('market-last-close-krx')].every((node) => node === undefined), true);
 });
 
-it('a row is the same plain card in every list, the asset pickers included (no current-asset mark)', (t) => {
+it('a row is the same open row in every list, the asset pickers included (no current-asset mark)', (t) => {
   const { semantic } = require('../../theme/tokens.ts');
   const h = interactionHarness();
+  h.native.StyleSheet = { ...h.native.StyleSheet, hairlineWidth: HAIRLINE };
   h.dimensions = { width: 320, height: 800, fontScale: 2 };
   const { MarketAssetRow } = h.load('src/features/market/MarketAssetRow.tsx', {
     '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
@@ -113,5 +117,48 @@ it('a row is the same plain card in every list, the asset pickers included (no c
   assert.equal(node('market-selected-kr') === undefined, true);
   assert.equal(node('market-name-kr').props.children, '삼성전자');
   assert.deepEqual([press.props.accessibilityState === undefined, press.props['aria-selected'] === undefined], [true, true]);
-  assert.deepEqual([flatten(press.props.style).borderColor, flatten(press.props.style).backgroundColor], [semantic.border, semantic.surface]);
+  // An open row on the list's canvas: one hairline under it, no card fill, frame or corner.
+  const style = flatten(press.props.style);
+  assert.deepEqual([style.borderBottomWidth, style.borderBottomColor], [HAIRLINE, semantic.border]);
+  assert.deepEqual(['backgroundColor', 'borderWidth', 'borderColor', 'borderRadius', 'marginBottom', 'shadowOpacity', 'elevation']
+    .filter((key) => style[key] !== undefined), []);
+});
+
+it('rows sit open on the canvas: 14 dp rows split by hairlines (none under the last), tabular figures in the financial colors', (t) => {
+  const { semantic } = require('../../theme/tokens.ts');
+  const { financial } = require('../../theme/financialColors.ts');
+  const h = interactionHarness();
+  h.native.StyleSheet = { ...h.native.StyleSheet, hairlineWidth: HAIRLINE };
+  h.dimensions = { width: 360, height: 800, fontScale: 1 };
+  const { MarketAssetRow } = h.load('src/features/market/MarketAssetRow.tsx', {
+    '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
+    '../../components/states/AdminDiagnosticPanel': { default: 'AdminDiagnosticPanel', __esModule: true },
+  });
+  const items = [
+    row({ id: 'up', changeRate: '1.25', price: { state: 'available', currentPrice: '250.12', priceCurrency: 'USD', changeRate: '1.25' } }),
+    row({ id: 'down', changeRate: '-2.5', price: { state: 'available', currentPrice: '99.5', priceCurrency: 'USD', changeRate: '-2.5' } }),
+    row({ id: 'end', changeRate: '0', price: { state: 'available', currentPrice: '10', priceCurrency: 'USD', changeRate: '0' } }),
+  ];
+  // The lists pass `last` to their final row only.
+  const renderer = h.render(React.createElement(React.Fragment, null, items.map((item, index) =>
+    React.createElement(MarketAssetRow, { key: String(item.id), item, last: index === items.length - 1, onPress() {} }))));
+  t.after(() => act(() => renderer.unmount()));
+  const node = (id: string) => renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === id)[0];
+  const press = (id: string) => renderer.root.findAll((n: any) => n.props?.testID === `market-item-${id}` && n.props?.onPress)[0];
+  for (const id of ['up', 'down', 'end']) {
+    const style = flatten(press(id).props.style);
+    assert.deepEqual([style.paddingVertical, style.paddingHorizontal, style.flexDirection], [14, undefined, 'row'], id);
+    assert.equal(style.borderBottomWidth, id === 'end' ? 0 : HAIRLINE, id);
+    assert.equal(style.backgroundColor === undefined && style.borderRadius === undefined && style.marginBottom === undefined, true, id);
+    // The row stays a named button with its logo and name/ticker hierarchy.
+    assert.equal(press(id).props.accessibilityRole, 'button', id);
+    assert.equal(node(`market-logo-${id}`) !== undefined, true, id);
+    assert.deepEqual([flatten(node(`market-name-${id}`).props.style).fontSize, flatten(node(`market-subtitle-${id}`).props.style).fontSize], [16, 14], id);
+    // Price and change keep one column width as they tick.
+    const change = flatten(node(`market-change-${id}`).props.style);
+    const price = flatten(node(`market-change-${id}`).parent.children.find((child: any) => child !== node(`market-change-${id}`)).props.style);
+    assert.deepEqual([price.fontVariant, change.fontVariant], [['tabular-nums'], ['tabular-nums']], id);
+  }
+  assert.deepEqual(['up', 'down', 'end'].map((id) => flatten(node(`market-change-${id}`).props.style).color),
+    [financial.rise, financial.fall, semantic.secondary]);
 });

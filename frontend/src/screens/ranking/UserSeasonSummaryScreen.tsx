@@ -154,11 +154,11 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
       <View style={self ? styles.cardOnly : undefined}>
         <StandingCard testIDPrefix="user-summary" tier={getRankingTier(season)} rankLabel="시즌 순위" rank={season?.rank}
           settled={!!season?.finalTier} figures={season}
-          header={() => (
+          header={(foreground) => (
             // Same profile order as the ranking list: photo left, name right.
             <View style={styles.profile}>
               <ProfileAvatar profileImageUrl={user.profileImageUrl} size={36} testID="user-summary-avatar" />
-              <Text testID="user-summary-nickname" style={styles.nickname}>{user.nickname}</Text>
+              <Text testID="user-summary-nickname" style={[styles.nickname, foreground]}>{user.nickname}</Text>
             </View>
           )}
           spotlight={{ context: `${season?.id}|${season?.finalTier ? 'final' : 'daily'}|${user.id}`, paused: !focused, memory: SUMMARY_SPOTLIGHT_MEMORY }} />

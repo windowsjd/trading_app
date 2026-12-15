@@ -8,7 +8,6 @@ import {
   stageAnchor, stageGeometry, stageLook, stageMotion, swing, type Curve, type StageAnchor, type StageGeometry,
 } from './tierStage.ts';
 import { getHomeTier, type HomeTier } from './tierPresentation.ts';
-import { semantic } from '../../theme/tokens.ts';
 import { availableRankings } from '../../features/ranking/fixtures.ts';
 import type { RankingItemDto } from '../../features/ranking/api.ts';
 
@@ -438,15 +437,13 @@ const ancestry = (node: any, card: any) => {
 type Silhouette = (tier: HomeTier, size: number) => { left: number; top: number; right: number; bottom: number };
 type StageOptions = { tier?: HomeTier; mode?: 'light' | 'dark'; reduced?: boolean; settled?: boolean; paused?: boolean;
   context?: string; emblemSize?: number; fontScale?: number; spotlight?: boolean;
-  /** The flat card (내 순위 since 2026-12-12): no artwork and no light layers. */
-  plain?: boolean;
   /** Replaces TierEmblem's silhouette box (for TierCard and the stage alike). */
   silhouette?: Silhouette };
 
 function stageHarness(t: TestContext, initial: StageOptions = {}) {
   const ui = interactionHarness();
   const state = { tier: 'gold' as HomeTier, mode: 'light' as 'light' | 'dark', reduced: false, settled: true, paused: false,
-    context: 'season-1|daily|sp-1', emblemSize: 124, fontScale: 1, spotlight: true, plain: false, ...initial };
+    context: 'season-1|daily|sp-1', emblemSize: 124, fontScale: 1, spotlight: true, ...initial };
   ui.dimensions = { width: 390, height: 844, fontScale: state.fontScale };
   // Every value the stage creates, with what it was set to: the drop's first frame must already be its start.
   const values: Array<{ value: any; history: number[] }> = [];
@@ -464,7 +461,7 @@ function stageHarness(t: TestContext, initial: StageOptions = {}) {
   const element = () => {
     const tier = getHomeTier(state.tier === 'whale' ? 'master' : state.tier, state.mode)!;
     return React.createElement(TierCard, {
-      tier, mode: state.mode, emblemSize: state.emblemSize, testID: 'ranking-my-card', plain: state.plain,
+      tier, mode: state.mode, emblemSize: state.emblemSize, testID: 'ranking-my-card',
       caption: React.createElement('Text', { testID: 'ranking-my-tier', style: { fontSize: 15, fontWeight: '800' } }, tier.name),
       spotlight: state.spotlight ? { context: state.context, paused: state.paused } : undefined,
     }, React.createElement('View', { testID: 'info-probe', style: { gap: 12 } },
@@ -873,108 +870,6 @@ describe('스포트라이트: TierCard', () => {
   });
 });
 
-describe('스포트라이트: 평면 카드 (plain) — 엠블럼만 움직인다', () => {
-  /** Timings on the light's own clocks: the flash and ring of the entrance, and the linear first cycles of the beam, floor and particles. */
-  const linear = (h: any) => ui(h).animations.filter((animation: any) => animation.options.easing?.(0.5) === 0.5);
-
-  it('a flat surface with a hairline outline: no artwork, no light layer, the same ids and columns', (t) => {
-    for (const mode of ['light', 'dark'] as const) {
-      const h = stageHarness(t, { plain: true, mode });
-      h.layout();
-      const style = flatten(h.node('ranking-my-card').props.style);
-      assert.deepEqual([style.backgroundColor, style.borderColor, style.borderRadius, style.paddingHorizontal, style.paddingTop, style.paddingBottom],
-        [semantic.surface, semantic.border, 14, 16, 16, 16], mode);
-      assert.equal(style.minHeight === undefined, true, 'no artwork aspect to hold');
-      assert.equal(h.renderer.root.findAll((node: any) => typeof node.type === 'string'
-        && /^(tier-stage|home-tier-background-)/.test(String(node.props.testID ?? ''))).length, 0, mode);
-      assert.equal(h.renderer.root.findAll((node: any) => ['Svg', 'SvgImage', 'LinearGradient', 'RadialGradient'].includes(node.type)).length, 0, 'nothing drawn but the emblem');
-      assert.deepEqual(['ranking-my-card', 'ranking-my-tier', 'home-emblem-gold', 'home-tier-image'].map((id) => h.hosts(id).length), [1, 1, 1, 1]);
-      // Information first, then the emblem column with the tier name under the emblem.
-      assert.deepEqual(hostChildren(h.node('ranking-my-card')).map((child: any) => child.findAll((node: any) => node.props.testID === 'info-probe').length > 0
-        ? 'info' : 'emblem'), ['info', 'emblem']);
-      assert.equal(hostParent(h.emblem()) === hostParent(h.node('ranking-my-tier')), true);
-      assert.equal(hiddenAndInert(h.emblem()), true, 'the moving emblem box');
-      act(() => h.renderer.unmount());
-      h.renderer = ui(h).render(React.createElement('View'));
-      resetPresentedTier();
-    }
-  });
-
-  it('without a spotlight nothing moves; large text stacks the emblem above the information', (t) => {
-    const h = stageHarness(t, { plain: true, spotlight: false, fontScale: 2 });
-    h.layout();
-    assert.equal(h.renderer.root.findAll((node: any) => node.type === 'AnimatedView').length, 0);
-    assert.equal(ui(h).animations.length + ui(h).loops.length, 0, 'nothing moves');
-    assert.equal(flatten(h.node('ranking-my-card').props.style).flexDirection, 'column');
-    assert.deepEqual(hostChildren(h.node('ranking-my-card')).map((child: any) => child.findAll((node: any) => node.props.testID === 'info-probe').length > 0
-      ? 'info' : 'emblem'), ['emblem', 'info']);
-  });
-
-  it('the entrance is the drop alone (0.85 s, the same keyframes): no flash, no ring; then at rest, once per process', (t) => {
-    const h = stageHarness(t, { plain: true });
-    h.layout();
-    assert.deepEqual(ui(h).animations.map((animation: any) => [animation.options.toValue, animation.options.duration, animation.options.delay ?? 0]),
-      [[3, 850, 0]], 'gold: one timing in all');
-    assert.equal(ui(h).animations[0].options.easing === dropEasing && ui(h).animations[0].options.isInteraction === false, true);
-    assert.deepEqual([h.emblemPose().opacity, h.emblemPose().y, h.emblemPose().scale], [0, -96 * 124 / 132, 1.25]);
-    assert.equal(entranceDecision('gold', 'season-1|daily|sp-1'), 'none', 'consumed as it started');
-    ui(h).finish();
-    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 });
-    assert.equal(h.running().length, 0, 'the entrance is over with its drop');
-    h.update({ paused: true });
-    h.update({ paused: false, mode: 'dark' });
-    h.remount();
-    h.layout();
-    assert.equal(h.drops(), 1, 'never again');
-    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 }, 'a remount shows the rest pose at once');
-  });
-
-  it('a tier change in the same selection drops again; an interrupted drop settles at rest', (t) => {
-    const h = stageHarness(t, { plain: true });
-    h.layout();
-    ui(h).finish();
-    h.update({ tier: 'silver' });
-    assert.deepEqual([h.drops(), h.emblemPose().opacity], [2, 0], 'the new emblem starts hidden at the drop');
-    h.update({ paused: true });
-    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 }, 'settled at rest');
-    assert.equal(h.running().length, 0);
-    h.update({ paused: false });
-    assert.equal(h.drops(), 2, 'not replayed');
-  });
-
-  it('only the top tiers loop, and only their float: no beam, floor or particle clock runs for a light that is not drawn', (t) => {
-    for (const tier of TIERS) {
-      const h = stageHarness(t, { plain: true, tier });
-      h.layout();
-      const floats = ['platinum', 'diamond', 'whale'].includes(tier);
-      const transform = flatten(h.emblem().props.style).transform;
-      assert.equal(transform.length, floats ? 4 : 2, tier);
-      assert.equal(linear(h).length, floats ? 1 : 0, `${tier}: linear clocks`);
-      assert.equal(h.running().length, floats ? 2 : 1, `${tier}: the drop${floats ? ' and the float' : ''}`);
-      if (floats) {
-        assert.equal(linear(h)[0].value === transform[2].translateY.value, true, `${tier}: the float's own value`);
-        assert.equal(linear(h)[0].options.duration, tier === 'whale' ? 5500 : 4600, tier);
-        ui(h).finish();
-        assert.equal(ui(h).loops.length, 1, `${tier}: one endless loop`);
-        h.update({ paused: true });
-        assert.equal(h.running().length, 0, `${tier}: stops off screen`);
-      }
-      act(() => h.renderer.unmount());
-      assert.equal(h.running().length, 0, tier);
-      h.renderer = ui(h).render(React.createElement('View'));
-      resetPresentedTier();
-    }
-  });
-
-  it('reduced motion: the emblem at rest, nothing running', (t) => {
-    const h = stageHarness(t, { plain: true, tier: 'whale', reduced: true });
-    h.layout();
-    assert.deepEqual([h.drops(), ui(h).animations.length + ui(h).loops.length], [0, 0]);
-    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 });
-    assert.equal(flatten(h.emblem().props.style).transform.length, 2, 'no float');
-  });
-});
-
 /** The harness behind a stage harness. */
 function ui(h: any) { return h.ui; }
 
@@ -1029,20 +924,21 @@ async function rankingScreen(t: TestContext, { tier, mode, fontScale, spotlight 
   for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
   const node = (id: string) => renderer.root.findAll((child: any) => typeof child.type === 'string' && child.props.testID === id)[0];
   const card = node('ranking-my-card');
+  // Measure the emblem so every layer renders around the information.
   const emblem = renderer.root.findAll((child: any) => typeof child.type === 'string' && String(child.props.testID ?? '').startsWith('home-emblem-'))[0];
-  // Both renders lay the card out alike; with the spotlight the emblem column is sized too.
-  // The flat card draws no stage, so there is no stage root to size.
+  // Both renders lay the card out alike; with the spotlight the stage and the emblem column are sized too, so every layer renders.
   if (card?.props.onLayout) {
     act(() => {
       card.props.onLayout({ nativeEvent: { layout: { x: 16, y: 120, width: 358, height: 210 } } });
-      if (spotlight && emblem) hostParent(emblem).props.onLayout({ nativeEvent: { layout: { x: 221, y: 29, width: 133, height: 152 } } });
+      if (spotlight && emblem) {
+        node('tier-stage').props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 210 } } });
+        hostParent(emblem).props.onLayout({ nativeEvent: { layout: { x: 221, y: 29, width: 133, height: 152 } } });
+      }
     });
   }
   const info = hostParent(hostParent(node('ranking-my-figures')));
   const caption = node('ranking-my-tier');
-  const hostsStarting = (prefix: string) => renderer.root.findAll((child: any) => typeof child.type === 'string'
-    && String(child.props.testID ?? '').startsWith(prefix)).length;
-  return { card, info, caption, emblem, has: (id: string) => !!node(id), hostsStarting, harness };
+  return { card, info, caption, has: (id: string) => !!node(id), harness };
 }
 
 describe('스포트라이트: 내 순위 글자는 그대로', () => {
@@ -1061,9 +957,7 @@ describe('스포트라이트: 내 순위 글자는 그대로', () => {
       const off = await rankingScreen(t, { tier: api, mode, fontScale, spotlight: false });
       const on = await rankingScreen(t, { tier: api, mode, fontScale, spotlight: true });
       const label = `${tier} ${mode} ×${fontScale}`;
-      // The flat card (2026-12-12) draws no light and no artwork, with or without the spotlight: only the emblem box moves.
-      assert.deepEqual([off.hostsStarting('tier-stage'), on.hostsStarting('tier-stage'), on.hostsStarting('home-tier-background-')], [0, 0, 0], label);
-      assert.deepEqual([off.emblem.type, on.emblem.type], ['View', 'AnimatedView'], `${label}: the emblem alone takes the motion`);
+      assert.deepEqual([off.has('tier-stage'), on.has('tier-stage'), on.has('tier-stage-particle')], [false, true, true], label);
       for (const [name, a, b] of [['information', off.info, on.info], ['tier name', off.caption, on.caption]] as const) {
         const before = signature(a) + ancestry(a, off.card), after = signature(b) + ancestry(b, on.card);
         assert.equal(hash(after), hash(before), `${label} ${name}: ${firstDifference(before, after)}`);

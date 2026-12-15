@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { it, type TestContext } from 'node:test';
 import { financial } from '../../theme/financialColors.ts';
-import { semantic } from '../../theme/tokens.ts';
 
 const require = createRequire(import.meta.url);
 const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
@@ -95,18 +94,14 @@ it('asks only for settled seasons and shows one tier card per season with its ow
   const labels = h.node('season-badge-season-1-card').findAll((node: any) => node.type === 'Text').map((node: any) => strings(node).join(''));
   assert.equal(['최종 순위', '최종 수익률', '최종 자산'].every((label) => labels.includes(label)), true);
   // A rising (Gold) and a falling (Whale) final return read exactly as the final assets beside them:
-  // the screen's own ink at 16/700 on the flat card — no tier color or halo, no direction color and no chip.
+  // the tier's ink and halo at 16/700, no direction color and no chip.
   for (const id of ['season-1', 'season-3']) {
     const ink = flatten(h.node(`season-badge-${id}-return`).props.style);
     assert.deepEqual(ink, flatten(h.node(`season-badge-${id}-total`).props.style), id);
-    assert.deepEqual([ink.fontSize, ink.fontWeight, ink.color, ink.textShadowColor], [16, '700', undefined, undefined], id);
+    assert.deepEqual([ink.fontSize, ink.fontWeight, typeof ink.color], [16, '700', 'string'], id);
     assert.equal([financial.rise, financial.fall].includes(ink.color), false, id);
     assert.equal(h.has(`season-badge-${id}-return-chip`), false, id);
-    // Every season card is the same flat surface: no tier artwork behind the emblem.
-    assert.equal(flatten(h.node(`season-badge-${id}-card`).props.style).backgroundColor, semantic.surface, id);
   }
-  assert.equal(h.renderer.root.findAll((node: any) => typeof node.type === 'string'
-    && /^(home-tier-background-|tier-stage)/.test(String(node.props.testID ?? ''))).length, 0, 'no card art or light');
 });
 
 it('reads every page so an older season is never missing', async (t) => {

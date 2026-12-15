@@ -158,15 +158,15 @@ describe('ranking wire response rendering', () => {
     assert.match(html, /10%/);
     assert.match(html, /999,999/);
     // Every row is the same open row; its tier is a small emblem and name
-    // (master is shown as Whale), never raw text. The Home emblem (its ids)
-    // stays on 내 순위 only, on a flat card: no tier artwork anywhere.
+    // (master is shown as Whale), never raw text. The Home emblem (its ids) and
+    // the original card artwork stay on 내 순위 only.
     assert.doesNotMatch(html, /ranking-tier-background-/);
     assert.match(html, /data-testid="ranking-row-tier-user-1"/);
     assert.match(html, /data-testid="ranking-row-tier-user-2"/);
     assert.match(html, />Whale</);
     assert.equal(html.match(/data-testid="home-emblem-/g)?.length, 1, 'only my card keeps an emblem');
     assert.match(html, /home-emblem-silver/);
-    assert.doesNotMatch(html, /home-tier-background-/);
+    assert.match(html, /home-tier-background-silver-light/);
     assert.match(html, /aria-label="Whale 티어, 수익률 \+10%, 총자산 999,999원"/, 'the tier is announced, not only colored');
     assert.doesNotMatch(html, /퍼센타일|등급 |>master<|>silver</);
   });

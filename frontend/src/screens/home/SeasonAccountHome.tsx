@@ -31,7 +31,7 @@ import HomeAssetHero from './HomeAssetHero';
 import HomeHoldings, { useHomeHoldings } from './HomeHoldings';
 import HomeHotMarket, { type HomeHotMarketData } from './HomeHotMarket';
 import HomeCommunityTicker, { type HomeCommunityHotData } from './HomeCommunityTicker';
-import HomeAccountContext, { type HomeAccountContextData } from './HomeAccountContext';
+import HomeAccountContext, { HomeTierBadge, HomeTierName, type HomeAccountContextData } from './HomeAccountContext';
 import type { AssetType } from '../../features/market/api';
 
 /**
@@ -225,6 +225,7 @@ export default function SeasonAccountHome({
           finalResult={portfolio.finalResult}
           settled={isSettled || !!portfolio.finalResult}
           unavailableMessage={portfolioNotice?.message}
+          aside={<HomeTierBadge context={accountContext} />}
         />
 
         <HomeAssetTrend
@@ -237,6 +238,7 @@ export default function SeasonAccountHome({
           failed={equityQuery.isError}
           error={equityQuery.error}
           general={false}
+          trailing={<HomeTierName context={accountContext} />}
         />
       </View>
       <HomeCommunityTicker hot={communityHot} season />
