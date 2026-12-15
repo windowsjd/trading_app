@@ -100,9 +100,15 @@ function useSize() {
  * off (the card renders as before). The drop's first frame is decided before
  * paint: an owed entrance starts hidden, never from the rest pose. `padding`
  * is what TierCard renders.
+ *
+ * `lights: false` (the flat card, which draws no TierCardStage) moves the
+ * emblem alone: its drop and, for the top tiers, its float. Nothing that only
+ * the light layers would show is animated — no beam, floor or particle loop,
+ * no landing flash or ring.
  */
 export function useTierStage(input: {
   tier: HomeTier; mode: AppearanceMode; emblemSize: number; stacked: boolean; spotlight: TierSpotlight; padding: StageCard['padding'];
+  lights?: boolean;
 } | null): TierStage | null {
   const reduced = useReducedMotion();
   const settled = useReducedMotionSettled();
@@ -113,6 +119,7 @@ export function useTierStage(input: {
   const memory = input?.spotlight.memory ?? STANDING_SPOTLIGHT_MEMORY;
   const emblemSize = input?.emblemSize ?? 0;
   const stacked = input?.stacked ?? false;
+  const lights = input?.lights ?? true;
   const bobPeriod = look?.bobPeriod ?? null;
   const motion = settled && !reduced;
   const native = Platform.OS !== 'web';
@@ -162,12 +169,19 @@ export function useTierStage(input: {
     resting.delete(drop);
     drop.setValue(0); values.ring.setValue(0); values.flash.setValue(0);
     const fall = timing(drop, { toValue: 3, duration: STAGE_TIMING.drop, easing: dropEasing });
-    const ring = timing(values.ring, { toValue: 1, duration: STAGE_TIMING.ring, delay: STAGE_TIMING.ringDelay, easing: EASE_OUT });
-    const animations = [fall, timing(values.flash, { toValue: 1, duration: STAGE_TIMING.flash, easing: EASE_OUT }), ring];
+    const light = lights ? [
+      timing(values.flash, { toValue: 1, duration: STAGE_TIMING.flash, easing: EASE_OUT }),
+      timing(values.ring, { toValue: 1, duration: STAGE_TIMING.ring, delay: STAGE_TIMING.ringDelay, easing: EASE_OUT }),
+    ] : [];
+    const animations = [fall, ...light];
+    // The entrance ends with its last animation: the ring, or the drop alone without the lights.
+    const last = animations[animations.length - 1];
     animations.forEach((animation) => animation.start(
-      animation === ring ? ({ finished }) => { if (finished) setEntrance(null); }
-      : animation === fall ? ({ finished }) => { if (finished) resting.add(drop); }
-      : undefined));
+      animation === fall || animation === last ? ({ finished }) => {
+        if (!finished) return;
+        if (animation === fall) resting.add(drop);
+        if (animation === last) setEntrance(null);
+      } : undefined));
     // Interrupted (paused, reduced, another tier): settle at once; it is not replayed. The ring and
     // the flash are drawn only while entering and restart from 0, so their last frames do not matter.
     return () => {
@@ -176,7 +190,7 @@ export function useTierStage(input: {
       settle(drop);
       setEntrance(null);
     };
-  }, [drop, entering, native, resting, settle, values]);
+  }, [drop, entering, lights, native, resting, settle, values]);
 
   // Loop time survives pauses; another tier starts its loops from the beginning.
   const clock = useRef<{ tier: HomeTier | null; elapsed: number }>({ tier: null, elapsed: 0 });
@@ -186,16 +200,18 @@ export function useTierStage(input: {
     const run = clock.current;
     const started = performance.now();
     const stops = [
-      runLoop(values.sway, STAGE_TIMING.sway * 2, 0, run.elapsed, native),
-      runLoop(values.pulse, STAGE_TIMING.pulse, 0, run.elapsed, native),
+      ...(lights ? [
+        runLoop(values.sway, STAGE_TIMING.sway * 2, 0, run.elapsed, native),
+        runLoop(values.pulse, STAGE_TIMING.pulse, 0, run.elapsed, native),
+      ] : []),
       ...(bobPeriod ? [runLoop(values.bob, bobPeriod, 0, run.elapsed, native)] : []),
-      ...PARTICLES.map((particle, index) => runLoop(values.particles[index], particle.period, particle.delay, run.elapsed, native)),
+      ...(lights ? PARTICLES.map((particle, index) => runLoop(values.particles[index], particle.period, particle.delay, run.elapsed, native)) : []),
     ];
     return () => {
       stops.forEach((stop) => stop());
       run.elapsed += performance.now() - started;
     };
-  }, [bobPeriod, motion, native, paused, tier, values]);
+  }, [bobPeriod, lights, motion, native, paused, tier, values]);
 
   // Sizes only: RN-Web reports a view when its content box resizes (ResizeObserver), so its x/y can
   // be an old place, and the card itself is not reported when only its padding grows. The stage's

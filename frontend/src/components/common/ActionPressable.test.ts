@@ -16,6 +16,9 @@ const ink = (renderer: any) => flatten(inkLayer(renderer).findAllByType('Animate
 // The static selection tint (no ripple).
 const wash = (renderer: any) => renderer.root.findAllByType('View').find((n: any) => n.props.pointerEvents === 'none' && !n.props.onLayout);
 const isWhale = (n: any) => n.type?.name === 'WhaleLoader';
+/** The flat fills PrimaryButtonBackground paints (its one host View each); [] when no primary background is drawn. */
+const primaryFills = (renderer: any): unknown[] => renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground')
+  .map((n: any) => flatten(n.findAll((child: any) => typeof child.type === 'string')[0].props.style).backgroundColor);
 
 describe('ActionPressable touch feedback', () => {
   it('secondary CTA keeps solid colors, geometry and disabled/loading guards', (t) => {
@@ -28,6 +31,7 @@ describe('ActionPressable touch feedback', () => {
     act(() => renderer.update(React.createElement(CTA, { ...props, variant: 'secondary' })));
     assert.deepEqual(flatten(renderer.root.findByType('Pressable').props.style), geometry);
     assert.equal(renderer.root.findAllByType('Svg').length, 0);
+    assert.deepEqual(primaryFills(renderer), [], 'secondary paints no primary background');
     assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, semantic.secondaryActionSurface);
     assert.equal(flatten(renderer.root.findByType('Text').props.style).color, semantic.secondaryActionForeground);
     for (const state of ['disabled', 'loading', 'blocked']) {
@@ -52,7 +56,9 @@ describe('ActionPressable touch feedback', () => {
     const button = renderer.root.findByType('Pressable');
     assert.equal(button.props.disabled, true);
     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 1);
-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#326FE5', '#4C32E5']);
+    // One flat brand fill (2026-12-12): the gradient's first stop, with no second stop drawn.
+    assert.deepEqual(primaryFills(renderer), ['#326FE5']);
+    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
     assert.equal(renderer.root.findAll(isWhale)[0].props.tone, 'onAction');
     act(() => renderer.update(React.createElement(CTA, { label: '로그인', onPress() {}, state: 'disabled' })));
     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 0, 'disabled keeps the previous non-busy look');
@@ -228,7 +234,7 @@ describe('ActionPressable touch feedback', () => {
     }
   });
 
-  it('CTA neutral and financial roles stay solid while logout has independent red stops', (t) => {
+  it('CTA neutral and financial roles stay solid while logout has its own flat red fill', (t) => {
     const h = interactionHarness();
     const CTA = h.load('src/components/common/CTAButton.tsx', { './ActionPressable': { default: h.ActionPressable, __esModule: true } }).default;
     const renderer = h.render(React.createElement(CTA, { label: '확인', onPress() {} }));
@@ -236,10 +242,12 @@ describe('ActionPressable touch feedback', () => {
     for (const props of [{ variant: 'neutral' }, { style: { backgroundColor: '#a13e3b' } }]) {
       act(() => renderer.update(React.createElement(CTA, { label: '확인', onPress() {}, ...props })));
       assert.equal(renderer.root.findAllByType('Svg').length, 0);
+      assert.deepEqual(primaryFills(renderer), [], 'no primary background under a neutral or financial role');
       if ('style' in props) assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, props.style.backgroundColor);
     }
     act(() => renderer.update(React.createElement(CTA, { label: '로그아웃', variant: 'logout', onPress() {} })));
-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#D93636', '#B82020']);
+    assert.deepEqual(primaryFills(renderer), ['#D93636']);
+    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
   });
 
   for (const platform of ['android', 'ios', 'web']) {

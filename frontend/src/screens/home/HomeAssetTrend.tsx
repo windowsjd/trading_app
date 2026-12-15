@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from '../../theme/native';
-import { semantic } from '../../theme/tokens';
+import { primaryGradient, semantic } from '../../theme/tokens';
 import { LineChart } from '../../components/charts';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
 import ActionPressable from '../../components/common/ActionPressable';
@@ -13,12 +13,13 @@ export const HOME_EQUITY_RANGES = ['7d', '30d', '90d', '180d', '360d'] as const;
 export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
 
 /**
- * The disclosure and its content are adjacent in both account modes. A season
- * account's tier name shares the disclosure's row (`trailing`), centered on
- * the same line under the emblem above it.
+ * The disclosure (a pill right under the total assets) and its content are
+ * adjacent in both account modes. Collapsed by default: the daily history is
+ * read only once it is opened. Open, the chart sits on the canvas with no box
+ * of its own, under a row of period pills.
  */
 export default function HomeAssetTrend({
-  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
+  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general,
 }: {
   expanded: boolean;
   onToggle: () => void;
@@ -29,7 +30,6 @@ export default function HomeAssetTrend({
   failed: boolean;
   error?: unknown;
   general: boolean;
-  trailing?: React.ReactNode;
 }) {
   const points = useMemo(() => equity?.points.map((point) => ({
     x: point.snapshotDate,
@@ -44,7 +44,10 @@ export default function HomeAssetTrend({
       accessibilityState={{ expanded }}
       aria-expanded={expanded}
       onPress={onToggle}
-      style={[styles.toggle, !!trailing && styles.toggleLead]}
+      // 36 visible, 44 to touch.
+      hitSlop={{ top: 4, bottom: 4 }}
+      feedback="button"
+      style={styles.toggle}
     >
       <Text style={styles.toggleText}>자산추이 보기</Text>
       <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
@@ -52,7 +55,7 @@ export default function HomeAssetTrend({
   );
   return (
     <View style={styles.container}>
-      {trailing ? <View style={styles.toggleRow}>{trailing}{toggle}</View> : toggle}
+      {toggle}
       {expanded ? (
         <View testID="home-trend-chart" style={styles.card}>
           <View style={styles.header}>
@@ -67,6 +70,7 @@ export default function HomeAssetTrend({
                   accessibilityState={{ selected: period === range }}
                   aria-selected={period === range}
                   onPress={() => onRangeChange(period)}
+                  hitSlop={{ top: 4, bottom: 4 }}
                   style={[styles.period, period === range && styles.selected]}
                 >
                   <Text style={[styles.periodText, period === range && styles.selectedText]}>
@@ -104,23 +108,23 @@ export default function HomeAssetTrend({
 
 const styles = StyleSheet.create({
   container: { minWidth: 0 },
-  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
-  // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
-  // tier name under the emblem and moves the disclosure to the next line.
-  toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
-  toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
+  // A pill at the hero's left edge.
+  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
+    paddingHorizontal: 14, borderRadius: 9999, backgroundColor: semantic.secondaryActionSurface },
   toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
-  // No outline: the transparent 1px border keeps the content inset unchanged.
-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, padding: 16, backgroundColor: semantic.surface, gap: 12 },
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  heading: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: semantic.text },
-  ranges: { flexDirection: 'row', flexBasis: 220, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'flex-end' },
-  period: { minHeight: 44, minWidth: 44, flexGrow: 1, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2, borderBottomColor: semantic.border },
-  selected: { borderBottomColor: semantic.info },
-  periodText: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  selectedText: { color: semantic.info, fontWeight: '700' },
+  // Open on the canvas: no surface, border or inset of its own.
+  card: { paddingTop: 16, gap: 12, minWidth: 0 },
+  header: { gap: 10, minWidth: 0 },
+  heading: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: semantic.text },
+  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minWidth: 0 },
+  // Pills, 36 tall with a 44 touch row (hitSlop); the chosen one is the brand blue.
+  period: { minHeight: 36, minWidth: 52, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center',
+    borderRadius: 9999, backgroundColor: semantic.raised },
+  selected: { backgroundColor: primaryGradient.colors[0] },
+  periodText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: semantic.secondary, fontVariant: ['tabular-nums'] },
+  selectedText: { color: primaryGradient.foreground, fontWeight: '700' },
   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  failure: { borderWidth: 1, borderColor: semantic.border, borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
+  failure: { borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
   failureTitle: { fontSize: 15, fontWeight: '700', lineHeight: 21 },
   failureMessage: { fontSize: 14, color: semantic.secondary, lineHeight: 20 },
 });

@@ -204,10 +204,15 @@ describe('local guide calculations', () => {
   });
 });
 
-describe('guide buy executions on the app gradient', () => {
-  const gradient = (h: any, id: string) =>
-    h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 1;
-  it('liquidity: both buys use the gradient, the cancellation event stays plain', (t) => {
+describe('guide buy executions on the app primary fill', () => {
+  // The app's primary action background: one flat brand-blue layer (2026-12-12; it was a two-stop gradient).
+  const gradient = (h: any, id: string) => {
+    const layers = h.find(id).findAll((node: any) => node.type?.name === 'PrimaryButtonBackground');
+    const fills = layers.map((layer: any) => [layer.findAll((node: any) => typeof node.type === 'string')[0].props.style].flat(Infinity)
+      .filter(Boolean).reduce((style: any, part: any) => ({ ...style, ...part }), {}).backgroundColor);
+    return fills.length === 1 && fills[0] === '#326FE5' && h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 0;
+  };
+  it('liquidity: both buys use the primary fill, the cancellation event stays plain', (t) => {
     const h = setup(t, 'LiquidityScreen');
     assert.equal(gradient(h, 'liquidity-compare-run'), true);
     h.press('liquidity-compare-run');
@@ -216,7 +221,7 @@ describe('guide buy executions on the app gradient', () => {
     h.press('liquidity-cancel-run');
     assert.equal(gradient(h, 'liquidity-trade-run'), true);
   });
-  it('order types: market and limit buys use the gradient, simulated sellers stay plain', (t) => {
+  it('order types: market and limit buys use the primary fill, simulated sellers stay plain', (t) => {
     const h = setup(t, 'OrderTypesScreen');
     assert.equal(gradient(h, 'orders-market-run'), true);
     h.press('orders-market-run');

@@ -12,6 +12,16 @@ export const primaryGradient = {
   opacity: 1,
 } as const;
 
+/**
+ * The brand blue as ink and as a quiet wash on flat surfaces (the wallet's
+ * round actions, my ranking row), per appearance. Not a palette role: the
+ * appearance palettes stay as they are.
+ */
+export const brandAccent = {
+  light: { ink: '#326FE5', wash: 'rgba(50, 111, 229, 0.10)' },
+  dark: { ink: '#70AFFF', wash: 'rgba(112, 175, 255, 0.14)' },
+} as const;
+
 /** Session action only; neither financial direction nor global error text. */
 export const logoutGradient = {
   ...primaryGradient,

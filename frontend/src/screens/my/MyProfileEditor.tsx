@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   action: { flexGrow: 1, flexBasis: 130, minHeight: 48, paddingHorizontal: 12 },
   secondaryButton: {
     backgroundColor: semantic.secondaryActionSurface,
-    borderRadius: 12,
+    borderRadius: 9999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: { color: semantic.secondaryActionForeground, fontWeight: '700', textAlign: 'center' },
   primaryButton: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
+    borderRadius: 9999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -203,9 +203,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: semantic.onAccent, fontWeight: '700', textAlign: 'center' },
   deleteButton: {
     backgroundColor: semantic.errorSurface,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 12,
+    borderRadius: 9999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',

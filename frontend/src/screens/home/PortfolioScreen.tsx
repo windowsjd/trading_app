@@ -509,7 +509,7 @@ export default function PortfolioScreen({ navigation }: Props) {
         }
         renderItem={({ item }) => (
           <View style={styles.positionRow}>
-            <PositionAssetRow position={item}
+            <PositionAssetRow enclosed position={item}
               testID={TEST_IDS.portfolio.positionItem(item.assetId)}
               onPress={() =>
                 rootNavigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: item.assetId, returnTab: 'HomeTab' }))

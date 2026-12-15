@@ -111,8 +111,8 @@ export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCo
     return (
       <View testID="home-community-ticker-loading" accessible={false} style={CARD}>
         <View style={{ height: layout.height, gap: 10, justifyContent: 'center' }}>
-          <View style={{ width: '45%', height: 14, borderRadius: 7, backgroundColor: semantic.raised }} />
-          <View style={{ width: '90%', height: 14, borderRadius: 7, backgroundColor: semantic.raised }} />
+          <View style={{ width: '45%', height: 14, borderRadius: 7, backgroundColor: semantic.border }} />
+          <View style={{ width: '90%', height: 14, borderRadius: 7, backgroundColor: semantic.border }} />
         </View>
       </View>
     );
@@ -129,7 +129,9 @@ export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCo
   return <InvitationCard kind={card.kind} layout={layout} onOpen={open} />;
 }
 
-const CARD = { backgroundColor: semantic.surface, borderRadius: 16, paddingTop: 14, paddingRight: 36, paddingBottom: 14, paddingLeft: 16 } as const;
+// The one filled block on Home's flat canvas: a tint, no outline (surface and
+// the Light canvas are nearly the same color).
+const CARD = { backgroundColor: semantic.raised, borderRadius: 16, paddingTop: 14, paddingRight: 36, paddingBottom: 14, paddingLeft: 16 } as const;
 const SPOKEN = {
   hot: { name: '커뮤니티 HOT 글', hint: '이 글의 본문과 댓글을 엽니다.' },
   latest: { name: '커뮤니티 최신 글', hint: '이 글의 본문과 댓글을 엽니다.' },

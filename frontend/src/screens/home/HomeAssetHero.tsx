@@ -17,7 +17,7 @@ type Props = {
   compactBottom?: boolean;
   compactTop?: boolean;
   unavailableMessage?: string;
-  /** Season tier emblem, to the right of the numbers. */
+  /** An optional column to the right of the numbers; the total is fitted beside it (fitHeroTotal). Home passes none. */
   aside?: React.ReactNode;
 };
 
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   host: { minWidth: 0 },
   heroRow: { paddingVertical: 12, flexDirection: 'row', alignItems: 'center', columnGap: HERO_ASIDE_GAP, minWidth: 0 },
   // The total's column: everything the emblem leaves, independent of the amount.
-  hero: { gap: 8, minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  hero: { gap: 4, minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   aside: { flexShrink: 0, marginLeft: 'auto' },
   measureClip: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
   measureRow: { position: 'absolute', left: 0, top: 0, width: 4096, flexDirection: 'row' },
@@ -157,14 +157,15 @@ const styles = StyleSheet.create({
   performanceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: HERO_ASIDE_GAP, rowGap: 8, minWidth: 0 },
   compactBottom: { paddingBottom: 0 },
   compactTop: { paddingTop: 0 },
-  label: { fontSize: 18, fontWeight: '700', lineHeight: 27, color: semantic.secondary },
+  // Quiet: the amount under it is the screen's largest type.
+  label: { fontSize: 14, fontWeight: '600', lineHeight: 21, color: semantic.secondary },
   // Sentences in the total's place: they wrap at any width and text size.
   guestTitle: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: semantic.text },
   guestMessage: { fontSize: 15, lineHeight: 23, color: semantic.secondary },
   // A smaller fitted size keeps this line height, so the hero never jumps when the amount changes.
-  total: { fontSize: HERO_TOTAL_FONT_SIZE, fontWeight: '700', lineHeight: 46, flexShrink: 1, fontVariant: ['tabular-nums'] },
+  total: { fontSize: HERO_TOTAL_FONT_SIZE, fontWeight: '800', letterSpacing: -0.8, lineHeight: 46, flexShrink: 1, fontVariant: ['tabular-nums'] },
   performance: { gap: 4, marginTop: 4, flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 },
-  metric: { fontSize: 14, lineHeight: 22, color: semantic.secondary },
-  up: { color: financial.rise },
-  down: { color: financial.fall },
+  metric: { fontSize: 14, lineHeight: 22, color: semantic.secondary, fontVariant: ['tabular-nums'] },
+  up: { color: financial.rise, fontWeight: '600' },
+  down: { color: financial.fall, fontWeight: '600' },
 });

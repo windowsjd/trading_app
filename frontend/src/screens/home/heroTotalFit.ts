@@ -1,8 +1,8 @@
 /** Home's total assets type size: the base, before the system font scale. */
 export const HERO_TOTAL_FONT_SIZE = 36;
-/** Never smaller than the 총 자산 label above it (18, bold). */
+/** The smallest fitted size: half the base, still well above the 총 자산 label (14). */
 export const HERO_TOTAL_MIN_FONT_SIZE = 18;
-/** Between the total's column and the tier emblem. */
+/** Between the total's column and a column beside it (`aside`). */
 export const HERO_ASIDE_GAP = 12;
 // Kept free on the line. Glyph advances do not scale exactly linearly with
 // the font size (renderers round each glyph's advance: 232 dp at 36 measured

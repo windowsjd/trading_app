@@ -4,7 +4,7 @@ import { describe, it, type TestContext } from 'node:test';
 import { availableRankings } from '../../features/ranking/fixtures.ts';
 import type { RankingItemDto } from '../../features/ranking/api.ts';
 import { financial } from '../../theme/financialColors.ts';
-import { semantic } from '../../theme/tokens.ts';
+import { brandAccent, semantic } from '../../theme/tokens.ts';
 import { getHomeTier } from '../home/tierPresentation.ts';
 
 const require = createRequire(import.meta.url);
@@ -12,6 +12,10 @@ const { interactionHarness, React, act, flatten } = require('../../../test/inter
 const query = require('@tanstack/react-query');
 
 type Mode = 'light' | 'dark';
+/** The harness's StyleSheet.hairlineWidth: the open rows' divider and the flat card's outline. */
+const HAIRLINE = 0.5;
+/** The list's side padding (RankingScreen CONTENT_PADDING): my row's wash reaches the screen edges across it. */
+const LIST_PADDING = 16;
 const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master'] as const;
 const strings = (node: any): string[] =>
   node.children.flatMap((child: any) => (typeof child === 'string' ? [child] : strings(child)));
@@ -56,6 +60,7 @@ async function rowsHarness(t: TestContext, {
   const ui = interactionHarness();
   ui.dimensions = { width: 390, height: 844, fontScale };
   ui.native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
+  ui.native.StyleSheet = { ...ui.native.StyleSheet, hairlineWidth: HAIRLINE };
   const rankType = settled ? 'final' : 'daily';
   const tiers = (tier: string | null) => settled ? { provisionalTier: null, finalTier: tier } : { provisionalTier: tier, finalTier: null };
   const shape = (item: RankingItemDto) => ({ ...item, ...tiers(item.provisionalTier ?? item.finalTier) });
@@ -99,8 +104,7 @@ async function rowsHarness(t: TestContext, {
     '@react-navigation/native': { useIsFocused: () => true },
     '../../theme/appearance': { useAppearance: () => ({ mode, financialPreference: palette, colors: {} }) },
   }).default;
-  const { tierForeground } = ui.load('src/screens/home/TierCard.tsx');
-  const h: any = { ui, tierForeground };
+  const h: any = { ui };
   h.renderer = ui.render(React.createElement(query.QueryClientProvider, { client },
     React.createElement(Screen, { navigation: { navigate() {} } })));
   h.flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); }); };
@@ -157,15 +161,18 @@ describe('랭킹 목록 행: 티어 줄', () => {
   });
 });
 
-describe('랭킹 목록 행: 일반 카드', () => {
+describe('랭킹 목록 행: 오픈 로우', () => {
   const tiers = [...TIERS, null, 'grandmaster'];
 
-  it('every tier, known or not, is the same plain card in both modes, with no artwork', async (t) => {
+  it('every tier, known or not, is the same open row in both modes: a hairline under it, no box and no artwork', async (t) => {
     for (const mode of ['light', 'dark'] as const) {
       const h = await rowsHarness(t, { rows: tiers.map((tier, index) => person(index, tier)), mode });
       const styles = tiers.map((_, index) => flatten(h.node(`ranking-item-user-${index}`).props.style));
-      assert.deepEqual([styles[0].backgroundColor, styles[0].borderColor, styles[0].borderWidth, styles[0].borderRadius],
-        [semantic.surface, semantic.border, 1, 14], mode);
+      assert.deepEqual([styles[0].paddingVertical, styles[0].borderBottomWidth, styles[0].borderBottomColor],
+        [14, HAIRLINE, semantic.border], mode);
+      // No card around a row: nothing but the divider is drawn, and rows touch (no gap between boxes).
+      assert.deepEqual(['backgroundColor', 'borderWidth', 'borderColor', 'borderRadius', 'marginBottom', 'shadowOpacity', 'elevation']
+        .filter((key) => styles[0][key] !== undefined), [], mode);
       for (const [index, style] of styles.entries()) assert.deepEqual(style, styles[0], `${mode} ${tiers[index]}`);
       assert.equal(tiers.every((_, index) => h.node(`ranking-item-user-${index}`).props.underlay === undefined), true, 'no row art');
       assert.equal(h.hostsStarting('ranking-tier-background-').length, 0, 'no tier background ids');
@@ -207,7 +214,7 @@ describe('랭킹 목록 행: 일반 카드', () => {
 describe('랭킹 목록 행: 내 행', () => {
   const rows = TIERS.map((tier, index) => person(index, tier));
 
-  it('only my row gets one 나 chip, one ring and a label starting with 내 순위; other labels are unchanged', async (t) => {
+  it('only my row gets one 나 chip, one wash (ranking-me-ring) and a label starting with 내 순위; other labels are unchanged', async (t) => {
     const others = await rowsHarness(t, { rows, mine: 'sp-99' });
     const h = await rowsHarness(t, { rows, mine: 'sp-2' });
     assert.equal(h.hosts('ranking-me-chip').length, 1);
@@ -220,7 +227,7 @@ describe('랭킹 목록 행: 내 행', () => {
       assert.equal(h.label(`user-${index}`), index === 2 ? `내 순위, ${label}` : label);
     }
     assert.equal(h.label('user-2'), '내 순위, Gold 티어, 수익률 +1.5%, 총자산 999,999원');
-    // The chip and the ring are decoration: hidden from screen readers, the ring never takes a touch.
+    // The chip and the wash are decoration: hidden from screen readers, the wash never takes a touch.
     assert.equal(hidden(h.node('ranking-me-chip')) && hidden(h.node('ranking-me-ring')), true);
     assert.equal(h.node('ranking-me-ring').props.pointerEvents, 'none');
     assert.equal(strings(h.node('ranking-me-chip')).join(''), '나');
@@ -259,24 +266,31 @@ describe('랭킹 목록 행: 내 행', () => {
     }
   });
 
-  it('the ring sits 3 outside the card on every tier, 2 wide, concentric, colored by mode, without moving the row', async (t) => {
-    for (const [mode, color] of [['light', '#B8860B'], ['dark', '#F2C14E']] as const) {
+  it("my row's mark is a quiet brand wash behind the row, edge to edge, colored by mode, without moving the row", async (t) => {
+    for (const mode of ['light', 'dark'] as const) {
       for (const tier of ['master', 'gold', null]) {
         const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-1', mode });
-        const ring = flatten(h.node('ranking-me-ring').props.style);
-        // Absolute offsets start inside the card's 1px border, so it is added back.
-        assert.equal(flatten(h.node('ranking-item-user-1').props.style).borderWidth, 1);
-        assert.deepEqual([ring.position, ring.top, ring.left, ring.right, ring.bottom], ['absolute', -6, -6, -6, -6], `${mode} ${tier}`);
-        assert.deepEqual([ring.borderWidth, ring.borderRadius, ring.borderColor], [2, 19, color], `${mode} ${tier}`);
-        assert.equal(ring.backgroundColor === undefined, true, 'the card shows through');
+        const row = h.node('ranking-item-user-1');
+        const mark = h.node('ranking-me-ring');
+        const wash = flatten(mark.props.style);
+        // The row's full height, and out across the list's side padding to the screen edges.
+        assert.deepEqual([wash.position, wash.top, wash.bottom, wash.left, wash.right],
+          ['absolute', 0, 0, -LIST_PADDING, -LIST_PADDING], `${mode} ${tier}`);
+        // A fill only — the brand's wash for the mode — with no outline or corner of its own.
+        assert.deepEqual([wash.backgroundColor, wash.borderWidth, wash.borderColor, wash.borderRadius],
+          [brandAccent[mode].wash, undefined, undefined, undefined], `${mode} ${tier}`);
+        // Painted under the row's content: it comes before every word in the row.
+        const inRow = row.findAll((node: any) => typeof node.type === 'string');
+        assert.equal(inRow.indexOf(mark) >= 0 && inRow.indexOf(mark) < inRow.findIndex((node: any) => node.type === 'Text'), true, `${mode} ${tier}`);
         // The row's own style is the same as anyone's: no margin, padding or size change.
         const others = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-9', mode });
-        assert.deepEqual(flatten(h.node('ranking-item-user-1').props.style), flatten(others.node('ranking-item-user-1').props.style));
+        assert.deepEqual(flatten(row.props.style), flatten(others.node('ranking-item-user-1').props.style));
       }
     }
+    assert.deepEqual([brandAccent.light.wash, brandAccent.dark.wash], ['rgba(50, 111, 229, 0.10)', 'rgba(112, 175, 255, 0.14)']);
   });
 
-  it('a list without my row (friends) shows no chip or ring; the final ranking still finds my row', async (t) => {
+  it('a list without my row (friends) shows no chip or wash; the final ranking still finds my row', async (t) => {
     const h = await rowsHarness(t, { rows, friends: [rows[0], rows[4]], mine: 'sp-2' });
     assert.equal(h.has('ranking-me-chip'), true);
     await act(async () => h.node('ranking-tab-friends').props.onPress());
@@ -347,7 +361,15 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
       assert.deepEqual(card.columns, ['info', 'emblem'], 'two columns: information, then the emblem');
       assert.equal(card.emblemColumn.findAll((node: any) => node.props.testID === 'ranking-my-tier').length > 0, true);
       assert.deepEqual([text(h, 'ranking-my-tier'), h.hostsStarting('home-emblem-').length, h.has('home-emblem-gold')], ['Gold', 1, true]);
-      assert.equal(h.has(`home-tier-background-gold-${mode}`), true, "the tier's card art stays");
+      // One flat card: the surface with a hairline outline, and no tier artwork behind the emblem.
+      assert.equal(h.hostsStarting('home-tier-background-').length + h.hostsStarting('tier-stage').length, 0, 'no card art or light');
+      const surface = flatten(h.node('ranking-my-card').props.style);
+      assert.deepEqual([surface.backgroundColor, surface.borderColor, surface.borderWidth, surface.borderRadius],
+        [semantic.surface, semantic.border, HAIRLINE, 14], mode);
+      // The rank is the card's largest type, beside the emblem.
+      const rank = flatten(h.node('ranking-my-rank').props.style);
+      assert.deepEqual([rank.fontSize, rank.fontWeight, rank.fontVariant, rank.color], [40, '800', ['tabular-nums'], undefined], mode);
+      assert.equal(card.leftTexts.every((node: any) => node === h.node('ranking-my-rank') || flatten(node.props.style).fontSize < rank.fontSize), true);
       // Left aligned: nothing in the information column is centered or pushed right.
       assert.equal(card.leftTexts.every((node: any) => [undefined, 'left'].includes(flatten(node.props.style).textAlign)), true);
       assert.deepEqual(card.boxes.filter(({ direction, main, cross }: any) => direction === 'row'
@@ -396,7 +418,9 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
         const card = layout(h);
         assert.deepEqual([card.groups, card.figures.map((pair: string[]) => pair[0])], [['profile', 'rank', 'figures'], ['수익률', '총자산']]);
         assert.deepEqual([h.hostsStarting('home-emblem-').length, h.hostsStarting('home-tier-background-').length], [0, 0]);
-        assert.equal(flatten(h.node('ranking-my-card').props.style).backgroundColor, semantic.surface, where);
+        const surface = flatten(h.node('ranking-my-card').props.style);
+        assert.deepEqual([surface.backgroundColor, surface.borderColor, surface.borderWidth, surface.borderRadius],
+          [semantic.surface, semantic.border, HAIRLINE, 14], where);
         // The total's own style — the screen's text color, 16/700 — with no direction chip.
         const ink = flatten(h.node('ranking-my-return').props.style);
         assert.deepEqual(ink, flatten(h.node('ranking-my-total').props.style), where);
@@ -409,7 +433,7 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
     }
   });
 
-  it("on tier art every rate takes the tier's foreground and halo, exactly as the total — no direction color or chip, in either palette", async (t) => {
+  it("on every tier's flat card every rate is drawn exactly as the total, in the screen's ink — no tier color, halo, direction color or chip, in either palette", async (t) => {
     for (const palette of ['red_blue', 'green_red'] as const) {
       for (const mode of ['light', 'dark'] as const) {
         for (const tier of TIERS) {
@@ -418,21 +442,23 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
             ...(palette === 'red_blue' ? [['0', '0%', semantic.text], ['0.001', '0%', semantic.text], [null, '-', semantic.text]] : [])] as const;
           for (const [returnRate, shown, listColor] of cases) {
             const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier, rate(returnRate))], mine: 'sp-1', mode, palette });
-            const foreground = h.tierForeground(getHomeTier(tier, mode), mode);
             const ink = flatten(h.node('ranking-my-return').props.style);
             const where = `${palette} ${mode} ${tier} ${returnRate}`;
             assert.equal(h.has('ranking-my-return-chip'), false, where);
-            // Size, weight, line height, digits, ink and halo: the total's, so it reads on every tier's art.
+            // Size, weight, line height and digits: the total's own style. No color of its own: the screen's text ink.
             assert.deepEqual(ink, flatten(h.node('ranking-my-total').props.style), where);
-            assert.deepEqual([ink.color, ink.fontSize, ink.fontWeight, ink.lineHeight], [foreground.color, 16, '700', 22], where);
-            assert.equal(ink.textShadowColor ?? 'none', foreground.textShadowColor ?? 'none', where);
-            assert.equal(ink.textShadowRadius ?? 'none', foreground.textShadowRadius ?? 'none', where);
+            assert.deepEqual([ink.color, ink.fontSize, ink.fontWeight, ink.lineHeight, ink.fontVariant], [undefined, 16, '700', 22, ['tabular-nums']], where);
+            // No halo: there is no artwork under the words to read against.
+            assert.deepEqual([ink.textShadowColor, ink.textShadowRadius], [undefined, undefined], where);
             // In its figure row beside its label, where the chip used to sit.
             assert.deepEqual(flatten(hostParent(h.node('ranking-my-return')).props.style),
               flatten(hostParent(h.node('ranking-my-total')).props.style), where);
             assert.equal(text(h, 'ranking-my-return'), shown, where);
-            assert.deepEqual([flatten(h.node('ranking-my-total').props.style).color, flatten(h.node('ranking-my-rank').props.style).color],
-              [foreground.color, foreground.color], where);
+            // The total, the rank and the tier name share that ink on every tier, Whale in Light included.
+            for (const id of ['ranking-my-total', 'ranking-my-rank', 'ranking-my-tier']) {
+              const style = flatten(h.node(id).props.style);
+              assert.deepEqual([style.color, style.textShadowColor], [undefined, undefined], `${where} ${id}`);
+            }
             // The list row of the same standing keeps the financial role color.
             assert.equal(flatten(h.node('ranking-return-user-1').props.style).color, listColor, where);
           }
@@ -450,14 +476,14 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
     assert.deepEqual([figure.flexDirection, figure.flexWrap, flatten(h.node('ranking-my-total').props.style).flexShrink], ['row', 'wrap', 1]);
   });
 
-  it('최종 랭킹 확정 sits under the rank; on Whale in Light (dark art) it takes the foreground instead of the error red', async (t) => {
+  it('최종 랭킹 확정 sits under the rank in the error red on every tier and mode (the flat card has no dark art to dodge)', async (t) => {
     for (const mode of ['light', 'dark'] as const) {
       for (const tier of TIERS) {
         const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-1', mode, settled: true });
         const settled = flatten(h.node('ranking-my-settled').props.style);
-        const foreground = h.tierForeground(getHomeTier(tier, mode), mode);
-        assert.deepEqual([settled.color, settled.fontWeight], [tier === 'master' && mode === 'light' ? foreground.color : semantic.error, '800'],
-          `${mode} ${tier}`);
+        assert.deepEqual([settled.color, settled.fontWeight, settled.textShadowColor], [semantic.error, '700', undefined], `${mode} ${tier}`);
+        // Under the rank, in the rank's own group.
+        assert.deepEqual(strings(hostParent(h.node('ranking-my-settled'))), ['내 순위', '#2', '최종 랭킹 확정'], `${mode} ${tier}`);
       }
     }
   });

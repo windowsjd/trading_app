@@ -19,6 +19,22 @@ function render(t: any, props: Record<string, unknown>) {
   return { renderer, node, alerts, hostView, ActionPressable: h.ActionPressable };
 }
 
+it('is a pill: fully rounded with 15 above and below the label and 16 at its ends; one flat brand fill, no outline or shadow', (t) => {
+  const r = render(t, {});
+  const hosts = r.renderer.root.findAll((n: any) => typeof n.type === 'string');
+  /** The one value a style key takes anywhere in the button (ActionPressable splits a button's style over its target and surface). */
+  const only = (key: string) => [...new Set(hosts.map((n: any) => flatten(n.props.style)[key]).filter((value: unknown) => value !== undefined))];
+  assert.equal(flatten(r.node('cta').props.style).borderRadius, 9999, 'the touch target is the pill');
+  assert.deepEqual([only('paddingVertical'), only('paddingHorizontal')], [[15], [16]]);
+  assert.deepEqual(['borderWidth', 'shadowOpacity', 'shadowRadius', 'elevation'].flatMap(only), []);
+  // The primary background: a single flat fill in the brand blue, clipped to the same pill, no gradient stops.
+  const background = r.renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground');
+  assert.equal(background.length, 1);
+  const fill = flatten(background[0].findAll((n: any) => typeof n.type === 'string')[0].props.style);
+  assert.deepEqual([fill.backgroundColor, fill.borderRadius], ['#326FE5', 9999]);
+  assert.equal(r.renderer.root.findAll((n: any) => ['Svg', 'LinearGradient', 'Stop'].includes(n.type)).length, 0);
+});
+
 it('an unlocked button renders exactly as before: no caption, no wrapper', (t) => {
   const r = render(t, { style: { flex: 1, minHeight: 50, backgroundColor: '#326FE5' } });
   assert.equal(r.node('cta-learning-caption') === undefined, true);

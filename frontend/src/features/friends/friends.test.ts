@@ -240,7 +240,21 @@ describe('overall menu and server privacy setting', () => {
     menu.rows.forEach((node: any) => node.props.onPress());
     assert.deepEqual(menu.navigations, ['My', 'Friends', 'Record', 'Notices', 'Inquiry', 'Settings']);
   });
-  it('marks 친구 with a small red dot (not a count) only while received requests wait, without moving the box', () => {
+  it('every menu is an open row: no box, a hairline under it and a chevron at the end', () => {
+    const menu = overallMenu(false);
+    assert.equal(menu.rows.length, 6);
+    for (const row of menu.rows) {
+      const { borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor } = row.props.style;
+      assert.deepEqual([borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor],
+        [undefined, undefined, undefined, 16, 'row', 'space-between', semantic.border], row.props.testID);
+      assert.equal('borderBottomWidth' in row.props.style, true, row.props.testID);
+      const children = React.Children.toArray(row.props.children) as any[];
+      assert.equal(children.length, 2, row.props.testID);
+      assert.equal(elements(children[0], 'Text').length, 1, 'the label first');
+      assert.equal(children[1].type?.name, 'RowChevron', 'the chevron last');
+    }
+  });
+  it('marks 친구 with a small red dot (not a count) only while received requests wait, without moving the row', () => {
     const none = overallMenu(false);
     assert.equal(none.rows.some((row: any) => none.dots(row).length > 0), false, 'no dot without pending requests');
     assert.equal(none.row('Friends').props.accessibilityLabel === undefined, true);
@@ -249,9 +263,11 @@ describe('overall menu and server privacy setting', () => {
     const [dot] = pending.dots(friends);
     assert.equal(dot === undefined, false);
     assert.deepEqual(pending.rows.filter((row: any) => pending.dots(row).length > 0).map((row: any) => row.props.testID), ['overall-Friends']);
-    // Top-right corner, inside the box: absolutely placed, so the box keeps its size and the label its place.
+    // It hangs off the label's top-right corner: absolutely placed, so the row keeps its height and the label its place.
     const { position, top, right, width, height, borderRadius, backgroundColor } = dot.props.style;
-    assert.deepEqual([position, top, right, width, height, borderRadius, backgroundColor], ['absolute', 10, 10, 8, 8, 4, '#F04452']);
+    assert.deepEqual([position, top, right, width, height, borderRadius, backgroundColor], ['absolute', 0, -12, 8, 8, 4, '#F04452']);
+    const label = (menu: any) => elements(menu.row('Friends'), 'Text')[0];
+    assert.deepEqual(label(pending).props.style, label(none).props.style);
     assert.deepEqual(friends.props.style, none.row('Friends').props.style);
     assert.equal(elements(dot, 'Text').length, 0, 'a plain dot, no number');
     assert.equal(dot.props.pointerEvents, 'none');

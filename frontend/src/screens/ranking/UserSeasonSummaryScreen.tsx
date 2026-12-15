@@ -154,11 +154,11 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
       <View style={self ? styles.cardOnly : undefined}>
         <StandingCard testIDPrefix="user-summary" tier={getRankingTier(season)} rankLabel="시즌 순위" rank={season?.rank}
           settled={!!season?.finalTier} figures={season}
-          header={(foreground) => (
+          header={() => (
             // Same profile order as the ranking list: photo left, name right.
             <View style={styles.profile}>
               <ProfileAvatar profileImageUrl={user.profileImageUrl} size={36} testID="user-summary-avatar" />
-              <Text testID="user-summary-nickname" style={[styles.nickname, foreground]}>{user.nickname}</Text>
+              <Text testID="user-summary-nickname" style={styles.nickname}>{user.nickname}</Text>
             </View>
           )}
           spotlight={{ context: `${season?.id}|${season?.finalTier ? 'final' : 'daily'}|${user.id}`, paused: !focused, memory: SUMMARY_SPOTLIGHT_MEMORY }} />
@@ -196,7 +196,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
             {portfolio.holdings.length ? (
               portfolio.holdings.map((item) => (
                 <View key={item.assetId} style={styles.row}>
-                  <PositionAssetRow position={item} testID={`friend-spot-${item.assetId}`} />
+                  <PositionAssetRow enclosed position={item} testID={`friend-spot-${item.assetId}`} />
                   <Text style={styles.helper}>
                     {item.weight === null
                       ? '비중 확인 불가'
@@ -218,7 +218,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
               </Text>
             ) : null}
             {portfolio.futures.positions.length ? portfolio.futures.positions.map(position => (
-              <FuturesPositionRow key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
+              <FuturesPositionRow enclosed key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
                 evaluatedAt={portfolio.futures.evaluatedAt} now={Date.parse(portfolio.futures.evaluatedAt)} />
             )) : <Text style={styles.helper}>포지션이 없습니다.</Text>}
           </View>

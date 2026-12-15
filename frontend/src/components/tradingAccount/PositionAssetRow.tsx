@@ -7,9 +7,15 @@ import { financial } from '../../theme/financialColors';
 import { getPositionAssetDisplay, type SpotHoldingDisplay } from '../../features/position/assetDisplay';
 import AssetLogo from '../../features/market/AssetLogo';
 
-type Props = { position: SpotHoldingDisplay; onPress?: () => void; testID?: string; style?: StyleProp<ViewStyle>; accessibilityHint?: string };
+type Props = {
+  position: SpotHoldingDisplay; onPress?: () => void; testID?: string; style?: StyleProp<ViewStyle>; accessibilityHint?: string;
+  /** Inside a caller's own box (asset detail, portfolio, a friend's summary): no divider, the box's own spacing. */
+  enclosed?: boolean;
+  /** The final row of an open list: no divider under it (the next section draws its own). */
+  last?: boolean;
+};
 
-export default function PositionAssetRow({ position, onPress, testID, style, accessibilityHint }: Props) {
+export default function PositionAssetRow({ position, onPress, testID, style, accessibilityHint, enclosed = false, last = false }: Props) {
   const display = getPositionAssetDisplay(position);
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 300;
@@ -38,8 +44,8 @@ export default function PositionAssetRow({ position, onPress, testID, style, acc
   </>;
   return (
     <>
-      {onPress ? <ActionPressable testID={testID} style={[styles.row, style]} onPress={onPress} accessibilityRole="button" accessibilityHint={accessibilityHint}>{content}</ActionPressable>
-        : <View testID={testID} style={[styles.row, style]}>{content}</View>}
+      {onPress ? <ActionPressable testID={testID} style={[styles.row, enclosed && styles.enclosed, last && styles.last, style]} onPress={onPress} accessibilityRole="button" accessibilityHint={accessibilityHint}>{content}</ActionPressable>
+        : <View testID={testID} style={[styles.row, enclosed && styles.enclosed, last && styles.last, style]}>{content}</View>}
       {position.valuation.state === 'stale_cache' && position.valuation.diagnostic ? <AdminDiagnosticPanel diagnostic={position.valuation.diagnostic} /> : null}
     </>
   );
@@ -51,17 +57,20 @@ const directionStyles = StyleSheet.create({
   neutral: { color: semantic.secondary },
 });
 const styles = StyleSheet.create({
-  row: { minWidth: 0, paddingVertical: 6, gap: 4 },
+  // An open row: no box, a hairline under it.
+  row: { minWidth: 0, paddingVertical: 14, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: semantic.border },
+  enclosed: { paddingVertical: 6, borderBottomWidth: 0 },
+  last: { borderBottomWidth: 0 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minWidth: 0 },
   leading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   identity: { flex: 1, minWidth: 0, gap: 2 },
-  name: { minWidth: 0, fontSize: 18, lineHeight: 27, fontWeight: '700' },
+  name: { minWidth: 0, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   quantity: { minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   // Wrap full financial values, then stack the columns at large font scales.
   values: { minWidth: 0, maxWidth: '60%', flexShrink: 1, alignItems: 'stretch', gap: 2 },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
   stackedValues: { maxWidth: '100%', width: '100%' },
-  value: { minWidth: 0, textAlign: 'right', fontSize: 18, lineHeight: 27, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  value: { minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   returnRate: { minWidth: 0, textAlign: 'right', fontSize: 14, lineHeight: 21, fontVariant: ['tabular-nums'] },
   notice: { fontSize: 12, lineHeight: 18, color: semantic.warning, textAlign: 'right' },
 });

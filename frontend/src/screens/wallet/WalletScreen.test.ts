@@ -5,7 +5,7 @@ import { createHomeHarness, elements } from '../../../test/homeTestHarness.cjs';
 import { holding } from '../../../test/positionFixture.ts';
 import { HoldingsContractError } from '../../features/tradingAccount/holdings.ts';
 import type { TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
-import { primaryGradient, semantic } from '../../theme/tokens.ts';
+import { brandAccent, semantic } from '../../theme/tokens.ts';
 import { questProgress } from '../../../test/questFixtures.ts';
 
 const text = (tree) => elements(tree, 'Text').flatMap((node) => node.props.children).join(' ');
@@ -114,17 +114,20 @@ describe('selected account Wallet and shared Home holdings', () => {
         assert.equal(button.props.children === content, true);
         assert.equal(content.props.children.length === 2 && content.props.children[0] === surface && content.props.children[1] === caption, true, 'one measured group contains the icon surface, gap and label');
         assert.equal(elements(item, 'Pressable').length, 1, 'one accessible action per item');
+        // A circle in the brand's quiet wash (2026-12-12), its icon in the brand ink: no solid or
+        // gradient primary layer inside it, no outline and no shadow.
         const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
-        assert.equal(visual.backgroundColor, primaryGradient.colors[0]);
-        assert.deepEqual([visual.width, visual.height, visual.borderRadius], [52, 52, 12]);
-        const background = elements(surface).find(node => typeof node.type === 'function');
-        assert.equal(background.type.name, 'PrimaryButtonBackground');
-        assert.deepEqual(background.props.shape, { borderRadius: 12 });
-        assert.equal(button.props.primary, undefined, 'gradient is confined to the inner surface');
+        assert.equal(visual.backgroundColor, brandAccent.light.wash);
+        assert.deepEqual([visual.width, visual.height, visual.borderRadius], [52, 52, 26]);
+        assert.deepEqual([visual.borderWidth, visual.shadowOpacity, visual.elevation, visual.opacity], [undefined, undefined, undefined, undefined]);
+        assert.equal(elements(surface).filter(node => typeof node.type === 'function' && node.type.name === 'PrimaryButtonBackground').length, 0);
+        // The quest highlight follows the circle.
+        assert.deepEqual(elements(surface, 'QuestTargetHighlight').map(node => node.props.radius), [26]);
+        assert.equal(button.props.primary, undefined, 'the action itself paints no primary background');
         assert.equal(button.props.style.backgroundColor, undefined);
         assert.equal(caption.props.style[0].color, semantic.secondary);
         assert.equal(elements(button, 'Svg').length, 1);
-        assert.equal(elements(button, 'Svg')[0].props.stroke, primaryGradient.foreground);
+        assert.equal(elements(button, 'Svg')[0].props.stroke, brandAccent.light.ink);
         assert.equal(elements(surface, 'Text').length, 0, 'compact icon surface remains text-free');
         assert.equal(caption.props.children, label);
         assert.equal(button.props.accessibilityLabel, label);
@@ -254,11 +257,23 @@ describe('selected account Wallet and shared Home holdings', () => {
     h.account = { ...h.account, id: 'beginner-1', mode: 'beginner' };
     h.seed(h.account, { points: [] });
     const caption = () => find(h.renderWallet().tree, 'wallet-transfer-learning-caption');
+    /** The 이체 circle as drawn: its fill and opacity, the icon's stroke, and whether the lock mark sits on it. */
+    const circle = () => {
+      const surface = find(h.renderWallet().tree, 'wallet-transfer-surface');
+      const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
+      return { fill: visual.backgroundColor, opacity: visual.opacity, stroke: elements(surface, 'Svg')[0].props.stroke,
+        lock: elements(surface).filter((node) => typeof node.type === 'function' && node.type.name === 'LearningLock').length };
+    };
     h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(0));
     assert.deepEqual(elements(caption(), 'Text').map((node) => node.props.children), ['퀘스트 완료 후 이용 가능합니다.']);
+    // Locked: a neutral, dimmed circle with the secondary icon and the lock mark — never the brand accent.
+    assert.deepEqual(circle(), { fill: semantic.raised, opacity: 0.45, stroke: semantic.secondary, lock: 1 });
     // QUEST 01 done: 이체 opens and the line goes.
     h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(1));
     assert.equal(caption() === undefined, true);
+    assert.deepEqual(circle(), { fill: brandAccent.light.wash, opacity: undefined, stroke: brandAccent.light.ink, lock: 0 });
+    // The accent pair of each appearance: the brand blue on a 10 % wash in Light, its lighter tone on a 14 % wash in Dark.
+    assert.deepEqual(brandAccent, { light: { ink: '#326FE5', wash: 'rgba(50, 111, 229, 0.10)' }, dark: { ink: '#70AFFF', wash: 'rgba(112, 175, 255, 0.14)' } });
   });
   it('an unavailable total preserves independently known cash and stale/unavailable holdings', (t) => {
     const h = createHomeHarness(); t.after(h.close); h.seed(h.account, { points: [] });

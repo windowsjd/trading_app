@@ -129,10 +129,12 @@ const styles = StyleSheet.create({
   iconLabel: { flexShrink: 1 },
   button: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
-    paddingVertical: 14,
-    // Horizontal padding so a long Korean label does not run to the edges, and
-    // no numberOfLines so it wraps instead of being cut (작업 10 §B-8).
+    // A full pill; a label that wraps keeps the same end curves.
+    borderRadius: 9999,
+    paddingVertical: 15,
+    // Horizontal padding so a long Korean label does not run into the pill's
+    // curved ends, and no numberOfLines so it wraps instead of being cut
+    // (작업 10 §B-8). Unchanged at 16: a wrapped label keeps the width it had.
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',

@@ -2,7 +2,6 @@ import React from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { Platform, SafeAreaView, ScrollView, StyleSheet, View } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
-import { useAppearance } from '../../theme/appearance';
 import { getScreenContentStyle } from '../../theme/screenLayout';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import type { HomeScreenProps } from '../../app/navigation/types';
@@ -23,7 +22,6 @@ import HomeHotMarket, { useHomeHotMarket } from './HomeHotMarket';
  */
 export default function GuestHomeScreen(_props: HomeScreenProps) {
   const rootNavigation = useRootNavigation();
-  const { mode } = useAppearance();
   // HOT reads (and re-reads) only while Home is in front; a return re-reads a stale list.
   const hot = useHomeHotMarket(useIsFocused());
   const refresh = usePullToRefresh([hot.refreshQuery]);
@@ -37,7 +35,7 @@ export default function GuestHomeScreen(_props: HomeScreenProps) {
     });
 
   return (
-    <SafeAreaView style={[styles.container, mode === 'light' && styles.lightCanvas]}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.body}>
         <ScrollView testID="guest-home" refreshControl={refresh.refreshControl} contentContainerStyle={styles.content}>
           <View style={styles.assetOverview}>
@@ -54,8 +52,7 @@ export default function GuestHomeScreen(_props: HomeScreenProps) {
 // Home's own frame (HomeScreen + GeneralAccountHome), unchanged.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
-  lightCanvas: { backgroundColor: semantic.raised },
   body: { flex: 1 },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12, paddingBottom: 24 },
-  assetOverview: { gap: 4, minWidth: 0 },
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
+  assetOverview: { gap: 24, minWidth: 0 },
 });

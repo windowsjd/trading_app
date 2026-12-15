@@ -16,13 +16,13 @@ export default function FuturesPositionsSection({ holdings, onOpen, limit, testI
     <Text accessibilityRole="header" style={styles.title}>포지션</Text>
     {holdings.isError ? <ErrorState error={holdings.error} title="포지션을 불러오지 못했습니다." onRetry={() => void holdings.refetch()} />
       : !holdings.data ? <SectionSkeleton lines={2} />
-        : holdings.data.positions.length === 0 ? <InlineEmptyState title="포지션이 없습니다." testID={`${testID}-empty`} />
-          : holdings.data.positions.slice(0, limit).map(position => <FuturesPositionRow key={position.id}
+        : holdings.data.positions.length === 0 ? <InlineEmptyState plain title="포지션이 없습니다." testID={`${testID}-empty`} />
+          : holdings.data.positions.slice(0, limit).map((position, index, shown) => <FuturesPositionRow key={position.id}
             testID={`${testID}-${position.id}`} position={futuresHolding(position)} evaluatedAt={holdings.data.evaluatedAt}
-            now={holdings.clock} onPress={onOpen ? () => onOpen(position) : undefined} />)}
+            now={holdings.clock} onPress={onOpen ? () => onOpen(position) : undefined} last={index === shown.length - 1} />)}
   </View>;
 }
 const styles = StyleSheet.create({
-  section: { minWidth: 0, gap: 4, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: semantic.border },
+  section: { minWidth: 0, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: semantic.border },
   title: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
 });

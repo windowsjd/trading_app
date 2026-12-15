@@ -202,8 +202,9 @@ export default function GeneralAccountHome({
 }
 
 const styles = StyleSheet.create({
-  assetOverview: { gap: 4, minWidth: 0 },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12, paddingBottom: 24 },
+  assetOverview: { gap: 12, minWidth: 0 },
+  // 24 between sections; the last one ends 32 above the banner under the list.
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
   warningBox: {
     borderRadius: 12,
     padding: 12,

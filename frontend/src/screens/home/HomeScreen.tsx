@@ -2,7 +2,6 @@ import { semantic } from '../../theme/tokens';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleSheet, SafeAreaView, View } from '../../theme/native';
-import { useAppearance } from '../../theme/appearance';
 
 import type { HomeScreenProps } from '../../app/navigation/types';
 import { useRootNavigation } from '../../app/navigation/navigationHooks';
@@ -61,7 +60,6 @@ export default function HomeScreen({ navigation }: Props) {
   const accountContext = useHomeAccountContext(selectedAccount);
   const hot = useHomeHotMarket(!!selectedAccount);
   const communityHot = useHomeCommunityHot(!!selectedAccount);
-  const { mode } = useAppearance();
   const focused = useIsFocused();
   // 보상 (2026-10-20): general accounts only — never season or beginner.
   const rewardAccount = selectedAccount?.mode === 'general' ? selectedAccount : null;
@@ -145,7 +143,7 @@ export default function HomeScreen({ navigation }: Props) {
     });
 
   return (
-    <SafeAreaView style={[styles.container, mode === 'light' && styles.lightCanvas]}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.body}>
         {selectedAccount.mode !== 'season' ? (
           <GeneralAccountHome
@@ -174,7 +172,9 @@ export default function HomeScreen({ navigation }: Props) {
         )}
       </View>
       {/* The banner (2026-11-07): Home's last band, right above the tab bar, for
-          every mode; the body above gives it room, so nothing is covered. */}
+          every mode. It sits below the body, never over it; the body's scroll
+          content ends with HOME_CONTENT_STYLE's bottom padding, so HOT's last
+          row and button scroll clear of the banner's top edge. */}
       <BannerAdSlot testID="home-banner-ad" />
       {rewardSheet}
     </SafeAreaView>
@@ -182,10 +182,8 @@ export default function HomeScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // One flat canvas in both appearances: Home's sections are open lists
+  // separated by space and hairlines, not cards over a tinted canvas.
   container: { flex: 1, backgroundColor: semantic.screen },
-  // Borderless Home cards are separated by surface over canvas. Light screen
-  // and surface are nearly identical, so Light Home uses the existing raised
-  // tone as its canvas; Dark keeps screen, already distinct from surface.
-  lightCanvas: { backgroundColor: semantic.raised },
   body: { flex: 1 },
 });
