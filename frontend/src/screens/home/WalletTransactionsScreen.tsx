@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { financial } from '../../theme/financialColors';
 import { semantic } from '../../theme/tokens';
@@ -317,10 +318,11 @@ function FilterChip({
     <ActionPressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[styles.chip, active && styles.chipActive]}
+      aria-selected={active}
+      style={[filterChip.base, active && filterChip.selected]}
       onPress={onPress}
     >
-      <Text style={active ? styles.chipTextActive : styles.chipText}>
+      <Text style={active ? filterChip.selectedText : filterChip.text}>
         {label}
       </Text>
     </ActionPressable>
@@ -345,17 +347,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: semantic.secondary },
   filterGroup: { gap: 8 },
   filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: {
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: semantic.raised,
-  },
-  chipActive: { backgroundColor: semantic.selected, borderColor: semantic.selected },
-  chipText: { color: semantic.text, fontWeight: '600' },
-  chipTextActive: { color: semantic.onAccent, fontWeight: '600' },
   rowCard: {
     borderWidth: 1,
     borderColor: semantic.border,

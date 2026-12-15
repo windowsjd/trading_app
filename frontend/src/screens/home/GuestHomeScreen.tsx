@@ -53,6 +53,6 @@ export default function GuestHomeScreen(_props: HomeScreenProps) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
   body: { flex: 1 },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
-  assetOverview: { gap: 24, minWidth: 0 },
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 16, paddingBottom: 32 },
+  assetOverview: { gap: 16, minWidth: 0 },
 });

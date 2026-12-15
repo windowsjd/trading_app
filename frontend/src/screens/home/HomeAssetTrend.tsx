@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from '../../theme/native';
-import { primaryGradient, semantic } from '../../theme/tokens';
+import { filterChip, secondaryButton } from '../../theme/controlStyles';
+import { semantic } from '../../theme/tokens';
 import { LineChart } from '../../components/charts';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
 import ActionPressable from '../../components/common/ActionPressable';
@@ -13,12 +14,12 @@ export const HOME_EQUITY_RANGES = ['7d', '30d', '90d', '180d', '360d'] as const;
 export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
 
 /**
- * The disclosure (a pill right under the total assets) and its content are
+ * The disclosure under the total assets and its content are
  * adjacent in both account modes. A season account's tier name shares the
  * disclosure's row (`trailing`), centered on the same line under the emblem
  * above it. Collapsed by default: the daily history is read only once it is
  * opened. Open, the chart sits on the canvas with no box of its own, under a
- * row of period pills.
+ * row of period filters.
  */
 export default function HomeAssetTrend({
   expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
@@ -53,7 +54,7 @@ export default function HomeAssetTrend({
       style={[styles.toggle, !!trailing && styles.toggleLead]}
     >
       <Text style={styles.toggleText}>자산추이 보기</Text>
-      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
+      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.text} />
     </ActionPressable>
   );
   return (
@@ -73,10 +74,11 @@ export default function HomeAssetTrend({
                   accessibilityState={{ selected: period === range }}
                   aria-selected={period === range}
                   onPress={() => onRangeChange(period)}
-                  hitSlop={{ top: 4, bottom: 4 }}
-                  style={[styles.period, period === range && styles.selected]}
+                  style={styles.period}
+                  underlay={<View pointerEvents="none" style={[styles.periodSurface, period === range && filterChip.selected]} />}
+                  feedbackStyle={styles.periodSurface}
                 >
-                  <Text style={[styles.periodText, period === range && styles.selectedText]}>
+                  <Text style={[styles.periodText, period === range && filterChip.selectedText]}>
                     {period.toUpperCase()}
                   </Text>
                 </ActionPressable>
@@ -111,25 +113,25 @@ export default function HomeAssetTrend({
 
 const styles = StyleSheet.create({
   container: { minWidth: 0 },
-  // A pill at the hero's left edge.
-  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
-    paddingHorizontal: 14, borderRadius: 9999, backgroundColor: semantic.secondaryActionSurface },
+  toggle: { ...secondaryButton, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
+    paddingHorizontal: 14 },
   // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
   // tier name under the emblem and moves the disclosure to the next line.
   toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
   toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
-  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
+  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
   // Open on the canvas: no surface, border or inset of its own.
   card: { paddingTop: 16, gap: 12, minWidth: 0 },
   header: { gap: 10, minWidth: 0 },
   heading: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: semantic.text },
-  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minWidth: 0 },
-  // Pills, 36 tall with a 44 touch row (hitSlop); the chosen one is the brand blue.
-  period: { minHeight: 36, minWidth: 52, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center',
-    borderRadius: 9999, backgroundColor: semantic.raised },
-  selected: { backgroundColor: primaryGradient.colors[0] },
-  periodText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: semantic.secondary, fontVariant: ['tabular-nums'] },
-  selectedText: { color: primaryGradient.foreground, fontWeight: '700' },
+  ranges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, minWidth: 0 },
+  // A 3dp inset on each side keeps the 6dp visual gap tappable. Each row
+  // owns its full height so hit areas stay separate when large text wraps.
+  period: { minWidth: 52, minHeight: 44, paddingHorizontal: 12, paddingVertical: 4,
+    alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  periodSurface: { position: 'absolute', left: 3, right: 3, top: 0, bottom: 0, borderRadius: 8,
+    backgroundColor: semantic.raised, borderWidth: 1, borderColor: 'transparent' },
+  periodText: { color: semantic.secondary, fontWeight: '600', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
   failure: { borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
   failureTitle: { fontSize: 15, fontWeight: '700', lineHeight: 21 },

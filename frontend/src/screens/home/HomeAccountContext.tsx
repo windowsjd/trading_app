@@ -138,8 +138,8 @@ export function HomeTierName({ context }: { context: HomeAccountContextData }) {
 }
 
 const styles = StyleSheet.create({
-  // No card: one row on the canvas, 20 below the header (the content's 16 + 4).
-  context: { marginTop: 4, gap: 8 },
+  // The scroll container owns the space below the header.
+  context: { gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   identity: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minWidth: 0, minHeight: HOME_PROFILE_AVATAR_SIZE },
   // Wraps (never clipped) for a long nickname or a large system font.

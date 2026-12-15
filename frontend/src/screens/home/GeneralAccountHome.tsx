@@ -179,7 +179,7 @@ export default function GeneralAccountHome({
       ) : null}
 
       <View style={styles.assetOverview}>
-        <HomeAssetHero compactBottom summary={summary} unavailableMessage={portfolioNotice?.message} />
+        <HomeAssetHero compactTop compactBottom summary={summary} unavailableMessage={portfolioNotice?.message} />
 
         <HomeAssetTrend
           expanded={trendExpanded}
@@ -202,9 +202,8 @@ export default function GeneralAccountHome({
 }
 
 const styles = StyleSheet.create({
-  assetOverview: { gap: 12, minWidth: 0 },
-  // 24 between sections; the last one ends 32 above the banner under the list.
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
+  assetOverview: { gap: 8, minWidth: 0 },
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 16, paddingBottom: 32 },
   warningBox: {
     borderRadius: 12,
     padding: 12,

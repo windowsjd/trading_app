@@ -109,7 +109,8 @@ export function FuturesMarketControls({ market, sort, onSortChange }: {
 }) {
   if (market.state !== 'ready') return null;
   return <View testID="futures-list-controls" style={styles.controls}>
-    <TextInput accessibilityLabel="선물 상품 검색" placeholder="이름 또는 심볼 검색" value={market.search} onChangeText={market.setSearch} style={styles.input} />
+    <TextInput accessibilityLabel="선물 상품 검색" placeholder="이름 또는 심볼 검색" placeholderTextColor={semantic.secondary}
+      value={market.search} onChangeText={market.setSearch} style={styles.input} />
     <View style={styles.toolbar}>
       <Text testID="futures-list-summary" style={styles.summary}>USDⓈ-M 무기한 · 24시간 기준</Text>
       <MarketSortControl value={sort} onChange={onSortChange} />
@@ -140,9 +141,8 @@ const styles = StyleSheet.create({
   summary: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   text: { fontSize: 15, color: semantic.text, flexShrink: 1 },
   hint: { fontSize: 13, color: semantic.secondary, flexShrink: 1 },
-  // The same pill as Spot's search entry.
   input: {
-    minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border, borderRadius: 9999,
-    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: semantic.raised, color: semantic.text, fontSize: 16,
+    minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border, borderRadius: 12,
+    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: semantic.input, color: semantic.text, fontSize: 16,
   },
 });

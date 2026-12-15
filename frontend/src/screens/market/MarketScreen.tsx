@@ -300,16 +300,15 @@ const styles = StyleSheet.create({
   content: { ...getHeaderScreenContentStyle(Platform.OS), gap: 0 },
   // Open: on the screen canvas at the rows' gutter, no fill or corner.
   headerSection: { gap: SCREEN_SECTION_GAP, marginBottom: 4 },
-  // A pill like the segments above it; the hairline keeps it on the light canvas.
   searchEntry: {
     minHeight: 44,
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
-    borderRadius: 9999,
+    borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: semantic.raised,
+    backgroundColor: semantic.input,
   },
   searchEntryText: {
     color: semantic.secondary,

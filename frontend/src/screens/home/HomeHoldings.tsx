@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { View, Text, StyleSheet } from '../../theme/native';
+import { secondaryButton } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
@@ -141,11 +142,11 @@ const styles = StyleSheet.create({
   // their own hairlines (PositionAssetRow, FuturesPositionRow; none under the
   // last, where the next section's hairline follows). No box, and none inside
   // it either: an empty area is a plain line.
-  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 20, minWidth: 0 },
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 12, minWidth: 0 },
   title: { fontSize: 18, lineHeight: 27, fontWeight: '700', color: semantic.text, marginBottom: 2 },
   notice: { fontSize: 13, lineHeight: 20, color: semantic.warning, paddingVertical: 8 },
   // The second empty area, divided from the first as two rows would be.
   emptyNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
-  toggle: { minHeight: 44, marginTop: 14, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, backgroundColor: semantic.secondaryActionSurface },
-  action: { fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
+  toggle: { ...secondaryButton, minHeight: 44, marginTop: 14, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  action: { fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
 });

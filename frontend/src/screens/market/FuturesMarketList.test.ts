@@ -68,6 +68,10 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   await h.flush();
   assert.deepEqual(rowIds(h), ['eth', 'xrp', 'btc', 'sol']);
 
+  const input = h.renderer.root.findAll((node: any) => node.type === 'TextInput' && node.props.accessibilityLabel === '선물 상품 검색')[0];
+  const field = flat(input.props.style);
+  assert.equal(field.borderRadius, 12);
+  assert.equal(field.minHeight >= 44, true);
   await h.input('선물 상품 검색', 'b');
   assert.deepEqual(rowIds(h), ['btc']);
   assert.equal(rowStyle('btc').borderBottomWidth, 0, 'the one row left is the last');

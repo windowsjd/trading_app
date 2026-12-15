@@ -134,7 +134,7 @@ export default function HomeAssetHero({ summary, finalResult, settled = false, c
  */
 export function HomeGuestHero() {
   return (
-    <View testID="home-guest-hero" style={styles.heroRow}>
+    <View testID="home-guest-hero" style={[styles.heroRow, styles.compactTop, styles.compactBottom]}>
       <View style={styles.hero}>
         <Text style={styles.label}>총 자산</Text>
         <Text accessibilityRole="header" style={styles.guestTitle}>로그인 후 나의 자산을 확인하세요</Text>

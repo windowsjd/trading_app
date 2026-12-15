@@ -195,7 +195,7 @@ describe('MarketScreen market switching', () => {
     assert.equal(m.errors().length, 0);
   });
 
-  it('the list is open on the screen canvas: no card around the header or the search pill, no hairline under the last row', (t) => {
+  it('the list is open on the screen canvas: no card around the header or the search field, no hairline under the last row', (t) => {
     const { semantic } = require('../../theme/tokens.ts');
     const m = marketHarness();
     t.after(() => act(() => m.renderer.unmount()));
@@ -205,10 +205,11 @@ describe('MarketScreen market switching', () => {
     const header = flatten(host('market-list-header').props.style);
     assert.deepEqual(['backgroundColor', 'borderRadius', 'borderWidth', 'padding', 'paddingHorizontal', 'shadowOpacity', 'elevation']
       .filter((key) => header[key] !== undefined), [], 'the header draws no box of its own');
-    // The search entry is a pill (still a named button), like the segments above it.
+    // The entry looks like the field it opens and stays a named button.
     const search = m.renderer.root.findAll((n: any) => n.type === 'Pressable' && n.props.accessibilityLabel === '종목 검색')[0];
     const searchStyle = flatten(search.props.style);
-    assert.deepEqual([searchStyle.borderRadius, searchStyle.borderColor, search.props.accessibilityRole], [9999, semantic.border, 'button']);
+    assert.deepEqual([searchStyle.borderRadius, searchStyle.borderColor, search.props.accessibilityRole], [12, semantic.border, 'button']);
+    assert.equal(searchStyle.backgroundColor, semantic.input);
     assert.equal(searchStyle.minHeight >= 44, true);
     // Each row is an open MarketAssetRow; only the last one drops its hairline.
     assert.deepEqual(m.rows(), ['domestic_stock-1', 'domestic_stock-2']);

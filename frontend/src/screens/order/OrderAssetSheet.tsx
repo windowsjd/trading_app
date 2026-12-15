@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -234,6 +235,7 @@ function SheetBody({ visible, progress, drag, native, reduced, onClose, onSelect
               value={searchText}
               onChangeText={setSearchText}
               placeholder="종목명 또는 심볼 검색"
+              placeholderTextColor={semantic.secondary}
               autoCapitalize="characters"
               autoCorrect={false}
               returnKeyType="search"
@@ -250,10 +252,10 @@ function SheetBody({ visible, progress, drag, native, reduced, onClose, onSelect
                     accessibilityLabel={`${option.label} 시장`}
                     accessibilityState={{ selected: active }}
                     aria-selected={active}
-                    style={[styles.scopeChip, active && styles.scopeChipActive]}
+                    style={[filterChip.base, active && filterChip.selected]}
                     onPress={() => setScope(option.key)}
                   >
-                    <Text style={active ? styles.scopeChipTextActive : styles.scopeChipText}>
+                    <Text style={active ? filterChip.selectedText : filterChip.text}>
                       {option.label}
                     </Text>
                   </ActionPressable>
@@ -404,22 +406,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   scopeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  scopeChip: {
-    minHeight: 40,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: semantic.raised,
-  },
-  scopeChipActive: {
-    backgroundColor: semantic.selected,
-    borderColor: semantic.selected,
-  },
-  scopeChipText: { color: semantic.text, fontWeight: '600' },
-  scopeChipTextActive: { color: semantic.onAccent, fontWeight: '600' },
   sortRow: { alignItems: 'flex-end' },
   list: { flex: 1 },
   // The open rows share the controls' 16 gutter.

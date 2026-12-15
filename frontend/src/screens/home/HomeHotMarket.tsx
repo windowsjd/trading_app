@@ -115,7 +115,7 @@ export default function HomeHotMarket({ hot, onOpenAsset, onOpenMarket }: {
 
 const styles = StyleSheet.create({
   // An open section like 보유종목 및 포지션: a hairline above, rows on the canvas.
-  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 20, gap: 8, minWidth: 0 },
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 12, gap: 8, minWidth: 0 },
   heading: { fontSize: 18, lineHeight: 27, fontWeight: '700' },
   caption: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
   row: { flexDirection: 'row', gap: 8, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, minHeight: 44 },

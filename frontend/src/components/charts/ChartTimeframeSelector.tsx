@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from '../../theme/native';
@@ -62,7 +63,7 @@ export default function ChartTimeframeSelector({ selectedTimeframe, onSelect }: 
                     <ActionPressable
                       key={timeframe.interval}
                       testID={`asset-timeframe-option-${timeframe.interval}`}
-                      style={[styles.option, selected && styles.selected]}
+                      style={[styles.option, selected && filterChip.selected]}
                       accessibilityRole="button"
                       accessibilityLabel={label(timeframe)}
                       accessibilityState={{ selected }}
@@ -86,8 +87,8 @@ export default function ChartTimeframeSelector({ selectedTimeframe, onSelect }: 
 }
 
 const styles = StyleSheet.create({
-  trigger: { alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: semantic.selected },
-  triggerText: { color: semantic.onAccent, fontWeight: '600', flexShrink: 1 },
+  trigger: { alignSelf: 'flex-start', maxWidth: '100%', ...filterChip.base, ...filterChip.selected },
+  triggerText: { ...filterChip.selectedText, flexShrink: 1 },
   sheetContent: { flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   title: { flexGrow: 1, flexShrink: 1, fontSize: 20, fontWeight: '700' },
@@ -96,8 +97,7 @@ const styles = StyleSheet.create({
   closeText: { fontSize: 16, color: semantic.secondary, flexShrink: 1 },
   list: { flexShrink: 1 },
   groupTitle: { fontSize: 14, color: semantic.secondary, marginTop: 12, marginBottom: 8 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: 'transparent' },
   optionText: { flex: 1, fontSize: 16, color: semantic.text },
-  selected: { backgroundColor: semantic.selected },
-  selectedText: { color: semantic.onAccent, fontWeight: '700' },
+  selectedText: filterChip.selectedText,
 });
