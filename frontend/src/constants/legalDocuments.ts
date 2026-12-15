@@ -10,7 +10,7 @@
  * Changing a document's text means raising its version on both sides
  * (legalDocuments.test.ts pins each text to its version).
  *
- * The 2026-12-15 Meta update is a draft for operator and legal review.
+ * The 2026-12-15.2 Meta update is a draft for operator and legal review.
  * Synchronize the approved text with the published page before release.
  */
 import { PRIVACY_VERSION, TERMS_VERSION } from './legal.ts';
@@ -281,7 +281,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           ['Google LLC (AdMob)', '앱 안 광고 제공·측정, 부정 이용 방지', '2항의 앱 안 광고 항목', '미국 등 Google이 정보를 처리하는 국가, 광고가 표시될 때 인터넷으로 전송', 'Google의 정책에서 정한 기간'],
         ],
       },
-      { kind: 'link', label: AD_MEASUREMENT_NOTICE.contact, url: AD_MEASUREMENT_TRANSFER.privacyUrl },
+      { kind: 'link', label: AD_MEASUREMENT_NOTICE.privacyPolicy, url: AD_MEASUREMENT_TRANSFER.privacyUrl },
+      { kind: 'link', label: AD_MEASUREMENT_NOTICE.contact, url: AD_MEASUREMENT_TRANSFER.privacyContactUrl },
       p(AD_MEASUREMENT_NOTICE.excluded)],
     },
     {

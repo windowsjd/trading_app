@@ -16,7 +16,7 @@ import {
 } from './consent.ts';
 
 /** The notice revision a stored choice answers; its words are pinned to it. */
-const PINNED = { version: '2026-12-15', sha256: '3394f8fad21fffbfc7d124bfa8986c522fb1ee47de545a82db837b2ee4add1f6' } as const;
+const PINNED = { version: '2026-12-15.2', sha256: '0ba4b77c60725cec8cfc17a4340121d2e02daf0df3c92d1e9d40ac8fe6f13488' } as const;
 
 const granted: Tracking = { status: 'granted', canAskAgain: false };
 const denied: Tracking = { status: 'denied', canAskAgain: false };
@@ -94,7 +94,8 @@ describe('광고 성과 측정 notice', () => {
     assert.match(AD_MEASUREMENT_TRANSFER.purpose, /앱 설치·실행·회원가입 완료 성과 측정 및 최적화/);
     assert.match(AD_MEASUREMENT_TRANSFER.transfer, /미국.*앱 사용 중 인터넷/);
     assert.match(AD_MEASUREMENT_TRANSFER.retention, /Meta의 데이터 정책/);
-    assert.equal(new URL(AD_MEASUREMENT_TRANSFER.privacyUrl).hostname, 'www.facebook.com');
+    assert.equal(AD_MEASUREMENT_TRANSFER.privacyUrl, 'https://www.facebook.com/privacy/policy/');
+    assert.equal(AD_MEASUREMENT_TRANSFER.privacyContactUrl, 'https://help.meta.com/support/privacy/');
     const items = AD_MEASUREMENT_TRANSFER.items;
     for (const item of ['앱 설치·실행·종료·회원가입 완료 기록', 'Android 광고 ID', 'IDFA', '임의 식별자', 'IP 주소', '설치 리퍼러'])
       assert.equal(items.includes(item), true, item);
@@ -106,6 +107,6 @@ describe('광고 성과 측정 notice', () => {
     assert.equal(AD_MEASUREMENT_NOTICE.refusal.includes('동의하지 않아도 모든 기능을 이용할 수 있습니다'), true);
     assert.match(AD_MEASUREMENT_NOTICE.refusal, /언제든.*철회/);
     assert.match(AD_MEASUREMENT_NOTICE.iosSummary, /앱 내부 동의와 시스템 앱 추적 허용이 모두 필요/);
-    assert.match(AD_MEASUREMENT_NOTICE.ios, /앱 추적 허용을 별도로 요청/);
+    assert.match(AD_MEASUREMENT_NOTICE.ios, /동의를 저장한 뒤.*시스템에서 별도로 요청/);
   });
 });

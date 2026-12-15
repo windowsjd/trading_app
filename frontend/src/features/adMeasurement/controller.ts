@@ -140,6 +140,18 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
     }
   }
 
+  /** Used only after an explicit opt-in has been saved or from its settings. */
+  async function readOrRequestTracking(): Promise<Tracking> {
+    const revision = decisionRevision;
+    const tracking = await readTracking();
+    if (withdrawing || revision !== decisionRevision || !shouldRequestTracking(deps.platform, tracking)) return tracking;
+    try {
+      return await deps.sdk.requestTracking();
+    } catch {
+      return readTracking();
+    }
+  }
+
   /** The SDK's own stop: whether it holds for the next launches, or null when the SDK may still run. */
   async function stopSdk(consent: string): Promise<boolean | null> {
     sdkConfirmed = false;
@@ -238,11 +250,10 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
           sdkOn: record?.sdkOn ?? false,
         });
         if (saved) {
-          if (choice === 'granted') {
-            if (revision === decisionRevision) withdrawing = false;
-            set({ tracking: await readTracking() });
-          }
+          if (choice === 'granted' && revision === decisionRevision) withdrawing = false;
+          // Close the separate legal consent sheet before requesting iOS permission.
           set({ choice, prompt: 'none' });
+          if (choice === 'granted') set({ tracking: await readOrRequestTracking() });
           await apply();
         } else if (choice === 'declined' && (state.active || record?.sdkOn)) await stop();
         return saved ? 'saved' : 'failed';
@@ -297,15 +308,7 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
       if (withdrawing || currentChoice(record) !== 'granted') return;
       set({ busy: true });
       try {
-        let tracking = await readTracking();
-        if (!withdrawing && shouldRequestTracking(deps.platform, tracking)) {
-          try {
-            tracking = await deps.sdk.requestTracking();
-          } catch {
-            tracking = await readTracking();
-          }
-        }
-        set({ tracking });
+        set({ tracking: await readOrRequestTracking() });
         await apply();
       } finally {
         set({ busy: false });

@@ -174,7 +174,7 @@ describe('광고 성과 측정 consent sheet', () => {
       s.press('detail', 'Action');
       assert.equal(s.node('Action', 'detail').props['aria-expanded'], true);
       for (const line of [AD_MEASUREMENT_TRANSFER.recipient, AD_MEASUREMENT_TRANSFER.purpose, AD_MEASUREMENT_TRANSFER.items,
-        AD_MEASUREMENT_NOTICE.contact, AD_MEASUREMENT_NOTICE.excluded, AD_MEASUREMENT_NOTICE.android, AD_MEASUREMENT_NOTICE.withdrawal])
+        AD_MEASUREMENT_NOTICE.privacyPolicy, AD_MEASUREMENT_NOTICE.contact, AD_MEASUREMENT_NOTICE.excluded, AD_MEASUREMENT_NOTICE.android, AD_MEASUREMENT_NOTICE.withdrawal])
         assert.equal(s.text().includes(line), true, line);
       assert.equal(Boolean(s.node('ScrollView').findAllByProps({ testID: 'ad-measurement-consent-detail-content' }).length), true);
       s.press('detail', 'Action');

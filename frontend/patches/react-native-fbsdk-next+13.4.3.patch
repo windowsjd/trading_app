@@ -224,10 +224,10 @@ index ee0e803..7864896 100644
  }
 \ No newline at end of file
 diff --git a/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m b/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
-index 6728ba4..4907d74 100644
+index 6728ba4..dfdfdf9 100644
 --- a/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
 +++ b/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
-@@ -8,7 +8,49 @@
+@@ -8,7 +8,75 @@
 
  #import "RCTFBSDKSettings.h"
 
@@ -238,6 +238,8 @@ index 6728ba4..4907d74 100644
 +// Only these three bridge calls manage measurement. They run on the main queue.
 +static NSString *const StartedMeasurementConsent = @"TradingClass.Meta.StartedConsent";
 +static NSString *const StoppedMeasurementConsent = @"TradingClass.Meta.StoppedConsent";
++static BOOL measurementInitializationAttempted = NO;
++static BOOL measurementSettingsReady = NO;
 +static BOOL measurementStarted = NO;
 +static BOOL measurementStopped = NO;
 +
@@ -251,13 +253,37 @@ index 6728ba4..4907d74 100644
 +
 +static void stopRunningMeasurement(void)
 +{
-+  if (!measurementStarted) {
++  if (!measurementInitializationAttempted) {
 +    return;
 +  }
 +  measurementStopped = YES;
-+  FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
-+  [FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:NO];
-+  [FBSDKSettings.sharedSettings setIsAdvertiserIDCollectionEnabled:NO];
++  measurementStarted = NO;
++  @try {
++    // Debug FBSDK can throw here if its App Events configuration is incomplete.
++    FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
++  } @finally {
++    // The Settings setters can trap in Swift before their dependencies exist.
++    // Until initializeSDK returns, the persisted settings are already disabled.
++    if (measurementSettingsReady) {
++      @try {
++        [FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:NO];
++      } @finally {
++        [FBSDKSettings.sharedSettings setIsAdvertiserIDCollectionEnabled:NO];
++      }
++    }
++  }
++}
++
++static void stopAndRememberMeasurement(NSString *consent)
++{
++  @try {
++    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
++    if (consent.length > 0 || ![defaults stringForKey:StoppedMeasurementConsent]) {
++      [defaults setObject:consent forKey:StoppedMeasurementConsent];
++    }
++  } @finally {
++    stopRunningMeasurement();
++  }
 +}
 +
 +static BOOL discardPriorMeasurement(NSError **error)
@@ -277,7 +303,7 @@ index 6728ba4..4907d74 100644
 
  @implementation RCTFBSDKSettings
 
-@@ -19,6 +61,111 @@ RCT_EXPORT_MODULE(FBSettings);
+@@ -19,6 +87,116 @@ RCT_EXPORT_MODULE(FBSettings);
    return dispatch_get_main_queue();
  }
 
@@ -307,48 +333,57 @@ index 6728ba4..4907d74 100644
 +      return;
 +    }
 +
-+    [defaults setObject:consent forKey:StartedMeasurementConsent];
-+    // Pause automatic delivery in the background so a return from iOS Settings
-+    // cannot restore delivery before the current ATT state has been checked.
-+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification
-+      object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
-+        if (measurementStarted) {
-+          FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
-+        }
-+      }];
-+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
-+      object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
-+        if (!measurementStarted) {
-+          return;
-+        }
-+        if (!trackingAuthorized()) {
-+          stopRunningMeasurement();
-+          // ATT alone does not withdraw the separately saved app consent.
-+          if (![defaults stringForKey:StoppedMeasurementConsent]) {
-+            [defaults setObject:@"" forKey:StoppedMeasurementConsent];
-+          }
-+        } else if (!measurementStopped) {
-+          FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorAuto;
-+        }
-+      }];
-+
++    // An interrupted start must discard the SDK files on the next launch.
++    // Keep an existing withdrawal token until the new start fully succeeds.
 +    @try {
-+      // The settings setters require initialized dependencies in debug builds.
-+      // The iOS SDK configures them synchronously and defers activation on iOS 14.5+.
++      [defaults setObject:consent forKey:StartedMeasurementConsent];
++      if (stopped == nil) {
++        [defaults setObject:@"" forKey:StoppedMeasurementConsent];
++      }
++      // FBSDKCoreKit 18.x reads these persisted overrides before Info.plist.
++      // Start with both off, including after a prior process saved YES.
++      [defaults setBool:NO forKey:@"FacebookAutoLogAppEventsEnabled"];
++      [defaults setBool:NO forKey:@"FacebookAdvertiserIDCollectionEnabled"];
++
++      // Pause automatic delivery while the app is inactive. On return, check ATT
++      // before reopening delivery. Register ahead of the SDK's own observers.
++      [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification
++        object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
++          if (measurementStarted) {
++            FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
++          }
++        }];
++      [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
++        object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
++          if (!measurementStarted) {
++            return;
++          }
++          if (!trackingAuthorized()) {
++            @try {
++              // ATT alone does not withdraw the separately saved app consent.
++              stopAndRememberMeasurement(@"");
++            } @catch (__unused NSException *stopException) {
++              // The process remains stopped even if the SDK did not confirm cleanup.
++            }
++          } else {
++            FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorAuto;
++          }
++        }];
++
++      measurementInitializationAttempted = YES;
 +      [FBSDKApplicationDelegate.sharedInstance initializeSDK];
-+      measurementStarted = YES;
++      measurementSettingsReady = YES;
 +      [FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:YES];
 +      [FBSDKSettings.sharedSettings setIsAdvertiserIDCollectionEnabled:YES];
 +      if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
 +        FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
 +      }
 +      [defaults removeObjectForKey:StoppedMeasurementConsent];
++      measurementStarted = YES;
 +    } @catch (NSException *exception) {
 +      // A partial initialization is never eligible for an event or a restart in this process.
-+      measurementStopped = YES;
-+      [defaults setObject:@"" forKey:StoppedMeasurementConsent];
 +      @try {
-+        stopRunningMeasurement();
++        stopAndRememberMeasurement(@"");
 +      } @catch (__unused NSException *stopException) {
 +        // Keep the process disabled even if SDK configuration was incomplete.
 +      }
@@ -362,11 +397,7 @@ index 6728ba4..4907d74 100644
 +RCT_EXPORT_METHOD(stopMeasurement:(NSString *)consent resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 +{
 +  @try {
-+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-+    if (consent.length > 0 || ![defaults stringForKey:StoppedMeasurementConsent]) {
-+      [defaults setObject:consent forKey:StoppedMeasurementConsent];
-+    }
-+    stopRunningMeasurement();
++    stopAndRememberMeasurement(consent);
 +    resolve(@YES);
 +  } @catch (NSException *exception) {
 +    reject(@"E_META_STOP", exception.reason, nil);

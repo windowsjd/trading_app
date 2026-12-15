@@ -165,6 +165,6 @@ describe('sign-up: three separate required consents (만 16세, 이용약관, �
     assert.equal(server.includes(`export const CURRENT_PRIVACY_VERSION = '${PRIVACY_VERSION}';`), true);
     // Installed apps keep sending the version they show.
     const accepted = /ACCEPTED_PRIVACY_VERSIONS[^=]*=\s*\[([^\]]*)\]/u.exec(server)?.[1] ?? '';
-    assert.equal(accepted.includes('CURRENT_PRIVACY_VERSION') && accepted.includes("'2026-10-20'") && accepted.includes("'2026-11-21'"), true);
+    assert.equal(accepted.includes('CURRENT_PRIVACY_VERSION') && accepted.includes("'2026-10-20'") && accepted.includes("'2026-11-21'") && accepted.includes("'2026-12-15'"), true);
   });
 });

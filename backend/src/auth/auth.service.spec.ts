@@ -286,7 +286,7 @@ describe('AuthService', () => {
     expect(JSON.stringify(response)).not.toContain('passwordHash');
   });
 
-  it.each(['2026-11-21', '2026-10-20'])(
+  it.each(['2026-12-15', '2026-11-21', '2026-10-20'])(
     'records the earlier privacy version %s the installed app shows',
     async (privacyVersion) => {
       const { prisma, service } = createService();
@@ -301,8 +301,9 @@ describe('AuthService', () => {
         status: activeUser.status,
       });
 
-      expect(CURRENT_PRIVACY_VERSION).toBe('2026-12-15');
+      expect(CURRENT_PRIVACY_VERSION).toBe('2026-12-15.2');
       expect(ACCEPTED_PRIVACY_VERSIONS).toEqual([
+        '2026-12-15.2',
         '2026-12-15',
         '2026-11-21',
         '2026-10-20',

@@ -14,7 +14,7 @@
  */
 
 /** The revision of AD_MEASUREMENT_NOTICE; a stored choice for another revision counts as undecided. */
-export const AD_MEASUREMENT_CONSENT_VERSION = '2026-12-15';
+export const AD_MEASUREMENT_CONSENT_VERSION = '2026-12-15.2';
 
 export type ConsentChoice = 'granted' | 'declined';
 
@@ -108,6 +108,7 @@ export const AD_MEASUREMENT_TRANSFER = {
   transfer: '미국 등 Meta가 정보를 처리하는 국가로 앱 사용 중 인터넷을 통해 전송',
   retention: 'Meta의 데이터 정책에 따른 보유 및 이용 기간',
   privacyUrl: 'https://www.facebook.com/privacy/policy/',
+  privacyContactUrl: 'https://help.meta.com/support/privacy/',
 } as const;
 
 export const AD_MEASUREMENT_NOTICE = {
@@ -119,9 +120,10 @@ export const AD_MEASUREMENT_NOTICE = {
   excluded: '이메일, 전화번호, 닉네임, 회원·계정 ID, 토큰, 사용자 입력, 가상자금·지갑 잔액, 수익률, 포트폴리오·보유종목, 주문·체결·거래·원장·투자모드·시즌 정보는 Meta에 보내지 않습니다.',
   withdrawal: 'MY › 설정(둘러보기 중에는 투자모드 탭)에서 Meta 광고 성과 측정을 끄고 저장하면 철회됩니다.',
   iosSummary: 'iOS에서는 앱 내부 동의와 시스템 앱 추적 허용이 모두 필요합니다.',
-  ios: '개인정보 설정에서 앱 추적 허용을 별도로 요청할 수 있습니다. 시스템에서 허용하면 앱 안 광고(Google AdMob)도 광고 식별자를 사용할 수 있습니다.',
+  ios: '앱 내 동의를 저장한 뒤 iOS 앱 추적 권한이 미결정이면 시스템에서 별도로 요청합니다. 시스템에서 허용하면 앱 안 광고(Google AdMob)도 광고 식별자를 사용할 수 있습니다.',
   android: 'Android에서 광고 ID를 삭제하거나 맞춤 광고를 제한하면 시스템 설정이 적용됩니다.',
-  contact: 'Meta 개인정보처리방침 및 개인정보 문의',
+  privacyPolicy: 'Meta 개인정보처리방침',
+  contact: 'Meta 개인정보 문의센터',
 } as const;
 
 /** Every word of the notice in reading order (consent.test.ts fingerprints it). */

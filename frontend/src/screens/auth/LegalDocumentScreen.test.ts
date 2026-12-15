@@ -62,10 +62,10 @@ describe('LegalDocumentScreen (signup 자세히 보기)', () => {
     try {
       const links = screen.hosts((n) => n.props.accessibilityRole === 'link');
       assert.deepEqual(links.map((n: any) => n.props.accessibilityLabel), [
-        AD_MEASUREMENT_NOTICE.contact, 'Trading Class 계정 삭제 페이지', 'admin@nanghwa.com',
+        AD_MEASUREMENT_NOTICE.privacyPolicy, AD_MEASUREMENT_NOTICE.contact, 'Trading Class 계정 삭제 페이지', 'admin@nanghwa.com',
       ]);
       for (const link of links) await act(async () => { link.props.onPress(); });
-      assert.deepEqual(screen.opened, [AD_MEASUREMENT_TRANSFER.privacyUrl, ACCOUNT_DELETION_PAGE_URL, 'mailto:admin@nanghwa.com']);
+      assert.deepEqual(screen.opened, [AD_MEASUREMENT_TRANSFER.privacyUrl, AD_MEASUREMENT_TRANSFER.privacyContactUrl, ACCOUNT_DELETION_PAGE_URL, 'mailto:admin@nanghwa.com']);
     } finally { act(() => screen.renderer.unmount()); }
     const failing = open('terms', async () => { throw new Error('no handler'); });
     try {

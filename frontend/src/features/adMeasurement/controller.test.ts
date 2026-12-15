@@ -51,6 +51,8 @@ function setup(options: Options = {}) {
     stopGate: null as Promise<void> | null,
     startGate: null as Promise<void> | null,
     trackingGate: null as Promise<void> | null,
+    requestGate: null as Promise<void> | null,
+    requestedWith: [] as Array<{ choice: string | undefined; prompt: string }>,
     event: (...args: unknown[]) => {
       assert.equal(args.length, 0);
       return Promise.resolve();
@@ -66,7 +68,13 @@ function setup(options: Options = {}) {
         if (h.trackingGate) await h.trackingGate;
         return h.tracking;
       },
-      requestTracking: async () => { h.calls.push('requestTracking'); h.tracking = options.prompted ?? granted; return h.tracking; },
+      requestTracking: async () => {
+        h.calls.push('requestTracking');
+        h.requestedWith.push({ choice: parseConsentRecord(h.record)?.choice, prompt: measurement.getState().prompt });
+        if (h.requestGate) await h.requestGate;
+        h.tracking = options.prompted === undefined ? granted : options.prompted;
+        return h.tracking;
+      },
       start: async (consent) => {
         h.calls.push(`start:${consent}`);
         if (h.startGate) await h.startGate;
@@ -386,9 +394,10 @@ describe('광고 성과 측정 on iOS', () => {
     const s = setup({ platform: 'ios', tracking: undetermined, prompted: granted });
     await s.measurement.init();
     assert.deepEqual(s.h.calls, ['read', 'getTracking']);
-    await s.measurement.answer('granted');
-    assert.deepEqual(s.sdkCalls(), []);
+    assert.equal(await s.measurement.answer('granted'), 'saved');
+    assert.deepEqual(s.h.calls, ['read', 'getTracking', 'write', 'getTracking', 'requestTracking', 'write', `start:${NOW}`]);
     assert.equal(s.saved()?.choice, 'granted');
+    assert.deepEqual(s.h.requestedWith, [{ choice: 'granted', prompt: 'none' }]);
     await s.measurement.requestSystemTracking();
     await s.measurement.requestSystemTracking();
     assert.deepEqual(s.sdkCalls(), ['requestTracking', `start:${NOW}`]);
@@ -419,6 +428,88 @@ describe('광고 성과 측정 on iOS', () => {
     await refused.measurement.answer('granted');
     await refused.measurement.requestSystemTracking();
     assert.deepEqual(refused.sdkCalls(), []);
+  });
+
+  it('keeps ATT and measurement off when saving app consent fails', async () => {
+    for (const tracking of [undetermined, granted]) {
+      const s = setup({ platform: 'ios', tracking, writeFails: true });
+      await s.measurement.init();
+      assert.equal(await s.measurement.answer('granted'), 'failed');
+      assert.deepEqual(s.sdkCalls(), []);
+      assert.equal(s.state().prompt, 'launch');
+      assert.equal(s.state().active, false);
+    }
+  });
+
+  it('starts when ATT is already authorized and never prompts in a disallowed or unknown state', async () => {
+    for (const tracking of [granted, denied, { ...undetermined, canAskAgain: false }, null]) {
+      const s = setup({ platform: 'ios', tracking });
+      await s.measurement.init();
+      assert.equal(await s.measurement.answer('granted'), 'saved');
+      assert.deepEqual(s.sdkCalls(), tracking === granted ? [`start:${NOW}`] : []);
+      assert.equal(s.state().active, tracking === granted);
+    }
+  });
+
+  it('does not repeat an unanswered system prompt on startup or foreground refresh', async () => {
+    const s = setup({ platform: 'ios', tracking: undetermined, prompted: undetermined });
+    await s.measurement.init();
+    await s.measurement.answer('granted');
+    await s.measurement.refreshTracking();
+    assert.deepEqual(s.sdkCalls(), ['requestTracking']);
+    assert.equal(s.state().active, false);
+    const next = relaunch(s, { platform: 'ios', tracking: undetermined });
+    await next.measurement.init();
+    assert.deepEqual(next.sdkCalls(), []);
+  });
+
+  it('allows only a new signup after ATT and SDK confirmation, without replaying an earlier signup', async () => {
+    const s = setup({ platform: 'ios', tracking: undetermined, prompted: granted });
+    await s.measurement.init();
+    let answerATT!: () => void;
+    s.h.requestGate = new Promise((resolve) => { answerATT = resolve; });
+    const decision = s.measurement.answer('granted');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(s.sdkCalls(), ['requestTracking']);
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 0);
+    answerATT();
+    assert.equal(await decision, 'saved');
+    assert.equal(s.registrations(), 0);
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 1);
+  });
+
+  it('does not request ATT if a withdrawal is queued during the permission read', async () => {
+    const s = setup({ platform: 'ios', tracking: undetermined });
+    await s.measurement.init();
+    let finishRead!: () => void;
+    s.h.trackingGate = new Promise((resolve) => { finishRead = resolve; });
+    const consent = s.measurement.answer('granted');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(s.h.calls.at(-1), 'getTracking');
+    const withdrawal = s.measurement.answer('declined');
+    finishRead();
+    await consent;
+    await withdrawal;
+    assert.deepEqual(s.sdkCalls(), [`stop:${NOW}`]);
+    assert.equal(s.saved()?.choice, 'declined');
+  });
+
+  it('keeps the registration event blocked when a start fails and native cleanup also rejects', async () => {
+    const s = setup({ platform: 'ios', tracking: granted, startFails: true, stopFails: true });
+    await s.measurement.init();
+    assert.equal(await s.measurement.answer('granted'), 'saved');
+    assert.deepEqual(s.sdkCalls(), [`start:${NOW}`, 'stop:']);
+    assert.equal(s.state().busy, false);
+    assert.equal(s.saved()?.sdkOn, true);
+    s.measurement.logCompletedRegistration();
+    assert.equal(s.registrations(), 0);
+    assert.equal(await s.measurement.answer('declined'), 'stopFailed');
+    const next = relaunch(s, { platform: 'ios', tracking: granted });
+    await next.measurement.init();
+    assert.equal(next.state().active, false);
+    assert.equal(next.starts(), 0);
   });
 
   it('follows 앱 추적 허용 changed in the system settings', async () => {
@@ -568,6 +659,7 @@ describe('Meta CompleteRegistration', () => {
     for (const options of [
       {},
       { record: stored('declined', false) },
+      { record: stored('granted', true, '2026-12-15') },
       { record: stored('granted', true, '2026-11-21') },
       { record: stored('granted', true).replace(DECIDED, 'broken') },
       { readFails: true },

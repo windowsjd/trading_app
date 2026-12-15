@@ -1,4 +1,4 @@
-import { NativeModules, Platform } from 'react-native';
+import { AppState, NativeModules, Platform } from 'react-native';
 import type { Tracking } from './consent';
 import type { MetaMeasurementSdk, StartResult } from './controller';
 
@@ -57,6 +57,7 @@ export const metaSdk: MetaMeasurementSdk = {
   async requestTracking() {
     if (Platform.OS !== 'ios') return null;
     const att = await import('expo-tracking-transparency');
+    if (AppState.currentState !== 'active') return toTracking(await answered(att.getTrackingPermissionsAsync()));
     return toTracking(await att.requestTrackingPermissionsAsync());
   },
 

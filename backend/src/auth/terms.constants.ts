@@ -12,14 +12,14 @@
 export const CURRENT_TERMS_VERSION = '2026-10-20';
 
 /**
- * 2026-12-15 adds optional Meta signup completion measurement and ad
- * optimization. Older apps still show and send the 2026-11-21 or 2026-10-20
- * policy, so signup accepts and records the version the member saw.
+ * 2026-12-15.2 adds Meta's privacy contact portal. Signup also accepts the
+ * earlier revisions, recording the version the installed app showed.
  * Drop a previous version only once no supported app shows it any more.
  */
-export const CURRENT_PRIVACY_VERSION = '2026-12-15';
+export const CURRENT_PRIVACY_VERSION = '2026-12-15.2';
 export const ACCEPTED_PRIVACY_VERSIONS: readonly string[] = [
   CURRENT_PRIVACY_VERSION,
+  '2026-12-15',
   '2026-11-21',
   '2026-10-20',
 ];

@@ -14,7 +14,7 @@ import {
 const PINNED = {
   terms: { version: '2026-10-20', sha256: 'de820205f6640412004e077608ea8540259514f330d1a6a8dfdcb372e7738ab8' },
   // 2026-12-15: Optional Meta registration completion and optimization.
-  privacy: { version: '2026-12-15', sha256: '014c48a230ddf5c0a72e4ff11fb48c981734ff3ca223a90ccdbfbdab8d95ee0c' },
+  privacy: { version: '2026-12-15.2', sha256: '7f033f1b8bd3f27c6f97d45a5b4791b7658a53d2d9637e5b251329d6cc6b75dc' },
 } as const;
 
 const fingerprint = (kind: 'terms' | 'privacy') =>

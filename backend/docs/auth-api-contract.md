@@ -52,7 +52,7 @@ signup screen has three separate required boxes, never pre-checked: "[필수] �
 nothing). The request must carry `ageConfirmed`, `termsAgreed` and `privacyAgreed`
 each exactly `true`, `termsVersion` equal to `CURRENT_TERMS_VERSION` (`2026-10-20`)
 and `privacyVersion` one of `ACCEPTED_PRIVACY_VERSIONS` (`src/auth/terms.constants.ts`:
-the current `2026-12-15` and the earlier `2026-11-21` and `2026-10-20` — revision labels of the
+the current `2026-12-15.2` and the earlier `2026-12-15`, `2026-11-21`, and `2026-10-20` — revision labels of the
 published documents; the app never shows them as an effective date). Anything
 else — a missing field, `false`, the string `"true"`, `1`, a non-string, padded,
 unknown or swapped version — is `400 AUTH_SIGNUP_CONSENT_REQUIRED` (one code). It is checked with the other body fields,
@@ -80,11 +80,11 @@ an app ahead of the server is refused until the server ships. To avoid both, the
 server keeps accepting the previous privacy version for as long as installed apps
 show it.
 
-Privacy policy 2026-12-15 includes the optional Meta signup completion event and
-ad optimization. The server stores the submitted policy revision and accepts
-the two earlier versions used by installed apps. The device asks separately for
-the revised optional ad measurement consent. Deploy the server accepting all
-three revisions before releasing the app that sends `2026-12-15`.
+Privacy policy 2026-12-15.2 adds Meta's official privacy contact portal.
+The server records the submitted revision and accepts the three earlier
+versions used by installed apps. Optional ad measurement consent is managed
+separately on the device. Deploy the server accepting all four revisions
+before releasing the app that sends `2026-12-15.2`.
 
 Rollout (2026-11-13): apps from before the checkboxes send only `ageConfirmed` and
 `termsVersion`, so once this server is deployed they are refused (never treated as

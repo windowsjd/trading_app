@@ -89,6 +89,9 @@ export default function AdMeasurementConsentSheet({
             <Text style={styles.body}>국가·시기·방법 · {transfer.transfer}</Text>
             <Text style={styles.body}>보유 및 이용 기간 · {transfer.retention}</Text>
             <ActionPressable accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(transfer.privacyUrl).catch(() => undefined)}>
+              <Text style={styles.linkText}>{notice.privacyPolicy}</Text>
+            </ActionPressable>
+            <ActionPressable accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(transfer.privacyContactUrl).catch(() => undefined)}>
               <Text style={styles.linkText}>{notice.contact}</Text>
             </ActionPressable>
             <Text style={styles.body}>{notice.excluded}</Text>
