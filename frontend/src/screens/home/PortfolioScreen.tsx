@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import { portfolioReadPolicy } from '../../features/tradingAccount/portfolioReadPolicy';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { semantic } from '../../theme/tokens';
@@ -419,12 +420,15 @@ export default function PortfolioScreen({ navigation }: Props) {
                       <ActionPressable
                         key={tab.key}
                         testID={TEST_IDS.portfolio.equityRange(tab.key)}
-                        style={[styles.chip, active && styles.chipActive]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        aria-selected={active}
+                        style={[filterChip.base, active && filterChip.selected]}
                         onPress={() => setRange(tab.key)}
                       >
                         <Text
                           style={
-                            active ? styles.chipTextActive : styles.chipText
+                            active ? filterChip.selectedText : filterChip.text
                           }
                         >
                           {tab.label}
@@ -473,11 +477,14 @@ export default function PortfolioScreen({ navigation }: Props) {
                     <ActionPressable
                       key={tab.key}
                       testID={TEST_IDS.portfolio.assetTab(tab.key)}
-                      style={[styles.chip, active && styles.chipActive]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      aria-selected={active}
+                      style={[filterChip.base, active && filterChip.selected]}
                       onPress={() => setAssetType(tab.key)}
                     >
                       <Text
-                        style={active ? styles.chipTextActive : styles.chipText}
+                        style={active ? filterChip.selectedText : filterChip.text}
                       >
                         {tab.label}
                       </Text>
@@ -509,7 +516,7 @@ export default function PortfolioScreen({ navigation }: Props) {
         }
         renderItem={({ item }) => (
           <View style={styles.positionRow}>
-            <PositionAssetRow position={item}
+            <PositionAssetRow enclosed position={item}
               testID={TEST_IDS.portfolio.positionItem(item.assetId)}
               onPress={() =>
                 rootNavigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: item.assetId, returnTab: 'HomeTab' }))
@@ -700,20 +707,6 @@ const styles = StyleSheet.create({
   inlineNoticeText: { color: semantic.secondary, fontSize: 13, lineHeight: 19 },
   footnote: { fontSize: 12, color: semantic.muted, lineHeight: 17 },
   sectionFallback: { gap: 10 },
-  chip: {
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: semantic.raised,
-  },
-  chipActive: {
-    backgroundColor: semantic.selected,
-    borderColor: semantic.selected,
-  },
-  chipText: { color: semantic.text, fontWeight: '600' },
-  chipTextActive: { color: semantic.onAccent, fontWeight: '600' },
   positionRow: {
     borderWidth: 1,
     borderColor: semantic.border,

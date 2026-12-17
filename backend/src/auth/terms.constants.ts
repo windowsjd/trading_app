@@ -12,14 +12,14 @@
 export const CURRENT_TERMS_VERSION = '2026-10-20';
 
 /**
- * 2026-11-21: the privacy policy gained the optional 광고 성과 측정 (Meta) and
- * 앱 안 광고 (Google AdMob). Apps installed before that still show — and send —
- * the 2026-10-20 text, which matches what those apps do (they have no Meta
- * SDK), so their signups stay accepted and record the version the member saw.
+ * 2026-12-15.2 adds Meta's privacy contact portal. Signup also accepts the
+ * earlier revisions, recording the version the installed app showed.
  * Drop a previous version only once no supported app shows it any more.
  */
-export const CURRENT_PRIVACY_VERSION = '2026-11-21';
+export const CURRENT_PRIVACY_VERSION = '2026-12-15.2';
 export const ACCEPTED_PRIVACY_VERSIONS: readonly string[] = [
   CURRENT_PRIVACY_VERSION,
+  '2026-12-15',
+  '2026-11-21',
   '2026-10-20',
 ];

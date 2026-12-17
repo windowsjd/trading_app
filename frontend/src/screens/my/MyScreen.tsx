@@ -12,6 +12,7 @@ import {
 import { getScreenContentStyle } from '../../theme/screenLayout';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
 import ActionPressable from '../../components/common/ActionPressable';
+import RowChevron from '../../components/common/RowChevron';
 import LogoutButton from '../../components/common/LogoutButton';
 import MyProfileEditor from './MyProfileEditor';
 import { useQuery } from '@tanstack/react-query';
@@ -197,7 +198,7 @@ export default function MyScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView refreshControl={refresh.refreshControl} testID={TEST_IDS.my.screen} contentContainerStyle={styles.content}>
-        <View style={styles.card}>
+        <View style={styles.profile}>
           <View style={styles.identity}>
             <ProfileAvatar profileImageUrl={me.profileImageUrl} size={64} testID="my-profile-avatar" />
             <Text style={styles.title}>{me.nickname}</Text>
@@ -221,13 +222,15 @@ export default function MyScreen({ navigation }: Props) {
           {showsSeasonUi && rankingQuery.isError ? <AdminDiagnosticPanel error={rankingQuery.error} /> : null}
         </View>
 
-        <View style={styles.card}>
+        <View style={styles.menu}>
           <ActionPressable
             testID={TEST_IDS.my.badgeMenu}
+            accessibilityRole="button"
             style={styles.menuRow}
             onPress={() => navigation.navigate('Badges')}
           >
             <Text style={styles.menuText}>내 뱃지</Text>
+            <RowChevron />
           </ActionPressable>
 
           {/* Admins only, from this successful /me read; a failed or unknown role
@@ -240,11 +243,13 @@ export default function MyScreen({ navigation }: Props) {
               onPress={() => navigation.navigate('AdminConsole')}
             >
               <Text style={styles.menuText}>관리자 전용 콘솔</Text>
+              <RowChevron />
             </ActionPressable>
           ) : null}
-
-          <LogoutButton testID={TEST_IDS.my.logoutMenu} onPress={onLogout} />
         </View>
+
+        {/* The session action stands apart from the rows that open screens. */}
+        <LogoutButton testID={TEST_IDS.my.logoutMenu} onPress={onLogout} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -252,23 +257,23 @@ export default function MyScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12 },
-  card: {
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 14,
-    padding: 16,
-    backgroundColor: semantic.surface,
-    gap: 10,
-  },
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24 },
+  // The profile sits on the screen; the menu under it is a list of open rows.
+  profile: { gap: 10, minWidth: 0 },
+  menu: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
   // A long nickname or email wraps rather than running off the card.
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, minWidth: 0, fontSize: 22, fontWeight: '700', lineHeight: 30 },
   helper: { fontSize: 14, color: semantic.secondary, lineHeight: 21 },
   menuRow: {
-    paddingVertical: 14,
-    borderBottomWidth: 1,
+    minHeight: 56,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: semantic.border,
   },
-  menuText: { fontSize: 16, fontWeight: '600' },
+  menuText: { flexShrink: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '600' },
 });

@@ -14,7 +14,7 @@ import { adMeasurement, alertIfNotSaved, useAdMeasurement } from './adMeasuremen
  *    the install itself is what is measured.
  * 2. Without a choice for the current notice it asks once, over the first
  *    screen after the splash. Both answers continue into the app.
- * 3. 설정's switch opens the same sheet to agree later.
+ * 3. The settings entry opens the same sheet at the privacy controls.
  * 4. iOS, back from the background: 앱 추적 허용 may have been changed in the
  *    system settings; the measurement follows it.
  *
@@ -48,12 +48,12 @@ export default function AdMeasurementHost() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics} style={layer}>
       <AdMeasurementConsentSheet
-        visible
+        key={state.prompt}
         requiresAnswer={launch}
+        savedChoice={state.choice}
         busy={state.busy}
         platform={Platform.OS === 'ios' ? 'ios' : 'android'}
-        onAgree={() => void adMeasurement.answer('granted').then(alertIfNotSaved)}
-        onDecline={() => void adMeasurement.answer('declined').then(alertIfNotSaved)}
+        onSave={(choice) => void adMeasurement.answer(choice).then(alertIfNotSaved)}
         onClose={adMeasurement.closePrompt}
       />
     </SafeAreaProvider>

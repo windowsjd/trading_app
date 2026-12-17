@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useIsFocused } from '@react-navigation/native';
@@ -130,7 +131,9 @@ export default function MarketSearchScreen({ navigation, route }: Props) {
               style={styles.searchInput}
               value={searchText}
               onChangeText={setSearchText}
+              accessibilityLabel="종목 검색"
               placeholder="종목명 또는 심볼 검색"
+              placeholderTextColor={semantic.secondary}
               autoCapitalize="characters"
             />
 
@@ -145,16 +148,10 @@ export default function MarketSearchScreen({ navigation, route }: Props) {
                     accessibilityLabel={`${scope.label} 시장`}
                     accessibilityState={{ selected: active }}
                     aria-selected={active}
-                    style={[styles.scopeChip, active && styles.scopeChipActive]}
+                    style={[filterChip.base, active && filterChip.selected]}
                     onPress={() => setAssetType(scope.key)}
                   >
-                    <Text
-                      style={
-                        active
-                          ? styles.scopeChipTextActive
-                          : styles.scopeChipText
-                      }
-                    >
+                    <Text style={active ? filterChip.selectedText : filterChip.text}>
                       {scope.label}
                     </Text>
                   </ActionPressable>
@@ -205,9 +202,9 @@ export default function MarketSearchScreen({ navigation, route }: Props) {
             />
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <MarketAssetRow item={item} ticker={tickersByAssetId.get(item.id)}
-            isStale={staleAssetIds.has(item.id)} onPress={openAsset} />
+            isStale={staleAssetIds.has(item.id)} onPress={openAsset} last={index === items.length - 1} />
         )}
         ListFooterComponent={
           searchQuery.isFetchNextPageError ? (
@@ -231,34 +228,19 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', paddingVertical: 32, gap: 12 },
   loadingText: { fontSize: 14, color: semantic.secondary, textAlign: 'center' },
   content: { ...getScreenContentStyle(Platform.OS), padding: 16, paddingBottom: 24 },
-  header: {
-    padding: 12, borderRadius: 14,
-    backgroundColor: semantic.surface, gap: 12, marginBottom: 12 },
+  // Open, like the market list's header: on the canvas, no card around it.
+  header: { gap: 12, marginBottom: 4 },
   searchInput: {
-    borderWidth: 1,
+    minHeight: 48,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     backgroundColor: semantic.input,
     fontSize: 16,
   },
-  scopeRow: { flexDirection: 'row', gap: 8,
-    ...(Platform.OS === 'web' ? { flexWrap: 'wrap' } as const : {}) },
-  scopeChip: {
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: semantic.raised,
-  },
-  scopeChipActive: {
-    backgroundColor: semantic.selected,
-    borderColor: semantic.selected,
-  },
-  scopeChipText: { color: semantic.text, fontWeight: '600' },
-  scopeChipTextActive: { color: semantic.onAccent, fontWeight: '600' },
+  scopeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   inlineWarning: {
     borderWidth: 1,
     borderColor: semantic.border,

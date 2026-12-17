@@ -143,6 +143,9 @@ it('a slower answer for an earlier text never replaces the current results', asy
   // Still loading: the results area says so and the search field stays (typing continues).
   const field = s.renderer.root.findAll((node: any) => node.props?.testID === 'market-search-input');
   assert.equal(field.length, 1);
+  assert.equal(field[0].props.accessibilityLabel, '종목 검색');
+  assert.equal(field[0].props.style.borderRadius, 12);
+  assert.equal(field[0].props.style.minHeight >= 48, true);
   assert.equal(s.renderer.root.findAll((node: any) => node.props?.testID === 'market-search-loading').length, 1);
   await s.type('엔비디아');
   assert.deepEqual(s.ids(), ['us-NVDA']);

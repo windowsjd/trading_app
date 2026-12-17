@@ -12,13 +12,13 @@ index 1f7fa73..40bdbce 100644
          );
      }
 diff --git a/node_modules/react-native-fbsdk-next/android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java b/node_modules/react-native-fbsdk-next/android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java
-index dc37b2f..38adff6 100644
+index dc37b2f..cf7c5c8 100644
 --- a/node_modules/react-native-fbsdk-next/android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java
 +++ b/node_modules/react-native-fbsdk-next/android/src/main/java/com/facebook/reactnative/androidsdk/FBSettingsModule.java
-@@ -8,13 +8,27 @@
- 
+@@ -8,13 +8,28 @@
+
  package com.facebook.reactnative.androidsdk;
- 
+
 +import android.app.Activity;
 +import android.app.Application;
 +import android.content.Context;
@@ -27,8 +27,9 @@ index dc37b2f..38adff6 100644
  import androidx.annotation.Nullable;
 +import androidx.lifecycle.Lifecycle;
 +import androidx.lifecycle.LifecycleOwner;
- 
+
  import com.facebook.FacebookSdk;
++import com.facebook.appevents.AppEventsConstants;
 +import com.facebook.appevents.AppEventsLogger;
 +import com.facebook.appevents.internal.ActivityLifecycleTracker;
 +import com.facebook.appevents.internal.SessionInfo;
@@ -42,11 +43,11 @@ index dc37b2f..38adff6 100644
 +import java.lang.reflect.Field;
  import java.util.ArrayList;
  import java.util.List;
- 
-@@ -26,7 +40,131 @@ public class FBSettingsModule extends BaseJavaModule {
- 
+
+@@ -26,7 +41,160 @@ public class FBSettingsModule extends BaseJavaModule {
+
      public static final String NAME = "FBSettings";
- 
+
 -    public FBSettingsModule() {}
 +    public FBSettingsModule(ReactApplicationContext reactContext) {
 +        super(reactContext);
@@ -66,6 +67,7 @@ index dc37b2f..38adff6 100644
 +     * dropped at the next start. Equal to a consent passed to start: that consent was withdrawn.
 +     */
 +    private static final String STOPPED_CONSENT = "stoppedConsent";
++    private static final String STARTED_CONSENT = "startedConsent";
 +    /** The SDK's queue of unsent events, which it sends as soon as it is initialized (AppEventDiskStore). */
 +    private static final String PERSISTED_EVENTS = "AppEventsLogger.persistedevents";
 +    /**
@@ -73,6 +75,7 @@ index dc37b2f..38adff6 100644
 +     * drop the events it holds in memory, so it starts again only in a new process.
 +     */
 +    private static boolean stoppedWhileRunning = false;
++    private static boolean measurementRunning = false;
 +
 +    /** Resolves "started", "withdrawn" (this consent was withdrawn on this device) or "nextLaunch". */
 +    @ReactMethod
@@ -98,6 +101,21 @@ index dc37b2f..38adff6 100644
 +        });
 +    }
 +
++    @ReactMethod
++    public void logCompletedRegistration(final Promise promise) {
++        UiThreadUtil.runOnUiThread(() -> {
++            try {
++                if (measurementRunning && !stoppedWhileRunning && FacebookSdk.isFullyInitialized()) {
++                    AppEventsLogger.newLogger(getReactApplicationContext())
++                        .logEvent(AppEventsConstants.EVENT_NAME_COMPLETED_REGISTRATION);
++                }
++                promise.resolve(null);
++            } catch (Exception e) {
++                promise.reject("E_META_REGISTRATION", e);
++            }
++        });
++    }
++
 +    private String start(String consent) {
 +        if (consent.isEmpty()) throw new IllegalArgumentException("A consent is required to start.");
 +        ReactApplicationContext context = getReactApplicationContext();
@@ -106,9 +124,16 @@ index dc37b2f..38adff6 100644
 +        String stopped = state.getString(STOPPED_CONSENT, null);
 +        if (consent.equals(stopped)) return "withdrawn";
 +        if (stoppedWhileRunning) return "nextLaunch";
-+        boolean discard = stopped != null && !FacebookSdk.isInitialized();
++        boolean discard = !FacebookSdk.isInitialized()
++            && (stopped != null || !consent.equals(state.getString(STARTED_CONSENT, null)));
++        if (discard && !application.deleteFile(PERSISTED_EVENTS)
++            && application.getFileStreamPath(PERSISTED_EVENTS).exists()) {
++            throw new IllegalStateException("Unable to discard prior Meta events.");
++        }
++        if (!state.edit().putString(STARTED_CONSENT, consent).commit()) {
++            throw new IllegalStateException("Unable to save Meta measurement state.");
++        }
 +        boolean wasTracking = ActivityLifecycleTracker.isTracking();
-+        if (discard) application.getFileStreamPath(PERSISTED_EVENTS).delete();
 +        AppEventsLogger.setFlushBehavior(AppEventsLogger.FlushBehavior.AUTO);
 +        FacebookSdk.setLimitEventAndDataUsage(application, false);
 +        FacebookSdk.setAdvertiserIDCollectionEnabled(true);
@@ -120,21 +145,26 @@ index dc37b2f..38adff6 100644
 +        // Starts the activity tracking.
 +        FacebookSdk.setAutoLogAppEventsEnabled(true);
 +        // The install, once per install.
++        if (!FacebookSdk.isFullyInitialized()) {
++            throw new IllegalStateException("Meta SDK did not finish initialization.");
++        }
 +        AppEventsLogger.activateApp(application);
 +        Activity activity = context.getCurrentActivity();
 +        if (!wasTracking && activity instanceof LifecycleOwner) replayLifecycle(activity);
 +        if (stopped != null) state.edit().remove(STOPPED_CONSENT).commit();
++        measurementRunning = true;
 +        return "started";
 +    }
 +
 +    private boolean stop(String consent) {
++        measurementRunning = false;
 +        Application application = (Application) getReactApplicationContext().getApplicationContext();
 +        if (FacebookSdk.isInitialized()) {
++            stoppedWhileRunning = true;
 +            // First, so nothing queued from here on (the settings change below included) is sent.
 +            AppEventsLogger.setFlushBehavior(AppEventsLogger.FlushBehavior.EXPLICIT_ONLY);
 +            // Nor passed to the Facebook app on this device (the SDK's on-device processing).
 +            FacebookSdk.setLimitEventAndDataUsage(application, true);
-+            stoppedWhileRunning = true;
 +        }
 +        // Read when the ID would be sent, so no advertising ID leaves from now on.
 +        FacebookSdk.setAdvertiserIDCollectionEnabled(false);
@@ -173,7 +203,7 @@ index dc37b2f..38adff6 100644
 +            // Measurement goes on; only that flag can be off for this process.
 +        }
 +    }
- 
+
      @Override
      public String getName() {
 diff --git a/node_modules/react-native-fbsdk-next/expo-module.config.json b/node_modules/react-native-fbsdk-next/expo-module.config.json
@@ -193,3 +223,200 @@ index ee0e803..7864896 100644
 +  "platforms": []
  }
 \ No newline at end of file
+diff --git a/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m b/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
+index 6728ba4..dfdfdf9 100644
+--- a/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
++++ b/node_modules/react-native-fbsdk-next/ios/RCTFBSDK/core/RCTFBSDKSettings.m
+@@ -8,7 +8,75 @@
+
+ #import "RCTFBSDKSettings.h"
+
++#import <AppTrackingTransparency/AppTrackingTransparency.h>
+ #import <React/RCTConvert.h>
++#import <UIKit/UIKit.h>
++
++// Only these three bridge calls manage measurement. They run on the main queue.
++static NSString *const StartedMeasurementConsent = @"TradingClass.Meta.StartedConsent";
++static NSString *const StoppedMeasurementConsent = @"TradingClass.Meta.StoppedConsent";
++static BOOL measurementInitializationAttempted = NO;
++static BOOL measurementSettingsReady = NO;
++static BOOL measurementStarted = NO;
++static BOOL measurementStopped = NO;
++
++static BOOL trackingAuthorized(void)
++{
++  if (@available(iOS 14.5, tvOS 14.5, *)) {
++    return ATTrackingManager.trackingAuthorizationStatus == ATTrackingManagerAuthorizationStatusAuthorized;
++  }
++  return NO;
++}
++
++static void stopRunningMeasurement(void)
++{
++  if (!measurementInitializationAttempted) {
++    return;
++  }
++  measurementStopped = YES;
++  measurementStarted = NO;
++  @try {
++    // Debug FBSDK can throw here if its App Events configuration is incomplete.
++    FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
++  } @finally {
++    // The Settings setters can trap in Swift before their dependencies exist.
++    // Until initializeSDK returns, the persisted settings are already disabled.
++    if (measurementSettingsReady) {
++      @try {
++        [FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:NO];
++      } @finally {
++        [FBSDKSettings.sharedSettings setIsAdvertiserIDCollectionEnabled:NO];
++      }
++    }
++  }
++}
++
++static void stopAndRememberMeasurement(NSString *consent)
++{
++  @try {
++    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
++    if (consent.length > 0 || ![defaults stringForKey:StoppedMeasurementConsent]) {
++      [defaults setObject:consent forKey:StoppedMeasurementConsent];
++    }
++  } @finally {
++    stopRunningMeasurement();
++  }
++}
++
++static BOOL discardPriorMeasurement(NSError **error)
++{
++  // FBSDKCoreKit 18.x AppEventsStateManager and TimeSpentData, before SDK init.
++  NSString *library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
++  for (NSString *name in @[@"com-facebook-sdk-AppEventsPersistedEvents.json", @"com-facebook-sdk-AppEventsTimeSpent.json"]) {
++    NSError *failure = nil;
++    if (![NSFileManager.defaultManager removeItemAtPath:[library stringByAppendingPathComponent:name] error:&failure]
++        && !([failure.domain isEqualToString:NSCocoaErrorDomain] && failure.code == NSFileNoSuchFileError)) {
++      *error = failure;
++      return NO;
++    }
++  }
++  return YES;
++}
+
+ @implementation RCTFBSDKSettings
+
+@@ -19,6 +87,116 @@ RCT_EXPORT_MODULE(FBSettings);
+   return dispatch_get_main_queue();
+ }
+
++#pragma mark - Consent-gated measurement
++
++RCT_EXPORT_METHOD(startMeasurement:(NSString *)consent resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
++{
++  if (consent.length == 0 || !trackingAuthorized()) {
++    reject(@"E_META_START", @"Meta measurement requires consent and ATT authorization.", nil);
++    return;
++  }
++  NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
++  NSString *stopped = [defaults stringForKey:StoppedMeasurementConsent];
++  if ([consent isEqualToString:stopped]) {
++    resolve(@"withdrawn");
++    return;
++  }
++  if (measurementStopped) {
++    resolve(@"nextLaunch");
++    return;
++  }
++  if (!measurementStarted) {
++    NSError *error = nil;
++    if ((stopped != nil || ![consent isEqualToString:[defaults stringForKey:StartedMeasurementConsent]])
++        && !discardPriorMeasurement(&error)) {
++      reject(@"E_META_START", @"Unable to discard prior Meta events.", error);
++      return;
++    }
++
++    // An interrupted start must discard the SDK files on the next launch.
++    // Keep an existing withdrawal token until the new start fully succeeds.
++    @try {
++      [defaults setObject:consent forKey:StartedMeasurementConsent];
++      if (stopped == nil) {
++        [defaults setObject:@"" forKey:StoppedMeasurementConsent];
++      }
++      // FBSDKCoreKit 18.x reads these persisted overrides before Info.plist.
++      // Start with both off, including after a prior process saved YES.
++      [defaults setBool:NO forKey:@"FacebookAutoLogAppEventsEnabled"];
++      [defaults setBool:NO forKey:@"FacebookAdvertiserIDCollectionEnabled"];
++
++      // Pause automatic delivery while the app is inactive. On return, check ATT
++      // before reopening delivery. Register ahead of the SDK's own observers.
++      [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification
++        object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
++          if (measurementStarted) {
++            FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
++          }
++        }];
++      [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
++        object:nil queue:nil usingBlock:^(__unused NSNotification *notification) {
++          if (!measurementStarted) {
++            return;
++          }
++          if (!trackingAuthorized()) {
++            @try {
++              // ATT alone does not withdraw the separately saved app consent.
++              stopAndRememberMeasurement(@"");
++            } @catch (__unused NSException *stopException) {
++              // The process remains stopped even if the SDK did not confirm cleanup.
++            }
++          } else {
++            FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorAuto;
++          }
++        }];
++
++      measurementInitializationAttempted = YES;
++      [FBSDKApplicationDelegate.sharedInstance initializeSDK];
++      measurementSettingsReady = YES;
++      [FBSDKSettings.sharedSettings setIsAutoLogAppEventsEnabled:YES];
++      [FBSDKSettings.sharedSettings setIsAdvertiserIDCollectionEnabled:YES];
++      if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
++        FBSDKAppEvents.shared.flushBehavior = FBSDKAppEventsFlushBehaviorExplicitOnly;
++      }
++      [defaults removeObjectForKey:StoppedMeasurementConsent];
++      measurementStarted = YES;
++    } @catch (NSException *exception) {
++      // A partial initialization is never eligible for an event or a restart in this process.
++      @try {
++        stopAndRememberMeasurement(@"");
++      } @catch (__unused NSException *stopException) {
++        // Keep the process disabled even if SDK configuration was incomplete.
++      }
++      reject(@"E_META_START", exception.reason, nil);
++      return;
++    }
++  }
++  resolve(@"started");
++}
++
++RCT_EXPORT_METHOD(stopMeasurement:(NSString *)consent resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
++{
++  @try {
++    stopAndRememberMeasurement(consent);
++    resolve(@YES);
++  } @catch (NSException *exception) {
++    reject(@"E_META_STOP", exception.reason, nil);
++  }
++}
++
++RCT_EXPORT_METHOD(logCompletedRegistration:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
++{
++  @try {
++    if (measurementStarted && !measurementStopped && trackingAuthorized()
++        && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
++      [FBSDKAppEvents.shared logEvent:FBSDKAppEventNameCompletedRegistration];
++    }
++    resolve(nil);
++  } @catch (NSException *exception) {
++    reject(@"E_META_REGISTRATION", exception.reason, nil);
++  }
++}
++
+ #pragma mark - React Native Methods
+
+ RCT_EXPORT_METHOD(getAdvertiserTrackingEnabled:(RCTPromiseResolveBlock)resolve rejector:(RCTPromiseRejectBlock)reject)

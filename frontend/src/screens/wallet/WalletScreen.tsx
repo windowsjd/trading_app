@@ -10,7 +10,8 @@ import { useQuery } from '@tanstack/react-query';
 import Svg, { Path } from 'react-native-svg';
 import { ScrollView, View, Text, StyleSheet, Platform } from '../../theme/native';
 import { SafeAreaView } from '../../theme/safeArea';
-import { primaryGradient, semantic } from '../../theme/tokens';
+import { brandAccent, semantic } from '../../theme/tokens';
+import { useAppearance } from '../../theme/appearance';
 import { getHeaderScreenContentStyle } from '../../theme/screenLayout';
 import type { WalletScreenProps } from '../../app/navigation/types';
 import { useRootNavigation } from '../../app/navigation/navigationHooks';
@@ -34,7 +35,6 @@ import { formatKrw, formatMoney } from '../../utils/format';
 import { financial } from '../../theme/financialColors';
 import PositionAssetRow from '../../components/tradingAccount/PositionAssetRow';
 import ActionPressable from '../../components/common/ActionPressable';
-import PrimaryButtonBackground from '../../components/common/PrimaryButtonBackground';
 import FullPageLoading from '../../components/states/FullPageLoading';
 import ErrorState from '../../components/states/ErrorState';
 import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
@@ -74,6 +74,8 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
   const accountId = account.id;
   const { historyOnly } = useTradingAccount();
   const guide = useQuestGuide();
+  // The round actions: brand blue ink on a quiet wash of it, per appearance.
+  const accent = brandAccent[useAppearance().mode];
   const transferGate = useLearningAccess(accountId).gate('transfer');
   const rootNavigation = useRootNavigation();
   const [trendExpanded, setTrendExpanded] = useState(false);
@@ -224,13 +226,16 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
         </>
       )}
       <View testID="wallet-quick-actions" style={styles.quickActions}>
-        {quickActions.filter((action) => !action.hidden).map((action) => (
+        {quickActions.filter((action) => !action.hidden).map((action) => {
+          // 이체 under a learning lock keeps the neutral look and its lock mark.
+          const locked = action.testID === 'wallet-transfer' && transferGate.locked;
+          return (
           <View key={action.testID} testID={`${action.testID}-item`} style={styles.quickActionItem}>
             <ActionPressable
               testID={action.testID}
               accessibilityRole="button"
-              accessibilityLabel={action.testID === 'wallet-transfer' && transferGate.locked ? `${action.label}, 학습 제한. ${transferGate.message}` : action.label}
-              accessibilityState={{ disabled: action.disabled || action.testID === 'wallet-transfer' && transferGate.locked }}
+              accessibilityLabel={locked ? `${action.label}, 학습 제한. ${transferGate.message}` : action.label}
+              accessibilityState={{ disabled: action.disabled || locked }}
               disabled={action.disabled}
               style={styles.quickActionTarget}
               feedbackStyle={[styles.quickAction, styles.quickActionFeedback]}
@@ -239,14 +244,13 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
               <View ref={action.questTarget} collapsable={false} testID={`${action.testID}-guide-target`} style={styles.quickActionGroup}>
                 <View
                   testID={`${action.testID}-surface`}
-                  style={[styles.quickAction, (action.disabled || action.testID === 'wallet-transfer' && transferGate.locked) && styles.quickActionDisabled]}
+                  style={[styles.quickAction, { backgroundColor: locked ? semantic.raised : accent.wash }, (action.disabled || locked) && styles.quickActionDisabled]}
                   accessible={false}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
                   pointerEvents="none"
                 >
-                  {!(action.testID === 'wallet-transfer' && transferGate.locked) ? <PrimaryButtonBackground shape={{ borderRadius: styles.quickAction.borderRadius }} /> : null}
                   <QuestTargetHighlight active={!action.disabled && guide?.highlightedTarget === action.testID} radius={styles.quickAction.borderRadius} />
                   <Svg
                     style={styles.quickActionIcon}
@@ -254,7 +258,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                     height={24}
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke={action.testID === 'wallet-transfer' && transferGate.locked ? semantic.secondary : primaryGradient.foreground}
+                    stroke={locked ? semantic.secondary : accent.ink}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -263,7 +267,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                   >
                     <Path d={action.iconPath} />
                   </Svg>
-                  {action.testID === 'wallet-transfer' && transferGate.locked ? <View style={{ position: 'absolute', right: 3, bottom: 3 }}><LearningLock /></View> : null}
+                  {locked ? <View style={{ position: 'absolute', right: 3, bottom: 3 }}><LearningLock /></View> : null}
                 </View>
                 <Text
                   testID={`${action.testID}-label`}
@@ -271,17 +275,18 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
-                  style={[styles.quickActionLabel, (action.disabled || action.testID === 'wallet-transfer' && transferGate.locked) && styles.quickActionDisabled]}
+                  style={[styles.quickActionLabel, (action.disabled || locked) && styles.quickActionDisabled]}
                 >
                   {/* Inside the label: the measured guide group keeps its icon surface and label. */}
-                  {action.testID === 'wallet-transfer' && transferGate.locked ? (
+                  {locked ? (
                     <>{action.label}{'\n'}<Text testID="wallet-transfer-learning-caption" style={styles.quickActionCaption}>{QUEST_LOCK_CAPTION}</Text></>
                   ) : action.label}
                 </Text>
               </View>
             </ActionPressable>
           </View>
-        ))}
+          );
+        })}
       </View>
       {!integrityFailure && blockMessage ? <Text testID={TEST_IDS.tradingAccount.capabilityNotice} style={styles.notice}>{blockMessage}</Text> : null}
       {!integrityFailure ? (
@@ -312,12 +317,13 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
               : positionsQuery.isError && !positions ? (
                 <ErrorState error={positionsQuery.error} title="보유 종목을 불러오지 못했습니다." message="요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요." onRetry={() => void positionsQuery.refetch()} />
               ) : !positions ? <InlineEmptyState title="보유 종목을 확인할 수 없습니다." />
-                : positions.length === 0 ? <InlineEmptyState title="보유 중인 종목이 없습니다." testID="wallet-holdings-empty" />
-                  : positions.map((position) => (
+                : positions.length === 0 ? <InlineEmptyState plain title="보유 중인 종목이 없습니다." testID="wallet-holdings-empty" />
+                  : positions.map((position, index) => (
                     <PositionAssetRow
                       key={position.positionId}
                       testID={`wallet-position-${position.assetId}`}
                       position={position}
+                      last={index === positions.length - 1}
                       onPress={historyOnly ? undefined : () => rootNavigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: position.assetId, returnTab: 'WalletTab' }))}
                     />
                   ))}
@@ -367,25 +373,28 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: semantic.screen },
   viewport: { flex: 1 },
   content: getHeaderScreenContentStyle(Platform.OS),
-  card: { padding: 16, borderWidth: 1, borderColor: semantic.border, borderRadius: 14, backgroundColor: semantic.surface },
-  title: { fontSize: 14, fontWeight: '600', lineHeight: 21, color: semantic.secondary, marginBottom: 8 },
-  walletGroup: { marginTop: 8 },
+  // 지갑 구성: an open section on the canvas. Each group (and 보유종목, 포지션
+  // under them) starts at a hairline, 14 above and below it.
+  card: { minWidth: 0, marginTop: 12 },
+  title: { fontSize: 18, fontWeight: '700', lineHeight: 27, color: semantic.text },
+  walletGroup: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
   groupTitle: { fontSize: 15, fontWeight: '600', lineHeight: 23 },
-  cashRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 4, paddingVertical: 12 },
+  cashRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 4, paddingVertical: 10 },
   cashLabel: { fontSize: 14, lineHeight: 21, color: semantic.secondary },
-  cashValue: { flexGrow: 1, flexShrink: 1, minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 24, fontVariant: ['tabular-nums'] },
-  holdings: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: semantic.border },
+  cashValue: { flexGrow: 1, flexShrink: 1, minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 24, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  holdings: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
   notice: { fontSize: 13, lineHeight: 20, color: semantic.warning },
   principal: { gap: 4, minWidth: 0 },
   principalText: { fontSize: 14, lineHeight: 22, color: semantic.secondary },
   principalCaption: { fontSize: 13, lineHeight: 20, color: semantic.secondary },
   up: { color: financial.rise },
   down: { color: financial.fall },
-  quickActions: { width: '100%', maxWidth: 440, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  quickActions: { width: '100%', maxWidth: 440, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
   quickActionItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8 },
   quickActionTarget: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
   quickActionGroup: { alignSelf: 'center', alignItems: 'center', minWidth: 52, maxWidth: '100%', gap: 8 },
-  quickAction: { width: 52, height: 52, borderRadius: 12, backgroundColor: primaryGradient.colors[0], alignItems: 'center', justifyContent: 'center' },
+  // A circle; its wash (or the neutral tone under a learning lock) is set per appearance where it is drawn.
+  quickAction: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   quickActionIcon: { position: 'relative' },
   quickActionFeedback: { top: 0, alignSelf: 'center', zIndex: 1 },
   quickActionDisabled: { opacity: 0.45 },

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
-import { AD_MEASUREMENT_NOTICE } from './consent.ts';
+import { AD_MEASUREMENT_NOTICE, AD_MEASUREMENT_TRANSFER } from './consent.ts';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -21,6 +21,8 @@ const settle = async () => { await act(async () => { await new Promise((done) =>
 
 function host({ platform = 'android', state = {} as Partial<State>, route = 'AuthStack' as string | null } = {}) {
   const h = {
+    alerts: [] as string[],
+    result: 'saved',
     state: { ready: true, supported: true, prompt: 'launch', busy: false, ...state } as State,
     route,
     init: 0,
@@ -43,11 +45,11 @@ function host({ platform = 'android', state = {} as Partial<State>, route = 'Aut
       adMeasurement: {
         init: async () => { h.init += 1; },
         refreshTracking: async () => { h.refresh += 1; },
-        answer: async (choice: string) => { h.actions.push(choice); return 'saved'; },
+        answer: async (choice: string) => { h.actions.push(choice); return h.result; },
         closePrompt: () => { h.actions.push('close'); },
       },
       useAdMeasurement: () => h.state,
-      alertIfNotSaved: () => undefined,
+      alertIfNotSaved: (result: string) => { h.alerts.push(result); },
     },
   }).default;
   let renderer: any;
@@ -82,10 +84,23 @@ describe('광고 성과 측정 host', () => {
     await s.mount();
     assert.equal(s.sheet().props.requiresAnswer, false);
     assert.equal(s.sheet().props.platform, 'ios');
-    await act(async () => { s.sheet().props.onAgree(); });
-    await act(async () => { s.sheet().props.onDecline(); });
+    await act(async () => { s.sheet().props.onSave('granted'); });
+    await act(async () => { s.sheet().props.onSave('declined'); });
     await act(async () => { s.sheet().props.onClose(); });
     assert.deepEqual(s.h.actions, ['granted', 'declined', 'close']);
+    s.unmount();
+  });
+
+  it('reports a save failure or an unconfirmed stop without silently applying another choice', async () => {
+    const s = host();
+    await s.mount();
+    for (const result of ['failed', 'stopFailed']) {
+      s.h.result = result;
+      await act(async () => { s.sheet().props.onSave('declined'); });
+    }
+    assert.deepEqual(s.h.actions, ['declined', 'declined']);
+    assert.deepEqual(s.h.alerts, ['failed', 'stopFailed']);
+    s.unmount();
   });
 
   it('draws nothing without a question or where the SDK is missing', async () => {
@@ -122,72 +137,115 @@ describe('광고 성과 측정 host', () => {
 function sheet(props: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const Sheet = load(resolve('src/features/adMeasurement/AdMeasurementConsentSheet.tsx'), {
-    'react-native': { ScrollView: 'ScrollView', Text: 'Text', View: 'View' },
-    '../../theme/tokens': { semantic: { secondary: 'secondary', border: 'border' } },
+    'react-native': { ScrollView: 'ScrollView', Switch: 'Switch', Text: 'Text', View: 'View' },
+    '../../theme/appearance': { useAppearance: () => ({ colors: {} }) },
+    '../../theme/tokens': { semantic: { border: 'border' } },
     '../../components/common/InlineBottomSheet': { __esModule: true,
-      default: (sheetProps: { children: unknown; dismissible: boolean; visible: boolean }) =>
-        React.createElement('Sheet', { dismissible: sheetProps.dismissible, visible: sheetProps.visible }, sheetProps.children) },
+      default: ({ children, ...frameProps }: { children: unknown }) =>
+        React.createElement('Sheet', frameProps, children) },
     '../../components/common/CTAButton': { __esModule: true, default: (button: object) => React.createElement('CTA', button) },
+    '../../components/common/ActionPressable': { __esModule: true,
+      default: ({ children, ...button }: { children: unknown }) => React.createElement('Action', button, children) },
   }).default;
   let renderer: any;
   act(() => {
     renderer = create(React.createElement(Sheet, {
-      visible: true, requiresAnswer: true, busy: false, platform: 'android',
-      onAgree: () => calls.push('agree'), onDecline: () => calls.push('decline'), onClose: () => calls.push('close'), ...props,
+      requiresAnswer: true, savedChoice: null, busy: false, platform: 'android',
+      onSave: (choice: string) => calls.push(choice), onClose: () => calls.push('close'), ...props,
     }));
   });
-  const texts = () => renderer.root.findAll((node: any) => node.type === 'Text').map((node: any) => String(node.props.children));
-  const button = (label: string) => renderer.root.findAll((node: any) => node.type === 'CTA' && node.props.label === label)[0];
-  const frame = () => renderer.root.findAll((node: any) => node.type === 'Sheet')[0];
-  return { calls, texts, button, frame, unmount: () => act(() => renderer.unmount()) };
+  const node = (type: string, id?: string) => renderer.root.findAll((candidate: any) =>
+    candidate.type === type && (!id || candidate.props.testID === `ad-measurement-consent-${id}`))[0];
+  const text = () => renderer.root.findAll((candidate: any) => candidate.type === 'Text')
+    .flatMap((candidate: any) => [candidate.props.children].flat().filter((child: unknown) => typeof child === 'string')).join(' ');
+  const press = (id: string, type = 'CTA') => act(() => node(type, id).props.onPress());
+  const toggle = (value: boolean) => act(() => node('Switch').props.onValueChange(value));
+  return { calls, text, node, press, toggle, unmount: () => act(() => renderer.unmount()) };
 }
 
 describe('광고 성과 측정 consent sheet', () => {
-  it('shows the whole notice before either answer', () => {
+  it('shows the essential disclosure before consent and expands the full disclosure in the scroll area', () => {
     const s = sheet();
-    const texts = s.texts();
-    for (const line of [AD_MEASUREMENT_NOTICE.title, AD_MEASUREMENT_NOTICE.lead, AD_MEASUREMENT_NOTICE.excluded, AD_MEASUREMENT_NOTICE.refusal])
-      assert.equal(texts.includes(line), true, line);
-    for (const row of AD_MEASUREMENT_NOTICE.rows) {
-      assert.equal(texts.includes(row.label), true, row.label);
-      assert.equal(texts.includes(row.value), true, row.label);
+    try {
+      for (const line of [AD_MEASUREMENT_NOTICE.title, AD_MEASUREMENT_NOTICE.lead, AD_MEASUREMENT_NOTICE.itemsSummary,
+        AD_MEASUREMENT_NOTICE.refusal, AD_MEASUREMENT_NOTICE.settingsHint, AD_MEASUREMENT_TRANSFER.transfer, AD_MEASUREMENT_TRANSFER.retention])
+        assert.equal(s.text().includes(line), true, line);
+      assert.equal(s.node('View', 'detail-content') === undefined, true);
+      s.press('detail', 'Action');
+      assert.equal(s.node('Action', 'detail').props['aria-expanded'], true);
+      for (const line of [AD_MEASUREMENT_TRANSFER.recipient, AD_MEASUREMENT_TRANSFER.purpose, AD_MEASUREMENT_TRANSFER.items,
+        AD_MEASUREMENT_NOTICE.privacyPolicy, AD_MEASUREMENT_NOTICE.contact, AD_MEASUREMENT_NOTICE.excluded, AD_MEASUREMENT_NOTICE.android, AD_MEASUREMENT_NOTICE.withdrawal])
+        assert.equal(s.text().includes(line), true, line);
+      assert.equal(Boolean(s.node('ScrollView').findAllByProps({ testID: 'ad-measurement-consent-detail-content' }).length), true);
+      s.press('detail', 'Action');
+      assert.equal(s.node('Action', 'detail').props['aria-expanded'], false);
+      assert.equal(s.node('View', 'detail-content') === undefined, true);
+      assert.deepEqual(s.calls, []);
+    } finally { s.unmount(); }
+  });
+
+  it('notes the iOS condition before consent and the separate request in the detail', () => {
+    const s = sheet({ platform: 'ios' });
+    try {
+      assert.equal(s.text().includes(AD_MEASUREMENT_NOTICE.iosSummary), true);
+      s.press('detail', 'Action');
+      assert.equal(s.text().includes(AD_MEASUREMENT_NOTICE.ios), true);
+      assert.equal(s.text().includes(AD_MEASUREMENT_NOTICE.android), false);
+    } finally { s.unmount(); }
+  });
+
+  it('gives 설정 변경 and 동의 the same weight and grants only when 동의 is pressed', () => {
+    const s = sheet();
+    try {
+      const settings = s.node('CTA', 'settings');
+      const agree = s.node('CTA', 'agree');
+      assert.equal(settings.props.variant, agree.props.variant);
+      assert.deepEqual(settings.props.style, agree.props.style);
+      s.press('agree');
+      assert.deepEqual(s.calls, ['granted']);
+    } finally { s.unmount(); }
+  });
+
+  it('opens with a disabled switch, discards unsaved edits on back, and saves explicit refusal', () => {
+    const s = sheet();
+    try {
+      assert.equal(s.node('Sheet').props.dismissible, false);
+      s.press('settings');
+      assert.equal(s.text().includes('개인정보 설정'), true);
+      assert.equal(s.node('Switch').props.value, false);
+      s.toggle(true);
+      assert.deepEqual(s.calls, []);
+      s.press('back');
+      assert.equal(s.text().includes(AD_MEASUREMENT_NOTICE.title), true);
+      s.press('settings');
+      assert.equal(s.node('Switch').props.value, false);
+      s.press('save');
+      assert.deepEqual(s.calls, ['declined']);
+    } finally { s.unmount(); }
+  });
+
+  it('shows the saved setting for an existing consent, and commits only through Save', () => {
+    for (const savedChoice of ['granted', 'declined', null]) {
+      const s = sheet({ requiresAnswer: false, savedChoice });
+      try {
+        assert.equal(s.node('Switch').props.value, savedChoice === 'granted');
+        s.toggle(savedChoice !== 'granted');
+        assert.deepEqual(s.calls, []);
+        s.press('save');
+        assert.deepEqual(s.calls, [savedChoice === 'granted' ? 'declined' : 'granted']);
+        s.press('back');
+        assert.equal(s.calls.at(-1), 'close');
+      } finally { s.unmount(); }
     }
-    s.unmount();
   });
 
-  it('notes each platform’s own condition', () => {
-    const android = sheet();
-    assert.equal(android.texts().includes(AD_MEASUREMENT_NOTICE.android), true);
-    assert.equal(android.texts().includes(AD_MEASUREMENT_NOTICE.ios), false);
-    android.unmount();
-    const ios = sheet({ platform: 'ios' });
-    assert.equal(ios.texts().includes(AD_MEASUREMENT_NOTICE.ios), true);
-    assert.equal(ios.texts().includes(AD_MEASUREMENT_NOTICE.android), false);
-    ios.unmount();
-  });
-
-  it('gives 동의 and 동의하지 않음 the same weight, each running its own answer', () => {
-    const s = sheet();
-    const agree = s.button('동의');
-    const decline = s.button('동의하지 않음');
-    assert.equal(agree.props.variant, decline.props.variant);
-    act(() => { decline.props.onPress(); });
-    act(() => { agree.props.onPress(); });
-    assert.deepEqual(s.calls, ['decline', 'agree']);
-    s.unmount();
-  });
-
-  it('the launch question cannot be dismissed; the 설정 sheet can, unless an answer is in flight', () => {
-    const launch = sheet({ requiresAnswer: true });
-    assert.equal(launch.frame().props.dismissible, false);
-    launch.unmount();
-    const settings = sheet({ requiresAnswer: false });
-    assert.equal(settings.frame().props.dismissible, true);
-    settings.unmount();
-    const busy = sheet({ requiresAnswer: false, busy: true });
-    assert.equal(busy.frame().props.dismissible, false);
-    assert.equal(busy.button('동의').props.state, 'loading');
-    assert.equal(busy.button('동의하지 않음').props.state, 'disabled');
-    busy.unmount();
+  it('disables both paths while saving, including native dismissal', () => {
+    const s = sheet({ requiresAnswer: false, busy: true });
+    try {
+      assert.equal(s.node('Sheet').props.dismissible, false);
+      assert.equal(s.node('Switch').props.disabled, true);
+      assert.equal(s.node('CTA', 'save').props.state, 'loading');
+      assert.equal(s.node('CTA', 'back').props.state, 'disabled');
+    } finally { s.unmount(); }
   });
 });

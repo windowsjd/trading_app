@@ -1,3 +1,4 @@
+import { filterChip } from '../../theme/controlStyles';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { semantic } from '../../theme/tokens';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -615,10 +616,13 @@ function FilterChip({
   return (
     <ActionPressable
       testID={testID}
-      style={[styles.chip, active && styles.chipActive]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
+      style={[filterChip.base, active && filterChip.selected]}
       onPress={onPress}
     >
-      <Text style={active ? styles.chipTextActive : styles.chipText}>
+      <Text style={active ? filterChip.selectedText : filterChip.text}>
         {label}
       </Text>
     </ActionPressable>
@@ -637,18 +641,7 @@ const styles = StyleSheet.create({
   },
   content: { padding: 16, paddingBottom: 24 },
   marketSwitch: { marginBottom: 12 },
-  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  chip: {
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: semantic.raised,
-  },
-  chipActive: { backgroundColor: semantic.selected, borderColor: semantic.selected },
-  chipText: { color: semantic.text, fontWeight: '600' },
-  chipTextActive: { color: semantic.onAccent, fontWeight: '600' },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   rowCard: {
     borderWidth: 1,
     borderColor: semantic.border,

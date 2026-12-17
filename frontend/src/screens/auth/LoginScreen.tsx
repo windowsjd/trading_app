@@ -1,3 +1,4 @@
+import { secondaryButton } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from '../../theme/native';
@@ -255,7 +256,8 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
@@ -286,11 +288,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  // A secondary button at the login button's width and height (50): the app's
-  // secondary action colors (CTAButton's `secondary`) with a hairline edge, so
-  // it reads as a button — never a link or an input — yet below the
-  // brand-filled 로그인. A minimum, not a fixed height: a large text size wraps
-  // instead of clipping.
+  // Match the login target's minimum height and let enlarged text wrap.
   guestButton: {
     minHeight: 50,
     justifyContent: 'center',
@@ -299,13 +297,12 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderWidth: 1,
     borderColor: semantic.border,
-    borderRadius: 12,
-    backgroundColor: semantic.secondaryActionSurface,
+    ...secondaryButton,
   },
   guestButtonText: {
     textAlign: 'center',
     flexShrink: 1,
-    color: semantic.secondaryActionForeground,
+    color: semantic.text,
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',

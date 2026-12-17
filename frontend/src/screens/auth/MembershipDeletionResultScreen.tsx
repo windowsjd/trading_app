@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   message: { fontSize: 16, lineHeight: 24, color: semantic.secondary, flexShrink: 1 },
   caption: { fontSize: 14, color: semantic.secondary, flexShrink: 1 },
   error: { fontSize: 14, color: semantic.error, flexShrink: 1 },
-  button: { borderRadius: 12, padding: 14, alignItems: 'center', backgroundColor: semantic.selected },
+  button: { borderRadius: 9999, padding: 14, alignItems: 'center', backgroundColor: semantic.selected },
   buttonText: { fontSize: 16, fontWeight: '700', color: semantic.onAccent, textAlign: 'center', flexShrink: 1 },
   secondary: { borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: semantic.border },
   secondaryText: { fontSize: 16, color: semantic.text, textAlign: 'center', flexShrink: 1 },

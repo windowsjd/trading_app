@@ -17,8 +17,8 @@ import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
 
 /**
  * Market › 암호화폐 › 선물, in the Spot list's structure: the market screen draws
- * the search and sort controls inside its header card and the rows below it,
- * at the Spot rows' own width and spacing (the same MarketAssetRow, no inner
+ * the search and sort controls in its open header and the rows below it, at
+ * the Spot rows' own width and spacing (the same open MarketAssetRow, no inner
  * padding). Price = Futures Last; change and turnover = the contract's own 24h
  * statistics. Like Spot's frozen snapshot, the ranking changes only with the
  * sort, the contract set or an explicit refresh, while values update in place.
@@ -101,7 +101,7 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
 
 export type FuturesMarket = ReturnType<typeof useFuturesMarket>;
 
-/** Search, sort and the trading notice: inside the market screen's header card. */
+/** Search, sort and the trading notice: inside the market screen's open header. */
 export function FuturesMarketControls({ market, sort, onSortChange }: {
   market: FuturesMarket;
   sort: MarketSort;
@@ -109,7 +109,8 @@ export function FuturesMarketControls({ market, sort, onSortChange }: {
 }) {
   if (market.state !== 'ready') return null;
   return <View testID="futures-list-controls" style={styles.controls}>
-    <TextInput accessibilityLabel="선물 상품 검색" placeholder="이름 또는 심볼 검색" value={market.search} onChangeText={market.setSearch} style={styles.input} />
+    <TextInput accessibilityLabel="선물 상품 검색" placeholder="이름 또는 심볼 검색" placeholderTextColor={semantic.secondary}
+      value={market.search} onChangeText={market.setSearch} style={styles.input} />
     <View style={styles.toolbar}>
       <Text testID="futures-list-summary" style={styles.summary}>USDⓈ-M 무기한 · 24시간 기준</Text>
       <MarketSortControl value={sort} onChange={onSortChange} />
@@ -118,7 +119,7 @@ export function FuturesMarketControls({ market, sort, onSortChange }: {
   </View>;
 }
 
-/** The rows (or why there are none), below the header card like Spot's rows. */
+/** The rows (or why there are none), below the header like Spot's rows. */
 export function FuturesMarketRows({ market }: { market: FuturesMarket }) {
   if (market.state === 'noAccount') return <Text style={styles.text}>거래 계정을 선택하면 선물 상품을 볼 수 있습니다.</Text>;
   // Guest browsing, futures market data not served to signed-out visitors.
@@ -126,18 +127,22 @@ export function FuturesMarketRows({ market }: { market: FuturesMarket }) {
   if (market.state === 'error') return <ErrorState error={market.error} message="선물 상품을 불러오지 못했습니다." onRetry={market.retry} />;
   if (market.state === 'loading') return <Text style={styles.text}>선물 상품을 확인하고 있습니다.</Text>;
   return <View testID="futures-market-list">
-    {market.rows.map(({ id, item }) => (
-      <MarketAssetRow key={id} item={item} onPress={market.press} testID={`futures-market-${id}`} changeTestID={`futures-change-${id}`} />
+    {market.rows.map(({ id, item }, index) => (
+      <MarketAssetRow key={id} item={item} onPress={market.press} testID={`futures-market-${id}`} changeTestID={`futures-change-${id}`}
+        last={index === market.rows.length - 1} />
     ))}
     {!market.rows.length ? <Text style={styles.text}>현재 조회 가능한 선물 상품이 없습니다.</Text> : null}
   </View>;
 }
 const styles = StyleSheet.create({
-  // The header card's own gap between its controls.
+  // The header's own gap between its controls.
   controls: { gap: 12 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 8, rowGap: 0 },
   summary: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   text: { fontSize: 15, color: semantic.text, flexShrink: 1 },
   hint: { fontSize: 13, color: semantic.secondary, flexShrink: 1 },
-  input: { borderWidth: 1, borderColor: semantic.border, color: semantic.text, padding: 12, borderRadius: 10 },
+  input: {
+    minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border, borderRadius: 12,
+    paddingHorizontal: 16, paddingVertical: 10, backgroundColor: semantic.input, color: semantic.text, fontSize: 16,
+  },
 });

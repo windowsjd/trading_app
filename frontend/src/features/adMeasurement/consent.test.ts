@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   AD_MEASUREMENT_CONSENT_VERSION,
   AD_MEASUREMENT_NOTICE,
+  AD_MEASUREMENT_TRANSFER,
   adMeasurementNoticeText,
   currentChoice,
   measurementAllowed,
@@ -15,7 +16,7 @@ import {
 } from './consent.ts';
 
 /** The notice revision a stored choice answers; its words are pinned to it. */
-const PINNED = { version: '2026-11-21', sha256: 'e7ed2c0a84727bf924b1a36dc6a72465c66016d1d3b5f24c3671ef9e19b5377d' } as const;
+const PINNED = { version: '2026-12-15.2', sha256: '0ba4b77c60725cec8cfc17a4340121d2e02daf0df3c92d1e9d40ac8fe6f13488' } as const;
 
 const granted: Tracking = { status: 'granted', canAskAgain: false };
 const denied: Tracking = { status: 'denied', canAskAgain: false };
@@ -33,10 +34,14 @@ describe('광고 성과 측정 consent record', () => {
       assert.equal(parseConsentRecord(raw) === null, true, String(raw));
   });
 
-  it('keeps the native marker only when it is exactly true', () => {
-    const raw = (sdkOn: unknown) => JSON.stringify({ choice: 'declined', version: AD_MEASUREMENT_CONSENT_VERSION, decidedAt: 'x', sdkOn });
-    assert.equal(parseConsentRecord(raw(true))?.sdkOn, true);
-    for (const value of [false, 'true', 1, null, undefined]) assert.equal(parseConsentRecord(raw(value))?.sdkOn, false, String(value));
+  it('accepts only a canonical decision timestamp and a boolean native marker', () => {
+    const valid = { choice: 'granted', version: AD_MEASUREMENT_CONSENT_VERSION, decidedAt: '2026-12-15T01:02:03.000Z' };
+    for (const sdkOn of [true, false])
+      assert.equal(parseConsentRecord(JSON.stringify({ ...valid, sdkOn }))?.sdkOn, sdkOn);
+    for (const sdkOn of ['true', 1, null, undefined])
+      assert.equal(parseConsentRecord(JSON.stringify({ ...valid, sdkOn })), null);
+    for (const decidedAt of ['x', '2026-12-15', '2026-02-30T01:02:03.000Z'])
+      assert.equal(parseConsentRecord(JSON.stringify({ ...valid, sdkOn: true, decidedAt })), null);
   });
 
   it('counts a choice made for another notice revision as undecided', () => {
@@ -85,19 +90,23 @@ describe('광고 성과 측정 notice', () => {
   });
 
   it('says who receives what, why, where and for how long', () => {
-    assert.deepEqual(AD_MEASUREMENT_NOTICE.rows.map((row) => row.label), ['받는 자', '목적', '항목', '이전 국가', '보유 기간']);
-    assert.equal(AD_MEASUREMENT_NOTICE.rows[0].value, 'Meta Platforms, Inc.');
-    const items = AD_MEASUREMENT_NOTICE.rows[2].value;
-    for (const item of ['앱 설치·실행·종료 기록', 'Android 광고 ID', 'IDFA', '임의 식별자', 'IP 주소', '설치 리퍼러'])
+    assert.equal(AD_MEASUREMENT_TRANSFER.recipient, 'Meta Platforms, Inc.');
+    assert.match(AD_MEASUREMENT_TRANSFER.purpose, /앱 설치·실행·회원가입 완료 성과 측정 및 최적화/);
+    assert.match(AD_MEASUREMENT_TRANSFER.transfer, /미국.*앱 사용 중 인터넷/);
+    assert.match(AD_MEASUREMENT_TRANSFER.retention, /Meta의 데이터 정책/);
+    assert.equal(AD_MEASUREMENT_TRANSFER.privacyUrl, 'https://www.facebook.com/privacy/policy/');
+    assert.equal(AD_MEASUREMENT_TRANSFER.privacyContactUrl, 'https://help.meta.com/support/privacy/');
+    const items = AD_MEASUREMENT_TRANSFER.items;
+    for (const item of ['앱 설치·실행·종료·회원가입 완료 기록', 'Android 광고 ID', 'IDFA', '임의 식별자', 'IP 주소', '설치 리퍼러'])
       assert.equal(items.includes(item), true, item);
   });
 
   it('names what is never sent and that refusing costs nothing', () => {
-    for (const item of ['이메일', '닉네임', '회원 ID', '잔액', '수익률', '포트폴리오', '주문', '체결', '거래 기록', '지갑', '원장', '시즌'])
+    for (const item of ['이메일', '닉네임', '회원·계정 ID', '잔액', '수익률', '포트폴리오', '주문', '체결', '거래', '지갑', '원장', '시즌'])
       assert.equal(AD_MEASUREMENT_NOTICE.excluded.includes(item), true, item);
-    assert.equal(AD_MEASUREMENT_NOTICE.refusal.includes('동의하지 않아도 모든 기능을 그대로 이용할 수 있습니다'), true);
-    assert.equal(AD_MEASUREMENT_NOTICE.refusal.includes('언제든 철회'), true);
-    // iOS: the system prompt follows the consent, and both are needed.
-    assert.equal(AD_MEASUREMENT_NOTICE.ios.includes('두 가지를 모두 허용한 경우에만 측정'), true);
+    assert.equal(AD_MEASUREMENT_NOTICE.refusal.includes('동의하지 않아도 모든 기능을 이용할 수 있습니다'), true);
+    assert.match(AD_MEASUREMENT_NOTICE.refusal, /언제든.*철회/);
+    assert.match(AD_MEASUREMENT_NOTICE.iosSummary, /앱 내부 동의와 시스템 앱 추적 허용이 모두 필요/);
+    assert.match(AD_MEASUREMENT_NOTICE.ios, /동의를 저장한 뒤.*시스템에서 별도로 요청/);
   });
 });

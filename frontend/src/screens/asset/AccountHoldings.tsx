@@ -215,7 +215,7 @@ function HoldingRow({ position, guideTarget, tpSlSummary, onTpSl, onSelect }: {
 }) {
   // The summary is the item's touch surface (to the card's edges).
   // With the 손절가/익절가 button below, the touch surface stops above it.
-  const summary = <PositionAssetRow position={position} testID={`spot-card-${position.assetId}`} onPress={onSelect}
+  const summary = <PositionAssetRow enclosed position={position} testID={`spot-card-${position.assetId}`} onPress={onSelect}
     style={onSelect ? onTpSl ? [styles.pressableSummary, styles.pressableAboveAction] : styles.pressableSummary : undefined}
     accessibilityHint={onSelect ? '이 종목의 주문 화면으로 전환합니다' : undefined} />;
   const tpSl = onTpSl ? <TpSlButton testID={`holding-${position.assetId}-tp-sl`} label={SPOT_TP_SL_TITLE} summary={tpSlSummary} onPress={onTpSl} /> : null;

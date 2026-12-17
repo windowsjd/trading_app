@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from '../../theme/native';
+import { filterChip, secondaryButton } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import { LineChart } from '../../components/charts';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
@@ -13,9 +14,12 @@ export const HOME_EQUITY_RANGES = ['7d', '30d', '90d', '180d', '360d'] as const;
 export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
 
 /**
- * The disclosure and its content are adjacent in both account modes. A season
- * account's tier name shares the disclosure's row (`trailing`), centered on
- * the same line under the emblem above it.
+ * The disclosure under the total assets and its content are
+ * adjacent in both account modes. A season account's tier name shares the
+ * disclosure's row (`trailing`), centered on the same line under the emblem
+ * above it. Collapsed by default: the daily history is read only once it is
+ * opened. Open, the chart sits on the canvas with no box of its own, under a
+ * row of period filters.
  */
 export default function HomeAssetTrend({
   expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
@@ -44,10 +48,13 @@ export default function HomeAssetTrend({
       accessibilityState={{ expanded }}
       aria-expanded={expanded}
       onPress={onToggle}
+      // 36 visible, 44 to touch.
+      hitSlop={{ top: 4, bottom: 4 }}
+      feedback="button"
       style={[styles.toggle, !!trailing && styles.toggleLead]}
     >
       <Text style={styles.toggleText}>자산추이 보기</Text>
-      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
+      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.text} />
     </ActionPressable>
   );
   return (
@@ -67,9 +74,11 @@ export default function HomeAssetTrend({
                   accessibilityState={{ selected: period === range }}
                   aria-selected={period === range}
                   onPress={() => onRangeChange(period)}
-                  style={[styles.period, period === range && styles.selected]}
+                  style={styles.period}
+                  underlay={<View pointerEvents="none" style={[styles.periodSurface, period === range && filterChip.selected]} />}
+                  feedbackStyle={styles.periodSurface}
                 >
-                  <Text style={[styles.periodText, period === range && styles.selectedText]}>
+                  <Text style={[styles.periodText, period === range && filterChip.selectedText]}>
                     {period.toUpperCase()}
                   </Text>
                 </ActionPressable>
@@ -104,23 +113,27 @@ export default function HomeAssetTrend({
 
 const styles = StyleSheet.create({
   container: { minWidth: 0 },
-  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
+  toggle: { ...secondaryButton, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
+    paddingHorizontal: 14 },
   // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
   // tier name under the emblem and moves the disclosure to the next line.
   toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
   toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
-  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
-  // No outline: the transparent 1px border keeps the content inset unchanged.
-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, padding: 16, backgroundColor: semantic.surface, gap: 12 },
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  heading: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: semantic.text },
-  ranges: { flexDirection: 'row', flexBasis: 220, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'flex-end' },
-  period: { minHeight: 44, minWidth: 44, flexGrow: 1, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2, borderBottomColor: semantic.border },
-  selected: { borderBottomColor: semantic.info },
-  periodText: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  selectedText: { color: semantic.info, fontWeight: '700' },
+  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
+  // Open on the canvas: no surface, border or inset of its own.
+  card: { paddingTop: 16, gap: 12, minWidth: 0 },
+  header: { gap: 10, minWidth: 0 },
+  heading: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: semantic.text },
+  ranges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, minWidth: 0 },
+  // A 3dp inset on each side keeps the 6dp visual gap tappable. Each row
+  // owns its full height so hit areas stay separate when large text wraps.
+  period: { minWidth: 52, minHeight: 44, paddingHorizontal: 12, paddingVertical: 4,
+    alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  periodSurface: { position: 'absolute', left: 3, right: 3, top: 0, bottom: 0, borderRadius: 8,
+    backgroundColor: semantic.raised, borderWidth: 1, borderColor: 'transparent' },
+  periodText: { color: semantic.secondary, fontWeight: '600', fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  failure: { borderWidth: 1, borderColor: semantic.border, borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
+  failure: { borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
   failureTitle: { fontSize: 15, fontWeight: '700', lineHeight: 21 },
   failureMessage: { fontSize: 14, color: semantic.secondary, lineHeight: 20 },
 });

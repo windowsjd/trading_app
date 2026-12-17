@@ -1,0 +1,124 @@
+{
+  "renderer": "React Native Web · Chromium · simulated theme, font scale and safe area · mocked friend count and consent effects",
+  "results": [
+    {
+      "screen": "menu-before",
+      "viewport": [
+        390,
+        844
+      ],
+      "scale": 1,
+      "theme": "light",
+      "rows": [
+        57,
+        57,
+        57,
+        57,
+        57,
+        57
+      ],
+      "dimensions": [
+        692,
+        692
+      ]
+    },
+    {
+      "screen": "menu",
+      "viewport": [
+        390,
+        844
+      ],
+      "scale": 1,
+      "theme": "light",
+      "rows": [
+        74,
+        74,
+        74,
+        74,
+        74,
+        74
+      ],
+      "dimensions": [
+        692,
+        692
+      ]
+    },
+    {
+      "screen": "menu",
+      "viewport": [
+        320,
+        568
+      ],
+      "scale": 2,
+      "theme": "dark",
+      "rows": [
+        97,
+        97,
+        97,
+        97,
+        97,
+        97
+      ],
+      "dimensions": [
+        383,
+        590
+      ]
+    },
+    {
+      "screen": "consent",
+      "platformInsets": "android",
+      "viewport": [
+        390,
+        844
+      ],
+      "theme": "light",
+      "scale": 1,
+      "collapsed": [
+        366,
+        366
+      ],
+      "expanded": [
+        643,
+        1012
+      ],
+      "saveBottom": 798
+    },
+    {
+      "screen": "consent",
+      "platformInsets": "ios",
+      "viewport": [
+        320,
+        568
+      ],
+      "theme": "dark",
+      "scale": 2,
+      "collapsed": [
+        346,
+        1711
+      ],
+      "expanded": [
+        346,
+        4623
+      ],
+      "saveBottom": 512
+    },
+    {
+      "screen": "consent-landscape",
+      "viewport": [
+        568,
+        320
+      ],
+      "platformInsets": "ios",
+      "scale": 1.5,
+      "insets": {
+        "left": 47,
+        "right": 47,
+        "bottom": 21
+      },
+      "actionMargins": [
+        73,
+        73
+      ]
+    }
+  ]
+}

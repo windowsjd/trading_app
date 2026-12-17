@@ -114,12 +114,12 @@ export default function HomeHotMarket({ hot, onOpenAsset, onOpenMarket }: {
 }
 
 const styles = StyleSheet.create({
-  // No outline: the transparent 1px border keeps the content inset unchanged.
-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, padding: 16, gap: 8, backgroundColor: semantic.surface },
+  // An open section like 보유종목 및 포지션: a hairline above, rows on the canvas.
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 12, gap: 8, minWidth: 0 },
   heading: { fontSize: 18, lineHeight: 27, fontWeight: '700' },
   caption: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  row: { flexDirection: 'row', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: semantic.border, minHeight: 44 },
-  rank: { fontSize: 14, lineHeight: 23, fontWeight: '700', color: semantic.secondary },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, minHeight: 44 },
+  rank: { minWidth: 14, fontSize: 14, lineHeight: 23, fontWeight: '700', color: semantic.secondary, fontVariant: ['tabular-nums'] },
   rowContent: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' },
   // The logo's 40 + 10 beside the names' former 100 before the values wrap below.
   leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 },
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   price: { fontSize: 15, lineHeight: 23, fontWeight: '600', textAlign: 'right', fontVariant: ['tabular-nums'] },
   change: { fontSize: 13, lineHeight: 20, textAlign: 'right', fontVariant: ['tabular-nums'] },
   exception: { fontSize: 12, lineHeight: 18, textAlign: 'right', color: semantic.warning },
-  marketAction: { minHeight: 44, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  marketAction: { minHeight: 48, marginTop: 4, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 9999 },
   actionText: { fontSize: 13, lineHeight: 20, color: primaryGradient.foreground, fontWeight: '600' },
 });
