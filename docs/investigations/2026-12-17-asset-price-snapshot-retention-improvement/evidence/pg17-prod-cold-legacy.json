@@ -1,0 +1,135 @@
+{
+  "event": "benchmark_explain_comparison",
+  "label": "pg17_prod_9.5M_cold_legacy",
+  "pgVersion": "PostgreSQL 17.10",
+  "results": [
+    {
+      "scenario": "crypto_dense_1000",
+      "deletedEqual": 1000,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 52.02,
+        "totalBuffers": 49369,
+        "sharedRead": 1693,
+        "ioReadMs": 4.61,
+        "hasBitmapAnd": false,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "crypto_mixed_ws_rest_1000",
+      "deletedEqual": 1000,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 55.31,
+        "totalBuffers": 52265,
+        "sharedRead": 2065,
+        "ioReadMs": 5.66,
+        "hasBitmapAnd": false,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "us_regular_mid_1000",
+      "deletedEqual": 1000,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 66.9,
+        "totalBuffers": 53762,
+        "sharedRead": 2219,
+        "ioReadMs": 5.28,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "us_regular_to_extended_boundary_1000",
+      "deletedEqual": 999,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 60.43,
+        "totalBuffers": 53015,
+        "sharedRead": 978,
+        "ioReadMs": 2.48,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "krx_legacy_kis_mid_1000",
+      "deletedEqual": 996,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 47.7,
+        "totalBuffers": 48915,
+        "sharedRead": 1026,
+        "ioReadMs": 2.46,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "krx_legacy_kis_to_koscom_boundary_1000",
+      "deletedEqual": 978,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 81.35,
+        "totalBuffers": 77868,
+        "sharedRead": 939,
+        "ioReadMs": 2.24,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "heavy_permanent_prefix_1000",
+      "deletedEqual": 0,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 12.39,
+        "totalBuffers": 7454,
+        "sharedRead": 2202,
+        "ioReadMs": 5.02,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "boundary_10k_scan_parity_1000",
+      "deletedEqual": 998,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 54.09,
+        "totalBuffers": 50769,
+        "sharedRead": 1339,
+        "ioReadMs": 3.03,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    }
+  ]
+}

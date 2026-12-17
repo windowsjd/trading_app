@@ -101,6 +101,7 @@ type Seed = {
 const prisma = new PrismaService();
 const ids = {
   assets: [] as string[],
+  seasons: [] as string[],
   season: '',
   futureSeason: '',
   user: '',
@@ -147,6 +148,11 @@ function assertBatchPlan(explain: unknown, label: string) {
     ((n['Node Type'] === 'Index Scan' && n['Index Name'] === `${T}_pkey`) ||
       (n['Node Type'] === 'Bitmap Heap Scan' &&
         indexes(n).every((name) => name === `${T}_pkey`)));
+  assert.equal(
+    nodes.some((n) => n['Node Type'] === 'BitmapAnd'),
+    false,
+    shape,
+  );
   assert.equal(
     nodes.some(
       (n) =>
@@ -682,6 +688,337 @@ async function main() {
       `asset price snapshot retention correctness ok: ${seeds.length} rows, ${deleted} deleted, ${survivors.size} kept`,
     );
 
+    // ---- legacy-vs-new exact parity & §5.1 / §5.3 edge cases ----------------
+    // Runs the EXACT pre-optimization correlated SQL (inside a rolled-back
+    // read-only candidate query) side-by-side against our set-based batch SQL
+    // on an adversarial fixture covering:
+    //  1) multiple Season end_at boundaries inside one batch,
+    //  2) identical effective_at ties (including ties straddling a batch cut),
+    //  3) price = 0 and price < 0 rows (both as m and as successors n, plus a
+    //     trailing price = 0 after the day's last valid positive price — where
+    //     Rule ③b intentionally protects 1 extra positive row vs legacy),
+    //  4) interleaved US regular + US extended sources & DST fall-back hour,
+    //  5) source_name IS NULL alongside named sources,
+    //  6) late-received historical rows (captured_at >= cutoff / created_at >= youngest).
+    const edgeSeason1End = zoned(etDay(32), '12:00', 'America/New_York');
+    const edgeSeason2End = zoned(etDay(30), '12:00', 'America/New_York');
+    const edgeS1 = await prisma.season.create({
+      data: {
+        name: `retention-edge-s1-${randomUUID()}`,
+        status: 'ended',
+        startAt: new Date(edgeSeason1End.getTime() - 5 * DAY),
+        endAt: edgeSeason1End,
+        initialCapitalKrw: '10000000',
+        tradeFeeRate: '0.001',
+        fxFeeRate: '0.001',
+      },
+    });
+    const edgeS2 = await prisma.season.create({
+      data: {
+        name: `retention-edge-s2-${randomUUID()}`,
+        status: 'ended',
+        startAt: new Date(edgeSeason2End.getTime() - 2 * DAY),
+        endAt: edgeSeason2End,
+        initialCapitalKrw: '10000000',
+        tradeFeeRate: '0.001',
+        fxFeeRate: '0.001',
+      },
+    });
+    ids.seasons.push(edgeS1.id, edgeS2.id);
+
+    const edgeUs = await prisma.asset.create({
+      data: {
+        symbol: `RTE${base}`,
+        name: 'retention edge US fixture',
+        market: 'NASDAQ',
+        assetType: 'us_stock',
+        currencyCode: 'USD',
+        isActive: false,
+      },
+    });
+    ids.assets.push(edgeUs.id);
+
+    type EdgeRow = {
+      key: string;
+      sourceType: 'provider_api' | 'admin_manual';
+      sourceName: string | null;
+      price: string;
+      effectiveAt: Date;
+      capturedAt: Date;
+      createdAt: Date;
+    };
+    const edgeRows: EdgeRow[] = [];
+    const addEdge = (
+      key: string,
+      effectiveAt: Date,
+      over: Partial<Omit<EdgeRow, 'key' | 'effectiveAt'>> = {},
+    ) => {
+      edgeRows.push({
+        key,
+        sourceType: 'provider_api',
+        sourceName: 'tiingo_us_reference_price',
+        price: '150.25',
+        effectiveAt,
+        capturedAt: effectiveAt,
+        createdAt: effectiveAt,
+        ...over,
+      });
+    };
+
+    // (1) Before edgeSeason1End: 24 positive rows + 2 zero/negative rows + 4 tied rows at exact timestamp!
+    // Rows at the tie timestamp have only 18 strictly-later positive rows before edgeSeason1End -> ALL 4 tied rows must stay protected!
+    const tieAt = new Date(edgeSeason1End.getTime() - 25 * 60_000);
+    addEdge('S1-OLD-1', new Date(tieAt.getTime() - 30 * 60_000));
+    addEdge('S1-OLD-2', new Date(tieAt.getTime() - 20 * 60_000));
+    addEdge('S1-OLD-ZERO', new Date(tieAt.getTime() - 10 * 60_000), {
+      price: '0',
+    });
+    for (let t = 0; t < 4; t++) {
+      addEdge(`S1-TIE-${t}`, tieAt, {
+        capturedAt: new Date(tieAt.getTime() + t * 1000),
+      });
+    }
+    // 18 positive + 2 non-positive rows strictly between tieAt and edgeSeason1End
+    for (let i = 1; i <= 18; i++) {
+      addEdge(`S1-POS-${i}`, new Date(tieAt.getTime() + i * 60_000));
+    }
+    addEdge('S1-ZERO-TAIL', new Date(tieAt.getTime() + 19 * 60_000), {
+      price: '0',
+    });
+    addEdge('S1-NEG-TAIL', new Date(tieAt.getTime() + 20 * 60_000), {
+      price: '-5',
+    });
+
+    // (2) Between edgeSeason1End and edgeSeason2End (same batch straddles both seasons!):
+    // Interleaved regular + extended + NULL source_name.
+    for (let i = 0; i < 25; i++) {
+      const ts = new Date(edgeSeason1End.getTime() + (i + 1) * 30 * 60_000);
+      addEdge(`S2-REG-${i}`, ts, { sourceName: 'tiingo_us_reference_price' });
+      addEdge(`S2-EXT-${i}`, new Date(ts.getTime() + 10_000), {
+        sourceName: 'tiingo_us_extended_reference_price',
+      });
+    }
+    for (let i = 0; i < 23; i++) {
+      addEdge(
+        `S2-NULL-${i}`,
+        new Date(edgeSeason1End.getTime() + (i + 1) * 40 * 60_000),
+        { sourceName: null },
+      );
+    }
+
+    // (3) Trailing price = 0 after the day's last valid positive price (after all ended seasons,
+    // with 25 later rows on later days so Rule ④ does not decide):
+    // Rule ③b MUST protect POS-LAST-BEFORE-ZERO even though ZERO-AFTER-POS is later on the same NY day!
+    const zeroDay = etDay(22);
+    addEdge('ZERO-DAY-EARLY', zoned(zeroDay, '10:00', 'America/New_York'));
+    addEdge('ZERO-DAY-POS-LAST', zoned(zeroDay, '15:59', 'America/New_York'));
+    addEdge(
+      'ZERO-DAY-TRAILING-ZERO',
+      zoned(zeroDay, '16:00', 'America/New_York'),
+      {
+        price: '0',
+      },
+    );
+
+    // (4) DST fall-back day (2025-11-02, 25 hours including ambiguous 01:30 EDT vs 01:30 EST)
+    // plus late-captured historical row (effective_at < cutoff, captured_at >= cutoff).
+    addEdge('FALLBACK-0030-EDT', new Date('2025-11-02T04:30:00.000Z')); // 00:30 EDT
+    addEdge('FALLBACK-0130-EDT', new Date('2025-11-02T05:30:00.000Z')); // 01:30 EDT
+    addEdge('FALLBACK-0130-EST', new Date('2025-11-02T06:30:00.000Z')); // 01:30 EST
+    addEdge('FALLBACK-2330-EST', new Date('2025-11-03T04:30:00.000Z')); // 23:30 EST (still 2025-11-02 NY!)
+    addEdge('FALLBACK-NEXT-0030-EST', new Date('2025-11-03T05:30:00.000Z')); // 00:30 EST (2025-11-03 NY!)
+    addEdge('LATE-CAPTURED', zoned(etDay(21), '11:00', 'America/New_York'), {
+      capturedAt: new Date(NOW.getTime() - 5 * DAY),
+      createdAt: new Date(NOW.getTime() - 5 * DAY),
+    });
+    // Later positive rows inside retention window so Rule ④ doesn't protect zeroDay/fall-back rows.
+    for (let i = 0; i < 25; i++) {
+      const ts = new Date(NOW.getTime() - (5 * DAY + i * 60_000));
+      addEdge(`RECENT-REG-${i}`, ts, {
+        sourceName: 'tiingo_us_reference_price',
+      });
+      addEdge(`RECENT-EXT-${i}`, new Date(ts.getTime() + 1000), {
+        sourceName: 'tiingo_us_extended_reference_price',
+      });
+      addEdge(`RECENT-NULL-${i}`, new Date(ts.getTime() + 2000), {
+        sourceName: null,
+      });
+    }
+
+    const edgeIds = new Map<string, string>();
+    const edgeKeyById = new Map<string, string>();
+    for (const row of edgeRows) {
+      const inserted = await prisma.assetPriceSnapshot.create({
+        data: {
+          assetId: edgeUs.id,
+          price: row.price,
+          currencyCode: 'USD',
+          sourceType: row.sourceType,
+          sourceName: row.sourceName,
+          effectiveAt: row.effectiveAt,
+          capturedAt: row.capturedAt,
+          createdAt: row.createdAt,
+        },
+        select: { id: true },
+      });
+      edgeIds.set(row.key, inserted.id);
+      edgeKeyById.set(inserted.id, row.key);
+    }
+
+    // Run EXACT legacy correlated SQL (read-only candidate SELECT) before deletion!
+    const edgeCutoff = new Date(NOW.getTime() - RETENTION_DAYS * DAY);
+    const edgeYoungest = new Date(NOW.getTime() - 2 * DAY);
+    const legacyCandidates = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT m.id
+      FROM asset_price_snapshots m
+      JOIN assets a ON a.id = m.asset_id
+      CROSS JOIN LATERAL (
+        SELECT CASE WHEN a.asset_type = 'us_stock'
+          THEN 'America/New_York' ELSE 'Asia/Seoul' END AS tz
+      ) z
+      WHERE m.asset_id = ${edgeUs.id}
+        AND m.effective_at < ${edgeCutoff}
+        AND m.captured_at < ${edgeCutoff}
+        AND m.source_type <> 'admin_manual'
+        AND NOT (m.created_at >= ${edgeYoungest} OR m.captured_at >= ${edgeYoungest})
+        AND NOT EXISTS (SELECT 1 FROM quotes r WHERE r.asset_price_snapshot_id = m.id)
+        AND NOT EXISTS (SELECT 1 FROM orders r WHERE r.asset_price_snapshot_id = m.id)
+        AND EXISTS (
+          SELECT 1 FROM asset_price_snapshots n
+          WHERE n.asset_id = m.asset_id
+            AND n.effective_at >= m.effective_at
+            AND n.effective_at < timezone('UTC', timezone(z.tz, (timezone(z.tz, timezone('UTC', m.effective_at))::date + 1)::timestamp))
+            AND n.source_type = m.source_type
+            AND n.source_name IS NOT DISTINCT FROM m.source_name
+            AND (n.effective_at, n.captured_at, n.id) > (m.effective_at, m.captured_at, m.id)
+            AND timezone(z.tz, timezone('UTC', n.effective_at))::date = timezone(z.tz, timezone('UTC', m.effective_at))::date
+        )
+        AND NOT (
+          (SELECT min(s.end_at) FROM seasons s WHERE s.end_at >= m.effective_at) IS NOT NULL
+          AND (
+            SELECT count(*) FROM (
+              SELECT 1 FROM (
+                SELECT n.source_type, n.source_name, n.price
+                FROM asset_price_snapshots n
+                WHERE n.asset_id = m.asset_id
+                  AND n.effective_at > m.effective_at
+                  AND n.effective_at <= (SELECT min(s.end_at) FROM seasons s WHERE s.end_at >= m.effective_at)
+                ORDER BY n.effective_at
+                LIMIT ${SEASON_EVIDENCE_SCAN_ROWS}
+              ) n
+              WHERE n.source_type = m.source_type
+                AND n.source_name IS NOT DISTINCT FROM m.source_name
+                AND n.price > 0
+              LIMIT ${SEASON_EVIDENCE_ROWS}
+            ) newer_rows
+          ) < ${SEASON_EVIDENCE_ROWS}
+        )`;
+    const legacyKeys = new Set(
+      legacyCandidates.map((r) => edgeKeyById.get(r.id)!),
+    );
+    assert.equal(
+      legacyKeys.has('ZERO-DAY-POS-LAST'),
+      true,
+      'legacy SQL lacked Rule ③b and marked ZERO-DAY-POS-LAST deletable',
+    );
+
+    // Dry-run before deleting edgeUs
+    const edgeDry = await sessions[0].service.dryRun({
+      retentionDays: RETENTION_DAYS,
+      assetId: edgeUs.id,
+      now: NOW,
+    });
+
+    // Sweep edgeUs with TINY batch limit (7) so batches straddle seasons AND exact effective_at ties!
+    let edgeDeleted = 0;
+    let edgeAfter: PriceSnapshotRetentionCursor | null = null;
+    for (;;) {
+      const b = await sessions[0].service.deleteBatch({
+        retentionDays: RETENTION_DAYS,
+        assetId: edgeUs.id,
+        limit: 7,
+        now: NOW,
+        after: edgeAfter,
+      });
+      edgeDeleted += b.deleted;
+      edgeAfter = b.next;
+      if (b.scanned < 7) break;
+    }
+
+    const edgeSurvivors = new Set(
+      (
+        await prisma.assetPriceSnapshot.findMany({
+          where: { assetId: edgeUs.id },
+          select: { id: true },
+        })
+      ).map((r) => r.id),
+    );
+    const newDeletedKeys = edgeRows
+      .map((r) => r.key)
+      .filter((k) => !edgeSurvivors.has(edgeIds.get(k)!))
+      .sort();
+
+    // Verify ZERO unexplained deletion expansion: newDeletedKeys is a strict subset of legacyKeys,
+    // differing ONLY by ZERO-DAY-POS-LAST (protected by Rule ③b positive-price reinforcement)!
+    const expandedDeletions = newDeletedKeys.filter((k) => !legacyKeys.has(k));
+    const extraProtections = [...legacyKeys]
+      .filter((k) => !newDeletedKeys.includes(k))
+      .sort();
+    assert.deepEqual(
+      expandedDeletions,
+      [],
+      'new SQL MUST NEVER delete any row protected by legacy SQL',
+    );
+    assert.deepEqual(
+      extraProtections,
+      ['ZERO-DAY-POS-LAST'],
+      'only difference vs legacy is intentional Rule ③b protection of last positive price before trailing price=0',
+    );
+    assert.equal(
+      edgeDeleted,
+      edgeDry.candidates,
+      'edge dry-run candidate count matches actual set-based deletions',
+    );
+    // Spot-check key protections directly:
+    for (const mustKeep of [
+      'S1-TIE-0',
+      'S1-TIE-1',
+      'S1-TIE-2',
+      'S1-TIE-3',
+      'S1-ZERO-TAIL',
+      'S1-NEG-TAIL',
+      'ZERO-DAY-POS-LAST',
+      'ZERO-DAY-TRAILING-ZERO',
+      'FALLBACK-2330-EST',
+      'FALLBACK-NEXT-0030-EST',
+      'LATE-CAPTURED',
+    ]) {
+      assert.equal(
+        edgeSurvivors.has(edgeIds.get(mustKeep)!),
+        true,
+        `${mustKeep} must survive`,
+      );
+    }
+    // And verify DST fall-back intraday rows + pre-tie old rows WERE deleted:
+    for (const mustDelete of [
+      'S1-OLD-1',
+      'S1-OLD-2',
+      'S1-OLD-ZERO',
+      'ZERO-DAY-EARLY',
+      'FALLBACK-0030-EDT',
+      'FALLBACK-0130-EDT',
+      'FALLBACK-0130-EST',
+    ]) {
+      assert.equal(
+        edgeSurvivors.has(edgeIds.get(mustDelete)!),
+        false,
+        `${mustDelete} must be deleted`,
+      );
+    }
+    console.log(
+      `asset price snapshot retention legacy-parity ok: ${edgeRows.length} edge rows, ${edgeDeleted} deleted, expanded=0, extraProtected=[${extraProtections.join(',')}]`,
+    );
+
     // ---- scale: a 5 s Binance history, plan shape and bounded probes --------
     // A Season ending in the future makes ④ apply to every row, as in
     // production. Old rows: a dense WS feed (5 days at 5 s), a REST source that
@@ -866,7 +1203,7 @@ async function main() {
       }),
     );
 
-    // ---- scheduled worker: one lease, run records, failure and resume -------
+    // ---- scheduled worker: lease, persistence, isolation, rechecks, restart -
     process.env.ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED = 'true';
     process.env.ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE = '500';
     process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '3';
@@ -874,27 +1211,81 @@ async function main() {
     const runs = new OpsJobRunService(prisma);
     const worker = () =>
       new AssetPriceSnapshotRetentionWorker(prisma, locks, runs);
-    await insertSeries(
+
+    // Add a healthy sibling asset so we can verify per-asset timeout isolation!
+    const sibling = await prisma.asset.create({
+      data: {
+        symbol: `RTSIB${base}USDT`,
+        name: 'retention healthy sibling fixture',
+        market: 'BINANCE',
+        assetType: 'crypto',
+        currencyCode: 'USD',
+        isActive: false,
+      },
+    });
+    ids.assets.push(sibling.id);
+    const insertSeriesFor = (
+      assetId: string,
+      source: string,
+      from: Date,
+      stepSeconds: number,
+      count: number,
+    ) => prisma.$executeRaw`
+      INSERT INTO asset_price_snapshots
+        (id, asset_id, price, currency_code, source_type, source_name, effective_at, captured_at, created_at)
+      SELECT gen_random_uuid()::text, ${assetId}, 100 + (n % 50), 'USD', 'provider_api', ${source},
+        ${from}::timestamp + n * make_interval(secs => ${stepSeconds}),
+        ${from}::timestamp + n * make_interval(secs => ${stepSeconds}),
+        ${from}::timestamp + n * make_interval(secs => ${stepSeconds})
+      FROM generate_series(0, ${count}::int - 1) n`;
+
+    await insertSeriesFor(
+      scale.id,
       'binance_spot_ws_ticker',
       new Date(wsStart.getTime() - 2 * DAY),
       5,
       4_000,
     );
-    const pendingOld = () =>
+    await insertSeriesFor(
+      sibling.id,
+      'binance_spot_ws_ticker',
+      new Date(wsStart.getTime() - 2 * DAY),
+      5,
+      600,
+    );
+    // Give sibling recent rows too so its old rows aren't protected by Rule ④.
+    await insertSeriesFor(
+      sibling.id,
+      'binance_spot_ws_ticker',
+      new Date(NOW.getTime() - 3 * DAY),
+      60,
+      30,
+    );
+
+    const pendingOldFor = (assetId: string) =>
       prisma.assetPriceSnapshot.count({
         where: {
-          assetId: scale.id,
+          assetId,
           sourceName: 'binance_spot_ws_ticker',
           effectiveAt: { lt: new Date(wsStart.getTime() - DAY) },
         },
       });
-    assert.equal(await pendingOld(), 4_000);
+    assert.equal(await pendingOldFor(scale.id), 4_000);
+    assert.equal(await pendingOldFor(sibling.id), 600);
     const [{ dates: workerDayLasts }] = await prisma.$queryRaw<
       Array<{ dates: number }>
     >`SELECT count(DISTINCT timezone('Asia/Seoul', timezone('UTC', effective_at))::date)::int AS dates
       FROM asset_price_snapshots WHERE asset_id = ${scale.id}
         AND source_name = 'binance_spot_ws_ticker'
         AND effective_at < ${new Date(wsStart.getTime() - DAY)}`;
+    const [{ dates: siblingDayLasts }] = await prisma.$queryRaw<
+      Array<{ dates: number }>
+    >`SELECT count(DISTINCT timezone('Asia/Seoul', timezone('UTC', effective_at))::date)::int AS dates
+      FROM asset_price_snapshots WHERE asset_id = ${sibling.id}
+        AND source_name = 'binance_spot_ws_ticker'
+        AND effective_at < ${new Date(wsStart.getTime() - DAY)}`;
+
+    // 1) Duplicate concurrent execution: only one acquires the distributed lease.
     const [first, second] = await Promise.all([worker().run(), worker().run()]);
     assert.equal(
       [first, second].filter((r) => r === undefined).length,
@@ -902,12 +1293,19 @@ async function main() {
       'one instance holds the lease',
     );
     const ran = (first ?? second)!;
-    // The run stops once it has examined 3 × 500 rows (one batch may straddle).
     assert.equal(ran.batchLimitReached, true);
-    assert.ok(ran.scannedCount >= 1_500 && ran.scannedCount < 2_000);
-    // A real statement timeout after one committed batch: recorded with its
-    // category and progress; the next run resumes from the database state.
-    const failing = worker();
+    assert.ok(ran.scannedCount >= 1_500 && ran.scannedCount < 2_500);
+
+    // Verify durable state rows were persisted in PostgreSQL!
+    const persistedCount = await prisma.assetPriceSnapshotRetentionState.count({
+      where: { assetId: { in: ids.assets } },
+    });
+    assert.ok(persistedCount >= 1, 'retention state persisted to DB');
+
+    // 2) Real PostgreSQL statement_timeout (57014) injected persistently on `scale`:
+    // `scale` must be isolated (cursor not advanced on failed batch, cooldown + adaptiveBatchSize saved)
+    // while `sibling` STILL sweeps and deletes cleanly in the SAME run!
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '20';
     const realTimeout = await prisma
       .$transaction(async (tx) => {
         await tx.$executeRaw`SET LOCAL statement_timeout = '20ms'`;
@@ -919,14 +1317,75 @@ async function main() {
       );
     assert.equal(databaseFailureKind(realTimeout), 'statement_timeout');
     assert.ok(realTimeout instanceof Error);
-    const inner = (
-      failing as unknown as { retention: AssetPriceSnapshotRetentionService }
+
+    const isolating = worker();
+    const isolatingInner = (
+      isolating as unknown as { retention: AssetPriceSnapshotRetentionService }
     ).retention;
-    const real = new AssetPriceSnapshotRetentionService(prisma);
-    let calls = 0;
-    inner.deleteBatch = (scope) =>
-      ++calls === 2 ? Promise.reject(realTimeout) : real.deleteBatch(scope);
-    await assert.rejects(failing.run());
+    const realService = new AssetPriceSnapshotRetentionService(prisma);
+    const scaleStateBeforeTimeout =
+      await prisma.assetPriceSnapshotRetentionState.findUnique({
+        where: { assetId: scale.id },
+      });
+    const scaleCursorBefore = scaleStateBeforeTimeout?.cursorId ?? null;
+    let scaleTimeoutCalls = 0;
+    isolatingInner.deleteBatch = (scope) => {
+      if (scope.assetId === scale.id) {
+        scaleTimeoutCalls++;
+        return Promise.reject(realTimeout);
+      }
+      return realService.deleteBatch(scope);
+    };
+    const partialResult = await isolating.run();
+    assert.ok(
+      partialResult !== undefined,
+      'partial failure run completes without crashing',
+    );
+    assert.equal(partialResult.partialFailure, true);
+    assert.equal(partialResult.failedAssetCount, 1);
+    assert.equal(partialResult.failedAssets[0].assetId, scale.id);
+    assert.equal(
+      partialResult.failedAssets[0].failureKind,
+      'statement_timeout',
+    );
+    assert.equal(
+      scaleTimeoutCalls,
+      2,
+      'tried once at batchSize then retried at halved batchSize',
+    );
+    // Healthy sibling was NOT blocked by scale's timeout!
+    assert.equal(
+      await pendingOldFor(sibling.id),
+      siblingDayLasts,
+      'healthy sibling drained in the same run despite scale timeout',
+    );
+    const scaleStateAfterTimeout =
+      await prisma.assetPriceSnapshotRetentionState.findUniqueOrThrow({
+        where: { assetId: scale.id },
+      });
+    assert.equal(
+      scaleStateAfterTimeout.cursorId,
+      scaleCursorBefore,
+      'failed batch never advanced persisted cursor',
+    );
+    assert.equal(scaleStateAfterTimeout.consecutiveFailures, 1);
+    assert.ok(scaleStateAfterTimeout.cooldownUntil !== null);
+    assert.ok(
+      scaleStateAfterTimeout.adaptiveBatchSize !== null &&
+        scaleStateAfterTimeout.adaptiveBatchSize < 500,
+    );
+
+    // 3) Systemic failure (all assets time out) -> run recorded as failed.
+    await prisma.assetPriceSnapshotRetentionState.updateMany({
+      where: { assetId: { in: ids.assets } },
+      data: { cooldownUntil: null },
+    });
+    const allFailing = worker();
+    const allFailingInner = (
+      allFailing as unknown as { retention: AssetPriceSnapshotRetentionService }
+    ).retention;
+    allFailingInner.deleteBatch = () => Promise.reject(realTimeout);
+    await assert.rejects(allFailing.run());
     const failedRun = await prisma.opsJobRun.findFirstOrThrow({
       where: { jobName: 'asset_price_snapshot_retention', status: 'failed' },
       orderBy: { startedAt: 'desc' },
@@ -934,23 +1393,252 @@ async function main() {
     assert.equal(failedRun.errorCode, 'ASSET_PRICE_SNAPSHOT_RETENTION_FAILED');
     const failedResult = failedRun.resultJson as Record<string, unknown>;
     assert.equal(failedResult.failureKind, 'statement_timeout');
-    assert.equal(failedResult.batchCount, 1);
-    assert.equal(failing.getStatus().lastFailureKind, 'statement_timeout');
+    assert.equal(allFailing.getStatus().lastFailureKind, 'statement_timeout');
+
+    // 4) Lease lost aborts immediately without running batches.
+    await prisma.assetPriceSnapshotRetentionState.updateMany({
+      where: { assetId: { in: ids.assets } },
+      data: { cooldownUntil: null },
+    });
+    const leaseWorker = new AssetPriceSnapshotRetentionWorker(
+      prisma,
+      {
+        acquireLock: (...args: Parameters<OpsJobLockService['acquireLock']>) =>
+          locks.acquireLock(...args),
+        extendLock: () => Promise.resolve(false),
+        releaseLock: (...args: Parameters<OpsJobLockService['releaseLock']>) =>
+          locks.releaseLock(...args),
+      } as unknown as OpsJobLockService,
+      runs,
+    );
+    await assert.rejects(leaseWorker.run(), /LEASE_LOST/);
+    const leaseFailedRun = await prisma.opsJobRun.findFirstOrThrow({
+      where: { jobName: 'asset_price_snapshot_retention', status: 'failed' },
+      orderBy: { startedAt: 'desc' },
+    });
+    assert.equal(
+      (leaseFailedRun.resultJson as Record<string, unknown>).failureKind,
+      'lease_lost',
+    );
+
+    // 5) Simulated server restart after cooldown expires: brand-new worker resumes
+    // scale from its persisted cursor at its reduced adaptiveBatchSize and finishes!
+    await prisma.assetPriceSnapshotRetentionState.updateMany({
+      where: { assetId: { in: ids.assets } },
+      data: { cooldownUntil: null },
+    });
     const resumer = worker();
     for (let k = 0; k < 50; k++) {
       const result = await resumer.run();
       if (result && !result.batchLimitReached) break;
     }
-    // Of these 4,000 old rows only each KST date's last row remains (③).
-    assert.equal(await pendingOld(), workerDayLasts);
+    assert.equal(await pendingOldFor(scale.id), workerDayLasts);
+
+    // 6) Real PostgreSQL SKIP LOCKED re-inspection + temporary age recheck + released FK 24h full rescan!
+    const recheckAsset = await prisma.asset.create({
+      data: {
+        symbol: `RTR${base}USDT`,
+        name: 'retention recheck fixture',
+        market: 'BINANCE',
+        assetType: 'crypto',
+        currencyCode: 'USD',
+        isActive: false,
+      },
+    });
+    ids.assets.push(recheckAsset.id);
+    const recheckDay = new Date(NOW.getTime() - 25 * DAY);
+    const lockedRow = await prisma.assetPriceSnapshot.create({
+      data: {
+        assetId: recheckAsset.id,
+        price: '100',
+        currencyCode: 'USD',
+        sourceType: 'provider_api',
+        sourceName: 'binance_spot_ws_ticker',
+        effectiveAt: recheckDay,
+        capturedAt: recheckDay,
+        createdAt: recheckDay,
+      },
+      select: { id: true },
+    });
+    const youngRow = await prisma.assetPriceSnapshot.create({
+      data: {
+        assetId: recheckAsset.id,
+        price: '101',
+        currencyCode: 'USD',
+        sourceType: 'provider_api',
+        sourceName: 'binance_spot_ws_ticker',
+        effectiveAt: new Date(recheckDay.getTime() + 60_000),
+        capturedAt: new Date(recheckDay.getTime() + 60_000),
+        createdAt: new Date(NOW.getTime() - 60_000), // Rule ⑦ temporary hold!
+      },
+      select: { id: true },
+    });
+    const fkRow = await prisma.assetPriceSnapshot.create({
+      data: {
+        assetId: recheckAsset.id,
+        price: '102',
+        currencyCode: 'USD',
+        sourceType: 'provider_api',
+        sourceName: 'binance_spot_ws_ticker',
+        effectiveAt: new Date(recheckDay.getTime() + 120_000),
+        capturedAt: new Date(recheckDay.getTime() + 120_000),
+        createdAt: new Date(recheckDay.getTime() + 120_000),
+      },
+      select: { id: true },
+    });
+    // Newer rows on same day + recent rows so only lock / Rule ⑦ / FK hold the 3 test rows.
+    await prisma.assetPriceSnapshot.create({
+      data: {
+        assetId: recheckAsset.id,
+        price: '103',
+        currencyCode: 'USD',
+        sourceType: 'provider_api',
+        sourceName: 'binance_spot_ws_ticker',
+        effectiveAt: new Date(recheckDay.getTime() + 180_000),
+        capturedAt: new Date(recheckDay.getTime() + 180_000),
+        createdAt: new Date(recheckDay.getTime() + 180_000),
+      },
+    });
+    await insertSeriesFor(
+      recheckAsset.id,
+      'binance_spot_ws_ticker',
+      new Date(NOW.getTime() - 3 * DAY),
+      60,
+      25,
+    );
+    const fkQuote = await prisma.quote.create({
+      data: {
+        userId: user.id,
+        tradingAccountId: account.id,
+        quoteType: 'order',
+        cashWalletScope: 'securities',
+        assetId: recheckAsset.id,
+        side: 'buy',
+        orderType: 'market',
+        quantity: '1',
+        currencyCode: 'USD',
+        quotedPrice: '102',
+        assetPriceSnapshotId: fkRow.id,
+        maxChangeBps: '100',
+        expiresAt: new Date(NOW.getTime() + 60_000),
+        requestHash: `fixture-fk-release-${randomUUID()}`,
+      },
+      select: { id: true },
+    });
+
+    // 6a) Hold FOR KEY SHARE on lockedRow in an uncommitted transaction while worker runs,
+    // then roll back the transaction so lockedRow becomes unlocked!
+    await prisma
+      .$transaction(
+        async (tx) => {
+          await tx.quote.create({
+            data: {
+              userId: user.id,
+              tradingAccountId: account.id,
+              quoteType: 'order',
+              cashWalletScope: 'securities',
+              assetId: recheckAsset.id,
+              side: 'buy',
+              orderType: 'market',
+              quantity: '1',
+              currencyCode: 'USD',
+              quotedPrice: '100',
+              assetPriceSnapshotId: lockedRow.id,
+              maxChangeBps: '100',
+              expiresAt: new Date(NOW.getTime() + 60_000),
+              requestHash: `fixture-rollback-lock-${randomUUID()}`,
+            },
+          });
+          await worker().run();
+          throw new Error('INTENTIONAL_ROLLBACK_LOCK_TEST');
+        },
+        { timeout: 30_000 },
+      )
+      .catch((e: unknown) => {
+        if (
+          !(e instanceof Error) ||
+          e.message !== 'INTENTIONAL_ROLLBACK_LOCK_TEST'
+        )
+          throw e;
+      });
+    // lockedRow survived due to SKIP LOCKED, and state has a due recheck bookmark!
+    assert.equal(
+      await prisma.assetPriceSnapshot.count({ where: { id: lockedRow.id } }),
+      1,
+      'lockedRow survived during lock',
+    );
+    const stateAfterLock =
+      await prisma.assetPriceSnapshotRetentionState.findUniqueOrThrow({
+        where: { assetId: recheckAsset.id },
+      });
+    assert.ok(
+      stateAfterLock.recheckEffectiveAt !== null &&
+        stateAfterLock.recheckDueAt !== null,
+      'SKIP LOCKED recorded targeted recheck bookmark',
+    );
+    // Next run immediately rewinds and deletes the now-unlocked lockedRow!
+    await worker().run();
+    assert.equal(
+      await prisma.assetPriceSnapshot.count({ where: { id: lockedRow.id } }),
+      0,
+      'unlocked row deleted on targeted recheck run',
+    );
+    // youngRow is still kept by Rule ⑦ and still has a future recheckDueAt!
+    assert.equal(
+      await prisma.assetPriceSnapshot.count({ where: { id: youngRow.id } }),
+      1,
+      'youngRow still kept while < 2 days old',
+    );
+    const stateAfterYoung =
+      await prisma.assetPriceSnapshotRetentionState.findUniqueOrThrow({
+        where: { assetId: recheckAsset.id },
+      });
+    assert.ok(
+      stateAfterYoung.recheckDueAt !== null &&
+        stateAfterYoung.recheckDueAt.getTime() > Date.now(),
+      'youngRow scheduled future recheckDueAt',
+    );
+
+    // 6b) Age youngRow past 2 days and mark recheckDueAt due -> targeted recheck deletes it!
+    await prisma.assetPriceSnapshot.update({
+      where: { id: youngRow.id },
+      data: { createdAt: new Date(recheckDay.getTime() + 60_000) },
+    });
+    await prisma.assetPriceSnapshotRetentionState.update({
+      where: { assetId: recheckAsset.id },
+      data: { recheckDueAt: new Date(NOW.getTime() - 1000) },
+    });
+    await worker().run();
+    assert.equal(
+      await prisma.assetPriceSnapshot.count({ where: { id: youngRow.id } }),
+      0,
+      'aged Rule ⑦ row deleted via targeted recheck',
+    );
+
+    // 6c) Release FK reference (e.g. account deletion) + trigger 24h periodic full rescan!
+    await prisma.quote.delete({ where: { id: fkQuote.id } });
+    await prisma.assetPriceSnapshotRetentionState.update({
+      where: { assetId: recheckAsset.id },
+      data: {
+        sweepCompleted: true,
+        lastFullRescanAt: new Date(NOW.getTime() - 25 * 3600_000),
+      },
+    });
+    await worker().run();
+    assert.equal(
+      await prisma.assetPriceSnapshot.count({ where: { id: fkRow.id } }),
+      0,
+      'released-FK row deleted on periodic 24h full rescan',
+    );
+
     const succeeded = await prisma.opsJobRun.count({
       where: { jobName: 'asset_price_snapshot_retention', status: 'succeeded' },
     });
-    assert.ok(succeeded >= 2, 'every finished run is recorded');
+    assert.ok(succeeded >= 4, 'every finished run is recorded');
     delete process.env.ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE;
     delete process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES;
     console.log(
-      `asset price snapshot retention integration ok: correctness, scale (${scaleDeleted} deleted in ${scaleBatches} batches), worker`,
+      `asset price snapshot retention integration ok: correctness, legacy-parity, scale (${scaleDeleted} deleted in ${scaleBatches} batches), worker (isolation, persistence, rechecks)`,
     );
   } finally {
     if (ids.account)
@@ -968,6 +1656,8 @@ async function main() {
     if (ids.season) await prisma.season.delete({ where: { id: ids.season } });
     if (ids.futureSeason)
       await prisma.season.delete({ where: { id: ids.futureSeason } });
+    if (ids.seasons.length)
+      await prisma.season.deleteMany({ where: { id: { in: ids.seasons } } });
     await prisma.opsJobRun.deleteMany({
       where: { jobName: 'asset_price_snapshot_retention' },
     });

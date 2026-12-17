@@ -399,6 +399,7 @@ export const ModelName = {
   RewardFulfillmentRequest: 'RewardFulfillmentRequest',
   Asset: 'Asset',
   AssetPriceSnapshot: 'AssetPriceSnapshot',
+  AssetPriceSnapshotRetentionState: 'AssetPriceSnapshotRetentionState',
   AssetOrderbookSnapshot: 'AssetOrderbookSnapshot',
   CryptoSpotOrderBookSnapshot: 'CryptoSpotOrderBookSnapshot',
   MarketCandle: 'MarketCandle',
@@ -490,7 +491,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "exchangeTransaction" | "fxRateSnapshot" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
+    modelProps: "user" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "exchangeTransaction" | "fxRateSnapshot" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1601,6 +1602,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AssetPriceSnapshotCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AssetPriceSnapshotCountAggregateOutputType> | number
+        }
+      }
+    }
+    AssetPriceSnapshotRetentionState: {
+      payload: Prisma.$AssetPriceSnapshotRetentionStatePayload<ExtArgs>
+      fields: Prisma.AssetPriceSnapshotRetentionStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AssetPriceSnapshotRetentionStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AssetPriceSnapshotRetentionStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        findFirst: {
+          args: Prisma.AssetPriceSnapshotRetentionStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AssetPriceSnapshotRetentionStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        findMany: {
+          args: Prisma.AssetPriceSnapshotRetentionStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>[]
+        }
+        create: {
+          args: Prisma.AssetPriceSnapshotRetentionStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        createMany: {
+          args: Prisma.AssetPriceSnapshotRetentionStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AssetPriceSnapshotRetentionStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>[]
+        }
+        delete: {
+          args: Prisma.AssetPriceSnapshotRetentionStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        update: {
+          args: Prisma.AssetPriceSnapshotRetentionStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.AssetPriceSnapshotRetentionStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AssetPriceSnapshotRetentionStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AssetPriceSnapshotRetentionStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.AssetPriceSnapshotRetentionStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AssetPriceSnapshotRetentionStatePayload>
+        }
+        aggregate: {
+          args: Prisma.AssetPriceSnapshotRetentionStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAssetPriceSnapshotRetentionState>
+        }
+        groupBy: {
+          args: Prisma.AssetPriceSnapshotRetentionStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssetPriceSnapshotRetentionStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AssetPriceSnapshotRetentionStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AssetPriceSnapshotRetentionStateCountAggregateOutputType> | number
         }
       }
     }
@@ -7550,6 +7625,27 @@ export const AssetPriceSnapshotScalarFieldEnum = {
 export type AssetPriceSnapshotScalarFieldEnum = (typeof AssetPriceSnapshotScalarFieldEnum)[keyof typeof AssetPriceSnapshotScalarFieldEnum]
 
 
+export const AssetPriceSnapshotRetentionStateScalarFieldEnum = {
+  assetId: 'assetId',
+  cursorEffectiveAt: 'cursorEffectiveAt',
+  cursorId: 'cursorId',
+  sweepCompleted: 'sweepCompleted',
+  isFullRescan: 'isFullRescan',
+  lastSweptAt: 'lastSweptAt',
+  lastFullRescanAt: 'lastFullRescanAt',
+  recheckEffectiveAt: 'recheckEffectiveAt',
+  recheckDueAt: 'recheckDueAt',
+  consecutiveFailures: 'consecutiveFailures',
+  lastFailureKind: 'lastFailureKind',
+  lastFailedAt: 'lastFailedAt',
+  cooldownUntil: 'cooldownUntil',
+  adaptiveBatchSize: 'adaptiveBatchSize',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AssetPriceSnapshotRetentionStateScalarFieldEnum = (typeof AssetPriceSnapshotRetentionStateScalarFieldEnum)[keyof typeof AssetPriceSnapshotRetentionStateScalarFieldEnum]
+
+
 export const AssetOrderbookSnapshotScalarFieldEnum = {
   id: 'id',
   assetId: 'assetId',
@@ -10299,6 +10395,7 @@ export type GlobalOmitConfig = {
   rewardFulfillmentRequest?: Prisma.RewardFulfillmentRequestOmit
   asset?: Prisma.AssetOmit
   assetPriceSnapshot?: Prisma.AssetPriceSnapshotOmit
+  assetPriceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateOmit
   assetOrderbookSnapshot?: Prisma.AssetOrderbookSnapshotOmit
   cryptoSpotOrderBookSnapshot?: Prisma.CryptoSpotOrderBookSnapshotOmit
   marketCandle?: Prisma.MarketCandleOmit

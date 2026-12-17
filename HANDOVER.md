@@ -1,5 +1,23 @@
 # 프로젝트 인수인계서
 
+## 2026-12-17 — 자산 가격 기록(`asset_price_snapshots`) 자동 정리 SQL·워커 개선 (`improve/asset-price-snapshot-retention-20261217`, 14일 정책 유지)
+
+**기능 구현 의도: 기존 테이블·9개 `ON DELETE RESTRICT` FK·14일 보관 정책을 그대로 유지한 채, `asset_price_snapshots` 자동 정리의 5초 타임아웃(운영 실패율 84.9%)과 단일 종목 실패로 인한 전체 정리 마비를 해소하고 향후 48시간 정책 전환의 안전한 기반을 마련하기 위함.** 상세 보고서·근거: `docs/investigations/2026-12-17-asset-price-snapshot-retention-improvement/report.md`, 운영 절차: `backend/docs/database-operations-monitoring.md` §6.
+
+- **핵심 설계 및 이유:**
+  - **단일 패스 집합 기반 SQL(`assetPriceSnapshotRetentionBatchSql`, `dryRun`):** `asset_tz`·`season_ends`·`scan`을 1회 물질화하고, 인배치 Rule ③/④를 $O(N)$ 누적 `RANGE` − 동일 시각 파티션으로 계산해 행별 상관 서브쿼리(`loops = 1000`)와 `EXCLUDE GROUP` $O(N^2)$ CPU 병목을 제거했다. Rule ③ 경계 프로브를 Rule ④보다 먼저 수행하고 `n.source_type::text = w.source_type::text`로 저선택도 `(source_type, effective_at)` 인덱스 함정을 차단했다. Rule ④는 `in_scan_season_pos_after < 20`인 고유 `(source_type, source_name, next_season_end)` 그룹당 최대 1회만 외부 탐색하며 `in_scan_season_all_after + tie_total + pos.v <= 10000`으로 기존 10,000행 탐색 상한과 정확히 일치시킨다. `locked`/`deleted`는 PK 단일 조건만 사용해 `BitmapAnd`를 완전히 제거했다.
+  - **휴장 이월 보호 보강(Rule ③b):** 휴장 가격 선택기는 `price > 0`만 유효가로 읽으나 기존 Rule ③은 `price <= 0`을 구분하지 않아 말미 0/음수 행이 일별 마지막 유효 종가를 밀어낼 수 있었다. `(w.price <= 0 OR n.price > 0)`을 추가해 이상 가격 존재 시에도 일별 마지막 유효 양수 종가를 보호한다.
+  - **영속 상태 및 장애 격리 워커(`asset_price_snapshot_retention_states`):** `asset_price_snapshots`에 락/인덱스 DDL을 가하지 않고 종목당 1행 소형 운영 테이블만 가산 추가했다(`SET lock_timeout = '5s'`). 영속 라운드 로빈(`last_swept_at ASC NULLS FIRST, id ASC`)으로 재시작 후에도 진행 위치를 이어가고, 회복 가능 오류(`statement_timeout`, `lock_timeout`, FK `23503`)는 실행 내 1회 재시도(타임아웃 시 배치 크기 절반 축소, 하한 50) 후 커서 미전진 + 상한 60분 지수 쿨다운(`5m→15m→30m→60m`, 영구 제외 금지)으로 격리해 정상 종목 처리를 계속한다. 치명적 오류(`lease_lost`, `connection`, `disk_full`, `database_error`, 전 종목 0배치 실패)는 즉시 중단한다. `SKIP LOCKED`·Rule ⑥/⑦ 임시 보호는 rewind-only 북마크로 재검사하고, cutoff까지 완료된 종목만 24시간 주기 전체 재스캔으로 지연 수신·FK 해제 행을 포착한다.
+  - **유지한 정책:** 14일 보관 정책(`DAYS=14`, 최소 `14`), 9개 `ON DELETE RESTRICT` FK, 주문·체결·정산·포지션·지갑·가격 선택 정책, 타 테이블 보관 정책, 프런트엔드 무변경.
+- **변경 파일:** `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261217120000_add_asset_price_snapshot_retention_states/migration.sql`, `backend/src/generated/prisma/*`, `backend/src/providers/{asset-price-snapshot-retention.service.ts,asset-price-snapshot-retention.worker.ts,asset-price-snapshot-retention.worker.spec.ts}`, `backend/scripts/{asset-price-snapshot-retention-integration.ts,asset-price-snapshot-retention-benchmark.ts,asset-price-snapshot-retention-financial-regression.ts}`, `backend/docs/database-operations-monitoring.md`, `docs/investigations/2026-12-17-asset-price-snapshot-retention-improvement/{report.md,evidence/*.json}`, 이 `HANDOVER.md`.
+- **검증 결과:**
+  - 정적 검사: `pnpm run typecheck`, `pnpm run build`, 수정·신규 6파일 `eslint --max-warnings=0` / `prettier --check` PASS.
+  - 단위 테스트: `asset-price-snapshot-retention.worker.spec.ts` 포함 관련 111 suites / 1,502 tests PASS.
+  - 삭제 정확성·워커 PG 통합: `asset-price-snapshot-retention.integration.spec.ts`(184행 Legacy vs New 적대적 동등성, `BitmapAnd` 금지, 86k 규모, 워커 격리·영속·`SKIP LOCKED`·Rule ⑦·FK 해제 재스캔·`lease_lost`) **PG 17.10 & PG 16.14 모두 PASS**.
+  - 금융 회귀: 신규 `asset-price-snapshot-retention-financial-regression.ts`(휴장 이월+말미 `price=0`, 시즌 정산/재실행 평가액 일치, 동시 삭제+견적 FK 핀) **PG 17.10 & PG 16.14 모두 3/3 PASS**, 기존 금융 통합 12종(시장가·지정가·조건부 매수/매도·독립 TP/SL·휴장 가격·평가 정합성·체결내역·실현손익·시즌 정산 경합) **PG 17.10 12/12 PASS**.
+  - 성능 벤치마크(PG 17.10 운영 `pg_settings`, 9.52M~9.81M행 / ~10.0 GB): 일반 배치 버퍼 **−33.2% ~ −71.6%**(dead-tuple 재스캔 **−86.4%**), 인터리빙 독성 구간 **−73.7% ~ −84.2%**, 최악 500개 중단 레거시 배치 **−98.93%(93.4× 감소, 1,371ms → 34.4ms 39.9×)**, `BitmapAnd` 0건. 기본 20틱 워커 399,668행 삭제(실패 0건, p50 838ms, 일 환산 **575.5만 행 = 일 유입량 201만 행의 2.86배**), 동시 `INSERT` p95 1.16ms. PG 16.14(896k행) 버퍼 **−51.0% ~ −85.9%**, 최대 **8.1×** 향상.
+- **미검증·배포 전 조건:** 로컬 NVMe(10 GB) 측정이므로 실제 Render 83.51 GB 저속 디스크·실트래픽 환경의 절대 소요시간은 배포 후 `ops_job_runs` 관찰 필요(완전 콜드한 단일 공급사 전환 경계 1배치는 여전히 10,000행 1회 프로브의 디스크 읽기가 발생하며 워커 적응형 축소·쿨다운으로 격리). 운영 DB·Render·`main` 브랜치는 미변경이며, 승인 후 배포 전 백업 확인 → 기본 속도 점진 활성화 순으로 진행한다.
+
 ## 2026-11-30 — 일반 `season0` 오전 6시 종료 지원
 
 - **설계 의도**는 `sea_2026_s0_20261130`의 확정 종료 시각인 12월 14일 06:00 KST를 배타적 거래 경계로 저장하는 것이다. 일반 시즌 CLI의 `prepare-season`·`reschedule-season`에서 `--end-at`을 받는다. 생략 시 마지막 운영일 다음 날 00:00 KST, 지정 시 `endAt - 1ms`의 KST 날짜가 마지막 운영일이어야 한다. 계획 지문은 명시적 종료 입력도 포함한다. [일반 시즌 운영 절차](backend/docs/season-schedule-operations.md)

@@ -66,6 +66,7 @@ export const ModelName = {
   RewardFulfillmentRequest: 'RewardFulfillmentRequest',
   Asset: 'Asset',
   AssetPriceSnapshot: 'AssetPriceSnapshot',
+  AssetPriceSnapshotRetentionState: 'AssetPriceSnapshotRetentionState',
   AssetOrderbookSnapshot: 'AssetOrderbookSnapshot',
   CryptoSpotOrderBookSnapshot: 'CryptoSpotOrderBookSnapshot',
   MarketCandle: 'MarketCandle',
@@ -441,6 +442,27 @@ export const AssetPriceSnapshotScalarFieldEnum = {
 } as const
 
 export type AssetPriceSnapshotScalarFieldEnum = (typeof AssetPriceSnapshotScalarFieldEnum)[keyof typeof AssetPriceSnapshotScalarFieldEnum]
+
+
+export const AssetPriceSnapshotRetentionStateScalarFieldEnum = {
+  assetId: 'assetId',
+  cursorEffectiveAt: 'cursorEffectiveAt',
+  cursorId: 'cursorId',
+  sweepCompleted: 'sweepCompleted',
+  isFullRescan: 'isFullRescan',
+  lastSweptAt: 'lastSweptAt',
+  lastFullRescanAt: 'lastFullRescanAt',
+  recheckEffectiveAt: 'recheckEffectiveAt',
+  recheckDueAt: 'recheckDueAt',
+  consecutiveFailures: 'consecutiveFailures',
+  lastFailureKind: 'lastFailureKind',
+  lastFailedAt: 'lastFailedAt',
+  cooldownUntil: 'cooldownUntil',
+  adaptiveBatchSize: 'adaptiveBatchSize',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AssetPriceSnapshotRetentionStateScalarFieldEnum = (typeof AssetPriceSnapshotRetentionStateScalarFieldEnum)[keyof typeof AssetPriceSnapshotRetentionStateScalarFieldEnum]
 
 
 export const AssetOrderbookSnapshotScalarFieldEnum = {

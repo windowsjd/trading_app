@@ -1,0 +1,55 @@
+{
+  "event": "benchmark_toxic_comparison",
+  "label": "pg17_prod_9.8M_cold_toxic_legacy",
+  "pgVersion": "PostgreSQL 17.10",
+  "results": [
+    {
+      "scenario": "toxic_krx_discontinued_kis_interleaved_1000",
+      "deletedEqual": 980,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 201.77,
+        "totalBuffers": 292391,
+        "sharedRead": 12798,
+        "ioReadMs": 84.53,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "toxic_us_regular_to_extended_interleaved_1000",
+      "deletedEqual": 1000,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 84.93,
+        "totalBuffers": 152995,
+        "sharedRead": 1766,
+        "ioReadMs": 12.52,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    },
+    {
+      "scenario": "toxic_crypto_stopped_rest_interleaved_1000",
+      "deletedEqual": 980,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 124.71,
+        "totalBuffers": 287399,
+        "sharedRead": 2830,
+        "ioReadMs": 19.85,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": null,
+      "bufferReductionPct": null,
+      "speedupX": null
+    }
+  ]
+}
