@@ -1,0 +1,21 @@
+{
+  "scenario": "worst_case_500_unmatched_legacy_in_batch",
+  "legacy5s": {
+    "ok": true,
+    "execMs": 1371.02,
+    "totalBuffers": 4584620,
+    "deleted": 500
+  },
+  "legacyFull": {
+    "ok": true,
+    "execMs": 1371.02,
+    "totalBuffers": 4584620,
+    "deleted": 500
+  },
+  "improved5s": {
+    "ok": true,
+    "execMs": 34.36,
+    "totalBuffers": 49070,
+    "deleted": 500
+  }
+}

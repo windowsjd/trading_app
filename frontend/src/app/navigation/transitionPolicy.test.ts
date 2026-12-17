@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { chartTransition, rootTransition, stackTransition, tabTransition, tabEaseOut, IOS_PUSH_DURATION, webPushMotion } from './transitionPolicy.ts';
+import { chartTransition, rootTransition, stackTransition, tabTransition, tabEaseOut, tabEnterMotion, IOS_PUSH_DURATION, webPushMotion } from './transitionPolicy.ts';
 
 test('native push matches the reference push length on iOS, Android direction and reverse native pop', () => {
   // Reference video 3: ~90% within 170ms and settled by ~350ms (iOS spring over this length).
@@ -13,13 +13,15 @@ test('native push matches the reference push length on iOS, Android direction an
   assert.deepEqual(stackTransition(true, 'android'), { animation: 'none' });
   assert.deepEqual(rootTransition(false, 'ios'), { animation: 'fade', animationDuration: 190 });
   assert.deepEqual(rootTransition(true, 'ios'), { animation: 'none' });
-  // Phones switch tabs in place (no cross-fade drawing the leaving tab through the new one); web keeps its brief fade.
-  for (const platform of ['android', 'ios']) {
+  // Tabs switch in place on every platform (no cross-fade drawing the leaving tab through the new one);
+  // the arriving tab settles instead (tabScreenLayout).
+  for (const platform of ['android', 'ios', 'web']) {
     assert.deepEqual(tabTransition(false, platform), { animation: 'none', transitionSpec: { animation: 'timing', config: { duration: 0, easing: tabEaseOut } } });
     assert.deepEqual(tabTransition(true, platform), { animation: 'none', transitionSpec: { animation: 'timing', config: { duration: 0, easing: tabEaseOut } } });
   }
-  assert.deepEqual(tabTransition(false, 'web'), { animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: 190, easing: tabEaseOut } } });
-  assert.deepEqual(tabTransition(true, 'web'), { animation: 'none', transitionSpec: { animation: 'timing', config: { duration: 0, easing: tabEaseOut } } });
+  // Short and subtle: 95% settled within ~140ms, a touch lighter and a few dp low at the start.
+  assert.equal(3 / tabEnterMotion.omega <= 0.14, true);
+  assert.equal(tabEnterMotion.opacity >= 0.75 && tabEnterMotion.opacity < 1 && tabEnterMotion.rise > 0 && tabEnterMotion.rise <= 8, true);
   assert.deepEqual(chartTransition(false, 'ios'), { ...rootTransition(false, 'ios'), presentation: 'fullScreenModal' });
   assert.deepEqual(chartTransition(true, 'ios'), { animation: 'none', presentation: 'fullScreenModal' });
 });
@@ -37,6 +39,7 @@ test('all stacks share push policy and chart keeps fullscreen modal presentation
   assert.match(root, /rootTransition\(reducedMotion, Platform\.OS\)/);
   const tabs = readFileSync(resolve('src/app/navigation/MainTabs.tsx'), 'utf8');
   assert.match(tabs, /tabTransition\(reducedMotion, Platform\.OS\)/);
+  assert.equal(/layout=\{tabNavigatorLayout\}/.test(tabs) && /screenLayout=\{tabScreenLayout\}/.test(tabs), true, 'the arriving tab settles');
   assert.doesNotMatch(tabs, /duration:/);
   const reduced = readFileSync(resolve('src/theme/useReducedMotion.ts'), 'utf8');
   assert.match(reduced, /isReduceMotionEnabled/);

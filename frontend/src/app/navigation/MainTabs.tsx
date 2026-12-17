@@ -9,6 +9,7 @@ import { Platform } from '../../theme/native';
 import { primaryGradient } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useReducedMotion';
 import { tabTransition } from './transitionPolicy';
+import { tabNavigatorLayout, tabScreenLayout } from './tabScreenLayout';
 import { MAIN_TABS_BACK_BEHAVIOR, mainTabsRouter } from './tabBackPolicy';
 
 import TabBarIcon from '../../components/navigation/TabBarIcon';
@@ -98,6 +99,9 @@ export default function MainTabs(props: MainTabsScreenProps) {
       backBehavior={MAIN_TABS_BACK_BEHAVIOR}
       // That Back-to-Home step; an active beginner quest holds tab switches outside its practice.
       UNSTABLE_router={mainTabsRouter}
+      // Tabs switch in place; the arriving tab settles (tabEnterMotion).
+      layout={tabNavigatorLayout}
+      screenLayout={tabScreenLayout}
       screenOptions={{
         headerShown: false,
         tabBarButton: (props) => <TabBarButton {...props} reducedMotion={reducedMotion} />,

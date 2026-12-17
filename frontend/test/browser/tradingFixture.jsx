@@ -9,7 +9,6 @@ import Detail from '../../src/screens/asset/AssetDetailScreen';
 import Order from '../../src/screens/order/OrderScreen';
 import Chart from '../../src/screens/asset/AssetChartScreen';
 import Market from '../../src/screens/market/MarketScreen';
-import Search from '../../src/screens/market/MarketSearchScreen';
 import Home from '../../src/screens/home/HomeScreen';
 import Settings from '../../src/screens/my/SettingsScreen';
 import Futures from '../../src/screens/futures/FuturesScreen';
@@ -54,11 +53,9 @@ function App() {
         ? 'order'
         : next === 'AssetChart'
           ? 'chart'
-        : next === 'MarketSearch'
-          ? 'search'
-          : next === 'Market'
-            ? 'market'
-            : 'detail',
+        : next === 'Market'
+          ? 'market'
+          : 'detail',
     );
     refresh();
   };
@@ -86,7 +83,8 @@ function App() {
     order: Order,
     chart: Chart,
     market: Market,
-    search: Search,
+    // The Market tab, where a search is typed inline (2026-12-17; no search page).
+    search: Market,
     home: Home,
     settings: Settings,
     futures: Futures,

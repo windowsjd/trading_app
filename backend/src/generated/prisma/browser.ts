@@ -97,6 +97,16 @@ export type Asset = Prisma.AssetModel
  */
 export type AssetPriceSnapshot = Prisma.AssetPriceSnapshotModel
 /**
+ * Model AssetPriceSnapshotRetentionState
+ * Per-asset durable progress and fault-isolation state for
+ * AssetPriceSnapshotRetentionWorker (2026-12-17). One small row per asset:
+ * preserves keyset cursors across restarts, schedules targeted rechecks for
+ * SKIP LOCKED / temporary age protections (Rules ⑥/⑦), tracks periodic full
+ * rescans for late backfills or released FK references, and isolates
+ * per-asset timeouts with adaptive batch reduction and bounded cooldown.
+ */
+export type AssetPriceSnapshotRetentionState = Prisma.AssetPriceSnapshotRetentionStateModel
+/**
  * Model AssetOrderbookSnapshot
  * 
  */

@@ -18,9 +18,13 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  Keyboard,
   Platform,
 } from '../../theme/native';
 import ActionPressable from '../../components/common/ActionPressable';
+import { filterChip } from '../../theme/controlStyles';
+import { useMarketAssetSearch } from '../../features/market/useMarketAssetSearch';
+import MarketSearchField from './MarketSearchField';
 import SegmentedControl from '../../components/common/SegmentedControl';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
@@ -50,6 +54,9 @@ const TABS: Array<{ key: AssetType; label: string }> = [
   { key: 'crypto', label: '암호화폐' },
 ];
 
+/** A search is sent once typing pauses this long (each Korean jamo is a keystroke). */
+export const MARKET_SEARCH_DEBOUNCE_MS = 200;
+
 export default function MarketScreen({ navigation, route }: Props) {
   const isAdmin = useAdminDiagnostics();
   const guide = useQuestGuide();
@@ -62,17 +69,38 @@ export default function MarketScreen({ navigation, route }: Props) {
   const focused = useIsFocused();
   const [cryptoProduct, setCryptoProduct] = useState<'spot' | 'futures'>('spot');
   const [selectedTab, setSelectedTab] = useState<AssetType>(route?.params?.assetType ?? 'domestic_stock');
+  // Inline search (2026-12-17): typed in the list's own header, its results
+  // take the list's place, and an empty field brings the market list back.
+  // It stays through a detail visit or another tab; an explicit market
+  // request (Home's 마켓으로 이동, a guide) shows that market's list instead.
+  const [searchText, setSearchText] = useState('');
+  const [searchAll, setSearchAll] = useState(false);
   // Consume each explicit navigation intent. Clearing it also lets a later
   // visit request the same category after the user has changed tabs manually.
   useEffect(() => {
     if (route?.params?.assetType) {
       setSelectedTab(route.params.assetType);
       setCryptoProduct('spot');
+      Keyboard.dismiss();
+      setSearchText('');
+      setSearchAll(false);
       navigation.setParams({ assetType: undefined });
     }
   }, [route?.params?.assetType, navigation]);
   const [sort, setSort] = useState<MarketSort>('turnover_desc');
   const futuresMarket = selectedTab === 'crypto' && cryptoProduct === 'futures';
+  const typed = searchText.trim();
+  // 선물 keeps its own field and filter; the spot search waits under it.
+  const searching = !futuresMarket && typed.length > 0;
+  const [query, setQuery] = useState('');
+  // A field left focused would keep the keyboard over a pushed detail or another tab.
+  useEffect(() => { if (!focused) Keyboard.dismiss(); }, [focused]);
+  useEffect(() => {
+    // An emptied field returns the list at once; a new text waits for a pause.
+    if (!typed) { setQuery(''); return; }
+    const timer = setTimeout(() => setQuery(typed), MARKET_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
   // Pull-to-refresh on the 선물 list refetches and re-ranks it (Spot's sortRefresh).
   const [futuresRefresh, setFuturesRefresh] = useState(0);
   useTradingGuideFacts({ screen: 'market', accountId: guide?.active?.accountId ?? '', assetType: selectedTab });
@@ -104,9 +132,29 @@ export default function MarketScreen({ navigation, route }: Props) {
     ...(guest ? { retry: retryGuestRead, refetchInterval: guestRefetchInterval(focused, GUEST_LIST_REFRESH_MS) } : {}),
   });
 
-  const refresh = usePullToRefresh([marketQuery],
-    () => { refreshSort.current = true; if (futuresMarket) setFuturesRefresh((value) => value + 1); },
-    () => { refreshSort.current = false; });
+  // The server's search over the current market (or every market): never a
+  // filter of the rows loaded here. Each text, scope and sort has its own
+  // cache entry, so an earlier, slower answer never replaces the current one.
+  const search = useMarketAssetSearch({
+    scope: searchAll ? 'all' : selectedTab,
+    searchText: query,
+    sort,
+    enabled: searching && query.length > 0 && (!guest || focused),
+    refetchInterval: guestRefetchInterval(focused, GUEST_LIST_REFRESH_MS),
+    keepResultsWhileTyping: true,
+  });
+  const searchQuery = search.searchQuery;
+  // Until the text pauses (or while another text's results stand in), the
+  // results shown are not this text's yet.
+  const searchPending = query !== typed || searchQuery.isPlaceholderData;
+
+  const refresh = usePullToRefresh(searching ? [{ ...searchQuery, enabled: query.length > 0 }] : [marketQuery],
+    () => {
+      if (searching) search.refreshSort.current = true;
+      else refreshSort.current = true;
+      if (futuresMarket) setFuturesRefresh((value) => value + 1);
+    },
+    () => { refreshSort.current = false; search.refreshSort.current = false; });
 
   // REST is the baseline and stays untouched: rows receive their ticker as a
   // separate prop and merge it themselves, so one asset's tick never rebuilds
@@ -123,20 +171,24 @@ export default function MarketScreen({ navigation, route }: Props) {
     return Array.from(byId.values());
   }, [marketQuery.data]);
 
-  const assetIds = useMemo(() => items.map((item) => item.id), [items]);
+  const searchItems = query ? search.items : [];
+  const rows = searching ? searchItems : items;
+  const assetIds = useMemo(() => rows.map((item) => item.id), [rows]);
+  const shownPages = searching ? searchQuery.data?.pages : marketQuery.data?.pages;
   const priceErrorsByAssetId = useMemo(
     () => new Map(
-      marketQuery.data?.pages
-        .flatMap((page) => page.priceErrors ?? [])
+      shownPages
+        ?.flatMap((page) => page.priceErrors ?? [])
         .map((error) => [error.assetId, error] as const) ?? [],
     ),
-    [marketQuery.data],
+    [shownPages],
   );
 
-  // Live overlay: the currently loaded rows subscribe on the app's shared
-  // socket. Changing tab releases the previous tab's rows; loading another page
-  // only adds the new ids. Under a pushed detail or behind another tab the
-  // list stays subscribed but stops re-rendering (its newest prices show on return).
+  // Live overlay: the rows on screen (the market's, or the search results)
+  // subscribe on the app's shared socket. Changing tab or starting/clearing a
+  // search releases the previous rows; loading another page only adds the new
+  // ids. Under a pushed detail or behind another tab the list stays subscribed
+  // but stops re-rendering (its newest prices show on return).
   const { tickersByAssetId, showReconnectBanner, staleAssetIds, subscriptionErrorAssetIds, runtime: tickerRuntime } =
     useMarketTickers({
       assetIds,
@@ -147,7 +199,11 @@ export default function MarketScreen({ navigation, route }: Props) {
     });
 
   const openAsset = useCallback(
-    (assetId: string) => navigation.navigate('AssetDetail', { assetId }),
+    (assetId: string) => {
+      // The detail opens over a lowered keyboard; the search waits on return.
+      Keyboard.dismiss();
+      navigation.navigate('AssetDetail', { assetId });
+    },
     [navigation],
   );
   const openFutures = useCallback(
@@ -160,11 +216,23 @@ export default function MarketScreen({ navigation, route }: Props) {
   const futures = useFuturesMarket({ active: futuresMarket, sort, refreshVersion: futuresRefresh, onSelect: openFutures });
 
   const viewState = useMemo(() => {
+    if (searching) {
+      if (!query || searchQuery.isLoading) return 'search_loading';
+      // Under the field, never instead of it (the field keeps its text and focus).
+      if (searchQuery.isError && !searchQuery.data) {
+        return isGuestSignInRequired(searchQuery.error) ? 'search_sign_in' : 'search_error';
+      }
+      if (!searchItems.length) return searchPending ? 'search_loading' : 'search_empty';
+      return 'search_ready';
+    }
     if (marketQuery.isLoading) return 'market_loading';
     if (marketQuery.isError && !marketQuery.data) return 'market_error';
     if (!items.length) return 'market_empty';
     return 'market_ready';
-  }, [marketQuery.isLoading, marketQuery.isError, marketQuery.data, items.length]);
+  }, [searching, query, searchQuery.isLoading, searchQuery.isError, searchQuery.data, searchQuery.error, searchItems.length, searchPending,
+    marketQuery.isLoading, marketQuery.isError, marketQuery.data, items.length]);
+  const pagedQuery = searching ? searchQuery : marketQuery;
+  const scopeLabel = TABS.find((tab) => tab.key === selectedTab)?.label ?? '';
 
   // The market/product segments stay mounted while a market loads or fails, so
   // a first visit slides like a cached one. The list shows only the selected
@@ -174,12 +242,16 @@ export default function MarketScreen({ navigation, route }: Props) {
       <View ref={questGuideTarget('market-viewport')} collapsable={false} style={{ flex: 1 }}>
       <View ref={questGuideTarget('market-assets')} collapsable={false} style={{ flex: 1 }}><FlatList
         testID={TEST_IDS.market.screen}
-        data={futuresMarket ? [] : items}
+        data={futuresMarket ? [] : rows}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
+        // A tap on a row, chip or 지우기 acts at once with the keyboard up; a drag lowers it.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onEndReached={() => {
-          if (!futuresMarket && marketQuery.hasNextPage && !marketQuery.isFetching && !marketQuery.isError) {
-            void marketQuery.fetchNextPage();
+          if (!futuresMarket && pagedQuery.hasNextPage && !pagedQuery.isFetching && !pagedQuery.isError
+            && !(searching && searchPending)) {
+            void pagedQuery.fetchNextPage();
           }
         }}
         onEndReachedThreshold={0.4}
@@ -205,20 +277,29 @@ export default function MarketScreen({ navigation, route }: Props) {
                 ]} />
             ) : null}
             {futuresMarket ? <FuturesMarketControls market={futures} sort={sort} onSortChange={setSort} /> : <>
-            <ActionPressable
-              accessibilityRole="button"
-              accessibilityLabel="종목 검색"
-              accessibilityHint="종목명이나 심볼로 검색하는 화면을 엽니다."
-              style={styles.searchEntry}
-              onPress={() => navigation.navigate('MarketSearch', { sort })}
-            >
-              <Text style={styles.searchEntryText}>종목명 또는 심볼 검색</Text>
-            </ActionPressable>
+            <MarketSearchField value={searchText} onChangeText={setSearchText} />
 
             <View style={styles.toolbar}>
-              <Text testID="market-session-summary" style={styles.sessionSummary}>
-                {getMarketSessionLabel(selectedTab, items, tickersByAssetId)}
-              </Text>
+              {searching ? (
+                // Where to search: this market (the default) or every market.
+                <View testID="market-search-scope" style={styles.scopeRow}>
+                  {[{ all: false, label: scopeLabel }, { all: true, label: '전체 시장' }].map((scope) => {
+                    const active = scope.all === searchAll;
+                    return (
+                      <ActionPressable key={scope.label} testID={scope.all ? 'market-search-scope-all' : 'market-search-scope-market'}
+                        accessibilityRole="button" accessibilityLabel={`${scope.label}에서 검색`}
+                        accessibilityState={{ selected: active }} aria-selected={active}
+                        style={[filterChip.base, active && filterChip.selected]} onPress={() => setSearchAll(scope.all)}>
+                        <Text style={active ? filterChip.selectedText : filterChip.text}>{scope.label}</Text>
+                      </ActionPressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text testID="market-session-summary" style={styles.sessionSummary}>
+                  {getMarketSessionLabel(selectedTab, items, tickersByAssetId)}
+                </Text>
+              )}
               <MarketSortControl value={sort} onChange={setSort} />
             </View>
 
@@ -243,7 +324,26 @@ export default function MarketScreen({ navigation, route }: Props) {
           {futuresMarket ? <FuturesMarketRows market={futures} /> : null}
           </View>
         }
-        ListEmptyComponent={futuresMarket ? null : viewState === 'market_loading' ? (
+        ListEmptyComponent={futuresMarket ? null : viewState === 'search_loading' ? (
+          <View testID="market-search-loading" style={styles.listLoading}>
+            <WhaleLoader size={40} />
+            <Text style={styles.listLoadingText}>검색 결과를 불러오는 중입니다.</Text>
+          </View>
+        ) : viewState === 'search_sign_in' ? (
+          <GuestSignInPanel testID="market-search-sign-in" title="로그인하면 이 시장의 종목을 검색할 수 있습니다." />
+        ) : viewState === 'search_error' ? (
+          <ErrorState
+            title="검색 결과를 불러오지 못했습니다."
+            message="잠시 후 다시 시도해주세요."
+            onRetry={() => { void searchQuery.refetch(); }}
+            diagnosticError={searchQuery.error}
+          />
+        ) : viewState === 'search_empty' ? (
+          <EmptyState
+            title="검색 결과가 없습니다."
+            message={searchAll ? '다른 종목명 또는 심볼로 다시 검색해주세요.' : '다른 종목명이나 심볼, 또는 전체 시장에서 검색해 보세요.'}
+          />
+        ) : viewState === 'market_loading' ? (
           <View testID="market-list-loading" style={styles.listLoading}>
             <WhaleLoader size={56} />
             <Text style={styles.listLoadingText}>종목 목록을 불러오는 중입니다.</Text>
@@ -273,15 +373,15 @@ export default function MarketScreen({ navigation, route }: Props) {
             isStale={staleAssetIds.has(item.id)}
             priceError={priceErrorsByAssetId.get(item.id)}
             onPress={openAsset}
-            last={index === items.length - 1}
+            last={index === rows.length - 1}
           />
         )}
         ListFooterComponent={
-          futuresMarket ? null : marketQuery.isFetchNextPageError ? (
-            <ActionPressable accessibilityRole="button" onPress={() => void marketQuery.refetch()} style={{ minHeight: 48, justifyContent: 'center' }}>
+          futuresMarket ? null : pagedQuery.isFetchNextPageError ? (
+            <ActionPressable accessibilityRole="button" onPress={() => void pagedQuery.refetch()} style={{ minHeight: 48, justifyContent: 'center' }}>
               <Text>목록을 새로고침해 계속 보기</Text>
             </ActionPressable>
-          ) : marketQuery.isFetchingNextPage ? (
+          ) : pagedQuery.isFetchingNextPage || (searching && searchPending && searchItems.length > 0) ? (
             <View style={styles.footerLoader}>
               <WhaleLoader size={28} />
             </View>
@@ -300,20 +400,7 @@ const styles = StyleSheet.create({
   content: { ...getHeaderScreenContentStyle(Platform.OS), gap: 0 },
   // Open: on the screen canvas at the rows' gutter, no fill or corner.
   headerSection: { gap: SCREEN_SECTION_GAP, marginBottom: 4 },
-  searchEntry: {
-    minHeight: 44,
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: semantic.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: semantic.input,
-  },
-  searchEntryText: {
-    color: semantic.secondary,
-    fontSize: 16,
-  },
+  scopeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexGrow: 1, flexShrink: 1, minWidth: 0 },
   itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

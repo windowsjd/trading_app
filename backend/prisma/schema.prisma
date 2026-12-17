@@ -853,6 +853,7 @@ model Asset {
   sessionCloseEvidences    SessionClosePriceEvidence[]
   entryTpSlPlans           EntryTpSlPlan[]
   communityPosts           CommunityPost[]
+  priceSnapshotRetentionState AssetPriceSnapshotRetentionState?
 
   @@unique([market, symbol])
   @@index([assetType, market])
@@ -890,6 +891,38 @@ model AssetPriceSnapshot {
   @@index([assetId, capturedAt])
   @@index([sourceType, effectiveAt])
   @@map("asset_price_snapshots")
+}
+
+/// Per-asset durable progress and fault-isolation state for
+/// AssetPriceSnapshotRetentionWorker (2026-12-17). One small row per asset:
+/// preserves keyset cursors across restarts, schedules targeted rechecks for
+/// SKIP LOCKED / temporary age protections (Rules ⑥/⑦), tracks periodic full
+/// rescans for late backfills or released FK references, and isolates
+/// per-asset timeouts with adaptive batch reduction and bounded cooldown.
+model AssetPriceSnapshotRetentionState {
+  assetId             String    @id @map("asset_id")
+  cursorEffectiveAt   DateTime? @map("cursor_effective_at")
+  cursorId            String?   @map("cursor_id")
+  sweepCompleted      Boolean   @default(false) @map("sweep_completed")
+  isFullRescan        Boolean   @default(true) @map("is_full_rescan")
+  lastSweptAt         DateTime? @map("last_swept_at")
+  lastFullRescanAt    DateTime? @map("last_full_rescan_at")
+  recheckEffectiveAt  DateTime? @map("recheck_effective_at")
+  recheckDueAt        DateTime? @map("recheck_due_at")
+  consecutiveFailures Int       @default(0) @map("consecutive_failures")
+  lastFailureKind     String?   @map("last_failure_kind") @db.VarChar(64)
+  lastFailedAt        DateTime? @map("last_failed_at")
+  cooldownUntil       DateTime? @map("cooldown_until")
+  adaptiveBatchSize   Int?      @map("adaptive_batch_size")
+  // The migration ships DEFAULT CURRENT_TIMESTAMP; declare it so the schema and
+  // the migrated DB do not drift. Prisma still sets the value on every write.
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([cooldownUntil])
+  @@index([lastSweptAt])
+  @@map("asset_price_snapshot_retention_states")
 }
 
 model AssetOrderbookSnapshot {

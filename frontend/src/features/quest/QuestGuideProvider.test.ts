@@ -21,7 +21,7 @@ const fxFacts = { screen: 'fx', accountId: ACCOUNT, blocked: false, fromCurrency
 const fxCommand = { kind: 'fx', accountId: ACCOUNT, fromCurrency: 'KRW', toCurrency: 'USD', summary: '받은 금액 USD 73.82' } as const;
 
 const TAB_OF: Record<string, string> = { Guide: 'QuestTab', Wallet: 'WalletTab', WalletTransactions: 'WalletTab',
-  Market: 'MarketTab', MarketSearch: 'MarketTab', AssetDetail: 'MarketTab', Order: 'MarketTab', Futures: 'MarketTab', Home: 'HomeTab' };
+  Market: 'MarketTab', AssetDetail: 'MarketTab', Order: 'MarketTab', Futures: 'MarketTab', Home: 'HomeTab' };
 const TABS = ['HomeTab', 'MarketTab', 'QuestTab', 'WalletTab', 'MyTab'];
 
 function harness() {
@@ -350,7 +350,7 @@ describe('QuestGuideProvider: no resume — leaving ends the guide, a start is a
   it('keeps the guide through the practice tab and ends it on the quest list or another tab', async t => {
     const h = harness(); await h.render(); t.after(h.close);
     await h.start('marketBuy', questProgress(2));
-    for (const route of ['Market', 'AssetDetail', 'Order', 'MarketSearch', 'Order']) {
+    for (const route of ['Market', 'AssetDetail', 'Order', 'Market', 'Order']) {
       await h.focus(route);
       assert.equal(h.guide.active?.quest, 'marketBuy', `kept on ${route}`);
     }

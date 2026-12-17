@@ -1,5 +1,64 @@
 # 프로젝트 인수인계서
 
+## 2026-12-17 (3) — 마켓 인라인 검색 · 탭 도착 · 터치 피드백 · 바텀시트 모션 (`improve/asset-price-snapshot-retention-20261217`, 미커밋, 프런트만)
+
+**의도: 마켓 검색에서 화면 이동을 없애고, 버튼·탭·바텀시트가 즉시 반응하고 자연스럽게 감속하도록 공통 컴포넌트에서 고친다.** API·DB·주문·지갑·정산·시즌 로직은 바꾸지 않았다. 터치·시트·탭 모션의 상세 근거는 `frontend/docs/pressed-feedback.md`의 2026-12-17 절에 있다.
+
+- **확인한 실제 원인:**
+  - **버튼:** 97% 축소는 `pressed` 재렌더 뒤의 effect에서 시작됐다. 해제는 Pressability가 130ms 늦게 보내는 `onPressOut`을 기다렸는데, 화면을 여는 버튼은 그동안 JS가 새 화면을 마운트하느라 막혀 있었다. 그래서 눌린 채 멈췄다가 튀어 올라오는 느낌이 났다. 그 밖에 press마다 Pressable 내용 전체가 재렌더됐고, Android native `timing`은 60fps 프레임 표를 보간 없이 재생해 90/120Hz에서 같은 값이 반복된다.
+  - **바텀시트:** 이동 거리가 창 높이였다. 짧은 시트는 상승 초반이 화면 밖이라 늦게 나타났고, 닫을 때는 초반에 사라진 뒤 보이지 않는 이동이 이어졌다. 닫힘이 시작되면 키보드만큼 아래로 툭 떨어졌다. `WalletFundingSheet`는 닫히는 순간 패널이 비고 제목이 '이체하기'로 바뀌었고, `FuturesLeverageChangeSheet`는 본문이 비었다.
+  - **검색:** 별도 `MarketSearch` 화면이었고, 오류가 나면 `ErrorState`가 입력창까지 포함한 화면 전체를 대체했다.
+  - **탭:** 11-06에 교차 페이드를 없앤 이유(반투명 겹침, 마운트 지연 동안 정지, 비활성 탭 유지)는 코드 기록과 일치했다. 그래서 교차 페이드를 되살리지 않았다.
+- **구현:**
+  - **공통 spring(`criticalSpring.ts`):** 임계감쇠 spring을 ω×거리 속도로 출발시키면 정확히 1−e^(−ωt)를 그린다. 첫 프레임부터 움직이고 overshoot가 없으며, 기기 프레임 시계로 적분된다. `SpringTrack`은 연속 입력 때 현재 위치와 속도를 이어받는다(monotonic `performance.now`).
+  - **ActionPressable·InkRipple:** 잉크 확산과 97% 축소가 같은 press 곡선(ω 22: 100ms에 89%, 137ms에 95%)을 탄다. 해제 곡선은 ω 26으로, 100ms에 93%, 130ms에 97%이며 반동이 없다. 둘 다 터치 이벤트에서 바로 시작하고, 해제는 손을 뗀 시점(`onPress` 래퍼)에 시작한다. 늦게 오는 `onPressOut`은 아무것도 다시 시작하지 않는다. `onPress` 자체는 감싸기만 하고 지연하지 않는다. 정적 style/children이면 press가 내용을 재렌더하지 않는다. 잉크는 계속 라벨 아래에 두어 대비를 유지한다. 라벨은 같은 표면 transform으로 함께 눌린다. 비활성·busy·Reduced Motion 정책은 그대로다.
+  - **InlineBottomSheet:** 열린 프레임이 높이를 잰 뒤(`ready`) 시트 높이+아래 여백+키보드만큼만 상승한다(ω 13: 177ms에 90%). 닫힘은 ω 18(128ms에 90%)이다. 측정 전에 닫히면 움직이지 않고 바로 언마운트한다. 닫히는 동안 키보드 오프셋을 고정하고, 이동 거리는 늘어나기만 한다. 닫히는 중 다시 열면 현재 위치와 속도에서 이어간다. dim은 같은 progress를 쓴다. 지갑 이체·환전 시트와 레버리지 시트는 닫히는 동안 마지막 패널·제목을 같은 key로 그린다. 그동안 입력은 막히고(`pointerEvents none`) 요청을 다시 보내거나 상태를 재활성화하지 않는다.
+  - **하단 탭:** 내장 전환은 모든 플랫폼에서 `none`이다(web의 190ms 페이드도 제거). 탭 navigator `layout`이 전환을 같은 렌더에서 읽고, 각 탭의 `screenLayout`이 도착한 탭만 opacity 0.8→1, 6dp→0으로 ω 22 spring에 맞춰 정착시킨다(native driver). 떠나는 탭은 즉시 사라진다. 같은 탭 재선택이나 위 화면 닫힘은 전환으로 보지 않는다. Reduced Motion에서는 움직이지 않는다.
+  - **마켓 인라인 검색:** `MarketSearchScreen`과 `MarketSearch` 라우트를 삭제했다(퀘스트 허용 목록·타입·`ROUTES`·브라우저 fixture 포함). 검색창(`MarketSearchField`)은 같은 자리에 같은 크기로 직접 입력한다. 검색어는 200ms 디바운스 뒤 기존 서버 검색(`useMarketAssetSearch`)으로 보내고, 결과가 목록 영역을 대체한다. 기본 범위는 현재 시장이고 칩으로 '전체 시장'을 고른다. 검색어를 비우면 즉시 시장 목록으로 돌아온다. 텍스트·범위·정렬마다 캐시 키가 따로라 늦은 응답이 최신 결과를 덮지 않는다. 입력 중에는 같은 범위·정렬의 이전 결과를 `placeholderData`로 유지하고 하단 로더를 표시한다. 로딩·결과 없음·오류·게스트 로그인 안내는 검색창 아래 목록 영역에만 나타나며, 입력과 포커스는 유지된다. 상세에 갔다 오거나 다른 탭에 갔다 와도 검색은 남는다. 홈의 '마켓으로 이동' 같은 명시적 시장 요청은 검색을 비운다. 키보드는 드래그, 탭 이탈, 상세 진입 때 내려가고, 행·칩·지우기 탭은 키보드가 떠 있어도 바로 동작한다. 하단 탭의 키보드 정책(`tabBarHideOnKeyboard` 미사용)은 그대로다. 선물 목록의 자체 검색은 변경 없다.
+  - **네이티브 스택:** 설정을 유지했다(iOS `simple_push` 350ms / Android `ios_from_right`). 체감 병목으로 확인된 것은 버튼 해제가 새 화면 렌더 뒤로 밀리는 문제였고, 위 press 수정으로 해결했다.
+- **변경 파일:**
+  - 신규: `frontend/src/components/common/criticalSpring.ts`, `frontend/src/app/navigation/tabScreenLayout.tsx`, `frontend/src/screens/market/MarketSearchField.tsx`, `frontend/test/sheetLayout.cjs`(테스트 렌더러에서 시트 onLayout을 발생시키는 헬퍼), 그리고 `criticalSpring`·`tabScreenLayout`의 `.test.ts`.
+  - 수정: `ActionPressable`, `InkRipple`, `pressFeedback`, `InlineBottomSheet`, `WalletFundingSheet`, `FuturesLeverageChangeSheet`, `transitionPolicy`, `MainTabs`, `MarketScreen`, `useMarketAssetSearch`(`keepResultsWhileTyping` 옵션, 기본 false라 주문 시트는 동작 불변), `MarketStack`, `types`, `questGuideModel`, `constants/routes`, `package.json`(lint 범위에 새 파일 추가).
+  - 삭제: `MarketSearchScreen.tsx`.
+  - 기존 테스트 19개 파일과 브라우저 스크립트·fixture 6개, `test/browser/README.md`를 갱신했다.
+- **검증:**
+  - 프런트 전체 4,204/4,204 통과(기준 4,189 + 신규 15). typecheck와 `lint:accounts:check`·`lint:guides:check` 통과.
+  - RN-Web(Playwright, 실제 navigator fixture)에서 탭 도착 첫 프레임 0.8/6px → 100ms 0.962 → 133ms 0.982를 확인했다. 검색 입력·범위 칩·지우기·탭 왕복 후 텍스트 유지가 동작했고 페이지 오류는 0건이었다.
+  - trading fixture의 币安人生·애플 '전체 시장' 검색 흐름이 통과했다.
+  - 실기기·에뮬레이터는 미실행(adb 없음, `/dev/kvm` 접근 불가).
+- **주의·후속:**
+  - rootTabs fixture는 HEAD에서도 모든 화면이 "Couldn't find a navigation object"로 실패한다. trading fixture는 `tradingMocks.js`에 `useFocusEffect`가 없어 빌드되지 않는다. 둘 다 기존 문제이고 이번에 고치지 않았다.
+  - 320px에서는 검색 시작 시 범위 칩과 정렬이 두 줄로 접혀 헤더가 44px 늘어난다.
+  - 실기기 확인 필요 항목: Android 90/120Hz에서 spring 체감, 키보드가 떠 있을 때 시트 열기·닫기, iOS 탭 정착, 화면 이동 버튼의 해제, 한글 IME 조합 중 디바운스, VoiceOver·TalkBack 범위 칩 낭독.
+
+## 2026-12-17 (2) — PR #10 CI 실패 원인 해결 (`improve/asset-price-snapshot-retention-20261217`)
+
+**의도: 보관 정책·정리 알고리즘·제품 정책은 바꾸지 않고, PR #10의 CI 실패 6건을 근본 원인별로 해결.** 신규 문제는 A·B(이 브랜치), 기존 문제는 C(main `108e3f66` 이전부터)·D(main `2820c421`의 Meta SDK·개인정보 작업부터)다.
+
+- **A. 스키마 드리프트(Core account·Limit order·Futures 25 공통):** 마이그레이션은 `updated_at DEFAULT CURRENT_TIMESTAMP`, 스키마는 `@updatedAt`만 선언 → `migrate diff` 불일치. 마이그레이션은 수정하지 않고(로컬·벤치 DB에 이미 적용됐을 수 있어 체크섬 보존, backend AGENTS "migration 임의 변경 금지") 스키마를 `@default(now()) @updatedAt`로 맞췄다. 모든 쓰기는 Prisma `upsert`라 값은 여전히 클라이언트가 설정한다. 생성 파일 변경은 `internal/class.ts` inline schema뿐(타입 불변).
+- **B. 진단 게이트(Backend quality):** 전 종목 실패·커밋 배치 0건일 때의 `new Error(...)` 폴백을, 같은 파일의 lease 오류 패턴대로 별도 `throw`로 분리하고 `@diagnosticSurface internal:` 근거(같은 `run()` catch가 고정 `errorCode/errorMessage`로 Ops 실패 기록·health 실패, tick은 코드만 로그)를 달았다. 동작은 동일하다(실제 DB 오류는 그대로 재던져 실패 종류 분류 유지). 비-`Error` rejection 경로 단위 테스트를 추가했다(실패 처리, 고정 문구만 기록, 종목별 격리·커서 미전진).
+- **C. 프런트 기존 실패 20건:** 모두 정상 기능 추가 뒤 갱신되지 않은 테스트였다. `RootNavigator`의 `SeasonAccountHistoryScreen`(11-14)·`AdMeasurementHost`(11-21), `MainTabs`의 `ModeSelectionScreen`(11-14)이 테스트 mock 목록에 없어 실제 모듈(PNG·`StyleSheet.create`)이 로드됨 → 기존 형제들과 같은 방식으로 mock 추가(+`AdMeasurementHost` 1회 마운트 단언). `AccountSwitcher`는 11-14 의도대로 `accounts.filter(isSwitchableAccount)` → 정규식 갱신. 푸시 가드는 새 루트 `SeasonAccountHistory`의 분류를 요구 → 모드 선택 전에도 열리므로 `SeasonFinalResult`와 같이 entry(탭 대기)로 기록(앱 동작 무변경, `MAIN_ROUTES` 주석만 갱신).
+- **D. 개인정보 E2E:** `CURRENT_PRIVACY_VERSION === '2026-11-21'` 고정 단언이 12-15 버전 상향 후 갱신되지 않음. 현행 버전 `2026-12-15.2`·허용 목록 4개를 고정하고, 이전 3개 버전 각각이 HTTP로 가입되며 보낸 버전 그대로 기록되는지 검증하도록 바꿨다(거부 케이스는 기존 테스트 유지).
+- **변경 파일:** `backend/prisma/schema.prisma`, `backend/src/generated/prisma/internal/class.ts`, `backend/src/providers/asset-price-snapshot-retention.worker{,.spec}.ts`, `backend/test/app.e2e-spec.ts`, `frontend/src/app/navigation/RootTheme.test.ts`, `frontend/src/components/{navigation/TabBarButton,states/ScreenErrorBoundary,tradingAccount/seasonEntryContract}.test.ts`, `frontend/src/features/notifications/PushNotificationsHost{.test.ts,.tsx(주석)}`.
+- **로컬 검증:** 드리프트 PG16·PG17 모두 "No difference"(HEAD 스키마로는 CI와 같은 차이 재현). 백엔드 typecheck·build·lint/format 게이트·진단 게이트·단위 6,152 통과(로컬 `express` 미설치로 1 suite 로드 실패, CI는 통과), e2e 468/468. 프런트 4,189/4,189, typecheck·lint 2종·진단 게이트 통과. PG17 retention safety 3/3, Core account 32/32 + 후속 단계 전부 통과. Limit order 34 suites는 WSL 시계 역행(65초에 2회, −3.8 s)으로 실행마다 다른 신선도 계열 실패가 나며 GitHub에서 통과한 main `2820c421` 사본도 같은 조건에서 7개 실패 → 환경 문제로 분류, 이 브랜치에서는 34개 모두 최소 1회(단독 실행 포함) 통과. Futures 25 픽스처는 드리프트·guard·prepare/final 감사 `CORRECTNESS PASS`(10계정, 0건), 시계 가드만 로컬 역행으로 실패. **로컬은 `.env*`가 픽스처에 로드되므로 CI 재현은 `.env` 없는 사본에서 할 것.**
+
+## 2026-12-17 — 자산 가격 기록(`asset_price_snapshots`) 자동 정리 SQL·워커 개선 (`improve/asset-price-snapshot-retention-20261217`, 14일 정책 유지)
+
+**기능 구현 의도: 기존 테이블·9개 `ON DELETE RESTRICT` FK·14일 보관 정책을 그대로 유지한 채, `asset_price_snapshots` 자동 정리의 5초 타임아웃(운영 실패율 84.9%)과 단일 종목 실패로 인한 전체 정리 마비를 해소하고 향후 48시간 정책 전환의 안전한 기반을 마련하기 위함.** 상세 보고서·근거: `docs/investigations/2026-12-17-asset-price-snapshot-retention-improvement/report.md`, 운영 절차: `backend/docs/database-operations-monitoring.md` §6.
+
+- **핵심 설계 및 이유:**
+  - **단일 패스 집합 기반 SQL(`assetPriceSnapshotRetentionBatchSql`, `dryRun`):** `asset_tz`·`season_ends`·`scan`을 1회 물질화하고, 인배치 Rule ③/④를 $O(N)$ 누적 `RANGE` − 동일 시각 파티션으로 계산해 행별 상관 서브쿼리(`loops = 1000`)와 `EXCLUDE GROUP` $O(N^2)$ CPU 병목을 제거했다. Rule ③ 경계 프로브를 Rule ④보다 먼저 수행하고 `n.source_type::text = w.source_type::text`로 저선택도 `(source_type, effective_at)` 인덱스 함정을 차단했다. Rule ④는 `in_scan_season_pos_after < 20`인 고유 `(source_type, source_name, next_season_end)` 그룹당 최대 1회만 외부 탐색하며 `in_scan_season_all_after + tie_total + pos.v <= 10000`으로 기존 10,000행 탐색 상한과 정확히 일치시킨다. `locked`/`deleted`는 PK 단일 조건만 사용해 `BitmapAnd`를 완전히 제거했다.
+  - **휴장 이월 보호 보강(Rule ③b):** 휴장 가격 선택기는 `price > 0`만 유효가로 읽으나 기존 Rule ③은 `price <= 0`을 구분하지 않아 말미 0/음수 행이 일별 마지막 유효 종가를 밀어낼 수 있었다. `(w.price <= 0 OR n.price > 0)`을 추가해 이상 가격 존재 시에도 일별 마지막 유효 양수 종가를 보호한다.
+  - **영속 상태 및 장애 격리 워커(`asset_price_snapshot_retention_states`):** `asset_price_snapshots`에 락/인덱스 DDL을 가하지 않고 종목당 1행 소형 운영 테이블만 가산 추가했다(`SET lock_timeout = '5s'`). 영속 라운드 로빈(`last_swept_at ASC NULLS FIRST, id ASC`)으로 재시작 후에도 진행 위치를 이어가고, 회복 가능 오류(`statement_timeout`, `lock_timeout`, FK `23503`)는 실행 내 1회 재시도(타임아웃 시 배치 크기 절반 축소, 하한 50) 후 커서 미전진 + 상한 60분 지수 쿨다운(`5m→15m→30m→60m`, 영구 제외 금지)으로 격리해 정상 종목 처리를 계속한다. 치명적 오류(`lease_lost`, `connection`, `disk_full`, `database_error`, 전 종목 0배치 실패)는 즉시 중단한다. `SKIP LOCKED`·Rule ⑥/⑦ 임시 보호는 rewind-only 북마크로 재검사하고, cutoff까지 완료된 종목만 24시간 주기 전체 재스캔으로 지연 수신·FK 해제 행을 포착한다.
+  - **유지한 정책:** 14일 보관 정책(`DAYS=14`, 최소 `14`), 9개 `ON DELETE RESTRICT` FK, 주문·체결·정산·포지션·지갑·가격 선택 정책, 타 테이블 보관 정책, 프런트엔드 무변경.
+- **변경 파일:** `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261217120000_add_asset_price_snapshot_retention_states/migration.sql`, `backend/src/generated/prisma/*`, `backend/src/providers/{asset-price-snapshot-retention.service.ts,asset-price-snapshot-retention.worker.ts,asset-price-snapshot-retention.worker.spec.ts}`, `backend/scripts/{asset-price-snapshot-retention-integration.ts,asset-price-snapshot-retention-benchmark.ts,asset-price-snapshot-retention-financial-regression.ts}`, `backend/docs/database-operations-monitoring.md`, `docs/investigations/2026-12-17-asset-price-snapshot-retention-improvement/{report.md,evidence/*.json}`, 이 `HANDOVER.md`.
+- **검증 결과:**
+  - 정적 검사: `pnpm run typecheck`, `pnpm run build`, 수정·신규 6파일 `eslint --max-warnings=0` / `prettier --check` PASS.
+  - 단위 테스트: `asset-price-snapshot-retention.worker.spec.ts` 포함 관련 111 suites / 1,502 tests PASS.
+  - 삭제 정확성·워커 PG 통합: `asset-price-snapshot-retention.integration.spec.ts`(184행 Legacy vs New 적대적 동등성, `BitmapAnd` 금지, 86k 규모, 워커 격리·영속·`SKIP LOCKED`·Rule ⑦·FK 해제 재스캔·`lease_lost`) **PG 17.10 & PG 16.14 모두 PASS**.
+  - 금융 회귀: 신규 `asset-price-snapshot-retention-financial-regression.ts`(휴장 이월+말미 `price=0`, 시즌 정산/재실행 평가액 일치, 동시 삭제+견적 FK 핀) **PG 17.10 & PG 16.14 모두 3/3 PASS**, 기존 금융 통합 12종(시장가·지정가·조건부 매수/매도·독립 TP/SL·휴장 가격·평가 정합성·체결내역·실현손익·시즌 정산 경합) **PG 17.10 12/12 PASS**.
+  - 성능 벤치마크(PG 17.10 운영 `pg_settings`, 9.52M~9.81M행 / ~10.0 GB): 일반 배치 버퍼 **−33.2% ~ −71.6%**(dead-tuple 재스캔 **−86.4%**), 인터리빙 독성 구간 **−73.7% ~ −84.2%**, 최악 500개 중단 레거시 배치 **−98.93%(93.4× 감소, 1,371ms → 34.4ms 39.9×)**, `BitmapAnd` 0건. 기본 20틱 워커 399,668행 삭제(실패 0건, p50 838ms, 일 환산 **575.5만 행 = 일 유입량 201만 행의 2.86배**), 동시 `INSERT` p95 1.16ms. PG 16.14(896k행) 버퍼 **−51.0% ~ −85.9%**, 최대 **8.1×** 향상.
+- **미검증·배포 전 조건:** 로컬 NVMe(10 GB) 측정이므로 실제 Render 83.51 GB 저속 디스크·실트래픽 환경의 절대 소요시간은 배포 후 `ops_job_runs` 관찰 필요(완전 콜드한 단일 공급사 전환 경계 1배치는 여전히 10,000행 1회 프로브의 디스크 읽기가 발생하며 워커 적응형 축소·쿨다운으로 격리). 운영 DB·Render·`main` 브랜치는 미변경이며, 승인 후 배포 전 백업 확인 → 기본 속도 점진 활성화 순으로 진행한다.
 ## 2026-12-15 (2) — iOS ATT와 Meta 개인정보 고지 보완
 
 - 앱 내 개인정보 제공·국외 이전 동의를 저장하고 시트를 닫은 뒤, 미결정 상태인 활성 iOS 앱에서 ATT를 요청한다. 신규 사용자가 설정으로 이동하기 전에 권한을 선택할 수 있다. Apple은 현지 법령상 별도 동의 화면을 허용하며, SDK 실행에는 앱 내 동의와 시스템 허용이 모두 필요하다.

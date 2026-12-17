@@ -39,7 +39,7 @@ const stack = (names: string[], listeners?: unknown) => function StackScreen() {
   return h(S.Navigator, { screenListeners: listeners }, ...names.map(name => h(S.Screen, { key: name, name, component: screen(name) })));
 };
 const HomeStack = stack(['Home', 'Portfolio']);
-const MarketStack = stack(['Market', 'MarketSearch', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'], returnToEntryTab);
+const MarketStack = stack(['Market', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'], returnToEntryTab);
 const WalletStack = stack(['Wallet', 'WalletTransactions']);
 const RankingStack = stack(['Ranking']);
 const MyStack = stack(['Overall', 'Friends', 'Notices']);

@@ -8,7 +8,7 @@ import {
   getUnavailablePriceText,
 } from './format.ts';
 
-// The exact display policy consumed by MarketScreen, MarketSearchScreen
+// The exact display policy consumed by MarketScreen (its list and inline search)
 // (getAssetPriceText on list items) and AssetDetailScreen
 // (getUnavailablePriceText for the header price slot):
 //   - stock + marketStatus 'closed' + no displayable price → '휴장시간'

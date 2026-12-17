@@ -11,7 +11,6 @@ export const ROUTES = {
   WALLET_FX: 'WalletFx',
 
   MARKET: 'Market',
-  MARKET_SEARCH: 'MarketSearch',
   ASSET_DETAIL: 'AssetDetail',
 
   ORDER: 'Order',

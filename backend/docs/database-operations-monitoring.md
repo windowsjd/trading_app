@@ -174,32 +174,58 @@ codes. The same holds for the daily candle retention job
 
 ## 6. Asset price snapshot retention (`asset_price_snapshots`, 14 days)
 
-Product policy (2026-10-16): ordinary price snapshots are kept 14 days. The
-scheduled worker is **off by default**; enabling it in production starts deleting
-the existing history and is an approved rollout step (P1 report §14).
+Product policy (2026-10-16): ordinary price snapshots are kept 14 days (unchanged
+in the 2026-12-17 SQL/worker optimization; shortening to 48 h is a separate
+approved product step). The scheduled worker is **off by default**; enabling it
+in production starts deleting the existing history and is an approved rollout
+step (P1 report §14, 2026-12-17 improvement report).
 
 - **Enable:** `ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED=true`. Optional:
   `ASSET_PRICE_SNAPSHOT_RETENTION_DAYS` (14–3650, default 14; never fewer than the
   policy), `..._BATCH_SIZE` (default 1000), `..._MAX_BATCHES` (per run, default 20).
-- **Pace:** every 5 minutes one instance (Ops lease) sweeps the assets round-robin;
-  each batch examines at most `BATCH_SIZE` rows of one asset in time order, has a
-  5 s statement timeout and commits on its own. A run stops starting batches once
-  it has examined `MAX_BATCHES × BATCH_SIZE` rows or after 60 s. Defaults examine
-  (and so delete) at most 240,000 rows an hour; in steady state a run examines
-  only the rows that crossed the cutoff since the previous one.
+- **Pace & durable progress:** every 5 minutes one instance (Ops lease) sweeps
+  assets in durable least-recently-swept order (`last_swept_at ASC NULLS FIRST,
+  id ASC`), persisting per-asset cursors, targeted recheck bookmarks, adaptive
+  batch sizes, and bounded cooldowns in `asset_price_snapshot_retention_states`
+  (one row per asset; survives restarts without re-scanning already-swept history).
+  Each batch evaluates Rules ③–⑦ set-based in one pass over `scan` (no per-row
+  correlated Rule ③/④ probes and no `BitmapAnd`), has a 5 s statement timeout,
+  and commits on its own. A run stops starting batches once it has examined
+  `MAX_BATCHES × BATCH_SIZE` rows or after 60 s.
+- **Fault isolation & re-inspection:** recoverable per-asset errors
+  (`statement_timeout`, `lock_timeout`, FK `23503` race) trigger one in-run retry
+  (halving batch size down to `MIN_ADAPTIVE_BATCH_SIZE = 50` on timeouts; same
+  size on FK race). If still failing, the cursor is **not** advanced and the asset
+  enters a bounded cooldown (`5m → 15m → 30m → 60m` cap, never permanently
+  excluded) while healthy assets proceed. Fatal errors (`lease_lost`, `connection`,
+  `disk_full`, `database_error`, or all attempted assets failing with 0 batches)
+  abort the entire run immediately. Rows skipped by `SKIP LOCKED` or temporarily
+  held by Rules ⑥/⑦ record a rewind-only recheck bookmark, and caught-up assets
+  run a full rescan every 24 h (only when `sweep_completed = true`) to catch late
+  historical backfills and released FK references.
 - **Kept regardless of age:** rows referenced by any financial record (9 RESTRICT
   foreign keys, also the final fence), each asset/source/exchange-local date's last
-  row (close and holiday carry-forward evidence; it also keeps each source's newest
-  row), the 20 newest positive rows per source before every Season end (settlement
-  reads 10 per eligible source together), `admin_manual` rows, and rows created or
-  captured in the last 2 days.
-- **Observe:** `/readiness` `data.assetPriceRetention`, `ops_job_runs` rows with
-  `deletedCount`, `scannedCount`, `batchCount`, `assetsSwept`, `batchLimitReached`.
+  row **and last positive (`price > 0`) row** (close and holiday carry-forward
+  evidence so a trailing `price <= 0` row cannot evict the last valid close; it
+  also keeps each source's newest row), the 20 newest positive rows per source
+  before every Season end (bounded 10,000-row lookahead, exact parity with legacy
+  settlement evidence), `admin_manual` rows, and rows created or captured in the
+  last 2 days.
+- **Observe:** `/readiness` `data.assetPriceRetention` (including
+  `lastPartialFailureAt`, `lastPartialFailureKind`, `lastFailedAssetCount`,
+  `cooldownAssetCount`), `ops_job_runs` rows with `deletedCount`, `scannedCount`,
+  `batchCount`, `assetsSwept`, `assetsSkippedCooldown`, `failedAssetCount`,
+  `failedAssets`, `partialFailure`, `batchLimitReached`, and
+  `asset_price_snapshot_retention_states` for per-asset cursor/cooldown state.
 - **Disk:** a DELETE does not shrink the table file. After VACUUM (autovacuum) the
   space is reused by new rows, so the file stops growing; shrinking it needs a
-  rewrite (`VACUUM FULL`, `pg_repack`), which is a separate approved maintenance.
-- **Rollback:** set the flag back to `false`. Deleted rows are not restored; every
-  row that any financial record or reader could need was kept.
+  rewrite (`REINDEX CONCURRENTLY` / `VACUUM FULL` / `pg_repack`) or logical
+  dump/restore migration to a fresh smaller DB instance, which is a separate
+  approved maintenance.
+- **Rollback:** set the flag back to `false`. Deleted rows are not restored;
+  increasing `ASSET_PRICE_SNAPSHOT_RETENTION_DAYS` later cannot recover already
+  deleted rows, though every row that any financial record or reader could need
+  was kept.
 
 ## 7. Crypto order-book history (`crypto_spot_order_book_snapshots`, `futures_order_book_snapshots`, 14 days)
 

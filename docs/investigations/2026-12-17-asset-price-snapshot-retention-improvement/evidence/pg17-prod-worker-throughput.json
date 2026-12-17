@@ -1,0 +1,40 @@
+[33m[Nest] 66  - [39m12/17/2026, 6:22:31 PM [33m   WARN[39m [38;5;3m[AssetPriceSnapshotRetentionWorker] [39m[33m{"event":"price_snapshot_retention_backlog","job":"asset_price_snapshot_retention","saturatedRuns":10}[39m
+{
+  "event": "benchmark_worker_throughput",
+  "defaultConfig20Ticks": {
+    "ticks": 20,
+    "totalDeleted": 399668,
+    "totalScanned": 400000,
+    "totalBatches": 406,
+    "partialFailures": 0,
+    "elapsedSeconds": 17.1,
+    "rowsPerSecond": 23366,
+    "tickMs": {
+      "p50": 838.47,
+      "p95": 1048.04,
+      "max": 1048.04
+    },
+    "avgDeletedPerTick": 19983,
+    "projectedDailyRowsAt288Ticks": 5755104,
+    "ratioVs201MInflow": 2.86
+  },
+  "burstRunMaxBatches250": {
+    "deleted": 249815,
+    "scanned": 250000,
+    "batches": 253,
+    "elapsedSeconds": 10.2,
+    "rowsPerSecond": 24495,
+    "rowsPerMinute": 1469700,
+    "partialFailure": false
+  },
+  "concurrentInsertPerRowMs": {
+    "samples": 106,
+    "p50": 0.85,
+    "p95": 1.16,
+    "max": 3.96
+  },
+  "postRunTableStatsNoVacuum": {
+    "nLiveTup": 39,
+    "nDeadTup": 648484
+  }
+}

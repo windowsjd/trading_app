@@ -17,11 +17,14 @@ const signInMocks = {
 };
 
 afterEach(() => guestState.setGuestBrowsing(false));
+// The list harness, shared with the search tests below.
+const marketHarnessFor: { search: (result: Record<string, unknown>, searchResult?: Record<string, unknown>) => any } = { search: () => { throw new Error('unset'); } };
 
 describe('Market list in guest browsing', () => {
-  function marketHarness(result: Record<string, unknown>) {
+  function marketHarness(result: Record<string, unknown>, searchResult: Record<string, unknown> = {}) {
     const h: any = interactionHarness();
     h.native.SafeAreaView = 'SafeAreaView';
+    h.native.TextInput = 'TextInput';
     h.native.FlatList = (props: any) => React.createElement('FlatList', { testID: props.testID }, props.ListHeaderComponent,
       props.data.length ? props.data.map((item: any) => React.createElement(React.Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item }))) : props.ListEmptyComponent);
     h.tickers = [];
@@ -34,6 +37,11 @@ describe('Market list in guest browsing', () => {
         FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', __esModule: true,
         useFuturesMarket: (options: unknown) => { h.futures.push(options); return {}; },
       },
+      // The inline search's own query (2026-12-17).
+      '../../features/market/useMarketAssetSearch': { useMarketAssetSearch: (options: any) => ({
+        searchQuery: { isFetching: false, refetch: async () => {}, isLoading: false, data: undefined, ...(options.enabled ? searchResult : {}) },
+        items: [], hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false },
+      }) },
       '@tanstack/react-query': { useInfiniteQuery: (options: any) => {
         h.queries.push(options);
         return { isFetching: false, refetch: async () => {}, isLoading: false, data: undefined, ...result };
@@ -55,8 +63,14 @@ describe('Market list in guest browsing', () => {
     h.renderer = h.render(React.createElement(Screen, { navigation: { navigate: (...args: unknown[]) => navigation.navigate(...args), setParams: () => {} }, route: { params: {} } }));
     h.all = (type: string) => h.renderer.root.findAll((n: any) => n.type === type);
     h.tab = (id: string) => act(() => h.renderer.root.findAll((n: any) => n.type === 'Pressable' && n.props.testID === id)[0].props.onPress());
+    // Types into the inline search field and waits out its pause.
+    h.search = async (text: string) => {
+      act(() => h.renderer.root.findAll((n: any) => n.type === 'TextInput' && n.props.testID === TEST_IDS.market.searchInput)[0].props.onChangeText(text));
+      await act(async () => { await new Promise((done) => setTimeout(done, 260)); });
+    };
     return h;
   }
+  marketHarnessFor.search = marketHarness;
 
   it('a market the server keeps from guests shows a sign-in panel, never the error state', (t) => {
     guestState.setGuestBrowsing(true);
@@ -194,47 +208,29 @@ describe('Futures market list in guest browsing', () => {
 });
 
 describe('Market search in guest browsing', () => {
-  function searchHarness(searchQuery: Record<string, unknown>) {
-    const h: any = interactionHarness();
-    h.native.SafeAreaView = 'SafeAreaView';
-    h.native.TextInput = 'TextInput';
-    h.native.KeyboardAvoidingView = 'KeyboardAvoidingView';
-    h.native.FlatList = (props: any) => React.createElement('FlatList', {}, props.ListHeaderComponent, props.ListEmptyComponent);
-    h.tickers = [];
-    const Screen = h.load('src/screens/market/MarketSearchScreen.tsx', {
-      '@react-navigation/native': { useIsFocused: () => true },
-      ...signInMocks,
-      '@react-navigation/elements': { useHeaderHeight: () => 56 },
-      '../../features/market/useMarketAssetSearch': {
-        MARKET_SEARCH_SCOPES: [{ key: 'all', label: '전체' }],
-        useMarketAssetSearch: () => ({ searchQuery: { isLoading: false, data: undefined, ...searchQuery }, items: [], hasPriceErrors: false, trimmedSearchText: 'ab', refreshSort: { current: false } }),
-      },
-      '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
-      '../../features/market/MarketAssetRow': { default: 'AssetRow', __esModule: true },
-      '../../features/market/useMarketTickers': { useMarketTickers: (options: any) => { h.tickers.push(options.enabled); return { tickersByAssetId: new Map(), staleAssetIds: new Set() }; } },
-      '../../constants/env': { buildWsUrl: () => 'ws://fixture/api/v1/ws' },
-      ...Object.fromEntries(['ErrorState', 'EmptyState', 'AdminDiagnosticPanel'].map((name) => ['../../components/states/' + name, { default: name, __esModule: true }])),
-    }).default;
-    h.renderer = h.render(React.createElement(Screen, { navigation: { navigate() {} }, route: { params: {} } }));
-    h.all = (type: string) => h.renderer.root.findAll((n: any) => n.type === type);
-    return h;
-  }
+  // The Market screen's inline search (2026-12-17), over an empty market list.
+  const searchHarness = (searchQuery: Record<string, unknown>) => marketHarnessFor.search({ data: { pages: [{ assets: [] }] } }, { isError: true, ...searchQuery });
 
-  it('keeps the search field and shows a sign-in panel for a refused market', (t) => {
+  it('keeps the search field and shows a sign-in panel for a refused market', async (t) => {
     guestState.setGuestBrowsing(true);
-    const h = searchHarness({ isError: true, error: unauthorized() });
+    const h = searchHarness({ error: unauthorized() });
     t.after(() => act(() => h.renderer.unmount()));
+    await h.search('ab');
     assert.equal(h.all('ErrorState').length, 0);
     assert.equal(h.all('TextInput').length, 1, 'the field is not replaced');
-    assert.equal(h.all('GuestSignInPanel').length, 1);
+    assert.equal(h.all('TextInput')[0].props.value, 'ab');
+    const panels = h.all('GuestSignInPanel');
+    assert.deepEqual(panels.map((panel: any) => panel.props.title), ['로그인하면 이 시장의 종목을 검색할 수 있습니다.']);
     assert.deepEqual(h.tickers.filter(Boolean), []);
   });
 
-  it('a member keeps the full-screen error state', (t) => {
-    const h = searchHarness({ isError: true, error: unauthorized() });
+  it('a member sees the error under the field, which keeps its text', async (t) => {
+    const h = searchHarness({ error: unauthorized() });
     t.after(() => act(() => h.renderer.unmount()));
+    await h.search('ab');
     assert.equal(h.all('ErrorState').length, 1);
     assert.equal(h.all('GuestSignInPanel').length, 0);
+    assert.deepEqual(h.all('TextInput').map((field: any) => field.props.value), ['ab']);
   });
 
   it('Korean-name matches skip a market the server keeps from guests instead of failing the search', async (t) => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
-import { buttonFeedback, getFeedbackPalette, getRipplePalette, RIPPLE_BASE, rippleMotion, rippleScale } from './pressFeedback.ts';
+import { buttonFeedback, getFeedbackPalette, getRipplePalette, pressMotion, RIPPLE_BASE, rippleMotion, rippleScale } from './pressFeedback.ts';
 import { semantic } from '../../theme/tokens.ts';
 
 const require = createRequire(import.meta.url);
@@ -13,6 +13,12 @@ const inkLayer = (renderer: any) => renderer.root.findAll((n: any) =>
 const layoutInk = (renderer: any, width: number, height: number) =>
   act(() => inkLayer(renderer).props.onLayout({ nativeEvent: { layout: { width, height } } }));
 const ink = (renderer: any) => flatten(inkLayer(renderer).findAllByType('AnimatedView')[0].props.style);
+// The ink's own Animated values: its spread (scale) and its fade (under the opacity interpolation).
+const inkNodes = (renderer: any) => ({ spread: ink(renderer).transform[2].scale, fade: ink(renderer).opacity.value });
+const runsOf = (h: any, node: unknown) => h.animations.filter((a: any) => a.value === node);
+// A press moves on the press curve, a release on the release curve (critically damped springs).
+const onCurve = (a: any, omega: number) => a.type === 'spring' && a.options.stiffness === omega * omega
+  && a.options.damping === 2 * omega && a.options.mass === 1 && a.options.overshootClamping === true;
 // The static selection tint (no ripple).
 const wash = (renderer: any) => renderer.root.findAllByType('View').find((n: any) => n.props.pointerEvents === 'none' && !n.props.onLayout);
 const isWhale = (n: any) => n.type?.name === 'WhaleLoader';
@@ -119,9 +125,14 @@ describe('ActionPressable touch feedback', () => {
       assert.equal(inkLayer(renderer).props.importantForAccessibility, 'no-hide-descendants');
       layoutInk(renderer, 180, 48);
       act(() => button().props.onPressIn(event));
-      const press = h.animations.find((a: any) => a.options.duration === buttonFeedback.pressDuration);
-      const spread = h.animations.find((a: any) => a.options.duration === rippleMotion.spreadDuration);
+      const nodes = inkNodes(renderer);
+      const press = h.animations.find((a: any) => a.value !== nodes.spread && a.value !== nodes.fade);
+      const spread = runsOf(h, nodes.spread)[0];
       assert.equal(press.options.toValue, 1);
+      // From rest, launched at ω × distance: both trace 1 − e^(−ωt) on the press curve.
+      assert.deepEqual([onCurve(press, pressMotion.press), onCurve(spread, pressMotion.press)], [true, true]);
+      assert.equal(press.options.velocity, pressMotion.press);
+      assert.equal(spread.options.velocity, pressMotion.press * (spread.options.toValue - rippleMotion.startScale));
       assert.equal(press.options.useNativeDriver, platform !== 'web'); assert.equal(spread.options.useNativeDriver, platform !== 'web');
       assert.equal(press.options.isInteraction, false); assert.equal(spread.options.isInteraction, false);
       assert.deepEqual(flatten(surface().props.style).transform[0].scale.outputRange, [1, buttonFeedback.scale]);
@@ -133,11 +144,18 @@ describe('ActionPressable touch feedback', () => {
       assert.equal(ink(renderer).transform[0].translateX.value, 30 - RIPPLE_BASE / 2);
       assert.equal(ink(renderer).transform[1].translateY.value, 15 - RIPPLE_BASE / 2);
       assert.equal(spread.options.toValue, (2 * Math.hypot(150, 33)) / RIPPLE_BASE);
-      button().props.onPress(); assert.equal(calls, 1, 'handler runs before animation completion');
+      button().props.onPress(event); assert.equal(calls, 1, 'handler runs before animation completion');
+      // The finger lifted: Pressability delays onPressOut (130ms) behind onPress, and a
+      // navigating press busies JS until the new screen mounts. The release starts now.
+      const lifted = h.animations.length;
+      const sinkRelease = h.animations.filter((a: any) => a.value === press.value && a.options.toValue === 0);
+      assert.equal(sinkRelease.length === 1 && onCurve(sinkRelease[0], pressMotion.release), true, 'the sink rises at the lift');
+      const fade = runsOf(h, nodes.fade).filter((a: any) => a.options.toValue === 0);
+      assert.equal(fade.length === 1 && onCurve(fade[0], pressMotion.release) && fade[0].options.velocity === -pressMotion.release, true,
+        'the ink fades at the lift, from full strength');
       assert.deepEqual(flatten(button().props.style), target);
       act(() => button().props.onPressOut(event));
-      assert.ok(h.animations.some((a: any) => a.options.duration === buttonFeedback.releaseDuration && a.options.toValue === 0));
-      assert.ok(h.animations.some((a: any) => a.options.duration === rippleMotion.fadeDuration && a.options.toValue === 0));
+      assert.equal(h.animations.length, lifted, 'the delayed onPressOut restarts nothing');
       for (let i = 0; i < 5; i++) {
         act(() => button().props.onPressIn(event)); act(() => button().props.onPressOut(event));
       }
@@ -155,6 +173,7 @@ describe('ActionPressable touch feedback', () => {
       act(() => button().props.onPressOut(event)); assert.equal(ink(renderer).opacity.value.value, 0);
       assert.equal(h.animations.length, clocks);
       button().props.onPress(); assert.equal(calls, 2, 'keyboard/accessibility action needs no press animation');
+      assert.equal(h.animations.length, clocks);
       for (const blocked of [{ disabled: true }, { 'aria-disabled': true }, { accessibilityState: { disabled: true } }]) {
         act(() => renderer.update(React.createElement(h.ActionPressable, { ...props, ...blocked })));
         assert.equal(button().props.disabled, true); assert.equal(button().props.onPress, undefined);
@@ -176,6 +195,60 @@ describe('ActionPressable touch feedback', () => {
     assert.equal(scale() === before.scale && ink(renderer).opacity === before.ink, true, 'pressed');
     act(() => button().props.onPressOut(event));
     assert.equal(scale() === before.scale && ink(renderer).opacity === before.ink, true, 'released');
+  });
+
+  it('a press released mid-sink rises from where the surface is, with its momentum, never jumping', (t) => {
+    const h = interactionHarness();
+    let clock = 1000;
+    t.mock.method(performance, 'now', () => clock);
+    const renderer = h.render(React.createElement(h.ActionPressable, { primary: true, onPress() {}, style: { minHeight: 48, borderRadius: 12 } }));
+    t.after(() => act(() => renderer.unmount()));
+    layoutInk(renderer, 180, 48);
+    const button = () => renderer.root.findByType('Pressable');
+    const nodes = inkNodes(renderer);
+    const sink = () => h.animations.filter((a: any) => a.value !== nodes.spread && a.value !== nodes.fade);
+    act(() => button().props.onPressIn(event));
+    // A quick tap: the finger lifts 20ms in, the surface 1 − e^(−0.44) = 36% down and still sinking.
+    clock += 20;
+    act(() => button().props.onPressOut(event));
+    const [pressed, released] = sink();
+    const position = 1 - Math.exp(-pressMotion.press * 0.02);
+    const velocity = pressMotion.press * (1 - position);
+    assert.equal(pressed.options.velocity, pressMotion.press);
+    assert.equal(released.options.toValue, 0);
+    // Momentum carried, capped at ω × distance: it eases out of the sink instead of reversing in one frame.
+    const expected = Math.min(pressMotion.release * position, velocity - pressMotion.release * position);
+    assert.equal(Math.abs(released.options.velocity - expected) < 1e-9, true);
+    assert.equal(released.options.velocity <= pressMotion.release * position, true);
+    // Pressed again before it settled: no second release, one press from the current state.
+    clock += 30;
+    act(() => button().props.onPressIn(event));
+    act(() => button().props.onPressOut(event));
+    act(() => button().props.onPressOut(event));
+    assert.deepEqual(sink().map((a: any) => a.options.toValue), [1, 0, 1, 0]);
+    assert.equal(sink()[2].options.velocity <= pressMotion.press, true);
+  });
+
+  it('a static button or row is not re-rendered by its own press; state callbacks still are', (t) => {
+    const h = interactionHarness();
+    let renders = 0;
+    function Label() { renders++; return React.createElement('Text', null, '실행'); }
+    for (const props of [{ primary: true, style: { minHeight: 48, borderRadius: 12 } }, { style: { backgroundColor: '#ffffff' } }]) {
+      renders = 0;
+      const renderer = h.render(React.createElement(h.ActionPressable, { onPress() {}, ...props }, React.createElement(Label)));
+      t.after(() => act(() => renderer.unmount()));
+      layoutInk(renderer, 180, 48);
+      for (let tap = 0; tap < 3; tap++) {
+        act(() => renderer.root.findByType('Pressable').props.onPressIn(event));
+        act(() => renderer.root.findByType('Pressable').props.onPressOut(event));
+      }
+      assert.equal(renders, 1, `${'primary' in props ? 'button' : 'row'}: feedback runs on Animated values only`);
+    }
+    renders = 0;
+    const live = h.render(React.createElement(h.ActionPressable, { primary: true, onPress() {} }, () => React.createElement(Label)));
+    t.after(() => act(() => live.unmount()));
+    act(() => live.root.findByType('Pressable').props.onPressIn(event));
+    assert.equal(renders, 2, 'a caller reading the pressed state still gets it');
   });
 
   // React Native stops an Animated value's running animation when the last view
@@ -267,7 +340,7 @@ describe('ActionPressable touch feedback', () => {
       t.after(() => act(() => renderer.unmount()));
       const button = () => renderer.root.findByType('Pressable');
       assert.ok(ref.current, 'the caller ref still reaches the host');
-      assert.strictEqual(button().props.onPress, onPress);
+      assert.equal(typeof button().props.onPress, 'function');
       assert.deepEqual(flatten(button().props.style), style);
       assert.equal(button().props.hitSlop, 8);
       assert.equal(button().props.accessibilityLabel, '주문');
@@ -294,15 +367,18 @@ describe('ActionPressable touch feedback', () => {
       assert.equal(ink(renderer).opacity.value.value, 1);
       assert.deepEqual(flatten(button().props.style), style, 'content geometry, opacity and shadow stay intact');
       assert.equal(renderer.root.findByType('Text').props.children, 'pressed');
+      const nodes = inkNodes(renderer);
       button().props.onPress(event);
+      assert.equal(runsOf(h, nodes.fade).some((a: any) => a.options.toValue === 0 && onCurve(a, pressMotion.release)), true, 'the ink fades at the lift');
+      const lifted = h.animations.length;
       act(() => button().props.onPressOut(event));
+      assert.equal(h.animations.length, lifted, 'the delayed onPressOut restarts nothing');
       button().props.onLongPress(event);
       assert.deepEqual(calls, ['in', event, 'out', 'long']);
       h.finish();
       assert.equal(ink(renderer).opacity.value.value, 0);
       assert.equal(renderer.root.findByType('Text').props.children, 'idle');
-      assert.equal(h.animations.every((a: any) => [rippleMotion.spreadDuration, rippleMotion.fadeDuration].includes(a.options.duration)), true,
-        'rows never scale');
+      assert.equal(h.animations.every((a: any) => a.value === nodes.spread || a.value === nodes.fade), true, 'rows never scale');
     });
   }
 
@@ -316,7 +392,8 @@ describe('ActionPressable touch feedback', () => {
     act(() => button.props.onPressIn(event));
     act(() => button.props.onPressOut(event));
     act(() => h.measures[0](0, 0, 200, 60, 100, 200));
-    assert.ok(h.animations.some((a: any) => a.options.duration === rippleMotion.fadeDuration && a.options.toValue === 0));
+    assert.equal(runsOf(h, inkNodes(renderer).spread).length, 1, 'it showed');
+    assert.equal(runsOf(h, inkNodes(renderer).fade).some((a: any) => a.options.toValue === 0), true, 'then faded');
     h.finish();
     assert.equal(ink(renderer).opacity.value.value, 0);
   });
@@ -401,7 +478,8 @@ describe('ActionPressable touch feedback', () => {
     act(() => button.props.onPressOut(event));
     assert.equal(parents, 1);
     assert.equal(prices, 2);
-    assert.deepEqual(h.animations.map((a: any) => a.options.duration), [rippleMotion.spreadDuration, rippleMotion.fadeDuration],
+    const nodes = inkNodes(renderer);
+    assert.deepEqual(h.animations.map((a: any) => a.value === nodes.spread ? 'spread' : a.value === nodes.fade ? 'fade' : 'other'), ['spread', 'fade'],
       'only the pressed row\'s own ink moves: it spread, then faded');
     // An open row (2026-12-15) has no corner or frame: its ink fills the row edge to edge.
     const layer = flatten(inkLayer(renderer).props.style);
@@ -421,7 +499,7 @@ describe('ActionPressable: the first touch inks, and ink stays inside borders', 
       // No onLayout yet (layoutInk is never called).
       act(() => button.root.findByType('Pressable').props.onPressIn(event));
       assert.equal(ink(button).opacity.value.value, 1, 'the first touch inks');
-      const spread = h.animations.find((a: any) => a.options.duration === rippleMotion.spreadDuration);
+      const spread = runsOf(h, inkNodes(button).spread)[0];
       assert.equal(spread?.options.toValue, rippleScale({ width: 240, height: 50 }, { x: 30, y: 15 }));
       act(() => button.root.findByType('Pressable').props.onPressOut(event));
       h.finish();
@@ -438,8 +516,7 @@ describe('ActionPressable: the first touch inks, and ink stays inside borders', 
       assert.equal(ink(row).opacity.value.value, 1);
       assert.equal(ink(row).transform[0].translateX.value, 30 - RIPPLE_BASE / 2);
       assert.equal(ink(row).transform[1].translateY.value, 15 - RIPPLE_BASE / 2);
-      assert.equal(r.animations.find((a: any) => a.options.duration === rippleMotion.spreadDuration)?.options.toValue,
-        rippleScale({ width: 358, height: 72 }, { x: 30, y: 15 }));
+      assert.equal(runsOf(r, inkNodes(row).spread)[0]?.options.toValue, rippleScale({ width: 358, height: 72 }, { x: 30, y: 15 }));
     });
   }
 
@@ -453,8 +530,8 @@ describe('ActionPressable: the first touch inks, and ink stays inside borders', 
     assert.deepEqual([h.inkMeasures.length, h.animations.length, ink(renderer).opacity.value.value], [1, 0, 0], 'waiting for the size');
     act(() => target.props.onPressOut(event));
     act(() => h.inkMeasures[0]());
-    assert.equal(h.animations.some((a: any) => a.options.duration === rippleMotion.spreadDuration), true, 'it showed');
-    assert.equal(h.animations.some((a: any) => a.options.duration === rippleMotion.fadeDuration && a.options.toValue === 0), true, 'then faded');
+    assert.equal(runsOf(h, inkNodes(renderer).spread).length, 1, 'it showed');
+    assert.equal(runsOf(h, inkNodes(renderer).fade).some((a: any) => a.options.toValue === 0), true, 'then faded');
     h.finish();
     assert.equal(ink(renderer).opacity.value.value, 0, 'no ink is left behind');
     // The size is known now: the next press inks without measuring again.
@@ -473,7 +550,7 @@ describe('ActionPressable: the first touch inks, and ink stays inside borders', 
     act(() => h.inkMeasures[0]());
     assert.equal(h.animations.length, 0, 'the superseded answer starts nothing');
     act(() => h.inkMeasures[1]());
-    assert.equal(h.animations.filter((a: any) => a.options.duration === rippleMotion.spreadDuration).length, 1);
+    assert.equal(runsOf(h, inkNodes(renderer).spread).length, 1);
     assert.equal(ink(renderer).transform[0].translateX.value, 150 - RIPPLE_BASE / 2, 'from the newer touch');
 
     const empty = interactionHarness('android');
@@ -494,7 +571,7 @@ describe('ActionPressable: the first touch inks, and ink stays inside borders', 
       const target = () => renderer.root.findByType('Pressable');
       act(() => target().props.onPressIn(event));
       act(() => target().props.onPressOut(event));
-      if (fading) h.animations.find((a: any) => a.options.duration === rippleMotion.spreadDuration).finish();
+      if (fading) runsOf(h, inkNodes(renderer).spread)[0].finish();
       else h.finish();
       const { transform, opacity } = ink(renderer);
       const nodes: Record<string, any> = { spread: transform[2].scale, x: transform[0].translateX, y: transform[1].translateY, fade: opacity.value };

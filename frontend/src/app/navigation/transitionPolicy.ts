@@ -36,21 +36,29 @@ export function rootTransition(reducedMotion: boolean, platform: string): Native
 export const tabEaseOut = (progress: number) => 1 - (1 - progress) * (1 - progress);
 
 /**
- * Peer destinations have no horizontal depth. On phones a tab switches in
- * place, like the platforms' own tab bars (2026-11-06): bottom-tabs' cross-fade
- * drew the leaving tab through the arriving one for its whole length (both
- * half transparent), held that blend on screen whenever mounting the arriving
- * tab stalled the UI thread, and kept every tab left of the focused one
- * attached under it (it detaches a tab only once it fades out to the right).
- * Web keeps a brief settling fade.
+ * Peer destinations have no horizontal depth. A tab switches in place, like
+ * the platforms' own tab bars (2026-11-06): bottom-tabs' cross-fade drew the
+ * leaving tab through the arriving one for its whole length (both half
+ * transparent), held that blend on screen whenever mounting the arriving tab
+ * stalled the UI thread, and kept every tab left of the focused one attached
+ * under it (it detaches a tab only once it fades out to the right). The
+ * arriving tab settles instead (tabEnterMotion, tabScreenLayout); web too.
  */
-export function tabTransition(reducedMotion: boolean, platform: string): BottomTabNavigationOptions {
-  const fade = !reducedMotion && platform === 'web';
+export function tabTransition(_reducedMotion: boolean, _platform: string): BottomTabNavigationOptions {
   return {
-    animation: fade ? 'fade' : 'none',
-    transitionSpec: { animation: 'timing', config: { duration: fade ? 190 : 0, easing: tabEaseOut } },
+    animation: 'none',
+    transitionSpec: { animation: 'timing', config: { duration: 0, easing: tabEaseOut } },
   };
 }
+
+/**
+ * The arriving tab (2026-12-17): drawn at once in the same frame the tab bar
+ * selects it, a touch lighter and 6dp low, it settles on a critically damped
+ * spring (ω 22: 89% at 100ms, 95% at 137ms). The leaving tab is gone at once:
+ * nothing overlaps, nothing is blank, and a quick second switch just starts
+ * the next tab's own settle.
+ */
+export const tabEnterMotion = { omega: 22, opacity: 0.8, rise: 6 } as const;
 
 /** Secondary visualization retains the native modal/back contract. */
 export function chartTransition(reducedMotion: boolean, platform: string): NativeStackNavigationOptions {

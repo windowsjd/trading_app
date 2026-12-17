@@ -42,23 +42,27 @@ async function fetchListedStocks(assetType: NamedStockType, sort: ReturnType<typ
 }
 
 /**
- * The one market search query shared by the search screen and the order
- * screen's asset sheet. An empty search is the existing asset list request;
- * each search text/scope/sort has its own cache key, so a slower earlier
- * response can never replace the rows of the current search.
+ * The one market search query shared by the Market tab's inline search and
+ * the order screen's asset sheet. An empty search is the existing asset list
+ * request; each search text/scope/sort has its own cache key, so a slower
+ * earlier response can never replace the rows of the current search.
+ * `keepResultsWhileTyping` shows the previous text's results (same scope and
+ * sort only, never another market's or the plain list) until the new text's
+ * answer arrives, marked `isPlaceholderData`.
  *
  * A text matching the Korean names of US stocks (애플, 엔비디아…) or KRX
  * stocks (삼성전자, 현대차…) also lists those stocks first: the server knows
  * only English names and symbols, so they are taken from the whole US/KRX list
  * by market and symbol (koreanNameSearch).
  */
-export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetchInterval }: {
+export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetchInterval, keepResultsWhileTyping = false }: {
   scope: MarketSearchScope;
   searchText: string;
   sort: MarketSort;
   enabled: boolean;
   /** Guest browsing's re-read of the focused search (no realtime socket). */
   refetchInterval?: false | ((query: { state: { error: unknown } }) => number | false);
+  keepResultsWhileTyping?: boolean;
 }) {
   const queryClient = useQueryClient();
   const sortParams = marketSortParams(sort);
@@ -113,6 +117,12 @@ export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetch
     getNextPageParam: nextMarketPage,
     initialPageParam: { offset: 0 },
     enabled,
+    meta: { searchScope: `${scope}:${sortParams.sortBy}:${sortParams.sortOrder}`, searchText: trimmedSearchText },
+    ...(keepResultsWhileTyping ? {
+      placeholderData: <T,>(previous: T | undefined, previousQuery?: { meta?: Record<string, unknown> }) =>
+        previousQuery?.meta?.searchText && previousQuery.meta.searchScope === `${scope}:${sortParams.sortBy}:${sortParams.sortOrder}`
+          ? previous : undefined,
+    } : {}),
     ...(isGuestBrowsing() ? { retry: retryGuestRead } : {}),
     ...(refetchInterval ? { refetchInterval } : {}),
   });

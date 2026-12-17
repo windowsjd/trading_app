@@ -81,7 +81,7 @@ describe('touch coverage and exclusions', () => {
       'components/states/ErrorState.tsx', 'features/market/MarketAssetRow.tsx',
       'screens/auth/LoginScreen.tsx', 'screens/auth/SignupScreen.tsx',
       'components/tradingAccount/PositionAssetRow.tsx', 'screens/wallet/WalletScreen.tsx',
-      'screens/market/MarketScreen.tsx', 'screens/market/MarketSearchScreen.tsx',
+      'screens/market/MarketScreen.tsx', 'screens/market/MarketSearchField.tsx',
       'screens/ranking/RankingScreen.tsx', 'screens/my/MyScreen.tsx',
       'screens/order/OrderPanel.tsx', 'screens/wallet/WalletFxSheet.tsx',
     ]) assert.ok(covered.has(file), file);

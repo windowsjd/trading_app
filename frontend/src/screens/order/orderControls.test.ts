@@ -6,6 +6,7 @@ import { financial } from '../../theme/financialColors.ts';
 import { semantic } from '../../theme/tokens.ts';
 const require = createRequire(import.meta.url);
 const { inlineTradingHarness, act } = require('../../../test/inlineTradingHarness.cjs');
+const { layoutSheets } = require('../../../test/sheetLayout.cjs');
 const { interactionHarness, flatten, React } = require('../../../test/interactionTestHarness.cjs');
 
 const buy = TEST_IDS.assetDetail.buyButton;
@@ -378,8 +379,11 @@ describe('주문방식 field and sheet', () => {
     await h.mount(); t.after(h.close);
     h.animations.length = 0;
     await h.press(TEST_IDS.order.typeSelect);
+    assert.equal(h.animations.length, 0, 'it rises once it knows its own height');
+    layoutSheets(h.renderer);
     await h.press('order-method-market');
-    assert.deepEqual(h.animations.map((a: any) => [a.toValue, a.duration]), [[1, 280], [0, 220]]);
+    // Critically damped springs (InlineBottomSheet sheetMotion): rise ω 13, close ω 18.
+    assert.deepEqual(h.animations.map((a: any) => [a.spring, a.toValue, a.stiffness, a.damping]), [[true, 1, 169, 26], [true, 0, 324, 36]]);
     h.reduced = true;
     await h.update();
     h.animations.length = 0;

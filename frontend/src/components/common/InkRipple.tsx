@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useRef } from 'react';
 import {
   Animated,
-  Easing,
   Platform,
   StyleSheet,
   View,
@@ -9,7 +8,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from '../../theme/native';
-import { RIPPLE_BASE, rippleMotion, rippleOrigin, rippleScale, type RippleSize } from './pressFeedback';
+import { pressMotion, RIPPLE_BASE, rippleMotion, rippleOrigin, rippleScale, type RippleSize } from './pressFeedback';
+import { springConfig } from './criticalSpring';
 
 export type InkRipple = ReturnType<typeof useInkRipple>;
 
@@ -52,10 +52,10 @@ export function useInkRipple(reduced: boolean) {
     fade.setValue(1);
     shown.current = true;
     if (reduced) return;
-    Animated.timing(spread, {
+    // From the dot it was just set to: launched at full speed, 1 − e^(−ωt).
+    Animated.spring(spread, {
       toValue: cover,
-      duration: rippleMotion.spreadDuration,
-      easing: Easing.out(Easing.cubic),
+      ...springConfig(pressMotion.press, pressMotion.press * (cover - rippleMotion.startScale), rippleMotion.rest),
       useNativeDriver: native,
       isInteraction: false,
     }).start();
@@ -63,7 +63,8 @@ export function useInkRipple(reduced: boolean) {
 
   /**
    * The spread keeps going while the ink fades, so a quick tap still reads.
-   * Releasing ink that is already fading (or never started) changes nothing.
+   * Releasing ink that is already fading (or never started) changes nothing,
+   * so the lift (onPress) and the later onPressOut may both release.
    */
   const release = useCallback(() => {
     if (pending.current) pending.current.released = true;
@@ -73,10 +74,10 @@ export function useInkRipple(reduced: boolean) {
       fade.setValue(0);
       return;
     }
-    Animated.timing(fade, {
+    // Shown ink is at full strength (a press sets 1): 1 → 0 on the release curve.
+    Animated.spring(fade, {
       toValue: 0,
-      duration: rippleMotion.fadeDuration,
-      easing: Easing.out(Easing.quad),
+      ...springConfig(pressMotion.release, -pressMotion.release, rippleMotion.rest),
       useNativeDriver: native,
       isInteraction: false,
     }).start();

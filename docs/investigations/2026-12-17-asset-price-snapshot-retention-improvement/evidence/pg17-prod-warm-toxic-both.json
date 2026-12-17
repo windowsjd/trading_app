@@ -1,0 +1,79 @@
+{
+  "event": "benchmark_toxic_comparison",
+  "label": "pg17_prod_9.8M_warm_toxic",
+  "pgVersion": "PostgreSQL 17.10",
+  "results": [
+    {
+      "scenario": "toxic_krx_discontinued_kis_interleaved_1000",
+      "deletedEqual": 980,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 106.13,
+        "totalBuffers": 290394,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": {
+        "execMs": 46.01,
+        "totalBuffers": 46012,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": false,
+        "hasSeqScan": false,
+        "maxIndexLoops": 2
+      },
+      "bufferReductionPct": 84.16,
+      "speedupX": 2.3
+    },
+    {
+      "scenario": "toxic_us_regular_to_extended_interleaved_1000",
+      "deletedEqual": 1000,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 69.44,
+        "totalBuffers": 152775,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": {
+        "execMs": 41.6,
+        "totalBuffers": 40164,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": false,
+        "hasSeqScan": false,
+        "maxIndexLoops": 2
+      },
+      "bufferReductionPct": 73.71,
+      "speedupX": 1.7
+    },
+    {
+      "scenario": "toxic_crypto_stopped_rest_interleaved_1000",
+      "deletedEqual": 980,
+      "legacyTimedOutAt5s": false,
+      "legacy": {
+        "execMs": 108.9,
+        "totalBuffers": 287219,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": true,
+        "maxIndexLoops": 1000
+      },
+      "improved": {
+        "execMs": 44.85,
+        "totalBuffers": 46032,
+        "sharedRead": 0,
+        "ioReadMs": 0,
+        "hasBitmapAnd": false,
+        "hasSeqScan": false,
+        "maxIndexLoops": 2
+      },
+      "bufferReductionPct": 83.97,
+      "speedupX": 2.4
+    }
+  ]
+}

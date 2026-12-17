@@ -40,7 +40,7 @@ const stack = (names: string[], listeners?: unknown) => function StackScreen() {
 };
 // The app's tabs and stacks (MainTabs, HomeStack, MarketStack, WalletStack), by route name.
 const HomeStack = stack(['Home', 'Portfolio']);
-const MarketStack = stack(['Market', 'MarketSearch', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'], returnToEntryTab);
+const MarketStack = stack(['Market', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'], returnToEntryTab);
 const WalletStack = stack(['Wallet', 'WalletTransactions']);
 function MainTabs() {
   const T = Tabs();
@@ -148,12 +148,12 @@ describe('Market-tab screens opened from another tab', () => {
   it('the Market tab keeps what the user left open there', () => {
     const a = app();
     a.tabPress('MarketTab');
-    a.run(() => screens.Market.navigation.navigate('MarketSearch'));
+    a.run(() => screens.Market.navigation.navigate('Futures', { accountId: 'a' }));
     a.tabPress('HomeTab');
     a.run(() => screens.Home.navigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: 'S', returnTab: 'HomeTab' })));
     a.headerBack('AssetDetail');
-    assert.equal(a.at(), 'HomeTab/Home', 'not the earlier search screen');
-    assert.deepEqual(a.stack('MarketTab'), ['Market', 'MarketSearch']);
+    assert.equal(a.at(), 'HomeTab/Home', 'not the earlier futures screen');
+    assert.deepEqual(a.stack('MarketTab'), ['Market', 'Futures']);
   });
 
   it('inside the Market tab, back is unchanged: detail → list, and the list → Home (the top level)', () => {

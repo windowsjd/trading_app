@@ -7,6 +7,31 @@
 시작색, 흰 foreground, 수평 방향, 버튼 geometry와 press feedback은 유지한다.
 하단 탭은 시작색 `#326FE5`를 계속 사용하며 Secondary/금융색 정책은 변경하지 않는다.
 
+## 2026-12-17 press·바텀시트·탭 도착 모션 (spring 통일)
+
+요청: 터치 즉시 반응, 빠른 시작과 감속, 축소와 색 확산을 한 동작으로, 해제 100~130ms에 반동 없음, 짧은 시트의 자연스러운 상승, 교차 페이드 없는 탭 도착. 함께 보는 인수인계: `HANDOVER.md` 2026-12-17 (3).
+
+확인한 원인
+- 축소(90/150ms `timing`)는 `pressed` 재렌더 뒤 effect에서 시작했다. 잉크(240ms 확산, 130ms 소멸)는 터치 이벤트에서 바로 시작했다. 시작 시점과 곡선이 서로 달랐다.
+- 해제는 `onPressOut`에서만 시작했다. Pressability는 빠른 탭의 `onPressOut`을 130ms 늦추고, 화면을 여는 버튼은 그동안 JS가 새 화면을 마운트한다. 그 결과 버튼이 눌린 채 멈춰 있다가 한꺼번에 복원됐다.
+- style·children 함수 때문에 press마다 버튼·행 내용 전체가 재렌더됐다.
+- Android native `timing`의 프레임 표 양자화(2026-10-13 절)는 이번 축소·잉크에도 그대로 해당했다.
+
+정책
+- 공통 곡선(`criticalSpring.ts`): 임계감쇠 spring(stiffness ω², damping 2ω, `overshootClamping`)을 ω×거리 속도로 출발시키면 정확히 1−e^(−ωt)다. 1/ω초에 63%, 3/ω초에 95%. `SpringTrack`이 monotonic 시계로 위치·속도를 추적해, 연속 입력이 실제 현재 상태에서 이어진다(속도 상한 ω×거리).
+- press ω 22(`pressMotion.press`): 잉크가 가장 먼 모서리까지 100ms에 89%, 137ms에 95%. 97% 축소도 같은 곡선이다.
+- release ω 26: 100ms에 93%, 130ms에 97% 소멸·복원, 반동 없음.
+- 해제 시점: 손을 뗀 순간(`onPress` 래퍼에서 잉크·축소 해제 후 원래 `onPress` 호출)이다. 이어서 오는 `onPressOut`은 이미 해제된 것을 다시 시작하지 않는다. 길게 누르기·취소는 `onPressOut`에서 해제한다. 접근성 활성화처럼 press 없이 온 `onPress`는 아무 모션도 만들지 않는다.
+- 렌더: 정적 style·children인 버튼과 잉크 행은 고정 요소를 Pressable에 넘긴다. Pressable은 자기 `pressed` state만 갱신하고 내용은 재렌더하지 않는다. 상태 콜백을 쓰는 호출부는 계속 콜백을 받는다.
+- 잉크는 라벨 아래에 둔다(대비 유지). 라벨·아이콘은 같은 표면 transform으로 함께 눌린다. 크기·색·그라데이션·터치 영역, 비활성·busy, `subtle` 톤, Reduced Motion(즉시 값)은 그대로다.
+- 바텀시트(`sheetMotion`): open ω 13(177ms에 90%, 230ms에 95%), close ω 18(128ms에 90%, 166ms에 95%). 이동 거리는 실측한 시트 높이+아래 여백+키보드다. 측정 전에는 창 높이만큼 아래에서 대기한다. 닫히는 동안 키보드 오프셋은 고정하고 이동 거리는 늘기만 한다. 측정 전에 닫히면 즉시 언마운트한다. 다시 열면 현재 위치·속도에서 이어간다. rest는 progress 0.001, 속도 0.02/s다.
+- 탭 도착(`tabEnterMotion`): 도착한 탭만 opacity 0.8, 6dp 아래에서 ω 22로 정착한다. 내장 전환은 모든 플랫폼에서 `none`이다. 전환은 navigator `layout`이 렌더 중에 판정해, 첫 프레임이 이미 시작 자세다.
+
+테스트 메모
+- 시트는 높이를 잰 뒤에 오르므로 test renderer에서는 `test/sheetLayout.cjs`의 `layoutSheets(renderer)`로 onLayout을 발생시켜야 한다.
+- `tradingUi`·`inlineTrading` 하네스의 `Animated.Value` mock에는 `stopAnimation`이 없다. 시트는 실행 중인 애니메이션의 `.stop()`을 쓴다.
+- 시간 단언은 `criticalSpring.test.ts`의 닫힌 해로 한다. 실기기 120Hz 체감, 키보드와 시트 조합, iOS 탭 정착은 미검증이다.
+
 ## 2026-10-13 모바일 선택 이동·터치 피드백 보완
 
 증상: Web은 부드럽지만 모바일에서 세그먼트 이동·터치 반응이 뻑뻑함. 시작 `main` = `origin/main` = `cf21e688`.

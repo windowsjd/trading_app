@@ -5,6 +5,7 @@ import { financial } from '../../theme/financialColors.ts';
 
 const require = createRequire(import.meta.url);
 const { futuresHarness, futuresCandlesFixture, deferred } = require('../../../test/futuresHarness.cjs');
+const { layoutSheets } = require('../../../test/sheetLayout.cjs');
 const { questProgress } = require('../../../test/questFixtures.ts');
 
 const words = (node: any): string =>
@@ -256,6 +257,7 @@ describe('futures contract detail in the asset detail layout (market 선물 row 
       underlying: { ...btc.underlying, assetId: 'asset-hype', symbol: 'HYPEUSDT', name: 'Hyperliquid' } }];
     await h.start(); t.after(h.close);
     await h.press('futures-name-selector');
+    layoutSheets(h.renderer);
     const rows = h.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.accessibilityRole === 'radio'
       && String(n.props.testID).startsWith('futures-instrument-')).map((n: any) => n.props.testID);
     assert.deepEqual(rows, ['futures-instrument-btc', 'futures-instrument-hype']);
