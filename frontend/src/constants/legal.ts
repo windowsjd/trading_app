@@ -10,11 +10,10 @@
  * accepted there until no app shows it. A version is the revision label of the
  * published page, never shown as an effective date.
  *
- * 2026-11-21: the privacy policy gained 광고 성과 측정 (Meta, optional) and
- * 앱 안 광고 (Google AdMob).
+ * 2026-12-15.2 adds Meta's privacy contact portal to the optional measurement section.
  */
 export const TERMS_VERSION = '2026-10-20';
-export const PRIVACY_VERSION = '2026-11-21';
+export const PRIVACY_VERSION = '2026-12-15.2';
 
 /** The three required signup boxes, each separate and never pre-checked. */
 export const AGE_CONFIRMATION_LABEL = '[필수] 만 16세 이상입니다';

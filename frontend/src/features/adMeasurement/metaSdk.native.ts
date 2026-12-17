@@ -1,64 +1,30 @@
-import { NativeModules, Platform } from 'react-native';
+import { AppState, NativeModules, Platform } from 'react-native';
 import type { Tracking } from './consent';
 import type { MetaMeasurementSdk, StartResult } from './controller';
 
-/**
- * The only module that talks to the Meta SDK and to iOS App Tracking
- * Transparency (2026-11-21, docs/meta-ad-measurement.md).
- *
- * It uses react-native-fbsdk-next's `FBSettings` native module and nothing
- * else: the library's JavaScript is never imported, so its event, login,
- * share and Graph modules are never created and app code has no way to log a
- * custom event. Measurement is the SDK's own automatic install/launch events
- * only.
- *
- * Nothing of the SDK runs at app start: Android's manifest removes its
- * start-up provider and iOS's launch hook is unlinked (frontend/patches), so
- * the SDK starts only from `start`, which runs once the consent (and on iOS
- * 앱 추적 허용) read in this session allows it. Both calls resolve only after
- * the native side has acted.
- */
-type AndroidSettings = {
-  /** frontend/patches: resolves 'started' | 'nextLaunch' | 'withdrawn'. */
+/** The patched FBSettings bridge exposes only start, stop and the fixed registration event here. */
+type MeasurementSettings = {
   startMeasurement(consent: string): Promise<unknown>;
-  /** frontend/patches: resolves whether the stop is also saved for the next launches. */
   stopMeasurement(consent: string): Promise<unknown>;
+  logCompletedRegistration(): Promise<void>;
 };
 
-type IosSettings = {
-  setAutoLogAppEventsEnabled(enabled: boolean): void;
-  // Declares a promise it never settles: never awaited.
-  setAdvertiserIDCollectionEnabled(enabled: boolean): unknown;
-  initializeSDK(): void;
-  /** Read-only, on the same main queue as the calls above, so it resolves after they ran. */
-  getAdvertiserTrackingEnabled(): Promise<unknown>;
-};
+const nativeModule = () => (NativeModules as { FBSettings?: Partial<MeasurementSettings> }).FBSettings;
 
-type FBSettingsModule = Partial<AndroidSettings & IosSettings>;
-
-const nativeModule = () => (NativeModules as { FBSettings?: FBSettingsModule }).FBSettings;
-
-const isAndroidSettings = (module: FBSettingsModule): module is AndroidSettings =>
-  typeof module.startMeasurement === 'function' && typeof module.stopMeasurement === 'function';
-
-const isIosSettings = (module: FBSettingsModule): module is IosSettings =>
-  typeof module.setAutoLogAppEventsEnabled === 'function' && typeof module.setAdvertiserIDCollectionEnabled === 'function'
-  && typeof module.initializeSDK === 'function' && typeof module.getAdvertiserTrackingEnabled === 'function';
-
-function android(): AndroidSettings {
+function measurementSettings(): MeasurementSettings | null {
   const module = nativeModule();
-  if (!module) throw new Error('The Meta SDK is not in this build.');
-  if (!isAndroidSettings(module)) throw new Error('The Meta SDK patch is not applied to this build.');
+  if (!module || typeof module.startMeasurement !== 'function' || typeof module.stopMeasurement !== 'function'
+      || typeof module.logCompletedRegistration !== 'function') return null;
+  return module as MeasurementSettings;
+}
+
+function sdk(): MeasurementSettings {
+  const module = measurementSettings();
+  if (!module) throw new Error('The Meta measurement patch is not in this build.');
   return module;
 }
 
-function ios(): IosSettings {
-  const module = nativeModule();
-  if (!module || !isIosSettings(module)) throw new Error('The Meta SDK is not in this build.');
-  return module;
-}
-
-/** A native call that never answers must not hold the consent controls: it counts as failed. */
+/** A native call that never answers must not hold the consent controls. */
 const NATIVE_TIMEOUT_MS = 10_000;
 
 function answered<T>(promise: Promise<T>): Promise<T> {
@@ -74,56 +40,38 @@ const START_RESULTS: readonly unknown[] = ['started', 'nextLaunch', 'withdrawn']
 type PermissionResponse = { status: string; canAskAgain?: boolean };
 
 function toTracking(response: PermissionResponse): Tracking {
-  const status = response.status === 'granted' || response.status === 'denied' ? response.status : 'undetermined';
-  return { status, canAskAgain: response.canAskAgain !== false };
+  if (response.status !== 'granted' && response.status !== 'denied' && response.status !== 'undetermined') return null;
+  return { status: response.status, canAskAgain: response.canAskAgain === true };
 }
 
 export const metaSdk: MetaMeasurementSdk = {
-  available: () => {
-    const module = nativeModule();
-    if (!module) return false;
-    if (Platform.OS === 'android') return isAndroidSettings(module);
-    return Platform.OS === 'ios' && isIosSettings(module);
-  },
-
-  keepsWithdrawals: Platform.OS === 'android',
+  available: () => (Platform.OS === 'android' || Platform.OS === 'ios') && measurementSettings() !== null,
+  keepsWithdrawals: true,
 
   async getTracking() {
     if (Platform.OS !== 'ios') return null;
     const att = await import('expo-tracking-transparency');
-    return toTracking(await att.getTrackingPermissionsAsync());
+    return toTracking(await answered(att.getTrackingPermissionsAsync()));
   },
 
   async requestTracking() {
     if (Platform.OS !== 'ios') return null;
     const att = await import('expo-tracking-transparency');
+    if (AppState.currentState !== 'active') return toTracking(await answered(att.getTrackingPermissionsAsync()));
     return toTracking(await att.requestTrackingPermissionsAsync());
   },
 
   async start(consent) {
-    if (Platform.OS === 'android') {
-      // Initializes the SDK in this process, then logs this launch and the install (once).
-      const result = await answered(android().startMeasurement(consent));
-      if (START_RESULTS.includes(result)) return result as StartResult;
-      throw new Error('The Meta SDK answered the start unexpectedly.');
-    }
-    // iOS: the settings (kept for this session), then the first start, which
-    // logs the current launch because the app is already active.
-    const sdk = ios();
-    sdk.setAutoLogAppEventsEnabled(true);
-    sdk.setAdvertiserIDCollectionEnabled(true);
-    sdk.initializeSDK();
-    await answered(sdk.getAdvertiserTrackingEnabled());
-    return 'started';
+    const result = await answered(sdk().startMeasurement(consent));
+    if (START_RESULTS.includes(result)) return result as StartResult;
+    throw new Error('The Meta SDK answered the start unexpectedly.');
   },
 
   async stop(consent) {
-    if (Platform.OS === 'android') return (await answered(android().stopMeasurement(consent))) === true;
-    const sdk = ios();
-    sdk.setAutoLogAppEventsEnabled(false);
-    sdk.setAdvertiserIDCollectionEnabled(false);
-    await answered(sdk.getAdvertiserTrackingEnabled());
-    // Nothing to keep for the next launches: iOS starts the SDK only from start().
-    return true;
+    return (await answered(sdk().stopMeasurement(consent))) === true;
+  },
+
+  async logCompletedRegistration() {
+    await sdk().logCompletedRegistration();
   },
 };

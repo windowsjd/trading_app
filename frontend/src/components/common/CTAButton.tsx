@@ -1,3 +1,4 @@
+import { secondaryButton } from '../../theme/controlStyles';
 import { logoutGradient, primaryGradient, semantic } from '../../theme/tokens';
 import React from 'react';
 import {
@@ -66,7 +67,8 @@ export default function CTAButton({
       style={[
         styles.button,
         variant === 'logout' && styles.logout,
-        variant === 'secondary' && styles.secondary,
+        variant === 'secondary' && secondaryButton,
+        variant === 'neutral' && styles.neutral,
         state === 'blocked' && styles.blocked,
         state === 'disabled' && styles.disabled,
         locked ? locked.own : style,
@@ -129,10 +131,12 @@ const styles = StyleSheet.create({
   iconLabel: { flexShrink: 1 },
   button: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
-    paddingVertical: 14,
-    // Horizontal padding so a long Korean label does not run to the edges, and
-    // no numberOfLines so it wraps instead of being cut (작업 10 §B-8).
+    // A full pill; a label that wraps keeps the same end curves.
+    borderRadius: 9999,
+    paddingVertical: 15,
+    // Horizontal padding so a long Korean label does not run into the pill's
+    // curved ends, and no numberOfLines so it wraps instead of being cut
+    // (작업 10 §B-8). Unchanged at 16: a wrapped label keeps the width it had.
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -141,8 +145,8 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   logout: { backgroundColor: logoutGradient.colors[0] },
-  secondary: { backgroundColor: semantic.secondaryActionSurface },
-  secondaryText: { color: semantic.secondaryActionForeground },
+  neutral: { borderRadius: 12 },
+  secondaryText: { color: semantic.text },
   blocked: {
     opacity: 0.45,
   },

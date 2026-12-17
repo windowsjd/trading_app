@@ -13,4 +13,5 @@ export const metaSdk: MetaMeasurementSdk = {
   requestTracking: () => Promise.resolve(null),
   start: unsupported,
   stop: unsupported,
+  logCompletedRegistration: unsupported,
 };

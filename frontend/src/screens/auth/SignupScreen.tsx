@@ -364,7 +364,8 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,

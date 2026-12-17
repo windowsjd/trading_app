@@ -29,6 +29,32 @@ describe('shared PositionAssetRow', () => {
     assert.equal(position.quantity, '10.000000');
   });
 
+  it("is an open row: no box, a hairline under it; a caller's box (enclosed) or the list's last row drops the divider", () => {
+    const HAIRLINE = 0.5;
+    const OpenRow = load(resolve('src/components/tradingAccount/PositionAssetRow.tsx'), {
+      '../states/AdminDiagnosticPanel': { default: 'AdminDiagnosticPanel', __esModule: true },
+      'react-native': { Text: 'Text', View: 'View', useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
+        StyleSheet: { create: (styles) => styles, hairlineWidth: HAIRLINE } },
+    }).default;
+    const position = holding('samsung');
+    const rowStyle = (props = {}) => Object.assign({},
+      ...[find(OpenRow({ position, testID: 'holding', ...props }), 'holding').props.style].flat(Infinity).filter(Boolean));
+    // Pressable or not, the same row.
+    for (const onPress of [undefined, () => {}]) {
+      const open = rowStyle({ onPress });
+      assert.deepEqual([open.paddingVertical, open.borderBottomWidth, open.borderBottomColor], [14, HAIRLINE, semantic.border]);
+      assert.deepEqual(['borderWidth', 'borderRadius', 'backgroundColor', 'shadowOpacity', 'elevation'].filter((key) => open[key] !== undefined), []);
+      const last = rowStyle({ onPress, last: true }), enclosed = rowStyle({ onPress, enclosed: true });
+      assert.deepEqual([last.borderBottomWidth, last.paddingVertical], [0, 14], 'the last row keeps its height');
+      assert.deepEqual([enclosed.borderBottomWidth, enclosed.paddingVertical], [0, 6], "inside a caller's box: its spacing, no divider");
+    }
+    // The name leads at 16/600; the amount is the row's figure: 16/700 in tabular digits.
+    const tree = OpenRow({ position, testID: 'holding' });
+    const name = find(tree, 'holding-name').props.style, value = find(tree, 'holding-value').props.style;
+    assert.deepEqual([name.fontSize, name.lineHeight, name.fontWeight], [16, 22, '600']);
+    assert.deepEqual([value.fontSize, value.lineHeight, value.fontWeight, value.fontVariant], [16, 22, '700', ['tabular-nums']]);
+  });
+
   it("draws the market list's logo from the holding's own identity and shown name", () => {
     const cases = [
       [holding('btc', { assetType: 'crypto', market: 'BINANCE', symbol: 'BTCUSDT' }), 'crypto', 'BINANCE', 'BTCUSDT'],

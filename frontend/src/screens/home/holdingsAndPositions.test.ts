@@ -13,6 +13,10 @@ const listRows = h => h.node('home-holdings').findAll(node => node.type === 'Pre
 const headers = h => h.node('home-holdings').findAll(node => typeof node.type === 'string' && node.props.accessibilityRole === 'header')
   .map(node => node.props.children);
 const fxReads = h => h.requests.filter(request => request.section === 'fx').length;
+/** Per listed row, in order: does it drop the divider under it (the open list's last row)? */
+const dividerDropped = h => h.node('home-holdings').findAll(node => node.type === 'Pressable'
+  && /^home-(position-item|futures)-/.test(node.props.testID ?? ''))
+  .map(node => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean)).borderBottomWidth === 0);
 
 for (const mode of ['general', 'season', 'beginner']) for (const [spot, future] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
   it(`${mode}: Spot ${spot} / Futures ${future} form one list by amount and navigate to their domain`, async t => {
@@ -26,14 +30,19 @@ for (const mode of ['general', 'season', 'beginner']) for (const [spot, future] 
     const empties = h.renderer.root.findAllByType('InlineEmptyState').map(node => [node.props.title, node.props.message ?? null]);
     assert.deepEqual(empties, spot === 0 && future === 0
       ? [['보유 중인 종목이 없습니다.', null], ['포지션이 없습니다.', null]] : []);
+    // An open section: an empty area is a plain line, never a box inside it.
+    assert.equal(h.renderer.root.findAllByType('InlineEmptyState').every(node => node.props.plain === true), true);
     // Collapsed: the single largest row of both domains.
     assert.deepEqual(listRows(h), future ? [futuresId] : spot ? [spotId] : []);
+    // Rows are divided by hairlines; the last has none under it (the next section's line follows).
+    assert.deepEqual(dividerDropped(h), spot + future ? [true] : []);
     // The rate is read only when KRW spot values and USD notionals must be compared.
     assert.equal(fxReads(h) > 0, !!(spot && future));
     assert.equal(h.node('home-holdings-toggle') !== undefined, spot + future > 1);
     if (spot + future > 1) {
       await h.press('home-holdings-toggle');
       assert.deepEqual(listRows(h), [futuresId, spotId]);
+      assert.deepEqual(dividerDropped(h), [false, true]);
     }
     if (spot) {
       assert.equal(h.positions[mode][0].quantity, '1');
@@ -170,6 +179,10 @@ for (const screen of ['wallet', 'portfolio']) for (const [spot, future] of [[0, 
       ...(future ? [] : [['포지션이 없습니다.', null]]),
     ];
     assert.deepEqual(empties.filter(([title]) => /보유|포지션/.test(String(title))), expected);
+    // The 포지션 section's empty line is plain on both screens; the Wallet's open 보유종목 too (the Portfolio list keeps its box).
+    const plain = Object.fromEntries(h.renderer.root.findAllByType('InlineEmptyState').map(node => [node.props.title, node.props.plain === true]));
+    if (!future) assert.equal(plain['포지션이 없습니다.'], true);
+    if (!spot) assert.equal(plain['보유 중인 종목이 없습니다.'], screen === 'wallet');
     assert.equal(empties.some(([title, message]) => [title, message].includes('데이터가 없습니다.')), false);
   });
 }

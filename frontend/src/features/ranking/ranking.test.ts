@@ -157,7 +157,7 @@ describe('ranking wire response rendering', () => {
     assert.match(html, /#2/);
     assert.match(html, /10%/);
     assert.match(html, /999,999/);
-    // Every row is the same plain card; its tier is a small emblem and name
+    // Every row is the same open row; its tier is a small emblem and name
     // (master is shown as Whale), never raw text. The Home emblem (its ids) and
     // the original card artwork stay on 내 순위 only.
     assert.doesNotMatch(html, /ranking-tier-background-/);

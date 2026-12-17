@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
+import { semantic } from '../../theme/tokens.ts';
 
 const require = createRequire(import.meta.url);
 const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
@@ -123,6 +124,24 @@ describe('SegmentedControl', () => {
     h.finish();
     assert.equal(second.value.value, 2);
     assert.equal(node('seg-c').props.accessibilityState.selected, true);
+  });
+
+  it('is pill shaped throughout — track, sliding pill, its fill and every segment — and flat: no shadow under the pill', (t) => {
+    const { h, Segmented } = segmented();
+    const renderer = h.render(React.createElement(Segmented, { testID: 'seg', value: 'a', options, onChange() {} }));
+    t.after(() => act(() => renderer.unmount()));
+    const host = (id: string) => renderer.root.findAll((n: any) => n.props.testID === id && typeof n.type === 'string')[0];
+    track(renderer, 306);
+    const pill = host('seg-indicator');
+    const fill = pill.findAll((n: any) => n.type === 'View')[0];
+    const shapes = [host('seg'), pill, fill, ...options.map((option) => host(option.testID))].map((n: any) => flatten(n.props.style));
+    assert.deepEqual(shapes.map((style: any) => style.borderRadius), [9999, 9999, 9999, 9999, 9999, 9999]);
+    for (const style of shapes) {
+      assert.deepEqual(['shadowColor', 'shadowOpacity', 'shadowRadius', 'shadowOffset', 'elevation'].filter((key) => style[key] !== undefined), []);
+    }
+    // The fill's own outline (a hairline in the border color) is what separates the pill from its track.
+    const fillStyle = flatten(fill.props.style);
+    assert.deepEqual([fillStyle.borderColor, 'borderWidth' in fillStyle, fillStyle.position], [semantic.border, true, 'absolute']);
   });
 
   it('chooses through Pressable\'s onPress only: once per press, never the selected or a disabled segment', (t) => {

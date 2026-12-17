@@ -1,3 +1,4 @@
+import { secondaryButton } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, StyleSheet, Text, TextInput, View } from '../../theme/native';
@@ -186,16 +187,15 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   action: { flexGrow: 1, flexBasis: 130, minHeight: 48, paddingHorizontal: 12 },
   secondaryButton: {
-    backgroundColor: semantic.secondaryActionSurface,
-    borderRadius: 12,
+    ...secondaryButton,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryButtonText: { color: semantic.secondaryActionForeground, fontWeight: '700', textAlign: 'center' },
+  secondaryButtonText: { color: semantic.text, fontWeight: '700', textAlign: 'center' },
   primaryButton: {
     backgroundColor: semantic.selected,
-    borderRadius: 12,
+    borderRadius: 9999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -203,9 +203,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: semantic.onAccent, fontWeight: '700', textAlign: 'center' },
   deleteButton: {
     backgroundColor: semantic.errorSurface,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 12,
+    borderRadius: 9999,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',

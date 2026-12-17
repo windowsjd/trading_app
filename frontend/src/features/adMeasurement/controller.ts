@@ -25,8 +25,8 @@ import {
  * running, and only a confirmed stop as stopped.
  *
  * Fails closed: a choice that cannot be read starts nothing, a choice that
- * cannot be saved is not acted on (a withdrawal still stops the SDK, and
- * Android keeps it), an SDK that fails to start counts as off and one that
+ * cannot be saved is not acted on (the native stop can still keep a
+ * withdrawal), an SDK that fails to start counts as off and one that
  * fails to stop as possibly on. None of it ever blocks the rest of the app.
  */
 export type StartResult = 'started' | 'nextLaunch' | 'withdrawn';
@@ -35,7 +35,7 @@ export type MetaMeasurementSdk = {
   /** False when this build has no Meta SDK (web, Expo Go, an older binary). */
   available: () => boolean;
   /**
-   * Android: a confirmed stop also keeps its consent as withdrawn on the
+   * A confirmed stop also keeps its consent as withdrawn on the
    * device, and start() answers 'withdrawn' for it from then on, so a
    * withdrawal holds even when the app could not save it.
    */
@@ -47,7 +47,7 @@ export type MetaMeasurementSdk = {
   /**
    * Starts measuring in this app session for the consent decided at `consent`
    * and resolves once the SDK has: 'started'; 'nextLaunch' when this session
-   * stopped it earlier (Android starts it again only in a new process);
+   * stopped it earlier and needs a new process;
    * 'withdrawn' when that consent was withdrawn on this device. Idempotent.
    */
   start: (consent: string) => Promise<StartResult>;
@@ -57,6 +57,8 @@ export type MetaMeasurementSdk = {
    * session. Rejects when the SDK may still run. Idempotent.
    */
   stop: (consent: string) => Promise<boolean>;
+  /** Only the standard CompleteRegistration event, with no app-supplied parameters. */
+  logCompletedRegistration: () => Promise<void>;
 };
 
 export type AdMeasurementDeps = {
@@ -79,7 +81,7 @@ export type AdMeasurementState = {
   tracking: Tracking;
   /** The Meta SDK runs in this app session (as it last confirmed). */
   active: boolean;
-  /** Allowed, but this session stopped the SDK earlier: it starts on the next launch (Android). */
+  /** Allowed, but this session stopped the SDK earlier: it starts on the next launch. */
   deferred: boolean;
   prompt: ConsentPrompt;
   /** A decision is being applied (the iOS system prompt may be up). */
@@ -96,6 +98,10 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
   };
   let record: ConsentRecord | null = null;
   let initialized = false;
+  let pendingChanges = 0;
+  let withdrawing = false;
+  let decisionRevision = 0;
+  let sdkConfirmed = false;
   const listeners = new Set<() => void>();
   // One step at a time: a decision never interleaves with the start-up read
   // or with a foreground re-check.
@@ -104,6 +110,10 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
     const run = queue.then(task, task);
     queue = run.catch(() => undefined);
     return run;
+  };
+  const changeMeasurement = <T>(task: () => Promise<T>): Promise<T> => {
+    pendingChanges += 1;
+    return serial(task).finally(() => { pendingChanges -= 1; });
   };
 
   const set = (patch: Partial<AdMeasurementState>) => {
@@ -130,10 +140,23 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
     }
   }
 
-  /** The SDK's own stop: whether it holds for the next launches, or null when the SDK may still run. */
-  async function stopSdk(): Promise<boolean | null> {
+  /** Used only after an explicit opt-in has been saved or from its settings. */
+  async function readOrRequestTracking(): Promise<Tracking> {
+    const revision = decisionRevision;
+    const tracking = await readTracking();
+    if (withdrawing || revision !== decisionRevision || !shouldRequestTracking(deps.platform, tracking)) return tracking;
     try {
-      const kept = await deps.sdk.stop(record?.decidedAt ?? '');
+      return await deps.sdk.requestTracking();
+    } catch {
+      return readTracking();
+    }
+  }
+
+  /** The SDK's own stop: whether it holds for the next launches, or null when the SDK may still run. */
+  async function stopSdk(consent: string): Promise<boolean | null> {
+    sdkConfirmed = false;
+    try {
+      const kept = await deps.sdk.stop(consent);
       set({ active: false, deferred: false });
       return kept;
     } catch {
@@ -143,27 +166,39 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
 
   async function stop(): Promise<void> {
     // Cleared only once the stop holds without being repeated; until then every launch stops it again.
-    if ((await stopSdk()) && record?.sdkOn) await save({ ...record, sdkOn: false });
+    // An ATT change pauses the SDK without revoking the separate in-app choice.
+    const consent = withdrawing || currentChoice(record) !== 'granted' ? record?.decidedAt ?? '' : '';
+    if ((await stopSdk(consent)) && record?.sdkOn) await save({ ...record, sdkOn: false });
   }
 
   /** Brings the SDK in line with the saved choice and the system permission. */
   async function apply(): Promise<void> {
-    if (!measurementAllowed(deps.platform, currentChoice(record), state.tracking) || !record) {
+    if (withdrawing || !measurementAllowed(deps.platform, currentChoice(record), state.tracking) || !record) {
       // A device that never started the SDK never touches it.
       if (state.active || record?.sdkOn) await stop();
       return;
     }
-    if (state.active) return;
+    if (sdkConfirmed) return;
     // Marked before the start: one cut short is redone or undone next launch.
     if (!record.sdkOn && !(await save({ ...record, sdkOn: true }))) return;
+    if (withdrawing) return;
     let result: StartResult;
     try {
       result = await deps.sdk.start(record.decidedAt);
     } catch {
       set({ active: false });
+      // The bridge can time out after native initialization has already begun.
+      await stopSdk('');
       return;
     }
-    if (result === 'started') set({ active: true, deferred: false });
+    if (withdrawing) {
+      await stop();
+      return;
+    }
+    if (result === 'started') {
+      sdkConfirmed = true;
+      set({ active: true, deferred: false });
+    }
     else if (result === 'nextLaunch') set({ active: false, deferred: true });
     else await withdrawn(record);
   }
@@ -185,11 +220,12 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
       } catch {
         // Unknown choice: no measurement and no question this session. The
         // SDK has not started; the stop also drops what it kept from before.
-        await stopSdk();
+        await stopSdk('');
         set({ ready: true });
         return;
       }
       record = parseConsentRecord(raw);
+      if (raw !== null && !record) await stopSdk('');
       set({ choice: currentChoice(record), tracking: await readTracking() });
       await apply();
       set({ ready: true, prompt: currentChoice(record) === null ? 'launch' : 'none' });
@@ -197,33 +233,29 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
   }
 
   /**
-   * The person's answer from the consent sheet (or the 설정 switch turned off).
-   * Agreeing on iOS asks the system once, while it has not decided yet.
+   * An explicit decision from the consent sheet or the settings Save button.
    */
   function answer(choice: ConsentChoice): Promise<DecisionResult> {
-    return serial(async (): Promise<DecisionResult> => {
-      if (!supported || !state.ready) return 'failed';
+    if (!supported || !state.ready) return Promise.resolve('failed');
+    const revision = ++decisionRevision;
+    if (choice === 'declined') withdrawing = true;
+    return changeMeasurement(async (): Promise<DecisionResult> => {
       set({ busy: true });
       try {
         if (choice === 'declined' && record && currentChoice(record) === 'granted') return await withdraw(record);
-        if (choice === 'granted' && shouldRequestTracking(deps.platform, state.tracking)) {
-          let tracking: Tracking;
-          try {
-            tracking = await deps.sdk.requestTracking();
-          } catch {
-            tracking = await readTracking();
-          }
-          set({ tracking });
-        }
-        const saved = await save({
+        const saved = (choice === currentChoice(record) && state.choice === choice && !withdrawing) || await save({
           choice,
           version: AD_MEASUREMENT_CONSENT_VERSION,
           decidedAt: deps.now().toISOString(),
           sdkOn: record?.sdkOn ?? false,
         });
-        set({ prompt: 'none', ...(saved ? { choice } : {}) });
-        if (saved) await apply();
-        else if (choice === 'declined' && (state.active || record?.sdkOn)) await stop();
+        if (saved) {
+          if (choice === 'granted' && revision === decisionRevision) withdrawing = false;
+          // Close the separate legal consent sheet before requesting iOS permission.
+          set({ choice, prompt: 'none' });
+          if (choice === 'granted') set({ tracking: await readOrRequestTracking() });
+          await apply();
+        } else if (choice === 'declined' && (state.active || record?.sdkOn)) await stop();
         return saved ? 'saved' : 'failed';
       } finally {
         set({ busy: false });
@@ -233,11 +265,10 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
 
   /**
    * Withdrawing the consent in effect. The SDK stops first, so an app closed
-   * while the choice is saved does not measure again either: Android keeps the
-   * withdrawal itself, and that alone holds when the save fails.
+   * while the choice is saved can still retain the native withdrawal.
    */
   async function withdraw(granted: ConsentRecord): Promise<DecisionResult> {
-    const kept = await stopSdk();
+    const kept = await stopSdk(granted.decidedAt);
     const saved = await save({
       choice: 'declined',
       version: AD_MEASUREMENT_CONSENT_VERSION,
@@ -246,13 +277,13 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
       sdkOn: kept ? false : granted.sdkOn,
     });
     const keptNatively = kept === true && deps.sdk.keepsWithdrawals;
-    set({ prompt: 'none', ...(saved || keptNatively ? { choice: 'declined' as const } : {}) });
+    if (saved || keptNatively) set({ prompt: 'none', choice: 'declined' });
     if (!saved) return keptNatively ? 'saved' : 'failed';
     // A failed stop leaves `active` as it was: only a running SDK is reported.
-    return kept === null && state.active ? 'stopFailed' : 'saved';
+    return kept === null && (state.active || granted.sdkOn) ? 'stopFailed' : 'saved';
   }
 
-  /** 설정 › 광고 성과 측정 turned on: the notice comes first, then the answer. */
+  /** Open the privacy settings from the member or guest settings entry. */
   function openSettingsPrompt() {
     if (state.supported && state.ready && !state.busy) set({ prompt: 'settings' });
   }
@@ -264,11 +295,36 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
 
   /** iOS, back in the foreground: 앱 추적 허용 may have been changed in the system settings. */
   function refreshTracking(): Promise<void> {
-    return serial(async () => {
-      if (deps.platform !== 'ios' || !state.ready || !state.supported) return;
+    if (deps.platform !== 'ios' || !state.ready || !state.supported) return Promise.resolve();
+    return changeMeasurement(async () => {
       set({ tracking: await readTracking() });
       await apply();
     });
+  }
+
+  async function requestSystemTracking(): Promise<void> {
+    if (deps.platform !== 'ios' || !state.ready || state.busy) return;
+    return changeMeasurement(async () => {
+      if (withdrawing || currentChoice(record) !== 'granted') return;
+      set({ busy: true });
+      try {
+        set({ tracking: await readOrRequestTracking() });
+        await apply();
+      } finally {
+        set({ busy: false });
+      }
+    });
+  }
+
+  function logCompletedRegistration(): void {
+    if (pendingChanges || withdrawing || !state.ready || !sdkConfirmed
+        || !measurementAllowed(deps.platform, currentChoice(record), state.tracking)) return;
+    // Drop the event immediately when eligibility is uncertain. Never put it on the consent queue.
+    try {
+      void deps.sdk.logCompletedRegistration().catch(() => undefined);
+    } catch {
+      // A bridge or SDK failure has no effect on signup.
+    }
   }
 
   return {
@@ -282,6 +338,8 @@ export function createAdMeasurement(deps: AdMeasurementDeps) {
     openSettingsPrompt,
     closePrompt,
     refreshTracking,
+    requestSystemTracking,
+    logCompletedRegistration,
   };
 }
 

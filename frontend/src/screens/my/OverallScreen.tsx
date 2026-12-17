@@ -5,6 +5,7 @@ import { getScreenContentStyle } from '../../theme/screenLayout';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyStackParamList } from '../../app/navigation/types';
 import ActionPressable from '../../components/common/ActionPressable';
+import RowChevron from '../../components/common/RowChevron';
 import { usePendingFriendRequests } from '../../features/friends/usePendingFriendRequests';
 
 const menus = [
@@ -15,8 +16,8 @@ const menus = [
   { route: 'Inquiry', title: '문의하기' },
   { route: 'Settings', title: '설정' },
 ] as const;
-// One red for both appearances: at least 3:1 against the light (#ffffff) and
-// dark (#1c1d21) row surfaces.
+// One red for both appearances: at least 3:1 against the light (#fcfcfd) and
+// dark (#15171c) screen the open rows sit on.
 const NEW_REQUEST_DOT = '#F04452';
 
 export default function OverallScreen({
@@ -36,13 +37,16 @@ export default function OverallScreen({
             style={styles.row}
             onPress={() => navigation.navigate(menu.route)}
           >
-            <Text style={styles.label}>{menu.title}</Text>
-            {/* A small dot, not a count: it sits in the box's corner padding,
-                so the box keeps its height and the label its place. */}
-            {dot ? (
-              <View testID="overall-Friends-request-dot" style={styles.dot} pointerEvents="none"
-                accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-            ) : null}
+            <View style={styles.title}>
+              <Text style={styles.label}>{menu.title}</Text>
+              {/* A small dot, not a count: it hangs off the label's top-right
+                  corner, so the row keeps its height and the label its place. */}
+              {dot ? (
+                <View testID="overall-Friends-request-dot" style={styles.dot} pointerEvents="none"
+                  accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              ) : null}
+            </View>
+            <RowChevron />
           </ActionPressable>
         );
       })}
@@ -51,19 +55,24 @@ export default function OverallScreen({
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: semantic.screen },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12 },
+  content: { ...getScreenContentStyle(Platform.OS), paddingHorizontal: 16, paddingVertical: 4 },
+  // An open row across the content width: the label, then the chevron at the end, over a hairline.
   row: {
-    padding: 20,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.surface,
-    borderRadius: 14,
+    minHeight: 74,
+    paddingVertical: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: semantic.border,
   },
-  label: { fontSize: 18, fontWeight: '700', flexShrink: 1 },
+  title: { flexShrink: 1, minWidth: 0 },
+  label: { fontSize: 17, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
   dot: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: 0,
+    right: -12,
     width: 8,
     height: 8,
     borderRadius: 4,

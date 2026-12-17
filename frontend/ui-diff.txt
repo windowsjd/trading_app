@@ -1,0 +1,2801 @@
+diff --git a/frontend/src/components/common/ActionPressable.test.ts b/frontend/src/components/common/ActionPressable.test.ts
+index e2c74be1..05887007 100644
+--- a/frontend/src/components/common/ActionPressable.test.ts
++++ b/frontend/src/components/common/ActionPressable.test.ts
+@@ -16,6 +16,9 @@ const ink = (renderer: any) => flatten(inkLayer(renderer).findAllByType('Animate
+ // The static selection tint (no ripple).
+ const wash = (renderer: any) => renderer.root.findAllByType('View').find((n: any) => n.props.pointerEvents === 'none' && !n.props.onLayout);
+ const isWhale = (n: any) => n.type?.name === 'WhaleLoader';
++/** The flat fills PrimaryButtonBackground paints (its one host View each); [] when no primary background is drawn. */
++const primaryFills = (renderer: any): unknown[] => renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground')
++  .map((n: any) => flatten(n.findAll((child: any) => typeof child.type === 'string')[0].props.style).backgroundColor);
+ 
+ describe('ActionPressable touch feedback', () => {
+   it('secondary CTA keeps solid colors, geometry and disabled/loading guards', (t) => {
+@@ -28,6 +31,7 @@ describe('ActionPressable touch feedback', () => {
+     act(() => renderer.update(React.createElement(CTA, { ...props, variant: 'secondary' })));
+     assert.deepEqual(flatten(renderer.root.findByType('Pressable').props.style), geometry);
+     assert.equal(renderer.root.findAllByType('Svg').length, 0);
++    assert.deepEqual(primaryFills(renderer), [], 'secondary paints no primary background');
+     assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, semantic.secondaryActionSurface);
+     assert.equal(flatten(renderer.root.findByType('Text').props.style).color, semantic.secondaryActionForeground);
+     for (const state of ['disabled', 'loading', 'blocked']) {
+@@ -52,7 +56,9 @@ describe('ActionPressable touch feedback', () => {
+     const button = renderer.root.findByType('Pressable');
+     assert.equal(button.props.disabled, true);
+     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 1);
+-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#326FE5', '#4C32E5']);
++    // One flat brand fill (2026-12-12): the gradient's first stop, with no second stop drawn.
++    assert.deepEqual(primaryFills(renderer), ['#326FE5']);
++    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
+     assert.equal(renderer.root.findAll(isWhale)[0].props.tone, 'onAction');
+     act(() => renderer.update(React.createElement(CTA, { label: '로그인', onPress() {}, state: 'disabled' })));
+     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 0, 'disabled keeps the previous non-busy look');
+@@ -228,7 +234,7 @@ describe('ActionPressable touch feedback', () => {
+     }
+   });
+ 
+-  it('CTA neutral and financial roles stay solid while logout has independent red stops', (t) => {
++  it('CTA neutral and financial roles stay solid while logout has its own flat red fill', (t) => {
+     const h = interactionHarness();
+     const CTA = h.load('src/components/common/CTAButton.tsx', { './ActionPressable': { default: h.ActionPressable, __esModule: true } }).default;
+     const renderer = h.render(React.createElement(CTA, { label: '확인', onPress() {} }));
+@@ -236,10 +242,12 @@ describe('ActionPressable touch feedback', () => {
+     for (const props of [{ variant: 'neutral' }, { style: { backgroundColor: '#a13e3b' } }]) {
+       act(() => renderer.update(React.createElement(CTA, { label: '확인', onPress() {}, ...props })));
+       assert.equal(renderer.root.findAllByType('Svg').length, 0);
++      assert.deepEqual(primaryFills(renderer), [], 'no primary background under a neutral or financial role');
+       if ('style' in props) assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, props.style.backgroundColor);
+     }
+     act(() => renderer.update(React.createElement(CTA, { label: '로그아웃', variant: 'logout', onPress() {} })));
+-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#D93636', '#B82020']);
++    assert.deepEqual(primaryFills(renderer), ['#D93636']);
++    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
+   });
+ 
+   for (const platform of ['android', 'ios', 'web']) {
+diff --git a/frontend/src/components/common/CTAButton.test.ts b/frontend/src/components/common/CTAButton.test.ts
+index e4e003b8..063cf343 100644
+--- a/frontend/src/components/common/CTAButton.test.ts
++++ b/frontend/src/components/common/CTAButton.test.ts
+@@ -19,6 +19,22 @@ function render(t: any, props: Record<string, unknown>) {
+   return { renderer, node, alerts, hostView, ActionPressable: h.ActionPressable };
+ }
+ 
++it('is a pill: fully rounded with 15 above and below the label and 16 at its ends; one flat brand fill, no outline or shadow', (t) => {
++  const r = render(t, {});
++  const hosts = r.renderer.root.findAll((n: any) => typeof n.type === 'string');
++  /** The one value a style key takes anywhere in the button (ActionPressable splits a button's style over its target and surface). */
++  const only = (key: string) => [...new Set(hosts.map((n: any) => flatten(n.props.style)[key]).filter((value: unknown) => value !== undefined))];
++  assert.equal(flatten(r.node('cta').props.style).borderRadius, 9999, 'the touch target is the pill');
++  assert.deepEqual([only('paddingVertical'), only('paddingHorizontal')], [[15], [16]]);
++  assert.deepEqual(['borderWidth', 'shadowOpacity', 'shadowRadius', 'elevation'].flatMap(only), []);
++  // The primary background: a single flat fill in the brand blue, clipped to the same pill, no gradient stops.
++  const background = r.renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground');
++  assert.equal(background.length, 1);
++  const fill = flatten(background[0].findAll((n: any) => typeof n.type === 'string')[0].props.style);
++  assert.deepEqual([fill.backgroundColor, fill.borderRadius], ['#326FE5', 9999]);
++  assert.equal(r.renderer.root.findAll((n: any) => ['Svg', 'LinearGradient', 'Stop'].includes(n.type)).length, 0);
++});
++
+ it('an unlocked button renders exactly as before: no caption, no wrapper', (t) => {
+   const r = render(t, { style: { flex: 1, minHeight: 50, backgroundColor: '#326FE5' } });
+   assert.equal(r.node('cta-learning-caption') === undefined, true);
+diff --git a/frontend/src/components/common/CTAButton.tsx b/frontend/src/components/common/CTAButton.tsx
+index 2cdc8317..183625bf 100755
+--- a/frontend/src/components/common/CTAButton.tsx
++++ b/frontend/src/components/common/CTAButton.tsx
+@@ -129,10 +129,12 @@ const styles = StyleSheet.create({
+   iconLabel: { flexShrink: 1 },
+   button: {
+     backgroundColor: semantic.selected,
+-    borderRadius: 12,
+-    paddingVertical: 14,
+-    // Horizontal padding so a long Korean label does not run to the edges, and
+-    // no numberOfLines so it wraps instead of being cut (작업 10 §B-8).
++    // A full pill; a label that wraps keeps the same end curves.
++    borderRadius: 9999,
++    paddingVertical: 15,
++    // Horizontal padding so a long Korean label does not run into the pill's
++    // curved ends, and no numberOfLines so it wraps instead of being cut
++    // (작업 10 §B-8). Unchanged at 16: a wrapped label keeps the width it had.
+     paddingHorizontal: 16,
+     alignItems: 'center',
+     justifyContent: 'center',
+diff --git a/frontend/src/components/common/PrimaryButtonBackground.tsx b/frontend/src/components/common/PrimaryButtonBackground.tsx
+index 36993e65..39d8b57d 100644
+--- a/frontend/src/components/common/PrimaryButtonBackground.tsx
++++ b/frontend/src/components/common/PrimaryButtonBackground.tsx
+@@ -1,36 +1,21 @@
+-import React, { useId } from 'react';
+-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
++import React from 'react';
+ import { StyleSheet, View, type ViewStyle } from '../../theme/native';
+ import { primaryGradient, type ActionGradient } from '../../theme/tokens';
+ 
+-/** A decoration only: relative SVG coordinates fill each button's actual width. */
++/**
++ * A decoration only: one flat fill in the action's first color (the brand
++ * blue; the session red for logout). The two-stop gradient is no longer drawn;
++ * the `gradient` token still names the action's colors.
++ */
+ export default function PrimaryButtonBackground({ shape, gradient = primaryGradient }: { shape: ViewStyle; gradient?: ActionGradient }) {
+-  const id = `primary-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+   return (
+     <View
+       pointerEvents="none"
+       accessible={false}
+       accessibilityElementsHidden
+       importantForAccessibility="no-hide-descendants"
+-      style={[styles.clip, shape]}
+-    >
+-      <Svg width="100%" height="100%" pointerEvents="none" accessible={false}>
+-        <Defs>
+-          <LinearGradient
+-            id={id}
+-            gradientUnits="objectBoundingBox"
+-            x1={gradient.start.x}
+-            y1={gradient.start.y}
+-            x2={gradient.end.x}
+-            y2={gradient.end.y}
+-          >
+-            <Stop offset={gradient.locations[0]} stopColor={gradient.colors[0]} stopOpacity={gradient.opacity} />
+-            <Stop offset={gradient.locations[1]} stopColor={gradient.colors[1]} stopOpacity={gradient.opacity} />
+-          </LinearGradient>
+-        </Defs>
+-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+-      </Svg>
+-    </View>
++      style={[styles.clip, shape, { backgroundColor: gradient.colors[0] }]}
++    />
+   );
+ }
+ 
+diff --git a/frontend/src/components/common/RowChevron.tsx b/frontend/src/components/common/RowChevron.tsx
+new file mode 100644
+index 00000000..8c6a54a2
+--- /dev/null
++++ b/frontend/src/components/common/RowChevron.tsx
+@@ -0,0 +1,21 @@
++import React from 'react';
++import { View } from '../../theme/native';
++import { semantic } from '../../theme/tokens';
++
++/**
++ * The › at the end of a row that opens another screen: two strokes of a
++ * rotated square, so it does not depend on a font or an icon set. The row owns
++ * touch and accessibility.
++ */
++export default function RowChevron({ testID }: { testID?: string }) {
++  return (
++    <View testID={testID} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
++      pointerEvents="none" style={CHEVRON} />
++  );
++}
++
++const CHEVRON = {
++  width: 9, height: 9, flexShrink: 0, marginRight: 4,
++  borderTopWidth: 1.75, borderRightWidth: 1.75, borderColor: semantic.muted,
++  transform: [{ rotate: '45deg' }],
++} as const;
+diff --git a/frontend/src/components/common/SegmentedControl.tsx b/frontend/src/components/common/SegmentedControl.tsx
+index 1aab565a..b35d2eb3 100644
+--- a/frontend/src/components/common/SegmentedControl.tsx
++++ b/frontend/src/components/common/SegmentedControl.tsx
+@@ -173,22 +173,18 @@ const styles = StyleSheet.create({
+     flexDirection: 'row',
+     minWidth: 0,
+     padding: INSET,
+-    borderRadius: 11,
++    borderRadius: 9999,
+     backgroundColor: semantic.raised,
+   },
++  // No shadow: the fill's hairline alone separates the pill from its track.
+   thumb: {
+     position: 'absolute',
+     top: INSET,
+     bottom: INSET,
+     left: INSET,
+-    borderRadius: 8,
+-    shadowColor: '#000',
+-    shadowOpacity: 0.08,
+-    shadowRadius: 3,
+-    shadowOffset: { width: 0, height: 1 },
+-    elevation: 1,
++    borderRadius: 9999,
+   },
+-  thumbFill: { ...StyleSheet.absoluteFillObject, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border },
++  thumbFill: { ...StyleSheet.absoluteFillObject, borderRadius: 9999, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border },
+   // Each target spans the full track height; the pill stays inset by INSET.
+   segment: {
+     flex: 1,
+@@ -197,7 +193,7 @@ const styles = StyleSheet.create({
+     marginVertical: -INSET,
+     paddingVertical: 8,
+     paddingHorizontal: 4,
+-    borderRadius: 8,
++    borderRadius: 9999,
+     justifyContent: 'center',
+     alignItems: 'center',
+   },
+diff --git a/frontend/src/components/common/uiPrimitives.test.ts b/frontend/src/components/common/uiPrimitives.test.ts
+index c68d69a4..faf8e597 100644
+--- a/frontend/src/components/common/uiPrimitives.test.ts
++++ b/frontend/src/components/common/uiPrimitives.test.ts
+@@ -1,6 +1,7 @@
+ import assert from 'node:assert/strict';
+ import { createRequire } from 'node:module';
+ import { describe, it } from 'node:test';
++import { semantic } from '../../theme/tokens.ts';
+ 
+ const require = createRequire(import.meta.url);
+ const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
+@@ -125,6 +126,24 @@ describe('SegmentedControl', () => {
+     assert.equal(node('seg-c').props.accessibilityState.selected, true);
+   });
+ 
++  it('is pill shaped throughout — track, sliding pill, its fill and every segment — and flat: no shadow under the pill', (t) => {
++    const { h, Segmented } = segmented();
++    const renderer = h.render(React.createElement(Segmented, { testID: 'seg', value: 'a', options, onChange() {} }));
++    t.after(() => act(() => renderer.unmount()));
++    const host = (id: string) => renderer.root.findAll((n: any) => n.props.testID === id && typeof n.type === 'string')[0];
++    track(renderer, 306);
++    const pill = host('seg-indicator');
++    const fill = pill.findAll((n: any) => n.type === 'View')[0];
++    const shapes = [host('seg'), pill, fill, ...options.map((option) => host(option.testID))].map((n: any) => flatten(n.props.style));
++    assert.deepEqual(shapes.map((style: any) => style.borderRadius), [9999, 9999, 9999, 9999, 9999, 9999]);
++    for (const style of shapes) {
++      assert.deepEqual(['shadowColor', 'shadowOpacity', 'shadowRadius', 'shadowOffset', 'elevation'].filter((key) => style[key] !== undefined), []);
++    }
++    // The fill's own outline (a hairline in the border color) is what separates the pill from its track.
++    const fillStyle = flatten(fill.props.style);
++    assert.deepEqual([fillStyle.borderColor, 'borderWidth' in fillStyle, fillStyle.position], [semantic.border, true, 'absolute']);
++  });
++
+   it('chooses through Pressable\'s onPress only: once per press, never the selected or a disabled segment', (t) => {
+     const { h, Segmented } = segmented();
+     const changes: string[] = [];
+diff --git a/frontend/src/components/states/InlineEmptyState.tsx b/frontend/src/components/states/InlineEmptyState.tsx
+index ee814994..c48f3275 100755
+--- a/frontend/src/components/states/InlineEmptyState.tsx
++++ b/frontend/src/components/states/InlineEmptyState.tsx
+@@ -6,15 +6,18 @@ export default function InlineEmptyState({
+   title = '데이터가 없습니다.',
+   message,
+   testID,
++  plain = false,
+ }: {
+   title?: string;
+   /** Omitted for a self-explanatory title (e.g. 보유 중인 종목이 없습니다.). */
+   message?: string;
+   testID?: string;
++  /** In an open section: one quiet line where the rows would be, with no box or divider of its own. */
++  plain?: boolean;
+ }) {
+   return (
+-    <View style={styles.box} testID={testID}>
+-      <Text style={styles.title}>{title}</Text>
++    <View style={plain ? styles.plain : styles.box} testID={testID}>
++      <Text style={plain ? styles.plainTitle : styles.title}>{title}</Text>
+       {message !== undefined ? <Text style={styles.message}>{message}</Text> : null}
+     </View>
+   );
+@@ -29,7 +32,9 @@ const styles = StyleSheet.create({
+     backgroundColor: semantic.raised,
+     gap: 6,
+   },
++  plain: { paddingVertical: 14, gap: 4 },
+   // Section notices carry full sentences; they wrap rather than clip.
+   title: { fontSize: 15, fontWeight: '700', lineHeight: 21 },
++  plainTitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, color: semantic.secondary },
+   message: { fontSize: 14, color: semantic.secondary, lineHeight: 20 },
+-});
+\ No newline at end of file
++});
+diff --git a/frontend/src/components/tradingAccount/FuturesPositionRow.tsx b/frontend/src/components/tradingAccount/FuturesPositionRow.tsx
+index 45d6e9c0..f003409c 100644
+--- a/frontend/src/components/tradingAccount/FuturesPositionRow.tsx
++++ b/frontend/src/components/tradingAccount/FuturesPositionRow.tsx
+@@ -8,8 +8,14 @@ import ActionPressable from '../common/ActionPressable';
+ import AssetLogo from '../../features/market/AssetLogo';
+ import FuturesDirectionBadge from './FuturesDirectionBadge';
+ 
+-type Props = { position: FuturesHolding; evaluatedAt: string; now: number; testID?: string; onPress?: () => void };
+-export default function FuturesPositionRow({ position, evaluatedAt, now, testID, onPress }: Props) {
++type Props = {
++  position: FuturesHolding; evaluatedAt: string; now: number; testID?: string; onPress?: () => void;
++  /** Inside a caller's own box (a friend's summary): no divider, the box's own spacing. */
++  enclosed?: boolean;
++  /** The final row of an open list: no divider under it (the next section draws its own). */
++  last?: boolean;
++};
++export default function FuturesPositionRow({ position, evaluatedAt, now, testID, onPress, enclosed = false, last = false }: Props) {
+   const display = getFuturesPositionDisplay(position, evaluatedAt, now);
+   const { width, fontScale } = useWindowDimensions();
+   const stacked = width / fontScale < 300;
+@@ -34,19 +40,23 @@ export default function FuturesPositionRow({ position, evaluatedAt, now, testID,
+     </View>
+     {display.notice ? <Text style={styles.notice}>{display.notice}</Text> : null}
+   </>;
+-  return onPress ? <ActionPressable testID={testID} accessibilityRole="button" onPress={onPress} style={styles.row}>{content}</ActionPressable>
+-    : <View testID={testID} style={styles.row}>{content}</View>;
++  const row = [styles.row, enclosed && styles.enclosed, last && styles.last];
++  return onPress ? <ActionPressable testID={testID} accessibilityRole="button" onPress={onPress} style={row}>{content}</ActionPressable>
++    : <View testID={testID} style={row}>{content}</View>;
+ }
+ const styles = StyleSheet.create({
+-  row: { minWidth: 0, paddingVertical: 8, gap: 4 },
++  // The same open row as a spot holding (PositionAssetRow): the two share one list.
++  row: { minWidth: 0, paddingVertical: 14, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: semantic.border },
++  enclosed: { paddingVertical: 8, borderBottomWidth: 0 },
++  last: { borderBottomWidth: 0 },
+   columns: { minWidth: 0, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+   leading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+   identity: { flex: 1, minWidth: 0, gap: 3 },
+   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+-  name: { minWidth: 0, maxWidth: '100%', flexShrink: 1, fontSize: 18, lineHeight: 27, fontWeight: '700' },
++  name: { minWidth: 0, maxWidth: '100%', flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+   muted: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
+   values: { minWidth: 0, maxWidth: '60%', flexShrink: 1, gap: 2 },
+-  value: { minWidth: 0, textAlign: 'right', fontSize: 18, lineHeight: 27, fontVariant: ['tabular-nums'] },
++  value: { minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+   performance: { minWidth: 0, textAlign: 'right', fontSize: 14, lineHeight: 21, fontVariant: ['tabular-nums'] },
+   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+   stackedValues: { maxWidth: '100%', width: '100%' },
+diff --git a/frontend/src/components/tradingAccount/FuturesPositionsSection.tsx b/frontend/src/components/tradingAccount/FuturesPositionsSection.tsx
+index e7992d8a..6e42790e 100644
+--- a/frontend/src/components/tradingAccount/FuturesPositionsSection.tsx
++++ b/frontend/src/components/tradingAccount/FuturesPositionsSection.tsx
+@@ -16,13 +16,13 @@ export default function FuturesPositionsSection({ holdings, onOpen, limit, testI
+     <Text accessibilityRole="header" style={styles.title}>포지션</Text>
+     {holdings.isError ? <ErrorState error={holdings.error} title="포지션을 불러오지 못했습니다." onRetry={() => void holdings.refetch()} />
+       : !holdings.data ? <SectionSkeleton lines={2} />
+-        : holdings.data.positions.length === 0 ? <InlineEmptyState title="포지션이 없습니다." testID={`${testID}-empty`} />
+-          : holdings.data.positions.slice(0, limit).map(position => <FuturesPositionRow key={position.id}
++        : holdings.data.positions.length === 0 ? <InlineEmptyState plain title="포지션이 없습니다." testID={`${testID}-empty`} />
++          : holdings.data.positions.slice(0, limit).map((position, index, shown) => <FuturesPositionRow key={position.id}
+             testID={`${testID}-${position.id}`} position={futuresHolding(position)} evaluatedAt={holdings.data.evaluatedAt}
+-            now={holdings.clock} onPress={onOpen ? () => onOpen(position) : undefined} />)}
++            now={holdings.clock} onPress={onOpen ? () => onOpen(position) : undefined} last={index === shown.length - 1} />)}
+   </View>;
+ }
+ const styles = StyleSheet.create({
+-  section: { minWidth: 0, gap: 4, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: semantic.border },
++  section: { minWidth: 0, marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: semantic.border },
+   title: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
+ });
+diff --git a/frontend/src/components/tradingAccount/PositionAssetRow.test.ts b/frontend/src/components/tradingAccount/PositionAssetRow.test.ts
+index fb8987d1..35beb8ec 100644
+--- a/frontend/src/components/tradingAccount/PositionAssetRow.test.ts
++++ b/frontend/src/components/tradingAccount/PositionAssetRow.test.ts
+@@ -29,6 +29,32 @@ describe('shared PositionAssetRow', () => {
+     assert.equal(position.quantity, '10.000000');
+   });
+ 
++  it("is an open row: no box, a hairline under it; a caller's box (enclosed) or the list's last row drops the divider", () => {
++    const HAIRLINE = 0.5;
++    const OpenRow = load(resolve('src/components/tradingAccount/PositionAssetRow.tsx'), {
++      '../states/AdminDiagnosticPanel': { default: 'AdminDiagnosticPanel', __esModule: true },
++      'react-native': { Text: 'Text', View: 'View', useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
++        StyleSheet: { create: (styles) => styles, hairlineWidth: HAIRLINE } },
++    }).default;
++    const position = holding('samsung');
++    const rowStyle = (props = {}) => Object.assign({},
++      ...[find(OpenRow({ position, testID: 'holding', ...props }), 'holding').props.style].flat(Infinity).filter(Boolean));
++    // Pressable or not, the same row.
++    for (const onPress of [undefined, () => {}]) {
++      const open = rowStyle({ onPress });
++      assert.deepEqual([open.paddingVertical, open.borderBottomWidth, open.borderBottomColor], [14, HAIRLINE, semantic.border]);
++      assert.deepEqual(['borderWidth', 'borderRadius', 'backgroundColor', 'shadowOpacity', 'elevation'].filter((key) => open[key] !== undefined), []);
++      const last = rowStyle({ onPress, last: true }), enclosed = rowStyle({ onPress, enclosed: true });
++      assert.deepEqual([last.borderBottomWidth, last.paddingVertical], [0, 14], 'the last row keeps its height');
++      assert.deepEqual([enclosed.borderBottomWidth, enclosed.paddingVertical], [0, 6], "inside a caller's box: its spacing, no divider");
++    }
++    // The name leads at 16/600; the amount is the row's figure: 16/700 in tabular digits.
++    const tree = OpenRow({ position, testID: 'holding' });
++    const name = find(tree, 'holding-name').props.style, value = find(tree, 'holding-value').props.style;
++    assert.deepEqual([name.fontSize, name.lineHeight, name.fontWeight], [16, 22, '600']);
++    assert.deepEqual([value.fontSize, value.lineHeight, value.fontWeight, value.fontVariant], [16, 22, '700', ['tabular-nums']]);
++  });
++
+   it("draws the market list's logo from the holding's own identity and shown name", () => {
+     const cases = [
+       [holding('btc', { assetType: 'crypto', market: 'BINANCE', symbol: 'BTCUSDT' }), 'crypto', 'BINANCE', 'BTCUSDT'],
+diff --git a/frontend/src/components/tradingAccount/PositionAssetRow.tsx b/frontend/src/components/tradingAccount/PositionAssetRow.tsx
+index 90e96d12..850c2ef9 100644
+--- a/frontend/src/components/tradingAccount/PositionAssetRow.tsx
++++ b/frontend/src/components/tradingAccount/PositionAssetRow.tsx
+@@ -7,9 +7,15 @@ import { financial } from '../../theme/financialColors';
+ import { getPositionAssetDisplay, type SpotHoldingDisplay } from '../../features/position/assetDisplay';
+ import AssetLogo from '../../features/market/AssetLogo';
+ 
+-type Props = { position: SpotHoldingDisplay; onPress?: () => void; testID?: string; style?: StyleProp<ViewStyle>; accessibilityHint?: string };
++type Props = {
++  position: SpotHoldingDisplay; onPress?: () => void; testID?: string; style?: StyleProp<ViewStyle>; accessibilityHint?: string;
++  /** Inside a caller's own box (asset detail, portfolio, a friend's summary): no divider, the box's own spacing. */
++  enclosed?: boolean;
++  /** The final row of an open list: no divider under it (the next section draws its own). */
++  last?: boolean;
++};
+ 
+-export default function PositionAssetRow({ position, onPress, testID, style, accessibilityHint }: Props) {
++export default function PositionAssetRow({ position, onPress, testID, style, accessibilityHint, enclosed = false, last = false }: Props) {
+   const display = getPositionAssetDisplay(position);
+   const { width, fontScale } = useWindowDimensions();
+   const stacked = width / fontScale < 300;
+@@ -38,8 +44,8 @@ export default function PositionAssetRow({ position, onPress, testID, style, acc
+   </>;
+   return (
+     <>
+-      {onPress ? <ActionPressable testID={testID} style={[styles.row, style]} onPress={onPress} accessibilityRole="button" accessibilityHint={accessibilityHint}>{content}</ActionPressable>
+-        : <View testID={testID} style={[styles.row, style]}>{content}</View>}
++      {onPress ? <ActionPressable testID={testID} style={[styles.row, enclosed && styles.enclosed, last && styles.last, style]} onPress={onPress} accessibilityRole="button" accessibilityHint={accessibilityHint}>{content}</ActionPressable>
++        : <View testID={testID} style={[styles.row, enclosed && styles.enclosed, last && styles.last, style]}>{content}</View>}
+       {position.valuation.state === 'stale_cache' && position.valuation.diagnostic ? <AdminDiagnosticPanel diagnostic={position.valuation.diagnostic} /> : null}
+     </>
+   );
+@@ -51,17 +57,20 @@ const directionStyles = StyleSheet.create({
+   neutral: { color: semantic.secondary },
+ });
+ const styles = StyleSheet.create({
+-  row: { minWidth: 0, paddingVertical: 6, gap: 4 },
++  // An open row: no box, a hairline under it.
++  row: { minWidth: 0, paddingVertical: 14, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: semantic.border },
++  enclosed: { paddingVertical: 6, borderBottomWidth: 0 },
++  last: { borderBottomWidth: 0 },
+   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minWidth: 0 },
+   leading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+   identity: { flex: 1, minWidth: 0, gap: 2 },
+-  name: { minWidth: 0, fontSize: 18, lineHeight: 27, fontWeight: '700' },
++  name: { minWidth: 0, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+   quantity: { minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
+   // Wrap full financial values, then stack the columns at large font scales.
+   values: { minWidth: 0, maxWidth: '60%', flexShrink: 1, alignItems: 'stretch', gap: 2 },
+   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+   stackedValues: { maxWidth: '100%', width: '100%' },
+-  value: { minWidth: 0, textAlign: 'right', fontSize: 18, lineHeight: 27, fontWeight: '500', fontVariant: ['tabular-nums'] },
++  value: { minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+   returnRate: { minWidth: 0, textAlign: 'right', fontSize: 14, lineHeight: 21, fontVariant: ['tabular-nums'] },
+   notice: { fontSize: 12, lineHeight: 18, color: semantic.warning, textAlign: 'right' },
+ });
+diff --git a/frontend/src/features/friends/friends.test.ts b/frontend/src/features/friends/friends.test.ts
+index f5940a90..04f0a555 100644
+--- a/frontend/src/features/friends/friends.test.ts
++++ b/frontend/src/features/friends/friends.test.ts
+@@ -240,7 +240,21 @@ describe('overall menu and server privacy setting', () => {
+     menu.rows.forEach((node: any) => node.props.onPress());
+     assert.deepEqual(menu.navigations, ['My', 'Friends', 'Record', 'Notices', 'Inquiry', 'Settings']);
+   });
+-  it('marks 친구 with a small red dot (not a count) only while received requests wait, without moving the box', () => {
++  it('every menu is an open row: no box, a hairline under it and a chevron at the end', () => {
++    const menu = overallMenu(false);
++    assert.equal(menu.rows.length, 6);
++    for (const row of menu.rows) {
++      const { borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor } = row.props.style;
++      assert.deepEqual([borderWidth, borderRadius, backgroundColor, paddingVertical, flexDirection, justifyContent, borderBottomColor],
++        [undefined, undefined, undefined, 16, 'row', 'space-between', semantic.border], row.props.testID);
++      assert.equal('borderBottomWidth' in row.props.style, true, row.props.testID);
++      const children = React.Children.toArray(row.props.children) as any[];
++      assert.equal(children.length, 2, row.props.testID);
++      assert.equal(elements(children[0], 'Text').length, 1, 'the label first');
++      assert.equal(children[1].type?.name, 'RowChevron', 'the chevron last');
++    }
++  });
++  it('marks 친구 with a small red dot (not a count) only while received requests wait, without moving the row', () => {
+     const none = overallMenu(false);
+     assert.equal(none.rows.some((row: any) => none.dots(row).length > 0), false, 'no dot without pending requests');
+     assert.equal(none.row('Friends').props.accessibilityLabel === undefined, true);
+@@ -249,9 +263,11 @@ describe('overall menu and server privacy setting', () => {
+     const [dot] = pending.dots(friends);
+     assert.equal(dot === undefined, false);
+     assert.deepEqual(pending.rows.filter((row: any) => pending.dots(row).length > 0).map((row: any) => row.props.testID), ['overall-Friends']);
+-    // Top-right corner, inside the box: absolutely placed, so the box keeps its size and the label its place.
++    // It hangs off the label's top-right corner: absolutely placed, so the row keeps its height and the label its place.
+     const { position, top, right, width, height, borderRadius, backgroundColor } = dot.props.style;
+-    assert.deepEqual([position, top, right, width, height, borderRadius, backgroundColor], ['absolute', 10, 10, 8, 8, 4, '#F04452']);
++    assert.deepEqual([position, top, right, width, height, borderRadius, backgroundColor], ['absolute', 0, -12, 8, 8, 4, '#F04452']);
++    const label = (menu: any) => elements(menu.row('Friends'), 'Text')[0];
++    assert.deepEqual(label(pending).props.style, label(none).props.style);
+     assert.deepEqual(friends.props.style, none.row('Friends').props.style);
+     assert.equal(elements(dot, 'Text').length, 0, 'a plain dot, no number');
+     assert.equal(dot.props.pointerEvents, 'none');
+diff --git a/frontend/src/features/ranking/ranking.test.ts b/frontend/src/features/ranking/ranking.test.ts
+index f7e210d8..0735e634 100644
+--- a/frontend/src/features/ranking/ranking.test.ts
++++ b/frontend/src/features/ranking/ranking.test.ts
+@@ -157,16 +157,16 @@ describe('ranking wire response rendering', () => {
+     assert.match(html, /#2/);
+     assert.match(html, /10%/);
+     assert.match(html, /999,999/);
+-    // Every row is the same plain card; its tier is a small emblem and name
+-    // (master is shown as Whale), never raw text. The Home emblem (its ids) and
+-    // the original card artwork stay on 내 순위 only.
++    // Every row is the same open row; its tier is a small emblem and name
++    // (master is shown as Whale), never raw text. The Home emblem (its ids)
++    // stays on 내 순위 only, on a flat card: no tier artwork anywhere.
+     assert.doesNotMatch(html, /ranking-tier-background-/);
+     assert.match(html, /data-testid="ranking-row-tier-user-1"/);
+     assert.match(html, /data-testid="ranking-row-tier-user-2"/);
+     assert.match(html, />Whale</);
+     assert.equal(html.match(/data-testid="home-emblem-/g)?.length, 1, 'only my card keeps an emblem');
+     assert.match(html, /home-emblem-silver/);
+-    assert.match(html, /home-tier-background-silver-light/);
++    assert.doesNotMatch(html, /home-tier-background-/);
+     assert.match(html, /aria-label="Whale 티어, 수익률 \+10%, 총자산 999,999원"/, 'the tier is announced, not only colored');
+     assert.doesNotMatch(html, /퍼센타일|등급 |>master<|>silver</);
+   });
+diff --git a/frontend/src/screens/asset/AccountHoldings.tsx b/frontend/src/screens/asset/AccountHoldings.tsx
+index 29973b22..1ba99fb3 100644
+--- a/frontend/src/screens/asset/AccountHoldings.tsx
++++ b/frontend/src/screens/asset/AccountHoldings.tsx
+@@ -215,7 +215,7 @@ function HoldingRow({ position, guideTarget, tpSlSummary, onTpSl, onSelect }: {
+ }) {
+   // The summary is the item's touch surface (to the card's edges).
+   // With the 손절가/익절가 button below, the touch surface stops above it.
+-  const summary = <PositionAssetRow position={position} testID={`spot-card-${position.assetId}`} onPress={onSelect}
++  const summary = <PositionAssetRow enclosed position={position} testID={`spot-card-${position.assetId}`} onPress={onSelect}
+     style={onSelect ? onTpSl ? [styles.pressableSummary, styles.pressableAboveAction] : styles.pressableSummary : undefined}
+     accessibilityHint={onSelect ? '이 종목의 주문 화면으로 전환합니다' : undefined} />;
+   const tpSl = onTpSl ? <TpSlButton testID={`holding-${position.assetId}-tp-sl`} label={SPOT_TP_SL_TITLE} summary={tpSlSummary} onPress={onTpSl} /> : null;
+diff --git a/frontend/src/screens/guide/guideContent.test.ts b/frontend/src/screens/guide/guideContent.test.ts
+index c128da46..d0442245 100644
+--- a/frontend/src/screens/guide/guideContent.test.ts
++++ b/frontend/src/screens/guide/guideContent.test.ts
+@@ -204,10 +204,15 @@ describe('local guide calculations', () => {
+   });
+ });
+ 
+-describe('guide buy executions on the app gradient', () => {
+-  const gradient = (h: any, id: string) =>
+-    h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 1;
+-  it('liquidity: both buys use the gradient, the cancellation event stays plain', (t) => {
++describe('guide buy executions on the app primary fill', () => {
++  // The app's primary action background: one flat brand-blue layer (2026-12-12; it was a two-stop gradient).
++  const gradient = (h: any, id: string) => {
++    const layers = h.find(id).findAll((node: any) => node.type?.name === 'PrimaryButtonBackground');
++    const fills = layers.map((layer: any) => [layer.findAll((node: any) => typeof node.type === 'string')[0].props.style].flat(Infinity)
++      .filter(Boolean).reduce((style: any, part: any) => ({ ...style, ...part }), {}).backgroundColor);
++    return fills.length === 1 && fills[0] === '#326FE5' && h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 0;
++  };
++  it('liquidity: both buys use the primary fill, the cancellation event stays plain', (t) => {
+     const h = setup(t, 'LiquidityScreen');
+     assert.equal(gradient(h, 'liquidity-compare-run'), true);
+     h.press('liquidity-compare-run');
+@@ -216,7 +221,7 @@ describe('guide buy executions on the app gradient', () => {
+     h.press('liquidity-cancel-run');
+     assert.equal(gradient(h, 'liquidity-trade-run'), true);
+   });
+-  it('order types: market and limit buys use the gradient, simulated sellers stay plain', (t) => {
++  it('order types: market and limit buys use the primary fill, simulated sellers stay plain', (t) => {
+     const h = setup(t, 'OrderTypesScreen');
+     assert.equal(gradient(h, 'orders-market-run'), true);
+     h.press('orders-market-run');
+diff --git a/frontend/src/screens/guide/guideLesson.test.ts b/frontend/src/screens/guide/guideLesson.test.ts
+index ff20cee8..4e04d028 100644
+--- a/frontend/src/screens/guide/guideLesson.test.ts
++++ b/frontend/src/screens/guide/guideLesson.test.ts
+@@ -457,7 +457,7 @@ describe('guide home and market basics lesson', () => {
+     assert.equal(h.scrolls.length, 0, 'a fill alone does not force a scroll');
+   });
+ 
+-  it('states the simulation, links its protection notice and runs both buys on the app gradient', (t) => {
++  it('states the simulation, links its protection notice and runs both buys on the app primary fill', (t) => {
+     const h = setup(t);
+     const texts = h.renderer.root.findAllByType('Text').map(textContent);
+     assert.equal(texts.includes('호가창은 현재 거래소에 제출되어 대기 중인 주문을 보여줍니다.'), false);
+@@ -474,7 +474,12 @@ describe('guide home and market basics lesson', () => {
+     assert.deepEqual(h.rootRoutes, [['MainTabs', { screen: 'MyTab', params: {
+       screen: 'Notices', initial: false, params: { noticeId: 'execution-gap-protection' },
+     } }]]);
+-    const gradient = (id: string) => h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 1;
++    // The app's primary action background: one flat brand-blue layer (2026-12-12; it was a two-stop gradient).
++    const gradient = (id: string) => {
++      const fills = h.find(id).findAll((node: any) => node.type?.name === 'PrimaryButtonBackground')
++        .map((layer: any) => flatten(layer.findAll((node: any) => typeof node.type === 'string')[0].props.style).backgroundColor);
++      return fills.length === 1 && fills[0] === '#326FE5' && h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 0;
++    };
+     assert.equal(gradient(ids.buyThree), true);
+     h.press(ids.buyThree);
+     h.tick(1000);
+diff --git a/frontend/src/screens/home/GeneralAccountHome.tsx b/frontend/src/screens/home/GeneralAccountHome.tsx
+index 4e55c607..42e96392 100644
+--- a/frontend/src/screens/home/GeneralAccountHome.tsx
++++ b/frontend/src/screens/home/GeneralAccountHome.tsx
+@@ -202,8 +202,9 @@ export default function GeneralAccountHome({
+ }
+ 
+ const styles = StyleSheet.create({
+-  assetOverview: { gap: 4, minWidth: 0 },
+-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12, paddingBottom: 24 },
++  assetOverview: { gap: 12, minWidth: 0 },
++  // 24 between sections; the last one ends 32 above the banner under the list.
++  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
+   warningBox: {
+     borderRadius: 12,
+     padding: 12,
+diff --git a/frontend/src/screens/home/GuestHomeScreen.tsx b/frontend/src/screens/home/GuestHomeScreen.tsx
+index 8cfb6840..392b5e71 100644
+--- a/frontend/src/screens/home/GuestHomeScreen.tsx
++++ b/frontend/src/screens/home/GuestHomeScreen.tsx
+@@ -2,7 +2,6 @@ import React from 'react';
+ import { useIsFocused } from '@react-navigation/native';
+ import { Platform, SafeAreaView, ScrollView, StyleSheet, View } from '../../theme/native';
+ import { semantic } from '../../theme/tokens';
+-import { useAppearance } from '../../theme/appearance';
+ import { getScreenContentStyle } from '../../theme/screenLayout';
+ import { usePullToRefresh } from '../../hooks/usePullToRefresh';
+ import type { HomeScreenProps } from '../../app/navigation/types';
+@@ -23,7 +22,6 @@ import HomeHotMarket, { useHomeHotMarket } from './HomeHotMarket';
+  */
+ export default function GuestHomeScreen(_props: HomeScreenProps) {
+   const rootNavigation = useRootNavigation();
+-  const { mode } = useAppearance();
+   // HOT reads (and re-reads) only while Home is in front; a return re-reads a stale list.
+   const hot = useHomeHotMarket(useIsFocused());
+   const refresh = usePullToRefresh([hot.refreshQuery]);
+@@ -37,7 +35,7 @@ export default function GuestHomeScreen(_props: HomeScreenProps) {
+     });
+ 
+   return (
+-    <SafeAreaView style={[styles.container, mode === 'light' && styles.lightCanvas]}>
++    <SafeAreaView style={styles.container}>
+       <View style={styles.body}>
+         <ScrollView testID="guest-home" refreshControl={refresh.refreshControl} contentContainerStyle={styles.content}>
+           <View style={styles.assetOverview}>
+@@ -54,8 +52,7 @@ export default function GuestHomeScreen(_props: HomeScreenProps) {
+ // Home's own frame (HomeScreen + GeneralAccountHome), unchanged.
+ const styles = StyleSheet.create({
+   container: { flex: 1, backgroundColor: semantic.screen },
+-  lightCanvas: { backgroundColor: semantic.raised },
+   body: { flex: 1 },
+-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12, paddingBottom: 24 },
+-  assetOverview: { gap: 4, minWidth: 0 },
++  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
++  assetOverview: { gap: 24, minWidth: 0 },
+ });
+diff --git a/frontend/src/screens/home/HomeAccountContext.tsx b/frontend/src/screens/home/HomeAccountContext.tsx
+index 95ad4012..a1968aa1 100644
+--- a/frontend/src/screens/home/HomeAccountContext.tsx
++++ b/frontend/src/screens/home/HomeAccountContext.tsx
+@@ -1,6 +1,6 @@
+ import React from 'react';
+ import { useQuery } from '@tanstack/react-query';
+-import { View, Text, StyleSheet, useWindowDimensions } from '../../theme/native';
++import { View, Text, StyleSheet } from '../../theme/native';
+ import { semantic } from '../../theme/tokens';
+ import { QUERY_KEYS } from '../../constants/queryKeys';
+ import { TEST_IDS } from '../../constants/testIds';
+@@ -15,7 +15,7 @@ import ErrorNotice from '../../components/states/ErrorNotice';
+ import { useAppearance } from '../../theme/appearance';
+ import { FINAL_RANKING_NOT_QUALIFIED_LABEL } from '../../features/record/seasonFinalResult';
+ import { getHomeTier } from './tierPresentation';
+-import TierEmblem, { tierEmblemWidth } from './TierEmblem';
++import TierEmblem from './TierEmblem';
+ 
+ export function useHomeAccountContext(account: TradingAccountDto | null) {
+   const season = account?.mode === 'season' ? account.season : null;
+@@ -60,19 +60,25 @@ export const HOME_PROFILE_AVATAR_SIZE = 36;
+  * The profile row under Home's header (2026-11-07): the mode or season title
+  * and the change action moved to the header (AccountSwitcher homeHeader), so
+  * this is the avatar and nickname on the canvas, then any account or season
+- * notice and the ranking read's failure. The rank lives on the 리그 tab; the
+- * season tier is shown next to the total assets (HomeTierBadge). The avatar
+- * (36dp) and nickname (18sp, wrapping) are a step larger than elsewhere.
++ * notice and the ranking read's failure. The rank lives on the 리그 tab; a
++ * season account's tier is a compact badge beside the nickname
++ * (HomeTierBadge), so the total assets below stay the screen's largest thing.
++ * The avatar (36dp) and nickname (18sp, wrapping) are a step larger than
++ * elsewhere.
+  */
+ export default function HomeAccountContext({ context }: { context: HomeAccountContextData }) {
+   const { meQuery, rankingQuery, hasSeason } = context;
+   return (
+     <View style={styles.context} testID={TEST_IDS.home.accountContext}>
++      {/* The badge follows the name; when the two cannot share the line it moves below, never over the name. */}
+       <View style={styles.identity}>
+-        {meQuery.isLoading ? <View style={styles.flex}><SectionSkeleton lines={1} /></View> : meQuery.data ? <>
+-          <ProfileAvatar profileImageUrl={meQuery.data.profileImageUrl} size={HOME_PROFILE_AVATAR_SIZE} testID="home-profile-avatar" />
+-          <Text testID={TEST_IDS.home.nickname} style={styles.nickname}>{meQuery.data.nickname}</Text>
+-        </> : <View style={styles.flex}><InlineEmptyState message="사용자 정보를 불러오지 못했습니다." /></View>}
++        {meQuery.isLoading ? <View style={styles.flex}><SectionSkeleton lines={1} /></View> : meQuery.data ? (
++          <View style={styles.person}>
++            <ProfileAvatar profileImageUrl={meQuery.data.profileImageUrl} size={HOME_PROFILE_AVATAR_SIZE} testID="home-profile-avatar" />
++            <Text testID={TEST_IDS.home.nickname} style={styles.nickname}>{meQuery.data.nickname}</Text>
++          </View>
++        ) : <View style={styles.flex}><InlineEmptyState message="사용자 정보를 불러오지 못했습니다." /></View>}
++        <HomeTierBadge context={context} />
+       </View>
+       <HomeAccountNotices />
+       {/* The tier still reads this ranking row; its failure keeps its own diagnostic. */}
+@@ -82,55 +88,26 @@ export default function HomeAccountContext({ context }: { context: HomeAccountCo
+   );
+ }
+ 
+-/**
+- * Emblem sizes beside the total assets (dp, before the optical scale), chosen
+- * from the visible Whale silhouette on common phones: the largest that still
+- * fits beside the performance lines without crowding them. Narrow screens and
+- * large text keep a smaller emblem so nothing overlaps or clips.
+- */
+-function homeTierBadgeSize(width: number, fontScale: number) {
+-  if (width < 360 || fontScale > 1.3) return 100;
+-  return width < 400 ? 132 : 140;
+-}
+-
+-/** One column for the emblem and its name, so the name centers under it. */
+-function useHomeTierColumn(context: HomeAccountContextData) {
+-  const { mode } = useAppearance();
+-  const { width, fontScale } = useWindowDimensions();
+-  const standing = readSeasonStanding(context, mode);
+-  const size = homeTierBadgeSize(width, fontScale);
+-  return { ...standing, size, column: standing.tier ? tierEmblemWidth(standing.tier.id, size) : size };
+-}
++/** The badge's emblem (dp, before the optical scale): one small size on every phone and text size. */
++export const HOME_TIER_BADGE_EMBLEM = 22;
+ 
+ /**
+- * The season tier emblem beside the total assets. The emblem keeps its
+- * original proportions; the numbers stay the primary information. The hero
+- * places it beside the total, or lower beside the performance lines when the
+- * total needs the width (HomeAssetHero). Its name is HomeTierName.
++ * The season tier as a compact badge beside the nickname: a small emblem in
++ * its original proportions and the tier's name, in one pill. Without a known
++ * tier the pill keeps a neutral mark and says why (확인 중, 미정, 자격 미충족).
++ * Never drawn for general or beginner accounts.
+  */
+ export function HomeTierBadge({ context }: { context: HomeAccountContextData }) {
+-  const { tier, size } = useHomeTierColumn(context);
++  const { mode } = useAppearance();
++  const { tier, tierLabel } = readSeasonStanding(context, mode);
+   if (!context.hasSeason) return null;
+   return (
+     <View testID="home-tier-badge" style={styles.tier}>
+-      {tier ? <TierEmblem tier={tier.id} size={size} /> :
+-        <View testID="home-tier-neutral" style={[styles.neutral, { width: size, height: size }]}
++      {tier ? <TierEmblem tier={tier.id} size={HOME_TIER_BADGE_EMBLEM} /> :
++        <View testID="home-tier-neutral" style={styles.neutral}
+           accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+-          <View style={styles.neutralRing}><Text style={styles.neutralMark}>—</Text></View>
++          <Text style={styles.neutralMark}>—</Text>
+         </View>}
+-    </View>
+-  );
+-}
+-
+-/**
+- * The tier name under the emblem, on the asset trend disclosure's line
+- * (HomeAssetTrend's `trailing`): both share the emblem's right-aligned column.
+- */
+-export function HomeTierName({ context }: { context: HomeAccountContextData }) {
+-  const { tierLabel, column } = useHomeTierColumn(context);
+-  if (!context.hasSeason) return null;
+-  return (
+-    <View style={[styles.tierNameColumn, { minWidth: column }]}>
+       <Text testID={TEST_IDS.home.tier} style={styles.tierName} accessibilityLabel={`시즌 티어 ${tierLabel}`}
+         accessibilityLiveRegion="polite">{tierLabel}</Text>
+     </View>
+@@ -141,15 +118,16 @@ const styles = StyleSheet.create({
+   // No card: one row on the canvas, 20 below the header (the content's 16 + 4).
+   context: { marginTop: 4, gap: 8 },
+   flex: { flex: 1, minWidth: 0 },
+-  identity: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minWidth: 0, minHeight: HOME_PROFILE_AVATAR_SIZE },
++  identity: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, minWidth: 0, minHeight: HOME_PROFILE_AVATAR_SIZE },
++  // Avatar and name never part: the name shrinks beside the avatar.
++  person: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minWidth: 0, flexShrink: 1 },
+   // Wraps (never clipped) for a long nickname or a large system font.
+-  nickname: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 18, fontWeight: '700', lineHeight: 27 },
+-  tier: { alignItems: 'center', flexShrink: 0 },
+-  tierNameColumn: { maxWidth: '100%', flexShrink: 1, alignItems: 'center' },
+-  // The same size and weight as the 보유종목 및 포지션 heading (HomeHoldings).
+-  tierName: { fontSize: 18, lineHeight: 27, fontWeight: '700', textAlign: 'center', color: semantic.text },
+-  neutral: { alignItems: 'center', justifyContent: 'center' },
+-  neutralRing: { width: '65%', height: '65%', borderRadius: 999, borderWidth: 1, borderColor: semantic.border, alignItems: 'center', justifyContent: 'center' },
+-  neutralMark: { fontSize: 22, color: semantic.muted },
++  nickname: { flexShrink: 1, minWidth: 0, fontSize: 18, fontWeight: '700', lineHeight: 27 },
++  // A pill: the emblem's slot, then the name. The name may wrap inside it at very large text.
++  tier: { flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: 30, maxWidth: '100%', flexShrink: 1,
++    paddingLeft: 8, paddingRight: 12, paddingVertical: 3, borderRadius: 9999, backgroundColor: semantic.raised },
++  tierName: { flexShrink: 1, minWidth: 0, fontSize: 13, lineHeight: 18, fontWeight: '700', color: semantic.text },
++  neutral: { width: HOME_TIER_BADGE_EMBLEM, height: HOME_TIER_BADGE_EMBLEM, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
++  neutralMark: { fontSize: 13, lineHeight: 18, color: semantic.muted },
+   notice: { fontSize: 13, lineHeight: 20, color: semantic.warning },
+ });
+diff --git a/frontend/src/screens/home/HomeAssetHero.tsx b/frontend/src/screens/home/HomeAssetHero.tsx
+index 1641e183..d7f23443 100644
+--- a/frontend/src/screens/home/HomeAssetHero.tsx
++++ b/frontend/src/screens/home/HomeAssetHero.tsx
+@@ -17,7 +17,7 @@ type Props = {
+   compactBottom?: boolean;
+   compactTop?: boolean;
+   unavailableMessage?: string;
+-  /** Season tier emblem, to the right of the numbers. */
++  /** An optional column to the right of the numbers; the total is fitted beside it (fitHeroTotal). Home passes none. */
+   aside?: React.ReactNode;
+ };
+ 
+@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
+   host: { minWidth: 0 },
+   heroRow: { paddingVertical: 12, flexDirection: 'row', alignItems: 'center', columnGap: HERO_ASIDE_GAP, minWidth: 0 },
+   // The total's column: everything the emblem leaves, independent of the amount.
+-  hero: { gap: 8, minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 },
++  hero: { gap: 4, minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+   aside: { flexShrink: 0, marginLeft: 'auto' },
+   measureClip: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0 },
+   measureRow: { position: 'absolute', left: 0, top: 0, width: 4096, flexDirection: 'row' },
+@@ -157,14 +157,15 @@ const styles = StyleSheet.create({
+   performanceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: HERO_ASIDE_GAP, rowGap: 8, minWidth: 0 },
+   compactBottom: { paddingBottom: 0 },
+   compactTop: { paddingTop: 0 },
+-  label: { fontSize: 18, fontWeight: '700', lineHeight: 27, color: semantic.secondary },
++  // Quiet: the amount under it is the screen's largest type.
++  label: { fontSize: 14, fontWeight: '600', lineHeight: 21, color: semantic.secondary },
+   // Sentences in the total's place: they wrap at any width and text size.
+   guestTitle: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: semantic.text },
+   guestMessage: { fontSize: 15, lineHeight: 23, color: semantic.secondary },
+   // A smaller fitted size keeps this line height, so the hero never jumps when the amount changes.
+-  total: { fontSize: HERO_TOTAL_FONT_SIZE, fontWeight: '700', lineHeight: 46, flexShrink: 1, fontVariant: ['tabular-nums'] },
++  total: { fontSize: HERO_TOTAL_FONT_SIZE, fontWeight: '800', letterSpacing: -0.8, lineHeight: 46, flexShrink: 1, fontVariant: ['tabular-nums'] },
+   performance: { gap: 4, marginTop: 4, flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 },
+-  metric: { fontSize: 14, lineHeight: 22, color: semantic.secondary },
+-  up: { color: financial.rise },
+-  down: { color: financial.fall },
++  metric: { fontSize: 14, lineHeight: 22, color: semantic.secondary, fontVariant: ['tabular-nums'] },
++  up: { color: financial.rise, fontWeight: '600' },
++  down: { color: financial.fall, fontWeight: '600' },
+ });
+diff --git a/frontend/src/screens/home/HomeAssetTrend.tsx b/frontend/src/screens/home/HomeAssetTrend.tsx
+index 1fc6ef5c..f381782f 100644
+--- a/frontend/src/screens/home/HomeAssetTrend.tsx
++++ b/frontend/src/screens/home/HomeAssetTrend.tsx
+@@ -1,6 +1,6 @@
+ import React, { useMemo } from 'react';
+ import { StyleSheet, Text, View } from '../../theme/native';
+-import { semantic } from '../../theme/tokens';
++import { primaryGradient, semantic } from '../../theme/tokens';
+ import { LineChart } from '../../components/charts';
+ import DisclosureTriangle from '../../components/common/DisclosureTriangle';
+ import ActionPressable from '../../components/common/ActionPressable';
+@@ -13,12 +13,13 @@ export const HOME_EQUITY_RANGES = ['7d', '30d', '90d', '180d', '360d'] as const;
+ export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
+ 
+ /**
+- * The disclosure and its content are adjacent in both account modes. A season
+- * account's tier name shares the disclosure's row (`trailing`), centered on
+- * the same line under the emblem above it.
++ * The disclosure (a pill right under the total assets) and its content are
++ * adjacent in both account modes. Collapsed by default: the daily history is
++ * read only once it is opened. Open, the chart sits on the canvas with no box
++ * of its own, under a row of period pills.
+  */
+ export default function HomeAssetTrend({
+-  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
++  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general,
+ }: {
+   expanded: boolean;
+   onToggle: () => void;
+@@ -29,7 +30,6 @@ export default function HomeAssetTrend({
+   failed: boolean;
+   error?: unknown;
+   general: boolean;
+-  trailing?: React.ReactNode;
+ }) {
+   const points = useMemo(() => equity?.points.map((point) => ({
+     x: point.snapshotDate,
+@@ -44,7 +44,10 @@ export default function HomeAssetTrend({
+       accessibilityState={{ expanded }}
+       aria-expanded={expanded}
+       onPress={onToggle}
+-      style={[styles.toggle, !!trailing && styles.toggleLead]}
++      // 36 visible, 44 to touch.
++      hitSlop={{ top: 4, bottom: 4 }}
++      feedback="button"
++      style={styles.toggle}
+     >
+       <Text style={styles.toggleText}>자산추이 보기</Text>
+       <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
+@@ -52,7 +55,7 @@ export default function HomeAssetTrend({
+   );
+   return (
+     <View style={styles.container}>
+-      {trailing ? <View style={styles.toggleRow}>{trailing}{toggle}</View> : toggle}
++      {toggle}
+       {expanded ? (
+         <View testID="home-trend-chart" style={styles.card}>
+           <View style={styles.header}>
+@@ -67,6 +70,7 @@ export default function HomeAssetTrend({
+                   accessibilityState={{ selected: period === range }}
+                   aria-selected={period === range}
+                   onPress={() => onRangeChange(period)}
++                  hitSlop={{ top: 4, bottom: 4 }}
+                   style={[styles.period, period === range && styles.selected]}
+                 >
+                   <Text style={[styles.periodText, period === range && styles.selectedText]}>
+@@ -104,23 +108,23 @@ export default function HomeAssetTrend({
+ 
+ const styles = StyleSheet.create({
+   container: { minWidth: 0 },
+-  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 8 },
+-  // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
+-  // tier name under the emblem and moves the disclosure to the next line.
+-  toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
+-  toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
++  // A pill at the hero's left edge.
++  toggle: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
++    paddingHorizontal: 14, borderRadius: 9999, backgroundColor: semantic.secondaryActionSurface },
+   toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
+-  // No outline: the transparent 1px border keeps the content inset unchanged.
+-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, padding: 16, backgroundColor: semantic.surface, gap: 12 },
+-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+-  heading: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: semantic.text },
+-  ranges: { flexDirection: 'row', flexBasis: 220, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'flex-end' },
+-  period: { minHeight: 44, minWidth: 44, flexGrow: 1, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2, borderBottomColor: semantic.border },
+-  selected: { borderBottomColor: semantic.info },
+-  periodText: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
+-  selectedText: { color: semantic.info, fontWeight: '700' },
++  // Open on the canvas: no surface, border or inset of its own.
++  card: { paddingTop: 16, gap: 12, minWidth: 0 },
++  header: { gap: 10, minWidth: 0 },
++  heading: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: semantic.text },
++  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minWidth: 0 },
++  // Pills, 36 tall with a 44 touch row (hitSlop); the chosen one is the brand blue.
++  period: { minHeight: 36, minWidth: 52, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center',
++    borderRadius: 9999, backgroundColor: semantic.raised },
++  selected: { backgroundColor: primaryGradient.colors[0] },
++  periodText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: semantic.secondary, fontVariant: ['tabular-nums'] },
++  selectedText: { color: primaryGradient.foreground, fontWeight: '700' },
+   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
+-  failure: { borderWidth: 1, borderColor: semantic.border, borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
++  failure: { borderRadius: 12, padding: 14, backgroundColor: semantic.raised, gap: 6 },
+   failureTitle: { fontSize: 15, fontWeight: '700', lineHeight: 21 },
+   failureMessage: { fontSize: 14, color: semantic.secondary, lineHeight: 20 },
+ });
+diff --git a/frontend/src/screens/home/HomeCommunityTicker.tsx b/frontend/src/screens/home/HomeCommunityTicker.tsx
+index 281b80f9..cc0ebec4 100644
+--- a/frontend/src/screens/home/HomeCommunityTicker.tsx
++++ b/frontend/src/screens/home/HomeCommunityTicker.tsx
+@@ -111,8 +111,8 @@ export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCo
+     return (
+       <View testID="home-community-ticker-loading" accessible={false} style={CARD}>
+         <View style={{ height: layout.height, gap: 10, justifyContent: 'center' }}>
+-          <View style={{ width: '45%', height: 14, borderRadius: 7, backgroundColor: semantic.raised }} />
+-          <View style={{ width: '90%', height: 14, borderRadius: 7, backgroundColor: semantic.raised }} />
++          <View style={{ width: '45%', height: 14, borderRadius: 7, backgroundColor: semantic.border }} />
++          <View style={{ width: '90%', height: 14, borderRadius: 7, backgroundColor: semantic.border }} />
+         </View>
+       </View>
+     );
+@@ -129,7 +129,9 @@ export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCo
+   return <InvitationCard kind={card.kind} layout={layout} onOpen={open} />;
+ }
+ 
+-const CARD = { backgroundColor: semantic.surface, borderRadius: 16, paddingTop: 14, paddingRight: 36, paddingBottom: 14, paddingLeft: 16 } as const;
++// The one filled block on Home's flat canvas: a tint, no outline (surface and
++// the Light canvas are nearly the same color).
++const CARD = { backgroundColor: semantic.raised, borderRadius: 16, paddingTop: 14, paddingRight: 36, paddingBottom: 14, paddingLeft: 16 } as const;
+ const SPOKEN = {
+   hot: { name: '커뮤니티 HOT 글', hint: '이 글의 본문과 댓글을 엽니다.' },
+   latest: { name: '커뮤니티 최신 글', hint: '이 글의 본문과 댓글을 엽니다.' },
+diff --git a/frontend/src/screens/home/HomeHoldings.tsx b/frontend/src/screens/home/HomeHoldings.tsx
+index fa431148..cd53a03d 100644
+--- a/frontend/src/screens/home/HomeHoldings.tsx
++++ b/frontend/src/screens/home/HomeHoldings.tsx
+@@ -83,8 +83,8 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
+       <Text accessibilityRole="header" style={styles.title}>보유종목 및 포지션</Text>
+       {/* Each area states its own empty result, never a combined repeat. */}
+       {empty ? <>
+-        <InlineEmptyState title="보유 중인 종목이 없습니다." testID="home-holdings-spot-empty" />
+-        <InlineEmptyState title="포지션이 없습니다." testID="home-holdings-futures-empty" />
++        <InlineEmptyState plain title="보유 중인 종목이 없습니다." testID="home-holdings-spot-empty" />
++        <View style={styles.emptyNext}><InlineEmptyState plain title="포지션이 없습니다." testID="home-holdings-futures-empty" /></View>
+       </> : <>
+       {positions && previewQuery.isError ? <ErrorState error={previewQuery.error}
+         title="보유종목을 새로 불러오지 못했습니다." message="이전 조회 내역입니다. 잠시 후 다시 시도해주세요."
+@@ -96,10 +96,10 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
+         {order.futuresUncompared ? <Text testID="home-holdings-fx-notice" style={styles.notice}>
+           환율을 확인할 수 없어 선물 포지션은 보유종목과 금액을 비교하지 않고 뒤에 표시합니다.</Text>
+           : rows.length && !order.topComparable ? <InlineEmptyState message="평가금액을 확인할 수 없어 대표 보유자산을 결정할 수 없습니다." /> : null}
+-        {rows.map(entry => entry.kind === 'spot'
+-          ? <PositionAssetRow key={entry.key} position={entry.position}
++        {rows.map((entry, index) => entry.kind === 'spot'
++          ? <PositionAssetRow key={entry.key} position={entry.position} last={index === rows.length - 1}
+             testID={TEST_IDS.home.positionItem(entry.position.assetId)} onPress={() => onOpenAsset(entry.position.assetId)} />
+-          : <FuturesPositionRow key={entry.key} testID={`home-futures-${entry.position.id}`}
++          : <FuturesPositionRow key={entry.key} testID={`home-futures-${entry.position.id}`} last={index === rows.length - 1}
+             position={futuresHolding(entry.position)} evaluatedAt={futures.data?.evaluatedAt ?? ''} now={futures.clock}
+             onPress={() => rootNavigation.navigate('MainTabs', openInMarketTab('Futures',
+               { accountId, instrumentId: entry.position.instrumentId }))} />)}
+@@ -123,7 +123,7 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
+ }
+ 
+ /**
+- * Guest browsing's 보유종목 및 포지션: the same card and heading with what
++ * Guest browsing's 보유종목 및 포지션: the same section and heading with what
+  * signing in shows here. Nothing is read — no positions, no futures, no
+  * cached or sample holdings.
+  */
+@@ -131,17 +131,21 @@ export function HomeGuestHoldings() {
+   return (
+     <View testID="home-guest-holdings" style={styles.card}>
+       <Text accessibilityRole="header" style={styles.title}>보유종목 및 포지션</Text>
+-      <InlineEmptyState title="로그인하면 보유 중인 종목과 포지션을 확인할 수 있습니다." />
++      <InlineEmptyState plain title="로그인하면 보유 중인 종목과 포지션을 확인할 수 있습니다." />
+     </View>
+   );
+ }
+ 
+ const styles = StyleSheet.create({
+-  // No outline: the transparent 1px border keeps the content inset unchanged.
+-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, paddingHorizontal: 16,
+-    paddingVertical: 10, backgroundColor: semantic.surface, gap: 4 },
+-  title: { fontSize: 18, lineHeight: 27, fontWeight: '700', color: semantic.text },
+-  notice: { fontSize: 13, lineHeight: 20, color: semantic.warning },
+-  toggle: { minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, backgroundColor: semantic.secondaryActionSurface },
++  // An open section: a hairline above, then the heading and rows divided by
++  // their own hairlines (PositionAssetRow, FuturesPositionRow; none under the
++  // last, where the next section's hairline follows). No box, and none inside
++  // it either: an empty area is a plain line.
++  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 20, minWidth: 0 },
++  title: { fontSize: 18, lineHeight: 27, fontWeight: '700', color: semantic.text, marginBottom: 2 },
++  notice: { fontSize: 13, lineHeight: 20, color: semantic.warning, paddingVertical: 8 },
++  // The second empty area, divided from the first as two rows would be.
++  emptyNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
++  toggle: { minHeight: 44, marginTop: 14, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, backgroundColor: semantic.secondaryActionSurface },
+   action: { fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
+ });
+diff --git a/frontend/src/screens/home/HomeHotMarket.tsx b/frontend/src/screens/home/HomeHotMarket.tsx
+index 5b8d516b..fe33e34f 100644
+--- a/frontend/src/screens/home/HomeHotMarket.tsx
++++ b/frontend/src/screens/home/HomeHotMarket.tsx
+@@ -114,12 +114,12 @@ export default function HomeHotMarket({ hot, onOpenAsset, onOpenMarket }: {
+ }
+ 
+ const styles = StyleSheet.create({
+-  // No outline: the transparent 1px border keeps the content inset unchanged.
+-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, padding: 16, gap: 8, backgroundColor: semantic.surface },
++  // An open section like 보유종목 및 포지션: a hairline above, rows on the canvas.
++  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 20, gap: 8, minWidth: 0 },
+   heading: { fontSize: 18, lineHeight: 27, fontWeight: '700' },
+   caption: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
+-  row: { flexDirection: 'row', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: semantic.border, minHeight: 44 },
+-  rank: { fontSize: 14, lineHeight: 23, fontWeight: '700', color: semantic.secondary },
++  row: { flexDirection: 'row', gap: 8, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, minHeight: 44 },
++  rank: { minWidth: 14, fontSize: 14, lineHeight: 23, fontWeight: '700', color: semantic.secondary, fontVariant: ['tabular-nums'] },
+   rowContent: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' },
+   // The logo's 40 + 10 beside the names' former 100 before the values wrap below.
+   leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 },
+@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
+   price: { fontSize: 15, lineHeight: 23, fontWeight: '600', textAlign: 'right', fontVariant: ['tabular-nums'] },
+   change: { fontSize: 13, lineHeight: 20, textAlign: 'right', fontVariant: ['tabular-nums'] },
+   exception: { fontSize: 12, lineHeight: 18, textAlign: 'right', color: semantic.warning },
+-  marketAction: { minHeight: 44, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
++  marketAction: { minHeight: 48, marginTop: 4, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 9999 },
+   actionText: { fontSize: 13, lineHeight: 20, color: primaryGradient.foreground, fontWeight: '600' },
+ });
+diff --git a/frontend/src/screens/home/HomeScreen.tsx b/frontend/src/screens/home/HomeScreen.tsx
+index d30294d7..daf82c0e 100755
+--- a/frontend/src/screens/home/HomeScreen.tsx
++++ b/frontend/src/screens/home/HomeScreen.tsx
+@@ -2,7 +2,6 @@ import { semantic } from '../../theme/tokens';
+ import React, { useEffect, useLayoutEffect, useState } from 'react';
+ import { useIsFocused } from '@react-navigation/native';
+ import { StyleSheet, SafeAreaView, View } from '../../theme/native';
+-import { useAppearance } from '../../theme/appearance';
+ 
+ import type { HomeScreenProps } from '../../app/navigation/types';
+ import { useRootNavigation } from '../../app/navigation/navigationHooks';
+@@ -61,7 +60,6 @@ export default function HomeScreen({ navigation }: Props) {
+   const accountContext = useHomeAccountContext(selectedAccount);
+   const hot = useHomeHotMarket(!!selectedAccount);
+   const communityHot = useHomeCommunityHot(!!selectedAccount);
+-  const { mode } = useAppearance();
+   const focused = useIsFocused();
+   // 보상 (2026-10-20): general accounts only — never season or beginner.
+   const rewardAccount = selectedAccount?.mode === 'general' ? selectedAccount : null;
+@@ -145,7 +143,7 @@ export default function HomeScreen({ navigation }: Props) {
+     });
+ 
+   return (
+-    <SafeAreaView style={[styles.container, mode === 'light' && styles.lightCanvas]}>
++    <SafeAreaView style={styles.container}>
+       <View style={styles.body}>
+         {selectedAccount.mode !== 'season' ? (
+           <GeneralAccountHome
+@@ -174,7 +172,9 @@ export default function HomeScreen({ navigation }: Props) {
+         )}
+       </View>
+       {/* The banner (2026-11-07): Home's last band, right above the tab bar, for
+-          every mode; the body above gives it room, so nothing is covered. */}
++          every mode. It sits below the body, never over it; the body's scroll
++          content ends with HOME_CONTENT_STYLE's bottom padding, so HOT's last
++          row and button scroll clear of the banner's top edge. */}
+       <BannerAdSlot testID="home-banner-ad" />
+       {rewardSheet}
+     </SafeAreaView>
+@@ -182,10 +182,8 @@ export default function HomeScreen({ navigation }: Props) {
+ }
+ 
+ const styles = StyleSheet.create({
++  // One flat canvas in both appearances: Home's sections are open lists
++  // separated by space and hairlines, not cards over a tinted canvas.
+   container: { flex: 1, backgroundColor: semantic.screen },
+-  // Borderless Home cards are separated by surface over canvas. Light screen
+-  // and surface are nearly identical, so Light Home uses the existing raised
+-  // tone as its canvas; Dark keeps screen, already distinct from surface.
+-  lightCanvas: { backgroundColor: semantic.raised },
+   body: { flex: 1 },
+ });
+diff --git a/frontend/src/screens/home/PortfolioScreen.tsx b/frontend/src/screens/home/PortfolioScreen.tsx
+index 02beda4f..7b1137e0 100755
+--- a/frontend/src/screens/home/PortfolioScreen.tsx
++++ b/frontend/src/screens/home/PortfolioScreen.tsx
+@@ -509,7 +509,7 @@ export default function PortfolioScreen({ navigation }: Props) {
+         }
+         renderItem={({ item }) => (
+           <View style={styles.positionRow}>
+-            <PositionAssetRow position={item}
++            <PositionAssetRow enclosed position={item}
+               testID={TEST_IDS.portfolio.positionItem(item.assetId)}
+               onPress={() =>
+                 rootNavigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: item.assetId, returnTab: 'HomeTab' }))
+diff --git a/frontend/src/screens/home/SeasonAccountHome.tsx b/frontend/src/screens/home/SeasonAccountHome.tsx
+index d1857885..5feca2c9 100644
+--- a/frontend/src/screens/home/SeasonAccountHome.tsx
++++ b/frontend/src/screens/home/SeasonAccountHome.tsx
+@@ -31,7 +31,7 @@ import HomeAssetHero from './HomeAssetHero';
+ import HomeHoldings, { useHomeHoldings } from './HomeHoldings';
+ import HomeHotMarket, { type HomeHotMarketData } from './HomeHotMarket';
+ import HomeCommunityTicker, { type HomeCommunityHotData } from './HomeCommunityTicker';
+-import HomeAccountContext, { HomeTierBadge, HomeTierName, type HomeAccountContextData } from './HomeAccountContext';
++import HomeAccountContext, { type HomeAccountContextData } from './HomeAccountContext';
+ import type { AssetType } from '../../features/market/api';
+ 
+ /**
+@@ -225,7 +225,6 @@ export default function SeasonAccountHome({
+           finalResult={portfolio.finalResult}
+           settled={isSettled || !!portfolio.finalResult}
+           unavailableMessage={portfolioNotice?.message}
+-          aside={<HomeTierBadge context={accountContext} />}
+         />
+ 
+         <HomeAssetTrend
+@@ -238,7 +237,6 @@ export default function SeasonAccountHome({
+           failed={equityQuery.isError}
+           error={equityQuery.error}
+           general={false}
+-          trailing={<HomeTierName context={accountContext} />}
+         />
+       </View>
+       <HomeCommunityTicker hot={communityHot} season />
+@@ -255,8 +253,9 @@ export default function SeasonAccountHome({
+ }
+ 
+ const styles = StyleSheet.create({
+-  assetOverview: { gap: 4, minWidth: 0 },
+-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12, paddingBottom: 24 },
++  assetOverview: { gap: 12, minWidth: 0 },
++  // 24 between sections; the last one ends 32 above the banner under the list.
++  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24, paddingBottom: 32 },
+   warningBox: {
+     borderRadius: 12,
+     padding: 12,
+diff --git a/frontend/src/screens/home/TierCard.tsx b/frontend/src/screens/home/TierCard.tsx
+index 5b303a6c..8cb87c01 100644
+--- a/frontend/src/screens/home/TierCard.tsx
++++ b/frontend/src/screens/home/TierCard.tsx
+@@ -1,6 +1,7 @@
+ import React, { useState } from 'react';
+ import { Animated, StyleSheet, View, useWindowDimensions, type TextStyle } from '../../theme/native';
+ import type { AppearanceMode } from '../../theme/appearance';
++import { semantic } from '../../theme/tokens';
+ import type { getHomeTier } from './tierPresentation';
+ import TierCardBackground from './TierCardBackground';
+ import TierCardStage, { useTierStage, type TierSpotlight } from './TierCardStage';
+@@ -27,14 +28,20 @@ export function tierForeground(tier: TierPresentation, mode: AppearanceMode): Te
+  *
+  * `spotlight` (내 순위) adds light around the emblem and moves the emblem
+  * itself; the information and the caption render exactly as without it.
++ *
++ * `plain` keeps the two columns on a flat surface with a hairline outline: no
++ * facet artwork and no light layers, so the emblem and the figures are the
++ * only things drawn. A `spotlight` then moves the emblem alone (its entrance
++ * drop, the top tiers' float).
+  */
+-export default function TierCard({ tier, mode, emblemSize, caption, testID, spotlight, children }: {
++export default function TierCard({ tier, mode, emblemSize, caption, testID, spotlight, plain = false, children }: {
+   tier: TierPresentation;
+   mode: AppearanceMode;
+   emblemSize: number;
+   caption?: React.ReactNode;
+   testID?: string;
+   spotlight?: TierSpotlight;
++  plain?: boolean;
+   children: React.ReactNode;
+ }) {
+   const { fontScale } = useWindowDimensions();
+@@ -42,11 +49,12 @@ export default function TierCard({ tier, mode, emblemSize, caption, testID, spot
+   const background = TIER_BACKGROUNDS[tier.id][mode];
+   const corner = tier.id === 'whale' ? 0.05 : 0.04;
+   const headingTop = tier.id === 'whale' ? 0.06 : 0;
+-  const padding = { horizontal: Math.max(12, width * 0.035), top: Math.max(14, width * headingTop + 10), bottom: Math.max(14, width * corner) };
++  const padding = plain ? PLAIN_PADDING
++    : { horizontal: Math.max(12, width * 0.035), top: Math.max(14, width * headingTop + 10), bottom: Math.max(14, width * corner) };
+   const stacked = fontScale > 1.3;
+   // Outside the background's tier/appearance key: Light/Dark keeps the motion running.
+   // The light is placed from sizes and the paddings rendered here, never from a view's onLayout x/y.
+-  const stage = useTierStage(spotlight ? { tier: tier.id, mode, emblemSize, stacked, spotlight, padding } : null);
++  const stage = useTierStage(spotlight ? { tier: tier.id, mode, emblemSize, stacked, spotlight, padding, lights: !plain } : null);
+   const emblem = stage ? (
+     <View style={styles.emblem} onLayout={stage.onColumnLayout}>
+       {/* Transforms move the emblem only: its slot, and the caption under it, keep their layout.
+@@ -64,16 +72,17 @@ export default function TierCard({ tier, mode, emblemSize, caption, testID, spot
+     </View>
+   );
+   return (
+-    <View testID={testID} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={[styles.card, stacked && styles.stacked, {
++    <View testID={testID} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={[styles.card, stacked && styles.stacked, plain ? styles.plain : {
+       backgroundColor: tier.palette.backgroundColor,
+       borderRadius: width * corner,
++      minHeight: width ? width / (background.width / background.height) : undefined,
++    }, {
+       paddingHorizontal: padding.horizontal,
+       paddingTop: padding.top,
+       paddingBottom: padding.bottom,
+-      minHeight: width ? width / (background.width / background.height) : undefined,
+     }]}>
+-      <TierCardBackground key={`${tier.id}-${mode}`} tier={tier.id} mode={mode} />
+-      {stage ? <TierCardStage stage={stage} /> : null}
++      {plain ? null : <TierCardBackground key={`${tier.id}-${mode}`} tier={tier.id} mode={mode} />}
++      {stage && !plain ? <TierCardStage stage={stage} /> : null}
+       {stacked ? emblem : null}
+       <View style={[styles.info, !stacked && styles.infoBeside]}>{children}</View>
+       {stacked ? null : emblem}
+@@ -81,8 +90,11 @@ export default function TierCard({ tier, mode, emblemSize, caption, testID, spot
+   );
+ }
+ 
++const PLAIN_PADDING = { horizontal: 16, top: 16, bottom: 16 };
++
+ const styles = StyleSheet.create({
+   card: { flexDirection: 'row', alignItems: 'center', gap: 4, overflow: 'hidden', minWidth: 0 },
++  plain: { backgroundColor: semantic.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: semantic.border, borderRadius: 14 },
+   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+   info: { minWidth: 0, gap: 6 },
+   infoBeside: { flex: 1 },
+diff --git a/frontend/src/screens/home/TierCardStage.tsx b/frontend/src/screens/home/TierCardStage.tsx
+index ed0ea5e9..c9358f61 100644
+--- a/frontend/src/screens/home/TierCardStage.tsx
++++ b/frontend/src/screens/home/TierCardStage.tsx
+@@ -100,9 +100,15 @@ function useSize() {
+  * off (the card renders as before). The drop's first frame is decided before
+  * paint: an owed entrance starts hidden, never from the rest pose. `padding`
+  * is what TierCard renders.
++ *
++ * `lights: false` (the flat card, which draws no TierCardStage) moves the
++ * emblem alone: its drop and, for the top tiers, its float. Nothing that only
++ * the light layers would show is animated — no beam, floor or particle loop,
++ * no landing flash or ring.
+  */
+ export function useTierStage(input: {
+   tier: HomeTier; mode: AppearanceMode; emblemSize: number; stacked: boolean; spotlight: TierSpotlight; padding: StageCard['padding'];
++  lights?: boolean;
+ } | null): TierStage | null {
+   const reduced = useReducedMotion();
+   const settled = useReducedMotionSettled();
+@@ -113,6 +119,7 @@ export function useTierStage(input: {
+   const memory = input?.spotlight.memory ?? STANDING_SPOTLIGHT_MEMORY;
+   const emblemSize = input?.emblemSize ?? 0;
+   const stacked = input?.stacked ?? false;
++  const lights = input?.lights ?? true;
+   const bobPeriod = look?.bobPeriod ?? null;
+   const motion = settled && !reduced;
+   const native = Platform.OS !== 'web';
+@@ -162,12 +169,19 @@ export function useTierStage(input: {
+     resting.delete(drop);
+     drop.setValue(0); values.ring.setValue(0); values.flash.setValue(0);
+     const fall = timing(drop, { toValue: 3, duration: STAGE_TIMING.drop, easing: dropEasing });
+-    const ring = timing(values.ring, { toValue: 1, duration: STAGE_TIMING.ring, delay: STAGE_TIMING.ringDelay, easing: EASE_OUT });
+-    const animations = [fall, timing(values.flash, { toValue: 1, duration: STAGE_TIMING.flash, easing: EASE_OUT }), ring];
++    const light = lights ? [
++      timing(values.flash, { toValue: 1, duration: STAGE_TIMING.flash, easing: EASE_OUT }),
++      timing(values.ring, { toValue: 1, duration: STAGE_TIMING.ring, delay: STAGE_TIMING.ringDelay, easing: EASE_OUT }),
++    ] : [];
++    const animations = [fall, ...light];
++    // The entrance ends with its last animation: the ring, or the drop alone without the lights.
++    const last = animations[animations.length - 1];
+     animations.forEach((animation) => animation.start(
+-      animation === ring ? ({ finished }) => { if (finished) setEntrance(null); }
+-      : animation === fall ? ({ finished }) => { if (finished) resting.add(drop); }
+-      : undefined));
++      animation === fall || animation === last ? ({ finished }) => {
++        if (!finished) return;
++        if (animation === fall) resting.add(drop);
++        if (animation === last) setEntrance(null);
++      } : undefined));
+     // Interrupted (paused, reduced, another tier): settle at once; it is not replayed. The ring and
+     // the flash are drawn only while entering and restart from 0, so their last frames do not matter.
+     return () => {
+@@ -176,7 +190,7 @@ export function useTierStage(input: {
+       settle(drop);
+       setEntrance(null);
+     };
+-  }, [drop, entering, native, resting, settle, values]);
++  }, [drop, entering, lights, native, resting, settle, values]);
+ 
+   // Loop time survives pauses; another tier starts its loops from the beginning.
+   const clock = useRef<{ tier: HomeTier | null; elapsed: number }>({ tier: null, elapsed: 0 });
+@@ -186,16 +200,18 @@ export function useTierStage(input: {
+     const run = clock.current;
+     const started = performance.now();
+     const stops = [
+-      runLoop(values.sway, STAGE_TIMING.sway * 2, 0, run.elapsed, native),
+-      runLoop(values.pulse, STAGE_TIMING.pulse, 0, run.elapsed, native),
++      ...(lights ? [
++        runLoop(values.sway, STAGE_TIMING.sway * 2, 0, run.elapsed, native),
++        runLoop(values.pulse, STAGE_TIMING.pulse, 0, run.elapsed, native),
++      ] : []),
+       ...(bobPeriod ? [runLoop(values.bob, bobPeriod, 0, run.elapsed, native)] : []),
+-      ...PARTICLES.map((particle, index) => runLoop(values.particles[index], particle.period, particle.delay, run.elapsed, native)),
++      ...(lights ? PARTICLES.map((particle, index) => runLoop(values.particles[index], particle.period, particle.delay, run.elapsed, native)) : []),
+     ];
+     return () => {
+       stops.forEach((stop) => stop());
+       run.elapsed += performance.now() - started;
+     };
+-  }, [bobPeriod, motion, native, paused, tier, values]);
++  }, [bobPeriod, lights, motion, native, paused, tier, values]);
+ 
+   // Sizes only: RN-Web reports a view when its content box resizes (ResizeObserver), so its x/y can
+   // be an old place, and the card itself is not reported when only its padding grows. The stage's
+diff --git a/frontend/src/screens/home/heroTotalFit.test.ts b/frontend/src/screens/home/heroTotalFit.test.ts
+index 776a2ce5..959a70f6 100644
+--- a/frontend/src/screens/home/heroTotalFit.test.ts
++++ b/frontend/src/screens/home/heroTotalFit.test.ts
+@@ -10,7 +10,8 @@ const { interactionHarness, React, act, flatten } = require('../../../test/inter
+ // Emblem columns as Home sizes them (TierEmblem: prepared silhouette × size/160 × optical scale).
+ const OPTICAL = { bronze: 1, silver: 1.005, gold: 1.01, platinum: 1.015, diamond: 0.985, whale: 1.065 } as const;
+ const emblemWidth = (tier: keyof typeof OPTICAL, size: number) => preparation[tier].displayAt160.width * size / 160 * OPTICAL[tier];
+-// Home's emblem size rule (HomeAccountContext homeTierBadgeSize) and content width (16 dp gutters).
++// The widest column the hero's aside slot is fitted for: the tier emblem Home drew there until 2026-12-12
++// (100 / 132 / 140 by phone and text size), and Home's content width (16 dp gutters).
+ const badgeSize = (width: number, fontScale: number) => width < 360 || fontScale > 1.3 ? 100 : width < 400 ? 132 : 140;
+ const row = (width: number) => width - 32;
+ // A conservative model of the bold tabular total at 36: digits 21, commas 10, 원 36 (dp).
+diff --git a/frontend/src/screens/home/heroTotalFit.ts b/frontend/src/screens/home/heroTotalFit.ts
+index 166bb3ec..1ab2b5e6 100644
+--- a/frontend/src/screens/home/heroTotalFit.ts
++++ b/frontend/src/screens/home/heroTotalFit.ts
+@@ -1,8 +1,8 @@
+ /** Home's total assets type size: the base, before the system font scale. */
+ export const HERO_TOTAL_FONT_SIZE = 36;
+-/** Never smaller than the 총 자산 label above it (18, bold). */
++/** The smallest fitted size: half the base, still well above the 총 자산 label (14). */
+ export const HERO_TOTAL_MIN_FONT_SIZE = 18;
+-/** Between the total's column and the tier emblem. */
++/** Between the total's column and a column beside it (`aside`). */
+ export const HERO_ASIDE_GAP = 12;
+ // Kept free on the line. Glyph advances do not scale exactly linearly with
+ // the font size (renderers round each glyph's advance: 232 dp at 36 measured
+diff --git a/frontend/src/screens/home/holdingsAndPositions.test.ts b/frontend/src/screens/home/holdingsAndPositions.test.ts
+index 0a3b3148..6652ddfd 100644
+--- a/frontend/src/screens/home/holdingsAndPositions.test.ts
++++ b/frontend/src/screens/home/holdingsAndPositions.test.ts
+@@ -13,6 +13,10 @@ const listRows = h => h.node('home-holdings').findAll(node => node.type === 'Pre
+ const headers = h => h.node('home-holdings').findAll(node => typeof node.type === 'string' && node.props.accessibilityRole === 'header')
+   .map(node => node.props.children);
+ const fxReads = h => h.requests.filter(request => request.section === 'fx').length;
++/** Per listed row, in order: does it drop the divider under it (the open list's last row)? */
++const dividerDropped = h => h.node('home-holdings').findAll(node => node.type === 'Pressable'
++  && /^home-(position-item|futures)-/.test(node.props.testID ?? ''))
++  .map(node => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean)).borderBottomWidth === 0);
+ 
+ for (const mode of ['general', 'season', 'beginner']) for (const [spot, future] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+   it(`${mode}: Spot ${spot} / Futures ${future} form one list by amount and navigate to their domain`, async t => {
+@@ -26,14 +30,19 @@ for (const mode of ['general', 'season', 'beginner']) for (const [spot, future]
+     const empties = h.renderer.root.findAllByType('InlineEmptyState').map(node => [node.props.title, node.props.message ?? null]);
+     assert.deepEqual(empties, spot === 0 && future === 0
+       ? [['보유 중인 종목이 없습니다.', null], ['포지션이 없습니다.', null]] : []);
++    // An open section: an empty area is a plain line, never a box inside it.
++    assert.equal(h.renderer.root.findAllByType('InlineEmptyState').every(node => node.props.plain === true), true);
+     // Collapsed: the single largest row of both domains.
+     assert.deepEqual(listRows(h), future ? [futuresId] : spot ? [spotId] : []);
++    // Rows are divided by hairlines; the last has none under it (the next section's line follows).
++    assert.deepEqual(dividerDropped(h), spot + future ? [true] : []);
+     // The rate is read only when KRW spot values and USD notionals must be compared.
+     assert.equal(fxReads(h) > 0, !!(spot && future));
+     assert.equal(h.node('home-holdings-toggle') !== undefined, spot + future > 1);
+     if (spot + future > 1) {
+       await h.press('home-holdings-toggle');
+       assert.deepEqual(listRows(h), [futuresId, spotId]);
++      assert.deepEqual(dividerDropped(h), [false, true]);
+     }
+     if (spot) {
+       assert.equal(h.positions[mode][0].quantity, '1');
+@@ -170,6 +179,10 @@ for (const screen of ['wallet', 'portfolio']) for (const [spot, future] of [[0,
+       ...(future ? [] : [['포지션이 없습니다.', null]]),
+     ];
+     assert.deepEqual(empties.filter(([title]) => /보유|포지션/.test(String(title))), expected);
++    // The 포지션 section's empty line is plain on both screens; the Wallet's open 보유종목 too (the Portfolio list keeps its box).
++    const plain = Object.fromEntries(h.renderer.root.findAllByType('InlineEmptyState').map(node => [node.props.title, node.props.plain === true]));
++    if (!future) assert.equal(plain['포지션이 없습니다.'], true);
++    if (!spot) assert.equal(plain['보유 중인 종목이 없습니다.'], screen === 'wallet');
+     assert.equal(empties.some(([title, message]) => [title, message].includes('데이터가 없습니다.')), false);
+   });
+ }
+diff --git a/frontend/src/screens/home/homeTier.test.ts b/frontend/src/screens/home/homeTier.test.ts
+index f9cc0e14..c9e975fe 100644
+--- a/frontend/src/screens/home/homeTier.test.ts
++++ b/frontend/src/screens/home/homeTier.test.ts
+@@ -1,6 +1,7 @@
+ import assert from 'node:assert/strict';
+ import { createRequire } from 'node:module';
+ import { it } from 'node:test';
++import { semantic } from '../../theme/tokens.ts';
+ import { getHomeTier } from './tierPresentation.ts';
+ const require = createRequire(import.meta.url);
+ const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
+@@ -18,25 +19,30 @@ function setup() {
+     '../../components/states/InlineEmptyState': { __esModule: true, default: 'Empty' },
+     './AdminDiagnosticPanel': { __esModule: true, default: () => null },
+   });
+-  // The account box and the tier badge beside the total assets share one context.
++  // The account box draws the tier itself: a compact badge beside the nickname (2026-12-12).
+   const Card = module.default;
+-  const Badge = module.HomeTierBadge;
+-  const Name = module.HomeTierName;
+   const context = {
+     hasSeason: true, seasonId: 'selected-season', rankType: 'daily',
+     meQuery: { data: { nickname: 'mycroft', profileImageUrl: null } },
+     rankingQuery: { isLoading: false, isError: false, data: { state: 'available', myRanking: { state: 'available', rank: 12, provisionalTier: 'gold', finalTier: 'diamond' } } },
+   };
+-  const tree = () => React.createElement(React.Fragment, null,
+-    React.createElement(Card, { context }), React.createElement('Hero', null, React.createElement(Badge, { context })),
+-    React.createElement('Trend', null, React.createElement(Name, { context })));
++  const tree = () => React.createElement(Card, { context });
+   const renderer = h.render(tree());
+   const node = id => renderer.root.findAll(n => typeof n.type === 'string' && n.props.testID === id)[0];
+-  // Home's profile row (the account box under the header): avatar, nickname and notices.
++  // Home's profile row (the account box under the header): avatar, nickname, tier badge and notices.
+   const box = () => renderer.root.findAll(n => n.type === 'View' && n.props.testID === 'home-account-context')[0];
+-  return { h, context, renderer, node, box, update: () => act(() => renderer.update(tree())), close: () => act(() => renderer.unmount()) };
++  /** How many host nodes with this testID the account box holds. */
++  const inBox = id => box().findAll(n => typeof n.type === 'string' && n.props.testID === id).length;
++  return { h, module, context, renderer, node, box, inBox, update: () => act(() => renderer.update(tree())), close: () => act(() => renderer.unmount()) };
+ }
+ 
++/** The nearest host (string-typed) ancestor. */
++const hostParent = (node: any) => {
++  let parent = node.parent;
++  while (parent && typeof parent.type !== 'string') parent = parent.parent;
++  return parent;
++};
++
+ for (const [canonical, name, id] of [
+   ['bronze', 'Bronze', 'bronze'], ['silver', 'Silver', 'silver'], ['gold', 'Gold', 'gold'],
+   ['platinum', 'Platinum', 'platinum'], ['diamond', 'Diamond', 'diamond'], ['master', 'Whale', 'whale'],
+@@ -52,13 +58,14 @@ for (const [canonical, name, id] of [
+   assert.equal(h.node('home-rank') === undefined, true);
+   assert.equal(h.node('home-whale-subject') === undefined, true);
+   assert.equal(h.node('home-whale-wave') === undefined, true);
+-  // The emblem sits beside the total assets; Home's account box carries no tier art.
+-  assert.ok(h.renderer.root.findByType('Hero').findAll((n: any) => n.props.testID === `home-emblem-${id}`).length === 1);
+-  assert.equal(h.box().findAll((n: any) => n.props.testID === `home-emblem-${id}`).length, 0);
+-  // Its name sits on the asset trend disclosure's line, not inside the hero.
+-  assert.equal(h.renderer.root.findByType('Trend').findAll((n: any) => n.props.testID === 'home-tier').length > 0, true);
+-  assert.equal(h.renderer.root.findByType('Hero').findAll((n: any) => n.props.testID === 'home-tier').length, 0);
++  // The emblem and its name are one badge inside the account box, beside the nickname; no tier art behind them.
++  assert.equal(h.inBox(`home-emblem-${id}`), 1);
++  assert.equal(h.inBox('home-tier'), 1);
++  const badge = h.node('home-tier-badge');
++  assert.equal(badge.findAll((n: any) => typeof n.type === 'string' && n.props.testID === `home-emblem-${id}`).length, 1);
++  assert.equal(badge.findAll((n: any) => typeof n.type === 'string' && n.props.testID === 'home-tier').length, 1);
+   assert.equal(h.node(`home-tier-background-${id}-light`) === undefined, true);
++  assert.equal(h.node(`home-tier-background-${id}-dark`) === undefined, true);
+   // The box no longer draws the account switcher (its title and change chip are the header's) but keeps the notices.
+   assert.equal(h.renderer.root.findAllByType('AccountSwitcher').length, 0);
+   assert.equal(h.box().findAllByType('AccountNotices').length, 1);
+@@ -132,15 +139,35 @@ it('general account has no tier, frame, background or rank; missing me does not
+   assert.ok(h.node('home-emblem-gold'));
+   h.context.hasSeason = false; h.context.seasonId = null; h.update();
+   for (const id of ['home-tier', 'home-tier-image', 'home-tier-neutral', 'home-rank', 'home-tier-badge']) assert.equal(h.node(id) === undefined, true);
+-  assert.equal(h.renderer.root.findByType('Trend').findAll((n: any) => typeof n.type === 'string' && n.type !== 'Trend').length, 0);
++  assert.equal(h.renderer.root.findAll((n: any) => typeof n.type === 'string' && String(n.props.testID ?? '').startsWith('home-emblem-')).length, 0);
++  // The nickname keeps its place without the badge.
++  assert.equal(h.inBox('home-nickname'), 0, 'no nickname without me');
++  h.context.meQuery.data = { nickname: 'mycroft', profileImageUrl: null }; h.update();
++  assert.equal(h.inBox('home-nickname'), 1);
++  assert.equal(h.inBox('home-tier-badge'), 0);
+ });
+ 
+-it('keeps the emblem out of the account box and leaves all text untruncated', t => {
++it('the tier is a pill badge in the account box, after the nickname, and leaves all text untruncated', t => {
+   const h = setup(); t.after(h.close);
+-  assert.ok(h.node('home-tier-badge'));
+-  assert.equal(h.box().findAll((n: any) => n.props.testID === 'home-tier-badge').length, 0);
++  assert.equal(h.inBox('home-tier-badge'), 1);
++  // One row: the nickname first, then the badge; the row wraps, so a long name moves the badge below instead of cutting either.
++  const row = hostParent(h.node('home-tier-badge'));
++  const order = row.findAll((n: any) => typeof n.type === 'string' && ['home-nickname', 'home-tier-badge'].includes(n.props.testID))
++    .map((n: any) => n.props.testID);
++  assert.deepEqual(order, ['home-nickname', 'home-tier-badge']);
++  const rowStyle = flatten(row.props.style);
++  assert.deepEqual([rowStyle.flexDirection, rowStyle.flexWrap, rowStyle.alignItems], ['row', 'wrap', 'center']);
++  // A pill on the canvas: fully rounded, a quiet fill, no outline and no shadow.
++  const pill = flatten(h.node('home-tier-badge').props.style);
++  assert.deepEqual([pill.borderRadius, pill.backgroundColor, pill.borderWidth, pill.shadowOpacity, pill.elevation],
++    [9999, semantic.raised, undefined, undefined, undefined]);
++  assert.equal(pill.flexDirection, 'row');
+   assert.equal(h.node('home-nickname').props.numberOfLines, undefined);
+   assert.ok(flatten(h.node('home-nickname').props.style).fontSize > 15);
++  // The tier's name wraps inside the pill at large text; it is read out with its meaning.
++  assert.equal(h.node('home-tier').props.numberOfLines, undefined);
++  assert.equal(h.node('home-tier').props.accessibilityLabel, '시즌 티어 Gold');
++  assert.equal(flatten(h.node('home-tier').props.style).fontSize < flatten(h.node('home-nickname').props.style).fontSize, true);
+ });
+ 
+ it('the account box never prints a rank, and an invalid rank never hides the known tier', t => {
+@@ -153,21 +180,27 @@ it('the account box never prints a rank, and an invalid rank never hides the kno
+   }
+ });
+ 
+-for (const [width, fontScale, size] of [[430, 1, 140], [390, 1, 132], [360, 1.3, 132], [359, 1, 100], [390, 1.5, 100], [320, 2, 100]] as const) {
+-  it(`the emblem beside the total is ${size}dp at ${width}dp / text ×${fontScale}, keeping its proportions`, t => {
++// The badge is one compact size on every phone and text size: the total assets below stay the largest thing on Home.
++const BADGE_EMBLEM = 22;
++for (const [width, fontScale] of [[430, 1], [390, 1], [360, 1.3], [359, 1], [390, 1.5], [320, 2]] as const) {
++  it(`the badge's emblem is ${BADGE_EMBLEM}dp at ${width}dp / text ×${fontScale}, keeping its proportions`, t => {
+     const h = setup(); t.after(h.close);
++    assert.equal(h.module.HOME_TIER_BADGE_EMBLEM, BADGE_EMBLEM);
+     h.h.dimensions = { ...h.h.dimensions, width, fontScale };
+     h.context.rankingQuery.isError = true; h.update();
+     const neutral = flatten(h.node('home-tier-neutral').props.style);
+-    assert.equal(neutral.width, size); assert.equal(neutral.height, size);
++    assert.equal(neutral.width, BADGE_EMBLEM); assert.equal(neutral.height, BADGE_EMBLEM);
+     h.context.rankingQuery.isError = false; h.update();
+     const emblem = flatten(h.node('home-emblem-gold').props.style);
+     assert.equal(Math.abs(emblem.width / emblem.height - 1) < 0.2, true, 'original aspect, never stretched to the slot');
+-    assert.equal(emblem.width > size * 0.8 && emblem.width <= size * 1.1, true);
+-    // The name's column is the emblem's own width, so it centers under it.
+-    const column = () => flatten(h.renderer.root.findByType('Trend').findAll((n: any) => typeof n.type === 'string' && n.type !== 'Trend')[0].props.style).minWidth;
+-    assert.equal(column(), emblem.width);
++    assert.equal(emblem.width > BADGE_EMBLEM * 0.8 && emblem.width <= BADGE_EMBLEM * 1.1, true);
++    // Smaller than the avatar it follows, so it reads as a badge on the name's line.
++    assert.equal(emblem.height < h.module.HOME_PROFILE_AVATAR_SIZE, true);
+     h.context.rankingQuery.data.myRanking.provisionalTier = 'master'; h.update();
+-    assert.equal(column(), flatten(h.node('home-emblem-whale').props.style).width);
++    const whale = flatten(h.node('home-emblem-whale').props.style);
++    // Whale's silhouette is wider than tall: its height follows the slot, its width its own shape.
++    assert.equal(Math.abs(whale.width / whale.height - 1) < 0.2, true);
++    assert.equal(whale.height > BADGE_EMBLEM * 0.8 && whale.height <= BADGE_EMBLEM * 1.1, true);
++    assert.equal(whale.width < h.module.HOME_PROFILE_AVATAR_SIZE, true);
+   });
+ }
+diff --git a/frontend/src/screens/home/tierStage.test.ts b/frontend/src/screens/home/tierStage.test.ts
+index 4f4e0110..c29821d4 100644
+--- a/frontend/src/screens/home/tierStage.test.ts
++++ b/frontend/src/screens/home/tierStage.test.ts
+@@ -8,6 +8,7 @@ import {
+   stageAnchor, stageGeometry, stageLook, stageMotion, swing, type Curve, type StageAnchor, type StageGeometry,
+ } from './tierStage.ts';
+ import { getHomeTier, type HomeTier } from './tierPresentation.ts';
++import { semantic } from '../../theme/tokens.ts';
+ import { availableRankings } from '../../features/ranking/fixtures.ts';
+ import type { RankingItemDto } from '../../features/ranking/api.ts';
+ 
+@@ -437,13 +438,15 @@ const ancestry = (node: any, card: any) => {
+ type Silhouette = (tier: HomeTier, size: number) => { left: number; top: number; right: number; bottom: number };
+ type StageOptions = { tier?: HomeTier; mode?: 'light' | 'dark'; reduced?: boolean; settled?: boolean; paused?: boolean;
+   context?: string; emblemSize?: number; fontScale?: number; spotlight?: boolean;
++  /** The flat card (내 순위 since 2026-12-12): no artwork and no light layers. */
++  plain?: boolean;
+   /** Replaces TierEmblem's silhouette box (for TierCard and the stage alike). */
+   silhouette?: Silhouette };
+ 
+ function stageHarness(t: TestContext, initial: StageOptions = {}) {
+   const ui = interactionHarness();
+   const state = { tier: 'gold' as HomeTier, mode: 'light' as 'light' | 'dark', reduced: false, settled: true, paused: false,
+-    context: 'season-1|daily|sp-1', emblemSize: 124, fontScale: 1, spotlight: true, ...initial };
++    context: 'season-1|daily|sp-1', emblemSize: 124, fontScale: 1, spotlight: true, plain: false, ...initial };
+   ui.dimensions = { width: 390, height: 844, fontScale: state.fontScale };
+   // Every value the stage creates, with what it was set to: the drop's first frame must already be its start.
+   const values: Array<{ value: any; history: number[] }> = [];
+@@ -461,7 +464,7 @@ function stageHarness(t: TestContext, initial: StageOptions = {}) {
+   const element = () => {
+     const tier = getHomeTier(state.tier === 'whale' ? 'master' : state.tier, state.mode)!;
+     return React.createElement(TierCard, {
+-      tier, mode: state.mode, emblemSize: state.emblemSize, testID: 'ranking-my-card',
++      tier, mode: state.mode, emblemSize: state.emblemSize, testID: 'ranking-my-card', plain: state.plain,
+       caption: React.createElement('Text', { testID: 'ranking-my-tier', style: { fontSize: 15, fontWeight: '800' } }, tier.name),
+       spotlight: state.spotlight ? { context: state.context, paused: state.paused } : undefined,
+     }, React.createElement('View', { testID: 'info-probe', style: { gap: 12 } },
+@@ -870,6 +873,108 @@ describe('스포트라이트: TierCard', () => {
+   });
+ });
+ 
++describe('스포트라이트: 평면 카드 (plain) — 엠블럼만 움직인다', () => {
++  /** Timings on the light's own clocks: the flash and ring of the entrance, and the linear first cycles of the beam, floor and particles. */
++  const linear = (h: any) => ui(h).animations.filter((animation: any) => animation.options.easing?.(0.5) === 0.5);
++
++  it('a flat surface with a hairline outline: no artwork, no light layer, the same ids and columns', (t) => {
++    for (const mode of ['light', 'dark'] as const) {
++      const h = stageHarness(t, { plain: true, mode });
++      h.layout();
++      const style = flatten(h.node('ranking-my-card').props.style);
++      assert.deepEqual([style.backgroundColor, style.borderColor, style.borderRadius, style.paddingHorizontal, style.paddingTop, style.paddingBottom],
++        [semantic.surface, semantic.border, 14, 16, 16, 16], mode);
++      assert.equal(style.minHeight === undefined, true, 'no artwork aspect to hold');
++      assert.equal(h.renderer.root.findAll((node: any) => typeof node.type === 'string'
++        && /^(tier-stage|home-tier-background-)/.test(String(node.props.testID ?? ''))).length, 0, mode);
++      assert.equal(h.renderer.root.findAll((node: any) => ['Svg', 'SvgImage', 'LinearGradient', 'RadialGradient'].includes(node.type)).length, 0, 'nothing drawn but the emblem');
++      assert.deepEqual(['ranking-my-card', 'ranking-my-tier', 'home-emblem-gold', 'home-tier-image'].map((id) => h.hosts(id).length), [1, 1, 1, 1]);
++      // Information first, then the emblem column with the tier name under the emblem.
++      assert.deepEqual(hostChildren(h.node('ranking-my-card')).map((child: any) => child.findAll((node: any) => node.props.testID === 'info-probe').length > 0
++        ? 'info' : 'emblem'), ['info', 'emblem']);
++      assert.equal(hostParent(h.emblem()) === hostParent(h.node('ranking-my-tier')), true);
++      assert.equal(hiddenAndInert(h.emblem()), true, 'the moving emblem box');
++      act(() => h.renderer.unmount());
++      h.renderer = ui(h).render(React.createElement('View'));
++      resetPresentedTier();
++    }
++  });
++
++  it('without a spotlight nothing moves; large text stacks the emblem above the information', (t) => {
++    const h = stageHarness(t, { plain: true, spotlight: false, fontScale: 2 });
++    h.layout();
++    assert.equal(h.renderer.root.findAll((node: any) => node.type === 'AnimatedView').length, 0);
++    assert.equal(ui(h).animations.length + ui(h).loops.length, 0, 'nothing moves');
++    assert.equal(flatten(h.node('ranking-my-card').props.style).flexDirection, 'column');
++    assert.deepEqual(hostChildren(h.node('ranking-my-card')).map((child: any) => child.findAll((node: any) => node.props.testID === 'info-probe').length > 0
++      ? 'info' : 'emblem'), ['emblem', 'info']);
++  });
++
++  it('the entrance is the drop alone (0.85 s, the same keyframes): no flash, no ring; then at rest, once per process', (t) => {
++    const h = stageHarness(t, { plain: true });
++    h.layout();
++    assert.deepEqual(ui(h).animations.map((animation: any) => [animation.options.toValue, animation.options.duration, animation.options.delay ?? 0]),
++      [[3, 850, 0]], 'gold: one timing in all');
++    assert.equal(ui(h).animations[0].options.easing === dropEasing && ui(h).animations[0].options.isInteraction === false, true);
++    assert.deepEqual([h.emblemPose().opacity, h.emblemPose().y, h.emblemPose().scale], [0, -96 * 124 / 132, 1.25]);
++    assert.equal(entranceDecision('gold', 'season-1|daily|sp-1'), 'none', 'consumed as it started');
++    ui(h).finish();
++    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 });
++    assert.equal(h.running().length, 0, 'the entrance is over with its drop');
++    h.update({ paused: true });
++    h.update({ paused: false, mode: 'dark' });
++    h.remount();
++    h.layout();
++    assert.equal(h.drops(), 1, 'never again');
++    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 }, 'a remount shows the rest pose at once');
++  });
++
++  it('a tier change in the same selection drops again; an interrupted drop settles at rest', (t) => {
++    const h = stageHarness(t, { plain: true });
++    h.layout();
++    ui(h).finish();
++    h.update({ tier: 'silver' });
++    assert.deepEqual([h.drops(), h.emblemPose().opacity], [2, 0], 'the new emblem starts hidden at the drop');
++    h.update({ paused: true });
++    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 }, 'settled at rest');
++    assert.equal(h.running().length, 0);
++    h.update({ paused: false });
++    assert.equal(h.drops(), 2, 'not replayed');
++  });
++
++  it('only the top tiers loop, and only their float: no beam, floor or particle clock runs for a light that is not drawn', (t) => {
++    for (const tier of TIERS) {
++      const h = stageHarness(t, { plain: true, tier });
++      h.layout();
++      const floats = ['platinum', 'diamond', 'whale'].includes(tier);
++      const transform = flatten(h.emblem().props.style).transform;
++      assert.equal(transform.length, floats ? 4 : 2, tier);
++      assert.equal(linear(h).length, floats ? 1 : 0, `${tier}: linear clocks`);
++      assert.equal(h.running().length, floats ? 2 : 1, `${tier}: the drop${floats ? ' and the float' : ''}`);
++      if (floats) {
++        assert.equal(linear(h)[0].value === transform[2].translateY.value, true, `${tier}: the float's own value`);
++        assert.equal(linear(h)[0].options.duration, tier === 'whale' ? 5500 : 4600, tier);
++        ui(h).finish();
++        assert.equal(ui(h).loops.length, 1, `${tier}: one endless loop`);
++        h.update({ paused: true });
++        assert.equal(h.running().length, 0, `${tier}: stops off screen`);
++      }
++      act(() => h.renderer.unmount());
++      assert.equal(h.running().length, 0, tier);
++      h.renderer = ui(h).render(React.createElement('View'));
++      resetPresentedTier();
++    }
++  });
++
++  it('reduced motion: the emblem at rest, nothing running', (t) => {
++    const h = stageHarness(t, { plain: true, tier: 'whale', reduced: true });
++    h.layout();
++    assert.deepEqual([h.drops(), ui(h).animations.length + ui(h).loops.length], [0, 0]);
++    assert.deepEqual(h.emblemPose(), { opacity: 1, y: 0, scale: 1 });
++    assert.equal(flatten(h.emblem().props.style).transform.length, 2, 'no float');
++  });
++});
++
+ /** The harness behind a stage harness. */
+ function ui(h: any) { return h.ui; }
+ 
+@@ -924,21 +1029,20 @@ async function rankingScreen(t: TestContext, { tier, mode, fontScale, spotlight
+   for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+   const node = (id: string) => renderer.root.findAll((child: any) => typeof child.type === 'string' && child.props.testID === id)[0];
+   const card = node('ranking-my-card');
+-  // Measure the emblem so every layer renders around the information.
+   const emblem = renderer.root.findAll((child: any) => typeof child.type === 'string' && String(child.props.testID ?? '').startsWith('home-emblem-'))[0];
+-  // Both renders lay the card out alike; with the spotlight the stage and the emblem column are sized too, so every layer renders.
++  // Both renders lay the card out alike; with the spotlight the emblem column is sized too.
++  // The flat card draws no stage, so there is no stage root to size.
+   if (card?.props.onLayout) {
+     act(() => {
+       card.props.onLayout({ nativeEvent: { layout: { x: 16, y: 120, width: 358, height: 210 } } });
+-      if (spotlight && emblem) {
+-        node('tier-stage').props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 210 } } });
+-        hostParent(emblem).props.onLayout({ nativeEvent: { layout: { x: 221, y: 29, width: 133, height: 152 } } });
+-      }
++      if (spotlight && emblem) hostParent(emblem).props.onLayout({ nativeEvent: { layout: { x: 221, y: 29, width: 133, height: 152 } } });
+     });
+   }
+   const info = hostParent(hostParent(node('ranking-my-figures')));
+   const caption = node('ranking-my-tier');
+-  return { card, info, caption, has: (id: string) => !!node(id), harness };
++  const hostsStarting = (prefix: string) => renderer.root.findAll((child: any) => typeof child.type === 'string'
++    && String(child.props.testID ?? '').startsWith(prefix)).length;
++  return { card, info, caption, emblem, has: (id: string) => !!node(id), hostsStarting, harness };
+ }
+ 
+ describe('스포트라이트: 내 순위 글자는 그대로', () => {
+@@ -957,7 +1061,9 @@ describe('스포트라이트: 내 순위 글자는 그대로', () => {
+       const off = await rankingScreen(t, { tier: api, mode, fontScale, spotlight: false });
+       const on = await rankingScreen(t, { tier: api, mode, fontScale, spotlight: true });
+       const label = `${tier} ${mode} ×${fontScale}`;
+-      assert.deepEqual([off.has('tier-stage'), on.has('tier-stage'), on.has('tier-stage-particle')], [false, true, true], label);
++      // The flat card (2026-12-12) draws no light and no artwork, with or without the spotlight: only the emblem box moves.
++      assert.deepEqual([off.hostsStarting('tier-stage'), on.hostsStarting('tier-stage'), on.hostsStarting('home-tier-background-')], [0, 0, 0], label);
++      assert.deepEqual([off.emblem.type, on.emblem.type], ['View', 'AnimatedView'], `${label}: the emblem alone takes the motion`);
+       for (const [name, a, b] of [['information', off.info, on.info], ['tier name', off.caption, on.caption]] as const) {
+         const before = signature(a) + ancestry(a, off.card), after = signature(b) + ancestry(b, on.card);
+         assert.equal(hash(after), hash(before), `${label} ${name}: ${firstDifference(before, after)}`);
+diff --git a/frontend/src/screens/my/MyBadgesScreen.test.ts b/frontend/src/screens/my/MyBadgesScreen.test.ts
+index 28275927..49644e6b 100644
+--- a/frontend/src/screens/my/MyBadgesScreen.test.ts
++++ b/frontend/src/screens/my/MyBadgesScreen.test.ts
+@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
+ import { createRequire } from 'node:module';
+ import { it, type TestContext } from 'node:test';
+ import { financial } from '../../theme/financialColors.ts';
++import { semantic } from '../../theme/tokens.ts';
+ 
+ const require = createRequire(import.meta.url);
+ const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
+@@ -94,14 +95,18 @@ it('asks only for settled seasons and shows one tier card per season with its ow
+   const labels = h.node('season-badge-season-1-card').findAll((node: any) => node.type === 'Text').map((node: any) => strings(node).join(''));
+   assert.equal(['최종 순위', '최종 수익률', '최종 자산'].every((label) => labels.includes(label)), true);
+   // A rising (Gold) and a falling (Whale) final return read exactly as the final assets beside them:
+-  // the tier's ink and halo at 16/700, no direction color and no chip.
++  // the screen's own ink at 16/700 on the flat card — no tier color or halo, no direction color and no chip.
+   for (const id of ['season-1', 'season-3']) {
+     const ink = flatten(h.node(`season-badge-${id}-return`).props.style);
+     assert.deepEqual(ink, flatten(h.node(`season-badge-${id}-total`).props.style), id);
+-    assert.deepEqual([ink.fontSize, ink.fontWeight, typeof ink.color], [16, '700', 'string'], id);
++    assert.deepEqual([ink.fontSize, ink.fontWeight, ink.color, ink.textShadowColor], [16, '700', undefined, undefined], id);
+     assert.equal([financial.rise, financial.fall].includes(ink.color), false, id);
+     assert.equal(h.has(`season-badge-${id}-return-chip`), false, id);
++    // Every season card is the same flat surface: no tier artwork behind the emblem.
++    assert.equal(flatten(h.node(`season-badge-${id}-card`).props.style).backgroundColor, semantic.surface, id);
+   }
++  assert.equal(h.renderer.root.findAll((node: any) => typeof node.type === 'string'
++    && /^(home-tier-background-|tier-stage)/.test(String(node.props.testID ?? ''))).length, 0, 'no card art or light');
+ });
+ 
+ it('reads every page so an older season is never missing', async (t) => {
+diff --git a/frontend/src/screens/my/MyProfileEditor.tsx b/frontend/src/screens/my/MyProfileEditor.tsx
+index d71e7fce..6e55db87 100644
+--- a/frontend/src/screens/my/MyProfileEditor.tsx
++++ b/frontend/src/screens/my/MyProfileEditor.tsx
+@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
+   action: { flexGrow: 1, flexBasis: 130, minHeight: 48, paddingHorizontal: 12 },
+   secondaryButton: {
+     backgroundColor: semantic.secondaryActionSurface,
+-    borderRadius: 12,
++    borderRadius: 9999,
+     paddingVertical: 14,
+     alignItems: 'center',
+     justifyContent: 'center',
+@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
+   secondaryButtonText: { color: semantic.secondaryActionForeground, fontWeight: '700', textAlign: 'center' },
+   primaryButton: {
+     backgroundColor: semantic.selected,
+-    borderRadius: 12,
++    borderRadius: 9999,
+     paddingVertical: 14,
+     alignItems: 'center',
+     justifyContent: 'center',
+@@ -203,9 +203,7 @@ const styles = StyleSheet.create({
+   primaryButtonText: { color: semantic.onAccent, fontWeight: '700', textAlign: 'center' },
+   deleteButton: {
+     backgroundColor: semantic.errorSurface,
+-    borderWidth: 1,
+-    borderColor: semantic.border,
+-    borderRadius: 12,
++    borderRadius: 9999,
+     paddingVertical: 14,
+     alignItems: 'center',
+     justifyContent: 'center',
+diff --git a/frontend/src/screens/my/MyScreen.tsx b/frontend/src/screens/my/MyScreen.tsx
+index 20b0d5bf..db90a00a 100755
+--- a/frontend/src/screens/my/MyScreen.tsx
++++ b/frontend/src/screens/my/MyScreen.tsx
+@@ -12,6 +12,7 @@ import {
+ import { getScreenContentStyle } from '../../theme/screenLayout';
+ import ProfileAvatar from '../../components/common/ProfileAvatar';
+ import ActionPressable from '../../components/common/ActionPressable';
++import RowChevron from '../../components/common/RowChevron';
+ import LogoutButton from '../../components/common/LogoutButton';
+ import MyProfileEditor from './MyProfileEditor';
+ import { useQuery } from '@tanstack/react-query';
+@@ -197,7 +198,7 @@ export default function MyScreen({ navigation }: Props) {
+   return (
+     <SafeAreaView style={styles.container}>
+       <ScrollView refreshControl={refresh.refreshControl} testID={TEST_IDS.my.screen} contentContainerStyle={styles.content}>
+-        <View style={styles.card}>
++        <View style={styles.profile}>
+           <View style={styles.identity}>
+             <ProfileAvatar profileImageUrl={me.profileImageUrl} size={64} testID="my-profile-avatar" />
+             <Text style={styles.title}>{me.nickname}</Text>
+@@ -221,13 +222,15 @@ export default function MyScreen({ navigation }: Props) {
+           {showsSeasonUi && rankingQuery.isError ? <AdminDiagnosticPanel error={rankingQuery.error} /> : null}
+         </View>
+ 
+-        <View style={styles.card}>
++        <View style={styles.menu}>
+           <ActionPressable
+             testID={TEST_IDS.my.badgeMenu}
++            accessibilityRole="button"
+             style={styles.menuRow}
+             onPress={() => navigation.navigate('Badges')}
+           >
+             <Text style={styles.menuText}>내 뱃지</Text>
++            <RowChevron />
+           </ActionPressable>
+ 
+           {/* Admins only, from this successful /me read; a failed or unknown role
+@@ -240,11 +243,13 @@ export default function MyScreen({ navigation }: Props) {
+               onPress={() => navigation.navigate('AdminConsole')}
+             >
+               <Text style={styles.menuText}>관리자 전용 콘솔</Text>
++              <RowChevron />
+             </ActionPressable>
+           ) : null}
+-
+-          <LogoutButton testID={TEST_IDS.my.logoutMenu} onPress={onLogout} />
+         </View>
++
++        {/* The session action stands apart from the rows that open screens. */}
++        <LogoutButton testID={TEST_IDS.my.logoutMenu} onPress={onLogout} />
+       </ScrollView>
+     </SafeAreaView>
+   );
+@@ -252,23 +257,23 @@ export default function MyScreen({ navigation }: Props) {
+ 
+ const styles = StyleSheet.create({
+   container: { flex: 1, backgroundColor: semantic.screen },
+-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12 },
+-  card: {
+-    borderWidth: 1,
+-    borderColor: semantic.border,
+-    borderRadius: 14,
+-    padding: 16,
+-    backgroundColor: semantic.surface,
+-    gap: 10,
+-  },
++  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24 },
++  // The profile sits on the screen; the menu under it is a list of open rows.
++  profile: { gap: 10, minWidth: 0 },
++  menu: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
+   // A long nickname or email wraps rather than running off the card.
+   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+   title: { flex: 1, minWidth: 0, fontSize: 22, fontWeight: '700', lineHeight: 30 },
+   helper: { fontSize: 14, color: semantic.secondary, lineHeight: 21 },
+   menuRow: {
+-    paddingVertical: 14,
+-    borderBottomWidth: 1,
++    minHeight: 56,
++    paddingVertical: 16,
++    flexDirection: 'row',
++    alignItems: 'center',
++    justifyContent: 'space-between',
++    gap: 12,
++    borderBottomWidth: StyleSheet.hairlineWidth,
+     borderBottomColor: semantic.border,
+   },
+-  menuText: { fontSize: 16, fontWeight: '600' },
++  menuText: { flexShrink: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+ });
+diff --git a/frontend/src/screens/my/OverallScreen.tsx b/frontend/src/screens/my/OverallScreen.tsx
+index 56d8915d..a022b82e 100644
+--- a/frontend/src/screens/my/OverallScreen.tsx
++++ b/frontend/src/screens/my/OverallScreen.tsx
+@@ -5,6 +5,7 @@ import { getScreenContentStyle } from '../../theme/screenLayout';
+ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+ import type { MyStackParamList } from '../../app/navigation/types';
+ import ActionPressable from '../../components/common/ActionPressable';
++import RowChevron from '../../components/common/RowChevron';
+ import { usePendingFriendRequests } from '../../features/friends/usePendingFriendRequests';
+ 
+ const menus = [
+@@ -15,8 +16,8 @@ const menus = [
+   { route: 'Inquiry', title: '문의하기' },
+   { route: 'Settings', title: '설정' },
+ ] as const;
+-// One red for both appearances: at least 3:1 against the light (#ffffff) and
+-// dark (#1c1d21) row surfaces.
++// One red for both appearances: at least 3:1 against the light (#fcfcfd) and
++// dark (#15171c) screen the open rows sit on.
+ const NEW_REQUEST_DOT = '#F04452';
+ 
+ export default function OverallScreen({
+@@ -36,13 +37,16 @@ export default function OverallScreen({
+             style={styles.row}
+             onPress={() => navigation.navigate(menu.route)}
+           >
+-            <Text style={styles.label}>{menu.title}</Text>
+-            {/* A small dot, not a count: it sits in the box's corner padding,
+-                so the box keeps its height and the label its place. */}
+-            {dot ? (
+-              <View testID="overall-Friends-request-dot" style={styles.dot} pointerEvents="none"
+-                accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+-            ) : null}
++            <View style={styles.title}>
++              <Text style={styles.label}>{menu.title}</Text>
++              {/* A small dot, not a count: it hangs off the label's top-right
++                  corner, so the row keeps its height and the label its place. */}
++              {dot ? (
++                <View testID="overall-Friends-request-dot" style={styles.dot} pointerEvents="none"
++                  accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
++              ) : null}
++            </View>
++            <RowChevron />
+           </ActionPressable>
+         );
+       })}
+@@ -51,19 +55,24 @@ export default function OverallScreen({
+ }
+ const styles = StyleSheet.create({
+   screen: { flex: 1, backgroundColor: semantic.screen },
+-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 12 },
++  content: { ...getScreenContentStyle(Platform.OS), paddingHorizontal: 16, paddingVertical: 4 },
++  // An open row across the content width: the label, then the chevron at the end, over a hairline.
+   row: {
+-    padding: 20,
+-    borderWidth: 1,
+-    borderColor: semantic.border,
+-    backgroundColor: semantic.surface,
+-    borderRadius: 14,
++    minHeight: 56,
++    paddingVertical: 16,
++    flexDirection: 'row',
++    alignItems: 'center',
++    justifyContent: 'space-between',
++    gap: 12,
++    borderBottomWidth: StyleSheet.hairlineWidth,
++    borderBottomColor: semantic.border,
+   },
+-  label: { fontSize: 18, fontWeight: '700', flexShrink: 1 },
++  title: { flexShrink: 1, minWidth: 0 },
++  label: { fontSize: 17, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
+   dot: {
+     position: 'absolute',
+-    top: 10,
+-    right: 10,
++    top: 0,
++    right: -12,
+     width: 8,
+     height: 8,
+     borderRadius: 4,
+diff --git a/frontend/src/screens/my/SeasonBadgeCard.tsx b/frontend/src/screens/my/SeasonBadgeCard.tsx
+index d3c7c807..7134b0bc 100644
+--- a/frontend/src/screens/my/SeasonBadgeCard.tsx
++++ b/frontend/src/screens/my/SeasonBadgeCard.tsx
+@@ -20,8 +20,8 @@ export default function SeasonBadgeCard({ badge }: { badge: SeasonBadge }) {
+       rank={badge.finalRank}
+       figures={{ returnRate: badge.returnRate, totalAssetKrw: badge.totalAssetKrw }}
+       figureLabels={{ rate: '최종 수익률', total: '최종 자산' }}
+-      header={(foreground) => (
+-        <SeasonTitle testID={`${prefix}-season`} style={[styles.seasonName, foreground]} name={badge.seasonName} displayBadge={badge.displayBadge} />
++      header={() => (
++        <SeasonTitle testID={`${prefix}-season`} style={styles.seasonName} name={badge.seasonName} displayBadge={badge.displayBadge} />
+       )}
+     />
+   );
+diff --git a/frontend/src/screens/ranking/RankingRows.test.ts b/frontend/src/screens/ranking/RankingRows.test.ts
+index 8ff240d0..bf62be0c 100644
+--- a/frontend/src/screens/ranking/RankingRows.test.ts
++++ b/frontend/src/screens/ranking/RankingRows.test.ts
+@@ -4,7 +4,7 @@ import { describe, it, type TestContext } from 'node:test';
+ import { availableRankings } from '../../features/ranking/fixtures.ts';
+ import type { RankingItemDto } from '../../features/ranking/api.ts';
+ import { financial } from '../../theme/financialColors.ts';
+-import { semantic } from '../../theme/tokens.ts';
++import { brandAccent, semantic } from '../../theme/tokens.ts';
+ import { getHomeTier } from '../home/tierPresentation.ts';
+ 
+ const require = createRequire(import.meta.url);
+@@ -12,6 +12,10 @@ const { interactionHarness, React, act, flatten } = require('../../../test/inter
+ const query = require('@tanstack/react-query');
+ 
+ type Mode = 'light' | 'dark';
++/** The harness's StyleSheet.hairlineWidth: the open rows' divider and the flat card's outline. */
++const HAIRLINE = 0.5;
++/** The list's side padding (RankingScreen CONTENT_PADDING): my row's wash reaches the screen edges across it. */
++const LIST_PADDING = 16;
+ const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master'] as const;
+ const strings = (node: any): string[] =>
+   node.children.flatMap((child: any) => (typeof child === 'string' ? [child] : strings(child)));
+@@ -56,6 +60,7 @@ async function rowsHarness(t: TestContext, {
+   const ui = interactionHarness();
+   ui.dimensions = { width: 390, height: 844, fontScale };
+   ui.native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
++  ui.native.StyleSheet = { ...ui.native.StyleSheet, hairlineWidth: HAIRLINE };
+   const rankType = settled ? 'final' : 'daily';
+   const tiers = (tier: string | null) => settled ? { provisionalTier: null, finalTier: tier } : { provisionalTier: tier, finalTier: null };
+   const shape = (item: RankingItemDto) => ({ ...item, ...tiers(item.provisionalTier ?? item.finalTier) });
+@@ -99,8 +104,7 @@ async function rowsHarness(t: TestContext, {
+     '@react-navigation/native': { useIsFocused: () => true },
+     '../../theme/appearance': { useAppearance: () => ({ mode, financialPreference: palette, colors: {} }) },
+   }).default;
+-  const { tierForeground } = ui.load('src/screens/home/TierCard.tsx');
+-  const h: any = { ui, tierForeground };
++  const h: any = { ui };
+   h.renderer = ui.render(React.createElement(query.QueryClientProvider, { client },
+     React.createElement(Screen, { navigation: { navigate() {} } })));
+   h.flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); }); };
+@@ -157,15 +161,18 @@ describe('랭킹 목록 행: 티어 줄', () => {
+   });
+ });
+ 
+-describe('랭킹 목록 행: 일반 카드', () => {
++describe('랭킹 목록 행: 오픈 로우', () => {
+   const tiers = [...TIERS, null, 'grandmaster'];
+ 
+-  it('every tier, known or not, is the same plain card in both modes, with no artwork', async (t) => {
++  it('every tier, known or not, is the same open row in both modes: a hairline under it, no box and no artwork', async (t) => {
+     for (const mode of ['light', 'dark'] as const) {
+       const h = await rowsHarness(t, { rows: tiers.map((tier, index) => person(index, tier)), mode });
+       const styles = tiers.map((_, index) => flatten(h.node(`ranking-item-user-${index}`).props.style));
+-      assert.deepEqual([styles[0].backgroundColor, styles[0].borderColor, styles[0].borderWidth, styles[0].borderRadius],
+-        [semantic.surface, semantic.border, 1, 14], mode);
++      assert.deepEqual([styles[0].paddingVertical, styles[0].borderBottomWidth, styles[0].borderBottomColor],
++        [14, HAIRLINE, semantic.border], mode);
++      // No card around a row: nothing but the divider is drawn, and rows touch (no gap between boxes).
++      assert.deepEqual(['backgroundColor', 'borderWidth', 'borderColor', 'borderRadius', 'marginBottom', 'shadowOpacity', 'elevation']
++        .filter((key) => styles[0][key] !== undefined), [], mode);
+       for (const [index, style] of styles.entries()) assert.deepEqual(style, styles[0], `${mode} ${tiers[index]}`);
+       assert.equal(tiers.every((_, index) => h.node(`ranking-item-user-${index}`).props.underlay === undefined), true, 'no row art');
+       assert.equal(h.hostsStarting('ranking-tier-background-').length, 0, 'no tier background ids');
+@@ -207,7 +214,7 @@ describe('랭킹 목록 행: 일반 카드', () => {
+ describe('랭킹 목록 행: 내 행', () => {
+   const rows = TIERS.map((tier, index) => person(index, tier));
+ 
+-  it('only my row gets one 나 chip, one ring and a label starting with 내 순위; other labels are unchanged', async (t) => {
++  it('only my row gets one 나 chip, one wash (ranking-me-ring) and a label starting with 내 순위; other labels are unchanged', async (t) => {
+     const others = await rowsHarness(t, { rows, mine: 'sp-99' });
+     const h = await rowsHarness(t, { rows, mine: 'sp-2' });
+     assert.equal(h.hosts('ranking-me-chip').length, 1);
+@@ -220,7 +227,7 @@ describe('랭킹 목록 행: 내 행', () => {
+       assert.equal(h.label(`user-${index}`), index === 2 ? `내 순위, ${label}` : label);
+     }
+     assert.equal(h.label('user-2'), '내 순위, Gold 티어, 수익률 +1.5%, 총자산 999,999원');
+-    // The chip and the ring are decoration: hidden from screen readers, the ring never takes a touch.
++    // The chip and the wash are decoration: hidden from screen readers, the wash never takes a touch.
+     assert.equal(hidden(h.node('ranking-me-chip')) && hidden(h.node('ranking-me-ring')), true);
+     assert.equal(h.node('ranking-me-ring').props.pointerEvents, 'none');
+     assert.equal(strings(h.node('ranking-me-chip')).join(''), '나');
+@@ -259,24 +266,31 @@ describe('랭킹 목록 행: 내 행', () => {
+     }
+   });
+ 
+-  it('the ring sits 3 outside the card on every tier, 2 wide, concentric, colored by mode, without moving the row', async (t) => {
+-    for (const [mode, color] of [['light', '#B8860B'], ['dark', '#F2C14E']] as const) {
++  it("my row's mark is a quiet brand wash behind the row, edge to edge, colored by mode, without moving the row", async (t) => {
++    for (const mode of ['light', 'dark'] as const) {
+       for (const tier of ['master', 'gold', null]) {
+         const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-1', mode });
+-        const ring = flatten(h.node('ranking-me-ring').props.style);
+-        // Absolute offsets start inside the card's 1px border, so it is added back.
+-        assert.equal(flatten(h.node('ranking-item-user-1').props.style).borderWidth, 1);
+-        assert.deepEqual([ring.position, ring.top, ring.left, ring.right, ring.bottom], ['absolute', -6, -6, -6, -6], `${mode} ${tier}`);
+-        assert.deepEqual([ring.borderWidth, ring.borderRadius, ring.borderColor], [2, 19, color], `${mode} ${tier}`);
+-        assert.equal(ring.backgroundColor === undefined, true, 'the card shows through');
++        const row = h.node('ranking-item-user-1');
++        const mark = h.node('ranking-me-ring');
++        const wash = flatten(mark.props.style);
++        // The row's full height, and out across the list's side padding to the screen edges.
++        assert.deepEqual([wash.position, wash.top, wash.bottom, wash.left, wash.right],
++          ['absolute', 0, 0, -LIST_PADDING, -LIST_PADDING], `${mode} ${tier}`);
++        // A fill only — the brand's wash for the mode — with no outline or corner of its own.
++        assert.deepEqual([wash.backgroundColor, wash.borderWidth, wash.borderColor, wash.borderRadius],
++          [brandAccent[mode].wash, undefined, undefined, undefined], `${mode} ${tier}`);
++        // Painted under the row's content: it comes before every word in the row.
++        const inRow = row.findAll((node: any) => typeof node.type === 'string');
++        assert.equal(inRow.indexOf(mark) >= 0 && inRow.indexOf(mark) < inRow.findIndex((node: any) => node.type === 'Text'), true, `${mode} ${tier}`);
+         // The row's own style is the same as anyone's: no margin, padding or size change.
+         const others = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-9', mode });
+-        assert.deepEqual(flatten(h.node('ranking-item-user-1').props.style), flatten(others.node('ranking-item-user-1').props.style));
++        assert.deepEqual(flatten(row.props.style), flatten(others.node('ranking-item-user-1').props.style));
+       }
+     }
++    assert.deepEqual([brandAccent.light.wash, brandAccent.dark.wash], ['rgba(50, 111, 229, 0.10)', 'rgba(112, 175, 255, 0.14)']);
+   });
+ 
+-  it('a list without my row (friends) shows no chip or ring; the final ranking still finds my row', async (t) => {
++  it('a list without my row (friends) shows no chip or wash; the final ranking still finds my row', async (t) => {
+     const h = await rowsHarness(t, { rows, friends: [rows[0], rows[4]], mine: 'sp-2' });
+     assert.equal(h.has('ranking-me-chip'), true);
+     await act(async () => h.node('ranking-tab-friends').props.onPress());
+@@ -347,7 +361,15 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
+       assert.deepEqual(card.columns, ['info', 'emblem'], 'two columns: information, then the emblem');
+       assert.equal(card.emblemColumn.findAll((node: any) => node.props.testID === 'ranking-my-tier').length > 0, true);
+       assert.deepEqual([text(h, 'ranking-my-tier'), h.hostsStarting('home-emblem-').length, h.has('home-emblem-gold')], ['Gold', 1, true]);
+-      assert.equal(h.has(`home-tier-background-gold-${mode}`), true, "the tier's card art stays");
++      // One flat card: the surface with a hairline outline, and no tier artwork behind the emblem.
++      assert.equal(h.hostsStarting('home-tier-background-').length + h.hostsStarting('tier-stage').length, 0, 'no card art or light');
++      const surface = flatten(h.node('ranking-my-card').props.style);
++      assert.deepEqual([surface.backgroundColor, surface.borderColor, surface.borderWidth, surface.borderRadius],
++        [semantic.surface, semantic.border, HAIRLINE, 14], mode);
++      // The rank is the card's largest type, beside the emblem.
++      const rank = flatten(h.node('ranking-my-rank').props.style);
++      assert.deepEqual([rank.fontSize, rank.fontWeight, rank.fontVariant, rank.color], [40, '800', ['tabular-nums'], undefined], mode);
++      assert.equal(card.leftTexts.every((node: any) => node === h.node('ranking-my-rank') || flatten(node.props.style).fontSize < rank.fontSize), true);
+       // Left aligned: nothing in the information column is centered or pushed right.
+       assert.equal(card.leftTexts.every((node: any) => [undefined, 'left'].includes(flatten(node.props.style).textAlign)), true);
+       assert.deepEqual(card.boxes.filter(({ direction, main, cross }: any) => direction === 'row'
+@@ -396,7 +418,9 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
+         const card = layout(h);
+         assert.deepEqual([card.groups, card.figures.map((pair: string[]) => pair[0])], [['profile', 'rank', 'figures'], ['수익률', '총자산']]);
+         assert.deepEqual([h.hostsStarting('home-emblem-').length, h.hostsStarting('home-tier-background-').length], [0, 0]);
+-        assert.equal(flatten(h.node('ranking-my-card').props.style).backgroundColor, semantic.surface, where);
++        const surface = flatten(h.node('ranking-my-card').props.style);
++        assert.deepEqual([surface.backgroundColor, surface.borderColor, surface.borderWidth, surface.borderRadius],
++          [semantic.surface, semantic.border, HAIRLINE, 14], where);
+         // The total's own style — the screen's text color, 16/700 — with no direction chip.
+         const ink = flatten(h.node('ranking-my-return').props.style);
+         assert.deepEqual(ink, flatten(h.node('ranking-my-total').props.style), where);
+@@ -409,7 +433,7 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
+     }
+   });
+ 
+-  it("on tier art every rate takes the tier's foreground and halo, exactly as the total — no direction color or chip, in either palette", async (t) => {
++  it("on every tier's flat card every rate is drawn exactly as the total, in the screen's ink — no tier color, halo, direction color or chip, in either palette", async (t) => {
+     for (const palette of ['red_blue', 'green_red'] as const) {
+       for (const mode of ['light', 'dark'] as const) {
+         for (const tier of TIERS) {
+@@ -418,21 +442,23 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
+             ...(palette === 'red_blue' ? [['0', '0%', semantic.text], ['0.001', '0%', semantic.text], [null, '-', semantic.text]] : [])] as const;
+           for (const [returnRate, shown, listColor] of cases) {
+             const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier, rate(returnRate))], mine: 'sp-1', mode, palette });
+-            const foreground = h.tierForeground(getHomeTier(tier, mode), mode);
+             const ink = flatten(h.node('ranking-my-return').props.style);
+             const where = `${palette} ${mode} ${tier} ${returnRate}`;
+             assert.equal(h.has('ranking-my-return-chip'), false, where);
+-            // Size, weight, line height, digits, ink and halo: the total's, so it reads on every tier's art.
++            // Size, weight, line height and digits: the total's own style. No color of its own: the screen's text ink.
+             assert.deepEqual(ink, flatten(h.node('ranking-my-total').props.style), where);
+-            assert.deepEqual([ink.color, ink.fontSize, ink.fontWeight, ink.lineHeight], [foreground.color, 16, '700', 22], where);
+-            assert.equal(ink.textShadowColor ?? 'none', foreground.textShadowColor ?? 'none', where);
+-            assert.equal(ink.textShadowRadius ?? 'none', foreground.textShadowRadius ?? 'none', where);
++            assert.deepEqual([ink.color, ink.fontSize, ink.fontWeight, ink.lineHeight, ink.fontVariant], [undefined, 16, '700', 22, ['tabular-nums']], where);
++            // No halo: there is no artwork under the words to read against.
++            assert.deepEqual([ink.textShadowColor, ink.textShadowRadius], [undefined, undefined], where);
+             // In its figure row beside its label, where the chip used to sit.
+             assert.deepEqual(flatten(hostParent(h.node('ranking-my-return')).props.style),
+               flatten(hostParent(h.node('ranking-my-total')).props.style), where);
+             assert.equal(text(h, 'ranking-my-return'), shown, where);
+-            assert.deepEqual([flatten(h.node('ranking-my-total').props.style).color, flatten(h.node('ranking-my-rank').props.style).color],
+-              [foreground.color, foreground.color], where);
++            // The total, the rank and the tier name share that ink on every tier, Whale in Light included.
++            for (const id of ['ranking-my-total', 'ranking-my-rank', 'ranking-my-tier']) {
++              const style = flatten(h.node(id).props.style);
++              assert.deepEqual([style.color, style.textShadowColor], [undefined, undefined], `${where} ${id}`);
++            }
+             // The list row of the same standing keeps the financial role color.
+             assert.equal(flatten(h.node('ranking-return-user-1').props.style).color, listColor, where);
+           }
+@@ -450,14 +476,14 @@ describe('내 순위 카드: 왼쪽 정보, 오른쪽 티어 엠블럼', () => {
+     assert.deepEqual([figure.flexDirection, figure.flexWrap, flatten(h.node('ranking-my-total').props.style).flexShrink], ['row', 'wrap', 1]);
+   });
+ 
+-  it('최종 랭킹 확정 sits under the rank; on Whale in Light (dark art) it takes the foreground instead of the error red', async (t) => {
++  it('최종 랭킹 확정 sits under the rank in the error red on every tier and mode (the flat card has no dark art to dodge)', async (t) => {
+     for (const mode of ['light', 'dark'] as const) {
+       for (const tier of TIERS) {
+         const h = await rowsHarness(t, { rows: [person(0, 'master'), person(1, tier)], mine: 'sp-1', mode, settled: true });
+         const settled = flatten(h.node('ranking-my-settled').props.style);
+-        const foreground = h.tierForeground(getHomeTier(tier, mode), mode);
+-        assert.deepEqual([settled.color, settled.fontWeight], [tier === 'master' && mode === 'light' ? foreground.color : semantic.error, '800'],
+-          `${mode} ${tier}`);
++        assert.deepEqual([settled.color, settled.fontWeight, settled.textShadowColor], [semantic.error, '700', undefined], `${mode} ${tier}`);
++        // Under the rank, in the rank's own group.
++        assert.deepEqual(strings(hostParent(h.node('ranking-my-settled'))), ['내 순위', '#2', '최종 랭킹 확정'], `${mode} ${tier}`);
+       }
+     }
+   });
+diff --git a/frontend/src/screens/ranking/RankingScreen.tsx b/frontend/src/screens/ranking/RankingScreen.tsx
+index 4aefdd39..605f0f79 100755
+--- a/frontend/src/screens/ranking/RankingScreen.tsx
++++ b/frontend/src/screens/ranking/RankingScreen.tsx
+@@ -1,5 +1,5 @@
+ import { usePullToRefresh } from '../../hooks/usePullToRefresh';
+-import { semantic } from '../../theme/tokens';
++import { brandAccent, semantic } from '../../theme/tokens';
+ import { getScreenContentStyle } from '../../theme/screenLayout';
+ import React, { useMemo } from 'react';
+ import {
+@@ -82,7 +82,7 @@ type RankingPageParam = {
+   capturedAt: string | null;
+ };
+ const CONTENT_PADDING = 16;
+-// My row's ring sits 6 outside its card; this keeps it in view when my row opens the list.
++// When my row opens the list, a little of what is above it stays in view.
+ const ROW_LEAD = 8;
+ // 36 visible (48 to touch), tucked toward the edge so rows' figures stay readable as they pass.
+ const JUMP_SIZE = 36;
+@@ -631,9 +631,9 @@ function MyRankingCard({
+ }
+ 
+ /**
+- * 내 순위 on the season tier card (StandingCard, shared with 내 뱃지): the
++ * 내 순위 on the flat standing card (StandingCard, shared with 내 뱃지): the
+  * profile, 내 순위 with the rank, then the return rate and total assets of my
+- * ranking row, as the list shows them.
++ * ranking row, as the list shows them, and my tier's emblem beside them.
+  */
+ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
+   me?: MeDto; ranking: Extract<MyRankingDto, { state: 'available' }> | null; rankType?: RankingRankType; seasonId?: string; focused: boolean;
+@@ -641,10 +641,10 @@ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
+   return (
+     <StandingCard testIDPrefix="ranking-my" tier={getRankingTier(ranking, rankType)} rankLabel="내 순위" rank={ranking?.rank}
+       settled={rankType === 'final'} figures={ranking}
+-      header={(foreground) => me ? (
++      header={() => me ? (
+         <View style={styles.profile}>
+           <ProfileAvatar profileImageUrl={me.profileImageUrl} size={36} testID="ranking-my-avatar" />
+-          <Text style={[styles.myName, foreground]}>{me.nickname}</Text>
++          <Text style={styles.myName}>{me.nickname}</Text>
+         </View>
+       ) : null}
+       // The tier is read from this publication's season and rank type for me: a tier change within them
+@@ -654,7 +654,7 @@ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
+ }
+ 
+ /**
+- * Return rate and total assets on the plain row card, in the app's financial
++ * Return rate and total assets at the end of a row, in the app's financial
+  * colors. The label also names my row and the tier.
+  */
+ function RankingFigures({ item, tierName, mine }: { item: RankingItemDto; tierName?: string; mine: boolean }) {
+@@ -673,8 +673,6 @@ const HIDDEN = {
+ } as const;
+ // Rows added above the visible ones keep the visible ones in place (index 0 = first row; the header is counted by the list).
+ const KEEP_VISIBLE_ROWS = { minIndexForVisible: 0 };
+-const ROW_BORDER = 1;
+-const ROW_RADIUS = 14;
+ const NAME_LINE = 22;
+ const ROW_EMBLEM = 18;
+ // One emblem slot for every tier: the widest emblem at this size, a little
+@@ -685,17 +683,14 @@ const ROW_EMBLEM_SLOT = {
+     .map((tier) => tierEmblemWidth(tier, ROW_EMBLEM)))),
+   height: 20,
+ };
+-// My row's ring sits on the screen, 3 outside the card's border. Absolute
+-// offsets start inside that border, so it is added back.
+-const ME_RING = { width: 2, gap: 3, color: { light: '#B8860B', dark: '#F2C14E' } } as const;
+-const ME_RING_OUTSET = ME_RING.gap + ME_RING.width + ROW_BORDER;
+-
+ /**
+- * Every row is the same plain card, whatever the tier: a small emblem and the
+- * tier name under the nickname say the tier; the card-size emblem (and Home's
+- * emblem ids) stays on 내 순위 only. Unknown tiers have no tier line. My row
+- * shows a 나 chip in the slot every row keeps, and a ring around the card;
+- * neither moves any row.
++ * Every row is the same open row, whatever the tier — no box, a hairline
++ * under it: a small emblem and the tier name under the nickname say the tier;
++ * the card-size emblem (and Home's emblem ids) stays on 내 순위 only. Unknown
++ * tiers have no tier line. My row shows a 나 chip in the slot every row keeps,
++ * and a quiet wash of the brand blue behind it, out to the list's edges
++ * (`ranking-me-ring`, the id my row's mark has always had); neither moves any
++ * row.
+  */
+ function RankingRow({
+   item,
+@@ -715,7 +710,7 @@ function RankingRow({
+   return (
+     <ActionPressable testID={TEST_IDS.ranking.item(item.userId)} style={styles.rankRow} onPress={onPress}>
+       {mine ? (
+-        <View testID="ranking-me-ring" pointerEvents="none" {...HIDDEN} style={[styles.meRing, { borderColor: ME_RING.color[mode] }]} />
++        <View testID="ranking-me-ring" pointerEvents="none" {...HIDDEN} style={[styles.meWash, { backgroundColor: brandAccent[mode].wash }]} />
+       ) : null}
+       <View style={[styles.rankLeft, stacked && styles.rankLeftStacked]}>
+         <Text style={styles.rankNumber}>#{item.rank}</Text>
+@@ -757,7 +752,7 @@ const styles = StyleSheet.create({
+   container: { flex: 1, backgroundColor: semantic.screen },
+   content: { ...getScreenContentStyle(Platform.OS), padding: 16, paddingBottom: 24 },
+   card: {
+-    borderWidth: 1,
++    borderWidth: StyleSheet.hairlineWidth,
+     borderColor: semantic.border,
+     borderRadius: 14,
+     padding: 16,
+@@ -765,7 +760,8 @@ const styles = StyleSheet.create({
+     gap: 8,
+     marginBottom: 12,
+   },
+-  tabs: { marginBottom: 12 },
++  // The rows start right under the tabs: the first row's own padding is the gap.
++  tabs: { marginBottom: 4 },
+   // 16 between the 순위 안내 row (or 내 순위, which keep 12 below them) and the podium, 16 to the tabs.
+   podium: { marginTop: 4, marginBottom: 16 },
+   contentWithJumps: { paddingBottom: JUMP_CLEARANCE },
+@@ -774,7 +770,7 @@ const styles = StyleSheet.create({
+     width: JUMP_SIZE,
+     height: JUMP_SIZE,
+     borderRadius: JUMP_SIZE / 2,
+-    borderWidth: 1,
++    borderWidth: StyleSheet.hairlineWidth,
+     borderColor: semantic.border,
+     backgroundColor: semantic.surface,
+     alignItems: 'center',
+@@ -794,20 +790,16 @@ const styles = StyleSheet.create({
+   title: { fontSize: 22, fontWeight: '700' },
+   label: { fontSize: 13, color: semantic.secondary },
+   helper: { fontSize: 14, color: semantic.secondary },
+-  // Every tier: the plain card's surface, border and radius (as styles.card).
++  // Every tier: an open row on the screen, a hairline under it.
+   rankRow: {
+-    borderWidth: ROW_BORDER,
+-    borderColor: semantic.border,
+-    borderRadius: ROW_RADIUS,
+-    paddingVertical: 12,
+-    paddingHorizontal: 14,
+-    backgroundColor: semantic.surface,
++    paddingVertical: 14,
++    borderBottomWidth: StyleSheet.hairlineWidth,
++    borderBottomColor: semantic.border,
+     flexDirection: 'row',
+     flexWrap: 'wrap',
+     alignItems: 'center',
+     gap: 12,
+     justifyContent: 'space-between',
+-    marginBottom: 10,
+   },
+   rankLeft: {
+     flexDirection: 'row',
+@@ -835,9 +827,7 @@ const styles = StyleSheet.create({
+   tierLine: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
+   rowEmblemSlot: { ...ROW_EMBLEM_SLOT, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+   tierName: { flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 16, fontWeight: '600', color: semantic.secondary },
+-  meRing: {
+-    position: 'absolute', top: -ME_RING_OUTSET, right: -ME_RING_OUTSET, bottom: -ME_RING_OUTSET, left: -ME_RING_OUTSET,
+-    borderWidth: ME_RING.width, borderRadius: ROW_RADIUS + ME_RING.gap + ME_RING.width,
+-  },
++  // Behind my row's content, across the list's side padding; the row's own box does not change.
++  meWash: { position: 'absolute', top: 0, bottom: 0, left: -CONTENT_PADDING, right: -CONTENT_PADDING },
+   footerLoader: { paddingVertical: 16 },
+ });
+diff --git a/frontend/src/screens/ranking/StandingCard.tsx b/frontend/src/screens/ranking/StandingCard.tsx
+index 712e503f..3bb266c1 100644
+--- a/frontend/src/screens/ranking/StandingCard.tsx
++++ b/frontend/src/screens/ranking/StandingCard.tsx
+@@ -1,11 +1,11 @@
+ import React from 'react';
+-import { StyleSheet, Text, View, useWindowDimensions, type TextStyle } from '../../theme/native';
++import { StyleSheet, Text, View, useWindowDimensions } from '../../theme/native';
+ import { semantic } from '../../theme/tokens';
+ import { useAppearance } from '../../theme/appearance';
+ import { getRecordFinancialDisplay } from '../../features/record/financialDisplay';
+ import { formatKrw } from '../../utils/format';
+ import { getHomeTier } from '../home/tierPresentation';
+-import TierCard, { tierForeground } from '../home/TierCard';
++import TierCard from '../home/TierCard';
+ import type { TierSpotlight } from '../home/TierCardStage';
+ 
+ type Figures = { returnRate?: string | null; totalAssetKrw?: string | null };
+@@ -17,17 +17,18 @@ export function rankingFigureText(ranking: Figures | null) {
+ }
+ 
+ /**
+- * A season standing on the season tier card (TierCard keeps the tier's art,
+- * and the emblem with the tier name on the right): 내 순위 on the Ranking tab
+- * and every season card on 내 뱃지. The left column reads top to bottom:
+- * `header` (the profile, or the season's name), the rank, then the return
+- * rate and total assets of the standing's ranking row. Without a known tier
+- * the same column sits on a plain card. Ids are `${testIDPrefix}-…`.
++ * A season standing: 내 순위 on the Ranking tab, every season card on 내 뱃지
++ * and a member's season summary. One flat card (the surface color and a
++ * hairline outline — no tier artwork, gradient or light): the left column
++ * reads top to bottom — `header` (the profile, or the season's name), the
++ * rank, then the return rate and total assets of the standing's ranking row —
++ * and a known tier adds its emblem with the tier name on the right (TierCard,
++ * `plain`). Only the rank number and the emblem are large. Ids are
++ * `${testIDPrefix}-…`.
+  *
+- * The return rate reads exactly as the total assets do — the card's own ink
+- * (the tier's foreground and halo on the art, the text color on the plain
+- * card), no direction color or surface: the rise/fall colors stay with the
+- * ranking rows and the TOP 3 podium.
++ * Every word is the screen's own ink: the return rate reads exactly as the
++ * total assets do, with no direction color or chip. The rise/fall colors stay
++ * with the ranking rows and the TOP 3 podium.
+  */
+ export default function StandingCard({
+   testIDPrefix, tier: tierCode, header, rankLabel, rank, settled = false, figures,
+@@ -36,42 +37,37 @@ export default function StandingCard({
+   testIDPrefix: string;
+   /** The ranking API's tier code (`gold`, `master`, …); unknown or absent is no tier. */
+   tier: string | null | undefined;
+-  header?: (foreground: TextStyle | undefined) => React.ReactNode;
++  header?: () => React.ReactNode;
+   rankLabel: string;
+   rank: number | null | undefined;
+   /** Adds 최종 랭킹 확정 under the rank. */
+   settled?: boolean;
+   figures: Figures | null;
+   figureLabels?: { rate: string; total: string };
++  /** Moves the emblem only (its entrance and float); the flat card draws no light. */
+   spotlight?: TierSpotlight;
+ }) {
+   const { mode } = useAppearance();
+   const { width } = useWindowDimensions();
+   const tier = getHomeTier(tierCode, mode);
+-  const foreground = tier ? tierForeground(tier, mode) : undefined;
+   const { rate, total } = rankingFigureText(figures);
+-  const label = [styles.label, foreground && styles.onArtLabel, foreground];
+   const content = (
+     <View style={styles.standing}>
+-      {header?.(foreground)}
++      {header?.()}
+       <View>
+-        <Text style={label}>{rankLabel}</Text>
+-        <Text testID={`${testIDPrefix}-rank`} style={[styles.rank, foreground]}>{rank ? `#${rank}` : '-'}</Text>
+-        {settled ? (
+-          <Text testID={`${testIDPrefix}-settled`} style={[styles.settledText, foreground && styles.onArtSettled,
+-            // Whale's art is dark even in Light, where the error red would not read.
+-            tier?.id === 'whale' && mode === 'light' && foreground]}>최종 랭킹 확정</Text>
+-        ) : null}
++        <Text style={styles.label}>{rankLabel}</Text>
++        <Text testID={`${testIDPrefix}-rank`} style={styles.rank}>{rank ? `#${rank}` : '-'}</Text>
++        {settled ? <Text testID={`${testIDPrefix}-settled`} style={styles.settledText}>최종 랭킹 확정</Text> : null}
+       </View>
+       <View testID={`${testIDPrefix}-figures`} style={styles.figures} accessible
+         accessibilityLabel={`${figureLabels.rate} ${rate.text}, ${figureLabels.total} ${total}`}>
+         <View style={styles.figure}>
+-          <Text style={label}>{figureLabels.rate}</Text>
+-          <Text testID={`${testIDPrefix}-return`} style={[styles.figureValue, foreground]}>{rate.text}</Text>
++          <Text style={styles.label}>{figureLabels.rate}</Text>
++          <Text testID={`${testIDPrefix}-return`} style={styles.figureValue}>{rate.text}</Text>
+         </View>
+         <View style={styles.figure}>
+-          <Text style={label}>{figureLabels.total}</Text>
+-          <Text testID={`${testIDPrefix}-total`} style={[styles.figureValue, foreground]}>{total}</Text>
++          <Text style={styles.label}>{figureLabels.total}</Text>
++          <Text testID={`${testIDPrefix}-total`} style={styles.figureValue}>{total}</Text>
+         </View>
+       </View>
+     </View>
+@@ -81,8 +77,8 @@ export default function StandingCard({
+   }
+   return (
+     <View style={styles.tierCard}>
+-      <TierCard testID={`${testIDPrefix}-card`} tier={tier} mode={mode} emblemSize={width < 360 ? 104 : 124}
+-        caption={<Text testID={`${testIDPrefix}-tier`} style={[styles.tierCaption, foreground]}>{tier.name}</Text>}
++      <TierCard plain testID={`${testIDPrefix}-card`} tier={tier} mode={mode} emblemSize={width < 360 ? 104 : 124}
++        caption={<Text testID={`${testIDPrefix}-tier`} style={styles.tierCaption}>{tier.name}</Text>}
+         spotlight={spotlight}>
+         {content}
+       </TierCard>
+@@ -91,8 +87,9 @@ export default function StandingCard({
+ }
+ 
+ const styles = StyleSheet.create({
++  // Without a known tier: the same flat card, the left column alone.
+   card: {
+-    borderWidth: 1,
++    borderWidth: StyleSheet.hairlineWidth,
+     borderColor: semantic.border,
+     borderRadius: 14,
+     padding: 16,
+@@ -101,11 +98,10 @@ const styles = StyleSheet.create({
+     marginBottom: 12,
+   },
+   tierCard: { marginBottom: 12 },
+-  onArtLabel: { fontWeight: '700' },
+-  onArtSettled: { fontWeight: '800' },
+   // The left column: header, then the rank, then the figures, with room between the three.
+   standing: { gap: 12, minWidth: 0 },
+-  rank: { fontSize: 32, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
++  // The card's largest type, with the emblem beside it.
++  rank: { fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+   figures: { gap: 2, minWidth: 0 },
+   // A value moves under its label only when the two cannot share the line;
+   // alone on its line it may still wrap, so it never runs into the emblem.
+diff --git a/frontend/src/screens/ranking/UserSeasonSummaryScreen.tsx b/frontend/src/screens/ranking/UserSeasonSummaryScreen.tsx
+index eaa7c7b6..d26b54af 100755
+--- a/frontend/src/screens/ranking/UserSeasonSummaryScreen.tsx
++++ b/frontend/src/screens/ranking/UserSeasonSummaryScreen.tsx
+@@ -154,11 +154,11 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
+       <View style={self ? styles.cardOnly : undefined}>
+         <StandingCard testIDPrefix="user-summary" tier={getRankingTier(season)} rankLabel="시즌 순위" rank={season?.rank}
+           settled={!!season?.finalTier} figures={season}
+-          header={(foreground) => (
++          header={() => (
+             // Same profile order as the ranking list: photo left, name right.
+             <View style={styles.profile}>
+               <ProfileAvatar profileImageUrl={user.profileImageUrl} size={36} testID="user-summary-avatar" />
+-              <Text testID="user-summary-nickname" style={[styles.nickname, foreground]}>{user.nickname}</Text>
++              <Text testID="user-summary-nickname" style={styles.nickname}>{user.nickname}</Text>
+             </View>
+           )}
+           spotlight={{ context: `${season?.id}|${season?.finalTier ? 'final' : 'daily'}|${user.id}`, paused: !focused, memory: SUMMARY_SPOTLIGHT_MEMORY }} />
+@@ -196,7 +196,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
+             {portfolio.holdings.length ? (
+               portfolio.holdings.map((item) => (
+                 <View key={item.assetId} style={styles.row}>
+-                  <PositionAssetRow position={item} testID={`friend-spot-${item.assetId}`} />
++                  <PositionAssetRow enclosed position={item} testID={`friend-spot-${item.assetId}`} />
+                   <Text style={styles.helper}>
+                     {item.weight === null
+                       ? '비중 확인 불가'
+@@ -218,7 +218,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
+               </Text>
+             ) : null}
+             {portfolio.futures.positions.length ? portfolio.futures.positions.map(position => (
+-              <FuturesPositionRow key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
++              <FuturesPositionRow enclosed key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
+                 evaluatedAt={portfolio.futures.evaluatedAt} now={Date.parse(portfolio.futures.evaluatedAt)} />
+             )) : <Text style={styles.helper}>포지션이 없습니다.</Text>}
+           </View>
+diff --git a/frontend/src/screens/wallet/WalletScreen.test.ts b/frontend/src/screens/wallet/WalletScreen.test.ts
+index acd5672d..ef9187ca 100644
+--- a/frontend/src/screens/wallet/WalletScreen.test.ts
++++ b/frontend/src/screens/wallet/WalletScreen.test.ts
+@@ -5,7 +5,7 @@ import { createHomeHarness, elements } from '../../../test/homeTestHarness.cjs';
+ import { holding } from '../../../test/positionFixture.ts';
+ import { HoldingsContractError } from '../../features/tradingAccount/holdings.ts';
+ import type { TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
+-import { primaryGradient, semantic } from '../../theme/tokens.ts';
++import { brandAccent, semantic } from '../../theme/tokens.ts';
+ import { questProgress } from '../../../test/questFixtures.ts';
+ 
+ const text = (tree) => elements(tree, 'Text').flatMap((node) => node.props.children).join(' ');
+@@ -114,17 +114,20 @@ describe('selected account Wallet and shared Home holdings', () => {
+         assert.equal(button.props.children === content, true);
+         assert.equal(content.props.children.length === 2 && content.props.children[0] === surface && content.props.children[1] === caption, true, 'one measured group contains the icon surface, gap and label');
+         assert.equal(elements(item, 'Pressable').length, 1, 'one accessible action per item');
++        // A circle in the brand's quiet wash (2026-12-12), its icon in the brand ink: no solid or
++        // gradient primary layer inside it, no outline and no shadow.
+         const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
+-        assert.equal(visual.backgroundColor, primaryGradient.colors[0]);
+-        assert.deepEqual([visual.width, visual.height, visual.borderRadius], [52, 52, 12]);
+-        const background = elements(surface).find(node => typeof node.type === 'function');
+-        assert.equal(background.type.name, 'PrimaryButtonBackground');
+-        assert.deepEqual(background.props.shape, { borderRadius: 12 });
+-        assert.equal(button.props.primary, undefined, 'gradient is confined to the inner surface');
++        assert.equal(visual.backgroundColor, brandAccent.light.wash);
++        assert.deepEqual([visual.width, visual.height, visual.borderRadius], [52, 52, 26]);
++        assert.deepEqual([visual.borderWidth, visual.shadowOpacity, visual.elevation, visual.opacity], [undefined, undefined, undefined, undefined]);
++        assert.equal(elements(surface).filter(node => typeof node.type === 'function' && node.type.name === 'PrimaryButtonBackground').length, 0);
++        // The quest highlight follows the circle.
++        assert.deepEqual(elements(surface, 'QuestTargetHighlight').map(node => node.props.radius), [26]);
++        assert.equal(button.props.primary, undefined, 'the action itself paints no primary background');
+         assert.equal(button.props.style.backgroundColor, undefined);
+         assert.equal(caption.props.style[0].color, semantic.secondary);
+         assert.equal(elements(button, 'Svg').length, 1);
+-        assert.equal(elements(button, 'Svg')[0].props.stroke, primaryGradient.foreground);
++        assert.equal(elements(button, 'Svg')[0].props.stroke, brandAccent.light.ink);
+         assert.equal(elements(surface, 'Text').length, 0, 'compact icon surface remains text-free');
+         assert.equal(caption.props.children, label);
+         assert.equal(button.props.accessibilityLabel, label);
+@@ -254,11 +257,23 @@ describe('selected account Wallet and shared Home holdings', () => {
+     h.account = { ...h.account, id: 'beginner-1', mode: 'beginner' };
+     h.seed(h.account, { points: [] });
+     const caption = () => find(h.renderWallet().tree, 'wallet-transfer-learning-caption');
++    /** The 이체 circle as drawn: its fill and opacity, the icon's stroke, and whether the lock mark sits on it. */
++    const circle = () => {
++      const surface = find(h.renderWallet().tree, 'wallet-transfer-surface');
++      const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
++      return { fill: visual.backgroundColor, opacity: visual.opacity, stroke: elements(surface, 'Svg')[0].props.stroke,
++        lock: elements(surface).filter((node) => typeof node.type === 'function' && node.type.name === 'LearningLock').length };
++    };
+     h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(0));
+     assert.deepEqual(elements(caption(), 'Text').map((node) => node.props.children), ['퀘스트 완료 후 이용 가능합니다.']);
++    // Locked: a neutral, dimmed circle with the secondary icon and the lock mark — never the brand accent.
++    assert.deepEqual(circle(), { fill: semantic.raised, opacity: 0.45, stroke: semantic.secondary, lock: 1 });
+     // QUEST 01 done: 이체 opens and the line goes.
+     h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(1));
+     assert.equal(caption() === undefined, true);
++    assert.deepEqual(circle(), { fill: brandAccent.light.wash, opacity: undefined, stroke: brandAccent.light.ink, lock: 0 });
++    // The accent pair of each appearance: the brand blue on a 10 % wash in Light, its lighter tone on a 14 % wash in Dark.
++    assert.deepEqual(brandAccent, { light: { ink: '#326FE5', wash: 'rgba(50, 111, 229, 0.10)' }, dark: { ink: '#70AFFF', wash: 'rgba(112, 175, 255, 0.14)' } });
+   });
+   it('an unavailable total preserves independently known cash and stale/unavailable holdings', (t) => {
+     const h = createHomeHarness(); t.after(h.close); h.seed(h.account, { points: [] });
+diff --git a/frontend/src/screens/wallet/WalletScreen.tsx b/frontend/src/screens/wallet/WalletScreen.tsx
+index e17aed51..f49cb999 100644
+--- a/frontend/src/screens/wallet/WalletScreen.tsx
++++ b/frontend/src/screens/wallet/WalletScreen.tsx
+@@ -10,7 +10,8 @@ import { useQuery } from '@tanstack/react-query';
+ import Svg, { Path } from 'react-native-svg';
+ import { ScrollView, View, Text, StyleSheet, Platform } from '../../theme/native';
+ import { SafeAreaView } from '../../theme/safeArea';
+-import { primaryGradient, semantic } from '../../theme/tokens';
++import { brandAccent, semantic } from '../../theme/tokens';
++import { useAppearance } from '../../theme/appearance';
+ import { getHeaderScreenContentStyle } from '../../theme/screenLayout';
+ import type { WalletScreenProps } from '../../app/navigation/types';
+ import { useRootNavigation } from '../../app/navigation/navigationHooks';
+@@ -34,7 +35,6 @@ import { formatKrw, formatMoney } from '../../utils/format';
+ import { financial } from '../../theme/financialColors';
+ import PositionAssetRow from '../../components/tradingAccount/PositionAssetRow';
+ import ActionPressable from '../../components/common/ActionPressable';
+-import PrimaryButtonBackground from '../../components/common/PrimaryButtonBackground';
+ import FullPageLoading from '../../components/states/FullPageLoading';
+ import ErrorState from '../../components/states/ErrorState';
+ import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
+@@ -74,6 +74,8 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+   const accountId = account.id;
+   const { historyOnly } = useTradingAccount();
+   const guide = useQuestGuide();
++  // The round actions: brand blue ink on a quiet wash of it, per appearance.
++  const accent = brandAccent[useAppearance().mode];
+   const transferGate = useLearningAccess(accountId).gate('transfer');
+   const rootNavigation = useRootNavigation();
+   const [trendExpanded, setTrendExpanded] = useState(false);
+@@ -224,13 +226,16 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+         </>
+       )}
+       <View testID="wallet-quick-actions" style={styles.quickActions}>
+-        {quickActions.filter((action) => !action.hidden).map((action) => (
++        {quickActions.filter((action) => !action.hidden).map((action) => {
++          // 이체 under a learning lock keeps the neutral look and its lock mark.
++          const locked = action.testID === 'wallet-transfer' && transferGate.locked;
++          return (
+           <View key={action.testID} testID={`${action.testID}-item`} style={styles.quickActionItem}>
+             <ActionPressable
+               testID={action.testID}
+               accessibilityRole="button"
+-              accessibilityLabel={action.testID === 'wallet-transfer' && transferGate.locked ? `${action.label}, 학습 제한. ${transferGate.message}` : action.label}
+-              accessibilityState={{ disabled: action.disabled || action.testID === 'wallet-transfer' && transferGate.locked }}
++              accessibilityLabel={locked ? `${action.label}, 학습 제한. ${transferGate.message}` : action.label}
++              accessibilityState={{ disabled: action.disabled || locked }}
+               disabled={action.disabled}
+               style={styles.quickActionTarget}
+               feedbackStyle={[styles.quickAction, styles.quickActionFeedback]}
+@@ -239,14 +244,13 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+               <View ref={action.questTarget} collapsable={false} testID={`${action.testID}-guide-target`} style={styles.quickActionGroup}>
+                 <View
+                   testID={`${action.testID}-surface`}
+-                  style={[styles.quickAction, (action.disabled || action.testID === 'wallet-transfer' && transferGate.locked) && styles.quickActionDisabled]}
++                  style={[styles.quickAction, { backgroundColor: locked ? semantic.raised : accent.wash }, (action.disabled || locked) && styles.quickActionDisabled]}
+                   accessible={false}
+                   accessibilityElementsHidden
+                   importantForAccessibility="no-hide-descendants"
+                   aria-hidden
+                   pointerEvents="none"
+                 >
+-                  {!(action.testID === 'wallet-transfer' && transferGate.locked) ? <PrimaryButtonBackground shape={{ borderRadius: styles.quickAction.borderRadius }} /> : null}
+                   <QuestTargetHighlight active={!action.disabled && guide?.highlightedTarget === action.testID} radius={styles.quickAction.borderRadius} />
+                   <Svg
+                     style={styles.quickActionIcon}
+@@ -254,7 +258,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+                     height={24}
+                     viewBox="0 0 24 24"
+                     fill="none"
+-                    stroke={action.testID === 'wallet-transfer' && transferGate.locked ? semantic.secondary : primaryGradient.foreground}
++                    stroke={locked ? semantic.secondary : accent.ink}
+                     strokeWidth={2}
+                     strokeLinecap="round"
+                     strokeLinejoin="round"
+@@ -263,7 +267,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+                   >
+                     <Path d={action.iconPath} />
+                   </Svg>
+-                  {action.testID === 'wallet-transfer' && transferGate.locked ? <View style={{ position: 'absolute', right: 3, bottom: 3 }}><LearningLock /></View> : null}
++                  {locked ? <View style={{ position: 'absolute', right: 3, bottom: 3 }}><LearningLock /></View> : null}
+                 </View>
+                 <Text
+                   testID={`${action.testID}-label`}
+@@ -271,17 +275,18 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+                   accessibilityElementsHidden
+                   importantForAccessibility="no-hide-descendants"
+                   aria-hidden
+-                  style={[styles.quickActionLabel, (action.disabled || action.testID === 'wallet-transfer' && transferGate.locked) && styles.quickActionDisabled]}
++                  style={[styles.quickActionLabel, (action.disabled || locked) && styles.quickActionDisabled]}
+                 >
+                   {/* Inside the label: the measured guide group keeps its icon surface and label. */}
+-                  {action.testID === 'wallet-transfer' && transferGate.locked ? (
++                  {locked ? (
+                     <>{action.label}{'\n'}<Text testID="wallet-transfer-learning-caption" style={styles.quickActionCaption}>{QUEST_LOCK_CAPTION}</Text></>
+                   ) : action.label}
+                 </Text>
+               </View>
+             </ActionPressable>
+           </View>
+-        ))}
++          );
++        })}
+       </View>
+       {!integrityFailure && blockMessage ? <Text testID={TEST_IDS.tradingAccount.capabilityNotice} style={styles.notice}>{blockMessage}</Text> : null}
+       {!integrityFailure ? (
+@@ -312,12 +317,13 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
+               : positionsQuery.isError && !positions ? (
+                 <ErrorState error={positionsQuery.error} title="보유 종목을 불러오지 못했습니다." message="요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요." onRetry={() => void positionsQuery.refetch()} />
+               ) : !positions ? <InlineEmptyState title="보유 종목을 확인할 수 없습니다." />
+-                : positions.length === 0 ? <InlineEmptyState title="보유 중인 종목이 없습니다." testID="wallet-holdings-empty" />
+-                  : positions.map((position) => (
++                : positions.length === 0 ? <InlineEmptyState plain title="보유 중인 종목이 없습니다." testID="wallet-holdings-empty" />
++                  : positions.map((position, index) => (
+                     <PositionAssetRow
+                       key={position.positionId}
+                       testID={`wallet-position-${position.assetId}`}
+                       position={position}
++                      last={index === positions.length - 1}
+                       onPress={historyOnly ? undefined : () => rootNavigation.navigate('MainTabs', openInMarketTab('AssetDetail', { assetId: position.assetId, returnTab: 'WalletTab' }))}
+                     />
+                   ))}
+@@ -367,25 +373,28 @@ const styles = StyleSheet.create({
+   screen: { flex: 1, backgroundColor: semantic.screen },
+   viewport: { flex: 1 },
+   content: getHeaderScreenContentStyle(Platform.OS),
+-  card: { padding: 16, borderWidth: 1, borderColor: semantic.border, borderRadius: 14, backgroundColor: semantic.surface },
+-  title: { fontSize: 14, fontWeight: '600', lineHeight: 21, color: semantic.secondary, marginBottom: 8 },
+-  walletGroup: { marginTop: 8 },
++  // 지갑 구성: an open section on the canvas. Each group (and 보유종목, 포지션
++  // under them) starts at a hairline, 14 above and below it.
++  card: { minWidth: 0, marginTop: 12 },
++  title: { fontSize: 18, fontWeight: '700', lineHeight: 27, color: semantic.text },
++  walletGroup: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
+   groupTitle: { fontSize: 15, fontWeight: '600', lineHeight: 23 },
+-  cashRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 4, paddingVertical: 12 },
++  cashRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 4, paddingVertical: 10 },
+   cashLabel: { fontSize: 14, lineHeight: 21, color: semantic.secondary },
+-  cashValue: { flexGrow: 1, flexShrink: 1, minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 24, fontVariant: ['tabular-nums'] },
+-  holdings: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: semantic.border },
++  cashValue: { flexGrow: 1, flexShrink: 1, minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 24, fontWeight: '600', fontVariant: ['tabular-nums'] },
++  holdings: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
+   notice: { fontSize: 13, lineHeight: 20, color: semantic.warning },
+   principal: { gap: 4, minWidth: 0 },
+   principalText: { fontSize: 14, lineHeight: 22, color: semantic.secondary },
+   principalCaption: { fontSize: 13, lineHeight: 20, color: semantic.secondary },
+   up: { color: financial.rise },
+   down: { color: financial.fall },
+-  quickActions: { width: '100%', maxWidth: 440, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
++  quickActions: { width: '100%', maxWidth: 440, alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
+   quickActionItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8 },
+   quickActionTarget: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
+   quickActionGroup: { alignSelf: 'center', alignItems: 'center', minWidth: 52, maxWidth: '100%', gap: 8 },
+-  quickAction: { width: 52, height: 52, borderRadius: 12, backgroundColor: primaryGradient.colors[0], alignItems: 'center', justifyContent: 'center' },
++  // A circle; its wash (or the neutral tone under a learning lock) is set per appearance where it is drawn.
++  quickAction: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+   quickActionIcon: { position: 'relative' },
+   quickActionFeedback: { top: 0, alignSelf: 'center', zIndex: 1 },
+   quickActionDisabled: { opacity: 0.45 },
+diff --git a/frontend/src/theme/tokens.ts b/frontend/src/theme/tokens.ts
+index c62403d8..90cb0773 100644
+--- a/frontend/src/theme/tokens.ts
++++ b/frontend/src/theme/tokens.ts
+@@ -12,6 +12,16 @@ export const primaryGradient = {
+   opacity: 1,
+ } as const;
+ 
++/**
++ * The brand blue as ink and as a quiet wash on flat surfaces (the wallet's
++ * round actions, my ranking row), per appearance. Not a palette role: the
++ * appearance palettes stay as they are.
++ */
++export const brandAccent = {
++  light: { ink: '#326FE5', wash: 'rgba(50, 111, 229, 0.10)' },
++  dark: { ink: '#70AFFF', wash: 'rgba(112, 175, 255, 0.14)' },
++} as const;
++
+ /** Session action only; neither financial direction nor global error text. */
+ export const logoutGradient = {
+   ...primaryGradient,

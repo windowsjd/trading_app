@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { View, Text, StyleSheet } from '../../theme/native';
+import { secondaryButton } from '../../theme/controlStyles';
 import { semantic } from '../../theme/tokens';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
@@ -83,8 +84,8 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
       <Text accessibilityRole="header" style={styles.title}>보유종목 및 포지션</Text>
       {/* Each area states its own empty result, never a combined repeat. */}
       {empty ? <>
-        <InlineEmptyState title="보유 중인 종목이 없습니다." testID="home-holdings-spot-empty" />
-        <InlineEmptyState title="포지션이 없습니다." testID="home-holdings-futures-empty" />
+        <InlineEmptyState plain title="보유 중인 종목이 없습니다." testID="home-holdings-spot-empty" />
+        <View style={styles.emptyNext}><InlineEmptyState plain title="포지션이 없습니다." testID="home-holdings-futures-empty" /></View>
       </> : <>
       {positions && previewQuery.isError ? <ErrorState error={previewQuery.error}
         title="보유종목을 새로 불러오지 못했습니다." message="이전 조회 내역입니다. 잠시 후 다시 시도해주세요."
@@ -96,10 +97,10 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
         {order.futuresUncompared ? <Text testID="home-holdings-fx-notice" style={styles.notice}>
           환율을 확인할 수 없어 선물 포지션은 보유종목과 금액을 비교하지 않고 뒤에 표시합니다.</Text>
           : rows.length && !order.topComparable ? <InlineEmptyState message="평가금액을 확인할 수 없어 대표 보유자산을 결정할 수 없습니다." /> : null}
-        {rows.map(entry => entry.kind === 'spot'
-          ? <PositionAssetRow key={entry.key} position={entry.position}
+        {rows.map((entry, index) => entry.kind === 'spot'
+          ? <PositionAssetRow key={entry.key} position={entry.position} last={index === rows.length - 1}
             testID={TEST_IDS.home.positionItem(entry.position.assetId)} onPress={() => onOpenAsset(entry.position.assetId)} />
-          : <FuturesPositionRow key={entry.key} testID={`home-futures-${entry.position.id}`}
+          : <FuturesPositionRow key={entry.key} testID={`home-futures-${entry.position.id}`} last={index === rows.length - 1}
             position={futuresHolding(entry.position)} evaluatedAt={futures.data?.evaluatedAt ?? ''} now={futures.clock}
             onPress={() => rootNavigation.navigate('MainTabs', openInMarketTab('Futures',
               { accountId, instrumentId: entry.position.instrumentId }))} />)}
@@ -123,7 +124,7 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
 }
 
 /**
- * Guest browsing's 보유종목 및 포지션: the same card and heading with what
+ * Guest browsing's 보유종목 및 포지션: the same section and heading with what
  * signing in shows here. Nothing is read — no positions, no futures, no
  * cached or sample holdings.
  */
@@ -131,17 +132,21 @@ export function HomeGuestHoldings() {
   return (
     <View testID="home-guest-holdings" style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>보유종목 및 포지션</Text>
-      <InlineEmptyState title="로그인하면 보유 중인 종목과 포지션을 확인할 수 있습니다." />
+      <InlineEmptyState plain title="로그인하면 보유 중인 종목과 포지션을 확인할 수 있습니다." />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // No outline: the transparent 1px border keeps the content inset unchanged.
-  card: { borderWidth: 1, borderColor: 'transparent', borderRadius: 14, paddingHorizontal: 16,
-    paddingVertical: 10, backgroundColor: semantic.surface, gap: 4 },
-  title: { fontSize: 18, lineHeight: 27, fontWeight: '700', color: semantic.text },
-  notice: { fontSize: 13, lineHeight: 20, color: semantic.warning },
-  toggle: { minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, backgroundColor: semantic.secondaryActionSurface },
-  action: { fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
+  // An open section: a hairline above, then the heading and rows divided by
+  // their own hairlines (PositionAssetRow, FuturesPositionRow; none under the
+  // last, where the next section's hairline follows). No box, and none inside
+  // it either: an empty area is a plain line.
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border, paddingTop: 12, minWidth: 0 },
+  title: { fontSize: 18, lineHeight: 27, fontWeight: '700', color: semantic.text, marginBottom: 2 },
+  notice: { fontSize: 13, lineHeight: 20, color: semantic.warning, paddingVertical: 8 },
+  // The second empty area, divided from the first as two rows would be.
+  emptyNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
+  toggle: { ...secondaryButton, minHeight: 44, marginTop: 14, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  action: { fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
 });

@@ -16,9 +16,12 @@ const ink = (renderer: any) => flatten(inkLayer(renderer).findAllByType('Animate
 // The static selection tint (no ripple).
 const wash = (renderer: any) => renderer.root.findAllByType('View').find((n: any) => n.props.pointerEvents === 'none' && !n.props.onLayout);
 const isWhale = (n: any) => n.type?.name === 'WhaleLoader';
+/** The flat fills PrimaryButtonBackground paints (its one host View each); [] when no primary background is drawn. */
+const primaryFills = (renderer: any): unknown[] => renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground')
+  .map((n: any) => flatten(n.findAll((child: any) => typeof child.type === 'string')[0].props.style).backgroundColor);
 
 describe('ActionPressable touch feedback', () => {
-  it('secondary CTA keeps solid colors, geometry and disabled/loading guards', (t) => {
+  it('secondary CTA keeps a neutral fill, target size and disabled/loading guards', (t) => {
     const h = interactionHarness();
     const CTA = h.load('src/components/common/CTAButton.tsx', { './ActionPressable': { default: h.ActionPressable, __esModule: true } }).default;
     const props = { label: '거래 내역 보기', onPress: () => {}, style: { flex: 1 } };
@@ -26,10 +29,13 @@ describe('ActionPressable touch feedback', () => {
     t.after(() => act(() => renderer.unmount()));
     const geometry = flatten(renderer.root.findByType('Pressable').props.style);
     act(() => renderer.update(React.createElement(CTA, { ...props, variant: 'secondary' })));
-    assert.deepEqual(flatten(renderer.root.findByType('Pressable').props.style), geometry);
+    assert.deepEqual(flatten(renderer.root.findByType('Pressable').props.style), { ...geometry, borderRadius: 12 });
     assert.equal(renderer.root.findAllByType('Svg').length, 0);
-    assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, semantic.secondaryActionSurface);
-    assert.equal(flatten(renderer.root.findByType('Text').props.style).color, semantic.secondaryActionForeground);
+    assert.deepEqual(primaryFills(renderer), [], 'secondary paints no primary background');
+    assert.equal(flatten(renderer.root.findByType(h.ActionPressable).props.style).backgroundColor, semantic.border);
+    // The interaction harness resolves the border token on the animated surface.
+    assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, '#ddd');
+    assert.equal(flatten(renderer.root.findByType('Text').props.style).color, semantic.text);
     for (const state of ['disabled', 'loading', 'blocked']) {
       act(() => renderer.update(React.createElement(CTA, { ...props, variant: 'secondary', state })));
       const disabled = renderer.root.findByType('Pressable');
@@ -52,7 +58,9 @@ describe('ActionPressable touch feedback', () => {
     const button = renderer.root.findByType('Pressable');
     assert.equal(button.props.disabled, true);
     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 1);
-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#326FE5', '#4C32E5']);
+    // One flat brand fill (2026-12-12): the gradient's first stop, with no second stop drawn.
+    assert.deepEqual(primaryFills(renderer), ['#326FE5']);
+    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
     assert.equal(renderer.root.findAll(isWhale)[0].props.tone, 'onAction');
     act(() => renderer.update(React.createElement(CTA, { label: '로그인', onPress() {}, state: 'disabled' })));
     assert.equal(renderer.root.findAll((n: any) => n.type?.name === 'PrimaryButtonBackground').length, 0, 'disabled keeps the previous non-busy look');
@@ -228,7 +236,7 @@ describe('ActionPressable touch feedback', () => {
     }
   });
 
-  it('CTA neutral and financial roles stay solid while logout has independent red stops', (t) => {
+  it('CTA neutral and financial roles stay solid while logout has its own flat red fill', (t) => {
     const h = interactionHarness();
     const CTA = h.load('src/components/common/CTAButton.tsx', { './ActionPressable': { default: h.ActionPressable, __esModule: true } }).default;
     const renderer = h.render(React.createElement(CTA, { label: '확인', onPress() {} }));
@@ -236,10 +244,12 @@ describe('ActionPressable touch feedback', () => {
     for (const props of [{ variant: 'neutral' }, { style: { backgroundColor: '#a13e3b' } }]) {
       act(() => renderer.update(React.createElement(CTA, { label: '확인', onPress() {}, ...props })));
       assert.equal(renderer.root.findAllByType('Svg').length, 0);
+      assert.deepEqual(primaryFills(renderer), [], 'no primary background under a neutral or financial role');
       if ('style' in props) assert.equal(flatten(renderer.root.findAllByType('AnimatedView')[0].props.style).backgroundColor, props.style.backgroundColor);
     }
     act(() => renderer.update(React.createElement(CTA, { label: '로그아웃', variant: 'logout', onPress() {} })));
-    assert.deepEqual(renderer.root.findAllByType('Stop').map((n: any) => n.props.stopColor), ['#D93636', '#B82020']);
+    assert.deepEqual(primaryFills(renderer), ['#D93636']);
+    assert.equal(renderer.root.findAllByType('Stop').length + renderer.root.findAllByType('LinearGradient').length, 0);
   });
 
   for (const platform of ['android', 'ios', 'web']) {
@@ -393,8 +403,9 @@ describe('ActionPressable touch feedback', () => {
     assert.equal(prices, 2);
     assert.deepEqual(h.animations.map((a: any) => a.options.duration), [rippleMotion.spreadDuration, rippleMotion.fadeDuration],
       'only the pressed row\'s own ink moves: it spread, then faded');
-    // The card's 1px border: its ink follows the border's inner curve (radius 12 - 1).
-    assert.equal(flatten(inkLayer(renderer).props.style).borderRadius, 11);
+    // An open row (2026-12-15) has no corner or frame: its ink fills the row edge to edge.
+    const layer = flatten(inkLayer(renderer).props.style);
+    assert.deepEqual([layer.borderRadius === undefined, layer.borderWidth === undefined], [true, true]);
   });
 });
 

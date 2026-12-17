@@ -457,7 +457,7 @@ describe('guide home and market basics lesson', () => {
     assert.equal(h.scrolls.length, 0, 'a fill alone does not force a scroll');
   });
 
-  it('states the simulation, links its protection notice and runs both buys on the app gradient', (t) => {
+  it('states the simulation, links its protection notice and runs both buys on the app primary fill', (t) => {
     const h = setup(t);
     const texts = h.renderer.root.findAllByType('Text').map(textContent);
     assert.equal(texts.includes('호가창은 현재 거래소에 제출되어 대기 중인 주문을 보여줍니다.'), false);
@@ -474,7 +474,12 @@ describe('guide home and market basics lesson', () => {
     assert.deepEqual(h.rootRoutes, [['MainTabs', { screen: 'MyTab', params: {
       screen: 'Notices', initial: false, params: { noticeId: 'execution-gap-protection' },
     } }]]);
-    const gradient = (id: string) => h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 1;
+    // The app's primary action background: one flat brand-blue layer (2026-12-12; it was a two-stop gradient).
+    const gradient = (id: string) => {
+      const fills = h.find(id).findAll((node: any) => node.type?.name === 'PrimaryButtonBackground')
+        .map((layer: any) => flatten(layer.findAll((node: any) => typeof node.type === 'string')[0].props.style).backgroundColor);
+      return fills.length === 1 && fills[0] === '#326FE5' && h.find(id).findAll((node: any) => node.type === 'LinearGradient').length === 0;
+    };
     assert.equal(gradient(ids.buyThree), true);
     h.press(ids.buyThree);
     h.tick(1000);

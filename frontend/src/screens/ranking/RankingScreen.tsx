@@ -1,5 +1,5 @@
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
-import { semantic } from '../../theme/tokens';
+import { brandAccent, semantic } from '../../theme/tokens';
 import { getScreenContentStyle } from '../../theme/screenLayout';
 import React, { useMemo } from 'react';
 import {
@@ -82,7 +82,7 @@ type RankingPageParam = {
   capturedAt: string | null;
 };
 const CONTENT_PADDING = 16;
-// My row's ring sits 6 outside its card; this keeps it in view when my row opens the list.
+// When my row opens the list, a little of what is above it stays in view.
 const ROW_LEAD = 8;
 // 36 visible (48 to touch), tucked toward the edge so rows' figures stay readable as they pass.
 const JUMP_SIZE = 36;
@@ -654,7 +654,7 @@ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
 }
 
 /**
- * Return rate and total assets on the plain row card, in the app's financial
+ * Return rate and total assets at the end of a row, in the app's financial
  * colors. The label also names my row and the tier.
  */
 function RankingFigures({ item, tierName, mine }: { item: RankingItemDto; tierName?: string; mine: boolean }) {
@@ -673,8 +673,6 @@ const HIDDEN = {
 } as const;
 // Rows added above the visible ones keep the visible ones in place (index 0 = first row; the header is counted by the list).
 const KEEP_VISIBLE_ROWS = { minIndexForVisible: 0 };
-const ROW_BORDER = 1;
-const ROW_RADIUS = 14;
 const NAME_LINE = 22;
 const ROW_EMBLEM = 18;
 // One emblem slot for every tier: the widest emblem at this size, a little
@@ -685,17 +683,14 @@ const ROW_EMBLEM_SLOT = {
     .map((tier) => tierEmblemWidth(tier, ROW_EMBLEM)))),
   height: 20,
 };
-// My row's ring sits on the screen, 3 outside the card's border. Absolute
-// offsets start inside that border, so it is added back.
-const ME_RING = { width: 2, gap: 3, color: { light: '#B8860B', dark: '#F2C14E' } } as const;
-const ME_RING_OUTSET = ME_RING.gap + ME_RING.width + ROW_BORDER;
-
 /**
- * Every row is the same plain card, whatever the tier: a small emblem and the
- * tier name under the nickname say the tier; the card-size emblem (and Home's
- * emblem ids) stays on 내 순위 only. Unknown tiers have no tier line. My row
- * shows a 나 chip in the slot every row keeps, and a ring around the card;
- * neither moves any row.
+ * Every row is the same open row, whatever the tier — no box, a hairline
+ * under it: a small emblem and the tier name under the nickname say the tier;
+ * the card-size emblem (and Home's emblem ids) stays on 내 순위 only. Unknown
+ * tiers have no tier line. My row shows a 나 chip in the slot every row keeps,
+ * and a quiet wash of the brand blue behind it, out to the list's edges
+ * (`ranking-me-ring`, the id my row's mark has always had); neither moves any
+ * row.
  */
 function RankingRow({
   item,
@@ -715,7 +710,7 @@ function RankingRow({
   return (
     <ActionPressable testID={TEST_IDS.ranking.item(item.userId)} style={styles.rankRow} onPress={onPress}>
       {mine ? (
-        <View testID="ranking-me-ring" pointerEvents="none" {...HIDDEN} style={[styles.meRing, { borderColor: ME_RING.color[mode] }]} />
+        <View testID="ranking-me-ring" pointerEvents="none" {...HIDDEN} style={[styles.meWash, { backgroundColor: brandAccent[mode].wash }]} />
       ) : null}
       <View style={[styles.rankLeft, stacked && styles.rankLeftStacked]}>
         <Text style={styles.rankNumber}>#{item.rank}</Text>
@@ -757,7 +752,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
   content: { ...getScreenContentStyle(Platform.OS), padding: 16, paddingBottom: 24 },
   card: {
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
     borderRadius: 14,
     padding: 16,
@@ -765,7 +760,8 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  tabs: { marginBottom: 12 },
+  // The rows start right under the tabs: the first row's own padding is the gap.
+  tabs: { marginBottom: 4 },
   // 16 between the 순위 안내 row (or 내 순위, which keep 12 below them) and the podium, 16 to the tabs.
   podium: { marginTop: 4, marginBottom: 16 },
   contentWithJumps: { paddingBottom: JUMP_CLEARANCE },
@@ -774,7 +770,7 @@ const styles = StyleSheet.create({
     width: JUMP_SIZE,
     height: JUMP_SIZE,
     borderRadius: JUMP_SIZE / 2,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: semantic.border,
     backgroundColor: semantic.surface,
     alignItems: 'center',
@@ -794,20 +790,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700' },
   label: { fontSize: 13, color: semantic.secondary },
   helper: { fontSize: 14, color: semantic.secondary },
-  // Every tier: the plain card's surface, border and radius (as styles.card).
+  // Every tier: an open row on the screen, a hairline under it.
   rankRow: {
-    borderWidth: ROW_BORDER,
-    borderColor: semantic.border,
-    borderRadius: ROW_RADIUS,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: semantic.surface,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: semantic.border,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
     justifyContent: 'space-between',
-    marginBottom: 10,
   },
   rankLeft: {
     flexDirection: 'row',
@@ -835,9 +827,7 @@ const styles = StyleSheet.create({
   tierLine: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
   rowEmblemSlot: { ...ROW_EMBLEM_SLOT, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   tierName: { flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 16, fontWeight: '600', color: semantic.secondary },
-  meRing: {
-    position: 'absolute', top: -ME_RING_OUTSET, right: -ME_RING_OUTSET, bottom: -ME_RING_OUTSET, left: -ME_RING_OUTSET,
-    borderWidth: ME_RING.width, borderRadius: ROW_RADIUS + ME_RING.gap + ME_RING.width,
-  },
+  // Behind my row's content, across the list's side padding; the row's own box does not change.
+  meWash: { position: 'absolute', top: 0, bottom: 0, left: -CONTENT_PADDING, right: -CONTENT_PADDING },
   footerLoader: { paddingVertical: 16 },
 });

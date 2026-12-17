@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   message: { fontSize: 16, color: semantic.secondary, flexShrink: 1 },
   input: { borderWidth: 1, borderColor: semantic.border, borderRadius: 12, padding: 14, fontSize: 16,
     backgroundColor: semantic.input, color: semantic.text },
-  button: { borderRadius: 12, padding: 14, alignItems: 'center', backgroundColor: semantic.selected },
+  button: { borderRadius: 9999, padding: 14, alignItems: 'center', backgroundColor: semantic.selected },
   buttonText: { fontSize: 16, fontWeight: '700', color: semantic.onAccent, textAlign: 'center', flexShrink: 1 },
   back: { borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: semantic.border },
   backText: { fontSize: 16, color: semantic.text, textAlign: 'center', flexShrink: 1 },

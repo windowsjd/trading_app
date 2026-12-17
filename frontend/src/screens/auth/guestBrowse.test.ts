@@ -86,14 +86,16 @@ it('「로그인 없이 둘러보기」 is a secondary button: filled and outlin
   const login = h.button('auth-login-submit');
   const style = browse.props.style;
   const label = browse.findAll((n: any) => n.type === 'Text')[0].props.style;
-  // A button's surface: an edge and a fill (the app's secondary action colors).
+  // A button's surface: a neutral edge and fill.
   assert.equal(style.borderWidth >= 1, true);
   assert.equal(style.borderColor, semantic.border);
-  assert.equal(style.backgroundColor, semantic.secondaryActionSurface);
-  assert.equal(label.color, semantic.secondaryActionForeground);
+  assert.equal(style.backgroundColor, semantic.border);
+  assert.equal(label.color, semantic.text);
   assert.equal(label.textDecorationLine === undefined, true, 'no underline');
   // Below 로그인: not the brand-filled primary action.
   assert.equal(login.props.primary, true);
+  assert.equal(login.props.style.borderRadius, 9999);
+  assert.equal(style.borderRadius, 12);
   assert.equal(browse.props.primary === undefined, true);
   // The login button's row (full width) and at least its 50 pt height; a
   // minimum, so a large text size wraps instead of clipping.
@@ -103,7 +105,7 @@ it('「로그인 없이 둘러보기」 is a secondary button: filled and outlin
   assert.equal(style.paddingHorizontal >= 12, true);
 });
 
-it('its label and fill keep their contrast in light and dark mode', () => {
+it('neutral buttons and tinted selections keep their contrast in light and dark mode', () => {
   const palettes = paletteSource();
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
@@ -117,9 +119,13 @@ it('its label and fill keep their contrast in light and dark mode', () => {
   for (const mode of ['light', 'dark'] as const) {
     const colors = palettes[mode];
     assert.equal(Object.keys(colors).length > 20, true, `${mode} palette read`);
-    assert.equal(contrast(colors.secondaryActionForeground, colors.secondaryActionSurface) >= 4.5, true, `${mode} label`);
-    // The fill stands apart from the login canvas, and from the input fields.
+    assert.equal(contrast(colors.text, colors.border) >= 4.5, true, `${mode} label`);
+    assert.equal(contrast(colors.secondaryActionForeground, colors.secondaryActionSurface) >= 4.5, true, `${mode} selected filter`);
+    assert.equal(contrast(colors.secondary, colors.input) >= 4.5, true, `${mode} search hint`);
+    // Both fills stand apart from the canvas and from the input fields.
     assert.notEqual(colors.secondaryActionSurface.toLowerCase(), colors.screen.toLowerCase());
     assert.notEqual(colors.secondaryActionSurface.toLowerCase(), colors.input.toLowerCase());
+    assert.notEqual(colors.border.toLowerCase(), colors.screen.toLowerCase());
+    assert.notEqual(colors.border.toLowerCase(), colors.input.toLowerCase());
   }
 });

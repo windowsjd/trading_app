@@ -1,6 +1,6 @@
 /** Home's total assets type size: the base, before the system font scale. */
 export const HERO_TOTAL_FONT_SIZE = 36;
-/** Never smaller than the 총 자산 label above it (18, bold). */
+/** The smallest fitted size: half the base, still well above the 총 자산 label (14). */
 export const HERO_TOTAL_MIN_FONT_SIZE = 18;
 /** Between the total's column and the tier emblem. */
 export const HERO_ASIDE_GAP = 12;

@@ -31,10 +31,13 @@ type Props = {
   /** Defaults to the Spot list ids; other lists keep their own ids. */
   testID?: string;
   changeTestID?: string;
+  /** The list's last row: no hairline under it. */
+  last?: boolean;
 };
 
 /**
- * One market list row.
+ * One market list row: an open row on the list's canvas, divided from the
+ * next by a hairline (none under the last one), never a card of its own.
  *
  * The REST item and this asset's ticker arrive as SEPARATE props and are
  * merged here, inside the row: a BTC tick changes only the BTC row's `ticker`
@@ -49,6 +52,7 @@ function MarketAssetRowComponent({
   onPress,
   testID,
   changeTestID,
+  last = false,
 }: Props) {
   const displayItem = useMemo(
     () => mergeMarketAssetTicker(item, ticker ?? undefined),
@@ -74,7 +78,7 @@ function MarketAssetRowComponent({
         testID={testID ?? TEST_IDS.market.item(item.id)}
         // A screen reader names the row and that it opens (its texts make the label).
         accessibilityRole="button"
-        style={styles.itemRow}
+        style={[styles.itemRow, last && styles.last]}
         onPress={() => onPress(item.id)}
       >
         <View style={styles.leading}>
@@ -99,7 +103,7 @@ function MarketAssetRowComponent({
           >
             {getAssetPriceText(displayItem)}
           </Text>
-          <Text testID={changeTestID ?? `market-change-${item.id}`} style={[styles.helper, { color: change.color }]}>{change.text}</Text>
+          <Text testID={changeTestID ?? `market-change-${item.id}`} style={[styles.helper, styles.figure, { color: change.color }]}>{change.text}</Text>
           {lastClose ? (
             <Text testID={`market-last-close-${item.id}`} style={styles.lastClose}>{lastClose}</Text>
           ) : null}
@@ -124,7 +128,8 @@ export const MarketAssetRow = React.memo(
     previous.priceError === next.priceError &&
     previous.onPress === next.onPress &&
     previous.testID === next.testID &&
-    previous.changeTestID === next.changeTestID,
+    previous.changeTestID === next.changeTestID &&
+    (previous.last ?? false) === (next.last ?? false),
 );
 
 const styles = StyleSheet.create({
@@ -132,19 +137,22 @@ const styles = StyleSheet.create({
   // wraps under them (the names alone kept 110 before the logo's 40 + 10).
   leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 },
   identity: { flex: 1, minWidth: 0 },
+  // An open row on the list's own canvas (no fill, corner or gap of its own):
+  // the content sits on the screen's gutter, rows divided by one hairline.
   itemRow: {
-    paddingHorizontal: 12, marginBottom: 8, borderRadius: 12,
-    backgroundColor: semantic.surface,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
     justifyContent: 'space-between',
     paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: semantic.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: semantic.border,
   },
+  last: { borderBottomWidth: 0 },
   itemSymbol: { fontSize: 16, fontWeight: '700' },
-  itemPrice: { maxWidth: '100%', textAlign: 'right', fontSize: 15, fontWeight: '600' },
+  itemPrice: { maxWidth: '100%', textAlign: 'right', fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  // Figures keep one column width as they tick.
+  figure: { fontVariant: ['tabular-nums'] },
   itemPriceStale: { color: semantic.warning },
   alignEnd: { alignItems: 'flex-end', flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
   helper: { fontSize: 14, color: semantic.secondary },

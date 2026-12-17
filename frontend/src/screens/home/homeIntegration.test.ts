@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { createHomeHarness, elements } from '../../../test/homeTestHarness.cjs';
 import { getCapabilityBlockMessage } from '../../features/tradingAccount/capabilities.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
+import { semantic } from '../../theme/tokens.ts';
 import { TEST_IDS } from '../../constants/testIds.ts';
 import type { TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
 import {
@@ -581,6 +582,12 @@ for (const mode of ['general', 'season']) it(`${mode} disclosure, ranges and acc
     const element = elements(rendered.tree).find(node => node.props.testID === 'home-trend-disclosure')!;
     return element.type(element.props);
   };
+  const styleOf = node => Object.assign({}, ...[node.props.style].flat().filter(Boolean));
+  const scroll = elements(rendered.tree, 'ScrollView')[0].props.contentContainerStyle;
+  assert.deepEqual([scroll.gap, scroll.paddingBottom], [16, 32]);
+  const disclosure = styleOf(toggle());
+  assert.deepEqual([disclosure.borderRadius, disclosure.backgroundColor], [12, semantic.border]);
+  assert.equal(disclosure.minHeight + toggle().props.hitSlop.top + toggle().props.hitSlop.bottom >= 44, true);
   assert.equal(icon().props.style.borderTopWidth, 7);
   assert.equal(toggle().props.accessibilityState.expanded, false);
   assert.equal(elements(rendered.tree, 'LineChart').length, 0);
@@ -600,6 +607,21 @@ for (const mode of ['general', 'season']) it(`${mode} disclosure, ranges and acc
   assert.ok(at('home-holdings') < at('home-hot'));
   for (const range of ['7d', '30d', '90d', '180d', '360d']) {
     rendered = h.selectRange(range);
+    const filters = elements(rendered.tree, 'Pressable').filter(node => node.props.testID?.startsWith('home-trend-range-'));
+    assert.equal(filters.length, 5);
+    for (const filter of filters) {
+      const selected = filter.props.testID === `home-trend-range-${range}`;
+      const style = styleOf(filter);
+      assert.equal(filter.props.accessibilityState.selected, selected);
+      assert.equal(filter.props['aria-selected'], selected);
+      assert.equal(style.minHeight >= 44 && style.minWidth >= 52, true);
+      assert.equal(style.paddingHorizontal, 12);
+      const surface = styleOf(filter.props.underlay);
+      assert.equal(surface.borderRadius, 8);
+      assert.equal(surface.backgroundColor, selected ? semantic.secondaryActionSurface : semantic.raised);
+      assert.equal(surface.borderColor, selected ? semantic.secondaryActionForeground : 'transparent');
+      assert.equal(styleOf(elements(filter, 'Text')[0]).fontWeight, selected ? '700' : '600');
+    }
     const query = h.queries.find(query => query.queryKey.includes('equity'));
     assert.deepEqual(query.queryKey, QUERY_KEYS.tradingAccount.portfolioEquity(h.account.id, range, 'daily'));
     assert.equal(query.enabled, true);

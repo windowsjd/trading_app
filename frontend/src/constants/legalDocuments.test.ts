@@ -9,12 +9,12 @@ import {
 /**
  * Each version names one exact text. Changing a document's wording changes its
  * fingerprint: raise that document's version here, in constants/legal.ts and
- * in backend CURRENT_*_VERSION together (the server then refuses older apps).
+ * in backend CURRENT_*_VERSION together.
  */
 const PINNED = {
   terms: { version: '2026-10-20', sha256: 'de820205f6640412004e077608ea8540259514f330d1a6a8dfdcb372e7738ab8' },
-  // 2026-11-21: 광고 성과 측정 (Meta, optional) and 앱 안 광고 (Google AdMob) added.
-  privacy: { version: '2026-11-21', sha256: 'aee6d5eb9c5dac1f8e5c668443bf86fe55a472fedb32d57b8a735a908c6a0cb7' },
+  // 2026-12-15: Optional Meta registration completion and optimization.
+  privacy: { version: '2026-12-15.2', sha256: '7f033f1b8bd3f27c6f97d45a5b4791b7658a53d2d9637e5b251329d6cc6b75dc' },
 } as const;
 
 const fingerprint = (kind: 'terms' | 'privacy') =>
@@ -69,12 +69,12 @@ describe('legal documents shown at signup', () => {
     assert.ok(PRIVACY_DOCUMENT.sections[5].blocks.some((block) => block.kind === 'link' && block.url === ACCOUNT_DELETION_PAGE_URL));
   });
 
-  it('describes the advertising identifier the way the app now handles it (2026-11-21)', () => {
+  it('describes the advertising identifier the way the app now handles it (2026-12-15)', () => {
     const text = [...PRIVACY_DOCUMENT.summary, ...legalDocumentText(PRIVACY_DOCUMENT)].join(' ');
     // The 2026-10-20 sentence would contradict the optional Meta measurement and AdMob.
     assert.equal(text.includes('광고 추적 목적으로 수집하지 않습니다'), false);
     for (const point of ['회사 서버는 광고 ID를 수집하거나 저장하지 않습니다', '광고 성과 측정에 동의한 경우에만 Meta에 제공',
-      '앱 추적 허용', 'Google AdMob', '언제든 철회', '이메일, 닉네임, 회원 ID'])
+      '앱 추적 허용', 'Google AdMob', '언제든 철회', '이메일, 전화번호, 닉네임, 회원·계정 ID', '회원가입 완료', '최적화'])
       assert.equal(text.includes(point), true, point);
   });
 

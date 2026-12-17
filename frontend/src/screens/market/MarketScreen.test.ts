@@ -28,7 +28,7 @@ describe('MarketScreen partial-price warning policy', () => {
 
   it('continues to render every API item through the existing price policy', () => {
     assert.match(marketScreen, /data=\{futuresMarket \? \[\] : items\}/u);
-    assert.match(marketScreen, /renderItem=\{\(\{ item \}\) =>/u);
+    assert.match(marketScreen, /renderItem=\{\(\{ item, index \}\) =>/u);
     assert.match(marketScreen, /<MarketAssetRow/u);
     assert.match(marketRow, /getAssetPriceText\(displayItem\)/u);
   });
@@ -82,7 +82,7 @@ describe('MarketScreen market switching', () => {
     h.native.SafeAreaView = 'SafeAreaView';
     // Renders the header, then the rows or the empty/loading/error slot.
     h.native.FlatList = (props: any) => React.createElement('FlatList', { testID: props.testID }, props.ListHeaderComponent,
-      props.data.length ? props.data.map((item: any) => React.createElement(React.Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item }))) : props.ListEmptyComponent);
+      props.data.length ? props.data.map((item: any, index: number) => React.createElement(React.Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item, index }))) : props.ListEmptyComponent);
     const results: Record<string, any> = {};
     const keys: string[] = [], refetches: string[] = [], subscribed: string[][] = [];
     const Screen = h.load('src/screens/market/MarketScreen.tsx', {
@@ -123,6 +123,7 @@ describe('MarketScreen market switching', () => {
       selected: (id: string) => find((n: any) => n.type === 'Pressable' && n.props.testID === id)[0].props.accessibilityState.selected,
       has: (id: string) => find((n: any) => typeof n.type === 'string' && n.props.testID === id).length > 0,
       rows: () => find((n: any) => n.type === 'AssetRow').map((n: any) => n.props.item.id),
+      lasts: () => find((n: any) => n.type === 'AssetRow').map((n: any) => n.props.last),
       errors: () => find((n: any) => n.type === 'ErrorState'),
       slides: () => h.animations.filter((a: any) => a.type === 'spring').map((a: any) => a.options.toValue),
     };
@@ -148,22 +149,22 @@ describe('MarketScreen market switching', () => {
     assert.deepEqual(m.slides(), [1], 'data arrival does not move the pill again');
   });
 
-  it('선물 rows sit below the header card, where Spot rows are; the card and its pills stay mounted', (t) => {
+  it('선물 rows sit below the open header, where Spot rows are; the header and its pills stay mounted', (t) => {
     const m = marketHarness();
     t.after(() => act(() => m.renderer.unmount()));
     m.tab('market-tab-crypto');
     m.tab('crypto-product-futures');
     assert.deepEqual(m.slides(), [2, 1], 'the product pill slides: nothing above it was remounted');
     const all = (type: string, root = m.renderer.root) => root.findAll((n: any) => n.type === type);
-    // The header card: the nearest view around the market tabs with the card's corner.
-    let card = m.renderer.root.findAll((n: any) => n.props.testID === 'market-tabs')[0];
-    while (card && card.props.style?.borderRadius !== 14) card = card.parent;
-    assert.equal(all('FuturesMarketControls', card).length, 1, 'search and sort stay in the card, like Spot');
-    assert.equal(all('FuturesMarketRows', card).length, 0, 'the rows are not inside the padded card');
+    // The list header: the view around the market tabs and the list's own controls.
+    const card = m.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === 'market-list-header')[0];
+    assert.equal(card.findAll((n: any) => n.props.testID === 'market-tabs').length > 0, true);
+    assert.equal(all('FuturesMarketControls', card).length, 1, 'search and sort stay in the header, like Spot');
+    assert.equal(all('FuturesMarketRows', card).length, 0, 'the rows are not inside the header');
     assert.equal(all('FuturesMarketRows').length, 1);
     const header = card.parent;
     assert.deepEqual(header.children.map((n: any) => n === card ? 'card' : n.type), ['card', 'FuturesMarketRows'],
-      'rows follow the card at the list content width');
+      'rows follow the header at the list content width');
     m.tab('crypto-product-spot');
     assert.deepEqual(m.slides(), [2, 1, 0]);
     assert.equal(all('FuturesMarketRows').length + all('FuturesMarketControls').length, 0);
@@ -192,5 +193,26 @@ describe('MarketScreen market switching', () => {
     assert.deepEqual(m.slides(), [1, 2, 0]);
     assert.deepEqual(m.rows(), ['domestic_stock-1', 'domestic_stock-2'], 'a cached market shows at once');
     assert.equal(m.errors().length, 0);
+  });
+
+  it('the list is open on the screen canvas: no card around the header or the search field, no hairline under the last row', (t) => {
+    const { semantic } = require('../../theme/tokens.ts');
+    const m = marketHarness();
+    t.after(() => act(() => m.renderer.unmount()));
+    const { flatten } = m.h.native.StyleSheet;
+    const host = (id: string) => m.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === id)[0];
+    assert.equal(flatten(m.renderer.root.findAll((n: any) => n.type === 'SafeAreaView')[0].props.style).backgroundColor, semantic.screen);
+    const header = flatten(host('market-list-header').props.style);
+    assert.deepEqual(['backgroundColor', 'borderRadius', 'borderWidth', 'padding', 'paddingHorizontal', 'shadowOpacity', 'elevation']
+      .filter((key) => header[key] !== undefined), [], 'the header draws no box of its own');
+    // The entry looks like the field it opens and stays a named button.
+    const search = m.renderer.root.findAll((n: any) => n.type === 'Pressable' && n.props.accessibilityLabel === '종목 검색')[0];
+    const searchStyle = flatten(search.props.style);
+    assert.deepEqual([searchStyle.borderRadius, searchStyle.borderColor, search.props.accessibilityRole], [12, semantic.border, 'button']);
+    assert.equal(searchStyle.backgroundColor, semantic.input);
+    assert.equal(searchStyle.minHeight >= 44, true);
+    // Each row is an open MarketAssetRow; only the last one drops its hairline.
+    assert.deepEqual(m.rows(), ['domestic_stock-1', 'domestic_stock-2']);
+    assert.deepEqual(m.lasts(), [false, true]);
   });
 });

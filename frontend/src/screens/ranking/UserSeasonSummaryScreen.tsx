@@ -196,7 +196,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
             {portfolio.holdings.length ? (
               portfolio.holdings.map((item) => (
                 <View key={item.assetId} style={styles.row}>
-                  <PositionAssetRow position={item} testID={`friend-spot-${item.assetId}`} />
+                  <PositionAssetRow enclosed position={item} testID={`friend-spot-${item.assetId}`} />
                   <Text style={styles.helper}>
                     {item.weight === null
                       ? '비중 확인 불가'
@@ -218,7 +218,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
               </Text>
             ) : null}
             {portfolio.futures.positions.length ? portfolio.futures.positions.map(position => (
-              <FuturesPositionRow key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
+              <FuturesPositionRow enclosed key={`${position.assetId}:${position.direction}`} position={position} testID={`friend-futures-${position.assetId}`}
                 evaluatedAt={portfolio.futures.evaluatedAt} now={Date.parse(portfolio.futures.evaluatedAt)} />
             )) : <Text style={styles.helper}>포지션이 없습니다.</Text>}
           </View>

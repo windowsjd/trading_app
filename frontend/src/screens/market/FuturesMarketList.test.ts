@@ -18,6 +18,8 @@ function contracts(base: any, values: Record<string, { change: string; volume: s
     marketStats: value ? stats(value.change, value.volume) : unavailable,
   }));
 }
+const flat = (style: any): Record<string, any> =>
+  Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : typeof style === 'function' ? flat(style({ pressed: false })) : style || {};
 const rowIds = (h: any) => h.renderer.root
   .findAll((node: Node) => typeof (node as any).type === 'string' && /^futures-market-(?!list$)/.test(node.props.testID ?? ''))
   .map((node: Node) => node.props.testID.replace('futures-market-', ''));
@@ -32,6 +34,12 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   await h.start(); t.after(h.close);
   assert.equal(h.node('market-sort-control') !== undefined, true);
   assert.deepEqual(rowIds(h), ['btc', 'eth', 'xrp', 'sol']);
+  // The same open MarketAssetRow as Spot: no card of its own, a hairline under
+  // every row but the last.
+  const rowStyle = (id: string) => flat(h.node(`futures-market-${id}`).props.style);
+  assert.deepEqual(['btc', 'eth', 'xrp', 'sol'].map((id) => rowStyle(id).borderBottomWidth === 0), [false, false, false, true]);
+  assert.deepEqual(['btc', 'eth', 'xrp', 'sol'].filter((id) => ['backgroundColor', 'borderWidth', 'borderRadius', 'marginBottom']
+    .some((key) => rowStyle(id)[key] !== undefined)), []);
   // The list no longer repeats the price/statistics basis under the toolbar;
   // the summary line and the rows are unchanged.
   const listText = textOf(h.node('futures-list-controls')) + textOf(h.node('futures-market-list'));
@@ -60,8 +68,13 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   await h.flush();
   assert.deepEqual(rowIds(h), ['eth', 'xrp', 'btc', 'sol']);
 
+  const input = h.renderer.root.findAll((node: any) => node.type === 'TextInput' && node.props.accessibilityLabel === '선물 상품 검색')[0];
+  const field = flat(input.props.style);
+  assert.equal(field.borderRadius, 12);
+  assert.equal(field.minHeight >= 44, true);
   await h.input('선물 상품 검색', 'b');
   assert.deepEqual(rowIds(h), ['btc']);
+  assert.equal(rowStyle('btc').borderBottomWidth, 0, 'the one row left is the last');
 });
 
 test('the trading restriction notice stays while the removed price-basis line is gone', async t => {
