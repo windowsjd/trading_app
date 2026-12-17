@@ -46,6 +46,7 @@ function harness(platform: string, mode: 'general' | 'season' = 'general', reduc
     '../../components/navigation/TabBarIcon': { default: 'TabBarIcon', __esModule: true },
     '../../components/states/FullPageLoading': { default: 'FullPageLoading', __esModule: true },
     '../../components/states/ErrorState': { default: 'ErrorState', __esModule: true },
+    '../../screens/entry/ModeSelectionScreen': { default: 'ModeSelectionScreen', __esModule: true },
     '../../features/appRelease/AppUpdateNotice': { default: 'AppUpdateNotice', __esModule: true },
     '../../features/notice/NoticePopupHost': { default: 'NoticePopupHost', __esModule: true },
     '../../features/season/SeasonResultAutoOpen': { default: 'SeasonResultAutoOpen', __esModule: true },

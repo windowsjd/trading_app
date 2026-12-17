@@ -1,5 +1,16 @@
 # 프로젝트 인수인계서
 
+## 2026-12-17 (2) — PR #10 CI 실패 원인 해결 (`improve/asset-price-snapshot-retention-20261217`)
+
+**의도: 보관 정책·정리 알고리즘·제품 정책은 바꾸지 않고, PR #10의 CI 실패 6건을 근본 원인별로 해결.** 신규 문제는 A·B(이 브랜치), 기존 문제는 C(main `108e3f66` 이전부터)·D(main `2820c421`의 Meta SDK·개인정보 작업부터)다.
+
+- **A. 스키마 드리프트(Core account·Limit order·Futures 25 공통):** 마이그레이션은 `updated_at DEFAULT CURRENT_TIMESTAMP`, 스키마는 `@updatedAt`만 선언 → `migrate diff` 불일치. 마이그레이션은 수정하지 않고(로컬·벤치 DB에 이미 적용됐을 수 있어 체크섬 보존, backend AGENTS "migration 임의 변경 금지") 스키마를 `@default(now()) @updatedAt`로 맞췄다. 모든 쓰기는 Prisma `upsert`라 값은 여전히 클라이언트가 설정한다. 생성 파일 변경은 `internal/class.ts` inline schema뿐(타입 불변).
+- **B. 진단 게이트(Backend quality):** 전 종목 실패·커밋 배치 0건일 때의 `new Error(...)` 폴백을, 같은 파일의 lease 오류 패턴대로 별도 `throw`로 분리하고 `@diagnosticSurface internal:` 근거(같은 `run()` catch가 고정 `errorCode/errorMessage`로 Ops 실패 기록·health 실패, tick은 코드만 로그)를 달았다. 동작은 동일하다(실제 DB 오류는 그대로 재던져 실패 종류 분류 유지). 비-`Error` rejection 경로 단위 테스트를 추가했다(실패 처리, 고정 문구만 기록, 종목별 격리·커서 미전진).
+- **C. 프런트 기존 실패 20건:** 모두 정상 기능 추가 뒤 갱신되지 않은 테스트였다. `RootNavigator`의 `SeasonAccountHistoryScreen`(11-14)·`AdMeasurementHost`(11-21), `MainTabs`의 `ModeSelectionScreen`(11-14)이 테스트 mock 목록에 없어 실제 모듈(PNG·`StyleSheet.create`)이 로드됨 → 기존 형제들과 같은 방식으로 mock 추가(+`AdMeasurementHost` 1회 마운트 단언). `AccountSwitcher`는 11-14 의도대로 `accounts.filter(isSwitchableAccount)` → 정규식 갱신. 푸시 가드는 새 루트 `SeasonAccountHistory`의 분류를 요구 → 모드 선택 전에도 열리므로 `SeasonFinalResult`와 같이 entry(탭 대기)로 기록(앱 동작 무변경, `MAIN_ROUTES` 주석만 갱신).
+- **D. 개인정보 E2E:** `CURRENT_PRIVACY_VERSION === '2026-11-21'` 고정 단언이 12-15 버전 상향 후 갱신되지 않음. 현행 버전 `2026-12-15.2`·허용 목록 4개를 고정하고, 이전 3개 버전 각각이 HTTP로 가입되며 보낸 버전 그대로 기록되는지 검증하도록 바꿨다(거부 케이스는 기존 테스트 유지).
+- **변경 파일:** `backend/prisma/schema.prisma`, `backend/src/generated/prisma/internal/class.ts`, `backend/src/providers/asset-price-snapshot-retention.worker{,.spec}.ts`, `backend/test/app.e2e-spec.ts`, `frontend/src/app/navigation/RootTheme.test.ts`, `frontend/src/components/{navigation/TabBarButton,states/ScreenErrorBoundary,tradingAccount/seasonEntryContract}.test.ts`, `frontend/src/features/notifications/PushNotificationsHost{.test.ts,.tsx(주석)}`.
+- **로컬 검증:** 드리프트 PG16·PG17 모두 "No difference"(HEAD 스키마로는 CI와 같은 차이 재현). 백엔드 typecheck·build·lint/format 게이트·진단 게이트·단위 6,152 통과(로컬 `express` 미설치로 1 suite 로드 실패, CI는 통과), e2e 468/468. 프런트 4,189/4,189, typecheck·lint 2종·진단 게이트 통과. PG17 retention safety 3/3, Core account 32/32 + 후속 단계 전부 통과. Limit order 34 suites는 WSL 시계 역행(65초에 2회, −3.8 s)으로 실행마다 다른 신선도 계열 실패가 나며 GitHub에서 통과한 main `2820c421` 사본도 같은 조건에서 7개 실패 → 환경 문제로 분류, 이 브랜치에서는 34개 모두 최소 1회(단독 실행 포함) 통과. Futures 25 픽스처는 드리프트·guard·prepare/final 감사 `CORRECTNESS PASS`(10계정, 0건), 시계 가드만 로컬 역행으로 실패. **로컬은 `.env*`가 픽스처에 로드되므로 CI 재현은 `.env` 없는 사본에서 할 것.**
+
 ## 2026-12-17 — 자산 가격 기록(`asset_price_snapshots`) 자동 정리 SQL·워커 개선 (`improve/asset-price-snapshot-retention-20261217`, 14일 정책 유지)
 
 **기능 구현 의도: 기존 테이블·9개 `ON DELETE RESTRICT` FK·14일 보관 정책을 그대로 유지한 채, `asset_price_snapshots` 자동 정리의 5초 타임아웃(운영 실패율 84.9%)과 단일 종목 실패로 인한 전체 정리 마비를 해소하고 향후 48시간 정책 전환의 안전한 기반을 마련하기 위함.** 상세 보고서·근거: `docs/investigations/2026-12-17-asset-price-snapshot-retention-improvement/report.md`, 운영 절차: `backend/docs/database-operations-monitoring.md` §6.

@@ -1,5 +1,6 @@
 import { EmailVerificationService } from '../src/auth/email-verification.service';
 import {
+  ACCEPTED_PRIVACY_VERSIONS,
   CURRENT_PRIVACY_VERSION,
   CURRENT_TERMS_VERSION,
 } from '../src/auth/terms.constants';
@@ -1460,44 +1461,57 @@ describe('AppController (e2e)', () => {
     expect(prisma.refreshTokenSession.create).not.toHaveBeenCalled();
   });
 
-  it('an app installed before the 2026-11-21 privacy text still signs up and records the text it showed', () => {
-    prisma.user.findUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null);
-    prisma.user.create.mockResolvedValueOnce({
-      id: user.id,
-      email: user.email,
-      nickname: user.nickname,
-      role: user.role,
-      status: user.status,
-    });
-
-    return request(app.getHttpServer())
-      .post('/api/v1/auth/signup')
-      .send({
-        email: 'user@example.com',
-        password: 'Password123!',
-        nickname: 'traderKim',
-        verificationToken: 'verified-signup-proof',
-        ageConfirmed: true,
-        termsAgreed: true,
-        termsVersion: CURRENT_TERMS_VERSION,
-        privacyAgreed: true,
-        privacyVersion: '2026-10-20',
-      })
-      .expect(201)
-      .expect(() => {
-        expect(CURRENT_PRIVACY_VERSION).toBe('2026-11-21');
-        expect(prisma.user.create).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({
-              privacyVersion: '2026-10-20',
-              privacyAgreedAt: expect.any(Date) as Date,
-            }),
-          }),
-        );
-      });
+  it('the current privacy text is 2026-12-15.2 and signup accepts exactly it and the three earlier texts', () => {
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-12-15.2');
+    expect(ACCEPTED_PRIVACY_VERSIONS).toEqual([
+      '2026-12-15.2',
+      '2026-12-15',
+      '2026-11-21',
+      '2026-10-20',
+    ]);
   });
+
+  it.each(['2026-12-15', '2026-11-21', '2026-10-20'])(
+    'an app that still shows the %s privacy text signs up and records the text it showed',
+    (shownVersion) => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+      prisma.user.create.mockResolvedValueOnce({
+        id: user.id,
+        email: user.email,
+        nickname: user.nickname,
+        role: user.role,
+        status: user.status,
+      });
+
+      return request(app.getHttpServer())
+        .post('/api/v1/auth/signup')
+        .send({
+          email: 'user@example.com',
+          password: 'Password123!',
+          nickname: 'traderKim',
+          verificationToken: 'verified-signup-proof',
+          ageConfirmed: true,
+          termsAgreed: true,
+          termsVersion: CURRENT_TERMS_VERSION,
+          privacyAgreed: true,
+          privacyVersion: shownVersion,
+        })
+        .expect(201)
+        .expect(() => {
+          expect(shownVersion === CURRENT_PRIVACY_VERSION).toBe(false);
+          expect(prisma.user.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              data: expect.objectContaining({
+                privacyVersion: shownVersion,
+                privacyAgreedAt: expect.any(Date) as Date,
+              }),
+            }),
+          );
+        });
+    },
+  );
 
   it('/api/v1/auth/signup (POST) creates a user and returns access and refresh tokens', () => {
     prisma.user.findUnique

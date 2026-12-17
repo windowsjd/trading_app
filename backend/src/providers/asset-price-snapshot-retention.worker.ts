@@ -407,9 +407,11 @@ export class AssetPriceSnapshotRetentionWorker
       // run itself as failed so RetentionHealth / alerting surfaces systemic issues.
       if (failedAssets.length > 0 && batchCount === 0) {
         this.lastFailedAssetCount = failedAssets.length;
-        throw lastIsolatableError instanceof Error
-          ? lastIsolatableError
-          : new Error('ASSET_PRICE_SNAPSHOT_RETENTION_FAILED');
+        // Rethrow the last asset's own DB error so the catch below classifies
+        // its failure kind for RetentionHealth.
+        if (lastIsolatableError instanceof Error) throw lastIsolatableError;
+        // @diagnosticSurface internal: run catches this fixed code and records an Ops failure (fixed errorCode/errorMessage) and failed health; tick logs only the code.
+        throw new Error('ASSET_PRICE_SNAPSHOT_RETENTION_FAILED');
       }
 
       const partialFailure = failedAssets.length > 0;

@@ -566,6 +566,45 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     expect(worker.getStatus().failing).toBe(false);
   });
 
+  it('fails the run with the fixed code when every asset fails with a non-Error rejection', async () => {
+    // A driver may reject with a plain object; it is still isolated per asset,
+    // and an all-failed run must still end failed with only fixed Ops text.
+    deleteBatch.mockRejectedValue({
+      code: 'P2010',
+      message: 'private driver text',
+      meta: {
+        driverAdapterError: {
+          cause: { kind: 'postgres', originalCode: '57014' },
+        },
+      },
+    });
+    await expect(worker.run()).rejects.toThrow(
+      /^ASSET_PRICE_SNAPSHOT_RETENTION_FAILED$/,
+    );
+    expect(runs.recordSucceeded).not.toHaveBeenCalled();
+    expect(runs.recordFailed).toHaveBeenCalledTimes(1);
+    const recorded = runs.recordFailed.mock.calls[0][1];
+    expect(recorded.errorCode).toBe('ASSET_PRICE_SNAPSHOT_RETENTION_FAILED');
+    expect(recorded.errorMessage).toBe(
+      'Asset price snapshot retention failed.',
+    );
+    expect(JSON.stringify(recorded).includes('private driver text')).toBe(
+      false,
+    );
+    expect(recorded.resultJson).toMatchObject({
+      batchCount: 0,
+      failedAssetCount: 3,
+    });
+    // Each asset was attempted and isolated on its own; no cursor advanced.
+    for (const assetId of ['a1', 'a2', 'a3']) {
+      expect(stateStore.get(assetId)?.consecutiveFailures).toBe(1);
+      expect(stateStore.get(assetId)?.lastFailureKind).toBe(
+        'statement_timeout',
+      );
+      expect((stateStore.get(assetId)?.cursorId ?? null) === null).toBe(true);
+    }
+  });
+
   it('aborts the whole run immediately on fatal DB connection, disk_full, or lease loss errors', async () => {
     // 1) Lease lost
     locks.extendLock.mockResolvedValueOnce(false);

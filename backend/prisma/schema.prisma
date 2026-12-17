@@ -914,7 +914,9 @@ model AssetPriceSnapshotRetentionState {
   lastFailedAt        DateTime? @map("last_failed_at")
   cooldownUntil       DateTime? @map("cooldown_until")
   adaptiveBatchSize   Int?      @map("adaptive_batch_size")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
+  // The migration ships DEFAULT CURRENT_TIMESTAMP; declare it so the schema and
+  // the migrated DB do not drift. Prisma still sets the value on every write.
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
 
   asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
 
