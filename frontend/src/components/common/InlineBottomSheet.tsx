@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -9,52 +9,90 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from '../../theme/native';
 import { useSafeAreaInsets } from '../../theme/safeArea';
 import { semantic } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useReducedMotion';
 import { useKeyboardCover } from '../../hooks/useKeyboardCover';
 import ActionPressable from './ActionPressable';
+import { springConfig, SpringTrack } from './criticalSpring';
 import { useSheetOwnerFocused } from './ScreenSheetHost';
 
-/** Bottom sheets rise on a decelerate and fall on a short accelerate. */
-export const sheetMotion = { openDuration: 280, closeDuration: 220 } as const;
-const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-const easeInQuad = (t: number) => t * t;
+/**
+ * Bottom sheets move on critically damped springs (criticalSpring): the rise
+ * starts on its first frame and settles smoothly (ω 13: 90% at 177ms, 95% at
+ * 230ms); the close leaves faster (ω 18: 90% at 128ms, 95% at 166ms). Each
+ * travels the sheet's own measured height, so a short sheet is visible from
+ * the first frame of its rise and stays visible to the end of its fall, with
+ * the dim (the same progress) fading alongside.
+ */
+export const sheetMotion = { open: 13, close: 18 } as const;
+// Progress precision (≈ 0.8px over a full-height sheet) and the speed under which it is at rest.
+const REST = 0.001;
+const REST_SPEED = 0.02;
 
 /**
  * Presence for a bottom sheet: `progress` 0→1 drives the dim (opacity) and the
  * sheet (translateY) together; the content stays mounted through the closing
- * motion only. A reopen during closing continues from the current point.
+ * motion only. The rise starts once the opened sheet reports its height
+ * (`ready`); a reopen during closing continues from the current point and
+ * speed, and a sheet closed before it was measured never moves.
  */
 export function useSheetMotion(visible: boolean) {
   const reduced = useReducedMotion();
   const native = Platform.OS !== 'web';
   const [mounted, setMounted] = useState(visible);
-  const openedRef = useRef(false);
   const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!visible && !openedRef.current) return;
-    openedRef.current = visible;
-    if (visible) setMounted(true);
-    if (reduced) {
-      progress.setValue(visible ? 1 : 0);
-      if (!visible) setMounted(false);
+  const [springs] = useState(() => new SpringTrack(0));
+  // The opened frame measured its travel (reset when a close unmounts it).
+  const measured = useRef(false);
+  const running = useRef<Animated.CompositeAnimation | null>(null);
+  const wanted = useRef(visible);
+  wanted.current = visible;
+  const move = useCallback((to: 0 | 1) => {
+    const unmount = () => { if (!wanted.current) { measured.current = false; setMounted(false); } };
+    if (reduced || (to === 0 && !measured.current)) {
+      running.current?.stop();
+      running.current = null;
+      springs.jump(to);
+      progress.setValue(to);
+      if (to === 0) unmount();
       return;
     }
-    const animation = Animated.timing(progress, {
-      toValue: visible ? 1 : 0,
-      duration: visible ? sheetMotion.openDuration : sheetMotion.closeDuration,
-      easing: visible ? easeOutCubic : easeInQuad,
+    if (springs.target === to) return;
+    const omega = to ? sheetMotion.open : sheetMotion.close;
+    const velocity = springs.launch(to, omega, performance.now());
+    const animation = Animated.spring(progress, {
+      toValue: to,
+      ...springConfig(omega, velocity, REST, REST_SPEED),
       useNativeDriver: native,
       isInteraction: false,
     });
+    running.current = animation;
     animation.start(({ finished }) => {
-      if (finished && !visible) setMounted(false);
+      if (!finished || running.current !== animation) return;
+      running.current = null;
+      springs.jump(to);
+      if (to === 0) unmount();
     });
-    return () => animation.stop();
-  }, [native, progress, reduced, visible]);
-  return { mounted: visible || mounted, progress };
+  }, [native, progress, reduced, springs]);
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      // Reduced Motion shows the sheet in place; otherwise it rises once measured.
+      if (reduced || measured.current) move(1);
+    } else {
+      move(0);
+    }
+  }, [move, reduced, visible]);
+  useEffect(() => () => running.current?.stop(), []);
+  const ready = useCallback(() => {
+    if (measured.current) return;
+    measured.current = true;
+    if (wanted.current) move(1);
+  }, [move]);
+  return { mounted: visible || mounted, progress, ready };
 }
 
 /**
@@ -66,12 +104,12 @@ export function useSheetMotion(visible: boolean) {
  */
 export default function InlineBottomSheet(props: SheetProps) {
   const ownerFocused = useSheetOwnerFocused();
-  const { mounted, progress } = useSheetMotion(props.visible);
+  const { mounted, progress, ready } = useSheetMotion(props.visible);
   // Closed sheets mount nothing (no insets, keyboard or back listeners). An
   // open sheet whose screen another tab or pushed screen covers stays mounted
   // (its form and a command in flight keep their state) but draws nothing,
   // takes no touch and leaves Back to the screen on top; it shows on return.
-  return mounted ? <SheetFrame {...props} hidden={!ownerFocused} progress={progress} /> : null;
+  return mounted ? <SheetFrame {...props} hidden={!ownerFocused} progress={progress} onMeasured={ready} /> : null;
 }
 
 type SheetProps = {
@@ -85,7 +123,9 @@ type SheetProps = {
   children: React.ReactNode;
 };
 
-function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, children, progress }: SheetProps & { hidden: boolean; progress: Animated.Value }) {
+function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, children, progress, onMeasured }: SheetProps & {
+  hidden: boolean; progress: Animated.Value; onMeasured: () => void;
+}) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const shown = visible && !hidden;
@@ -101,8 +141,29 @@ function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testI
 
   // The sheet rises above the keyboard on both platforms. Android draws edge
   // to edge, so the keyboard covers the window instead of resizing it. The
-  // sheet layer spans the app window, so its bottom is the window's.
-  const keyboard = useKeyboardCover(shown, insets.bottom);
+  // sheet layer spans the app window, so its bottom is the window's. A
+  // closing sheet keeps its place: it falls from where it stood, not first
+  // dropping by the keyboard's height as the keyboard goes.
+  const live = useKeyboardCover(shown, insets.bottom);
+  const standing = useRef(live);
+  if (visible) standing.current = live;
+  const keyboard = visible ? live : standing.current;
+  const below = floating ? (keyboard ? 0 : insets.bottom) + FLOAT_GAP : 0;
+
+  // The distance to just below the screen edge: the sheet's height and the
+  // space under it. Until measured it waits a full window down (out of view).
+  // A closing sheet's travel only grows, so its last frame is out of view.
+  const [travel, setTravel] = useState<number | null>(null);
+  const measure = (event: LayoutChangeEvent) => {
+    const { height: own } = event.nativeEvent.layout;
+    if (!(own > 0)) return;
+    const next = own + below + keyboard;
+    setTravel((last) => (last === null || (visible ? Math.abs(next - last) > 0.5 : next > last) ? next : last));
+  };
+  const measured = travel !== null;
+  useEffect(() => { if (measured) onMeasured(); }, [measured, onMeasured]);
+  const start = travel ?? height + below + keyboard;
+  const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [start, 0] }), [progress, start]);
 
   const close = () => { if (dismissible) { Keyboard.dismiss(); onClose(); } };
   return (
@@ -110,12 +171,12 @@ function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testI
       <Animated.View pointerEvents="none" style={[styles.dim, { opacity: progress }]} />
       <Pressable testID={testID ? `${testID}-backdrop` : undefined} accessible={false} importantForAccessibility="no"
         style={StyleSheet.absoluteFill} onPress={close} />
-      <Animated.View accessibilityViewIsModal style={[styles.anchor, floating && {
-        left: FLOAT_GAP, right: FLOAT_GAP, bottom: (keyboard ? 0 : insets.bottom) + FLOAT_GAP,
+      <Animated.View accessibilityViewIsModal onLayout={measure} style={[styles.anchor, floating && {
+        left: FLOAT_GAP, right: FLOAT_GAP, bottom: below,
       }, {
         maxHeight: height * 0.92 - keyboard - (floating ? insets.top + FLOAT_GAP : 0),
         marginBottom: keyboard,
-        transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+        transform: [{ translateY }],
       }]}>
         {/* Themed colors resolve on View, not on the Animated wrapper. */}
         <View style={[styles.sheet, floating ? styles.floatingSheet : { paddingBottom: (keyboard ? 12 : Math.max(insets.bottom, 12)) + 8 }]}>

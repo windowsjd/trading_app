@@ -128,7 +128,8 @@ async function run() {
       assert.equal(inactiveHome, appearance === 'light' ? '#111111' : '#9aa8b6');
       if (width === 320 && fontScale === 2) {
         const details = [
-          ['HomeTab', 'Portfolio', '포트폴리오'], ['MarketTab', 'MarketSearch', '종목 검색'],
+          // Market search is inline in the Market screen (2026-12-17): no detail header of its own.
+          ['HomeTab', 'Portfolio', '포트폴리오'],
           ...(account === 'general' ? [['GuideTab', 'MarketBasics', '시장기초'], ['GuideTab', 'Candles', '캔들']] : [['RankingTab', 'UserSeasonSummary', '유저 시즌 요약', { userId: 'user-0', seasonId: 'record-0' }]]),
           // 환전 is a sheet over Wallet (2026-10-20), not a detail screen.
           ['WalletTab', 'WalletTransactions', '지갑 원장'],

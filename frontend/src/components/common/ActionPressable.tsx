@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { primaryGradient, resolveSemanticColor, resolveSemanticStyle, type ActionGradient } from '../../theme/tokens';
 import { useAppearance } from '../../theme/appearance';
 import { useReducedMotion } from '../../theme/useReducedMotion';
 import {
   Animated,
-  Easing,
   Platform,
   Pressable,
   processColor,
@@ -12,10 +11,12 @@ import {
   View,
   type GestureResponderEvent,
   type PressableProps,
+  type PressableStateCallbackType,
   type StyleProp,
   type ViewStyle,
 } from '../../theme/native';
-import { buttonFeedback, getFeedbackPalette, getRipplePalette, splitButtonStyle, type RippleTone } from './pressFeedback';
+import { buttonFeedback, getFeedbackPalette, getRipplePalette, pressMotion, splitButtonStyle, type RippleTone } from './pressFeedback';
+import { springConfig, SpringTrack } from './criticalSpring';
 import { InkRippleLayer, useInkRipple, type InkRipple } from './InkRipple';
 import PrimaryButtonBackground from './PrimaryButtonBackground';
 
@@ -53,60 +54,94 @@ const isBlocked = (disabled: PressableProps['disabled'], props: Props) =>
 // A busy action (login, order in flight) refuses input but keeps its look.
 const isBusy = (props: Props) => !!props.accessibilityState?.busy || !!props['aria-busy'];
 
+// A Pressable updates its own pressed state on every press-in and release; what
+// it draws re-renders only when its style or children read that state. Ours
+// move on Animated values instead, so static content is handed over as is.
+const IDLE = { pressed: false } as PressableStateCallbackType;
+
 function ButtonActionPressable({ children, style, disabled, onPress, onPressIn, onPressOut, gradient, ripple: tone, ...props }: Props) {
   const { colors, mode, financialPreference } = useAppearance();
   const reduced = useReducedMotion();
   const ink = useInkRipple(reduced);
+  const sink = usePressScale(reduced);
   const blocked = isBlocked(disabled, props);
+  const enabled = !blocked && !!onPress;
   const painted = !blocked || isBusy(props);
-  const visualStyle = (state: { pressed: boolean }) => StyleSheet.flatten(resolveSemanticStyle(
+  useReleaseWhileBlocked(enabled, ink.release, sink.release);
+  const visual = (state: PressableStateCallbackType) => splitButtonStyle(StyleSheet.flatten(resolveSemanticStyle(
     [typeof style === 'function' ? style(state) : style, gradient && painted && { backgroundColor: gradient.colors[0] }],
     colors, mode, financialPreference,
-  )) ?? {};
+  )) ?? {});
+  const surface = (state: PressableStateCallbackType, own = visual(state).surface) => (
+    <ButtonSurface reduced={reduced} ink={ink} scale={sink.scale} tone={tone} style={own} gradient={painted ? gradient : undefined}>
+      {typeof children === 'function' ? children(state) : children}
+    </ButtonSurface>
+  );
+  const fixed = typeof style === 'function' || typeof children === 'function' ? null : visual(IDLE);
   return (
-    <Pressable {...props} disabled={blocked} onPress={onPress}
+    <Pressable {...props} disabled={blocked}
+      // The finger lifted: a quick tap reaches onPress before its delayed
+      // onPressOut (Pressability holds that for 130ms), and a press that opens
+      // a screen keeps the JS thread busy until then. The native release
+      // starts here, so the button never stays sunken while the screen mounts.
+      onPress={onPress && ((event) => { ink.release(); sink.release(); onPress(event); })}
       onPressIn={(event) => {
         // The surface ignores touches, so the location is relative to this target.
         ink.press(event?.nativeEvent?.locationX, event?.nativeEvent?.locationY);
+        if (enabled) sink.press();
         onPressIn?.(event);
       }}
-      onPressOut={(event) => { ink.release(); onPressOut?.(event); }}
-      style={(state) => splitButtonStyle(visualStyle(state)).target}>
-      {(state) => <ButtonSurface pressed={state.pressed} enabled={!blocked && !!onPress} reduced={reduced} ink={ink} tone={tone}
-        style={splitButtonStyle(visualStyle(state)).surface} gradient={painted ? gradient : undefined}>
-        {typeof children === 'function' ? children(state) : children}
-      </ButtonSurface>}
+      onPressOut={(event) => { ink.release(); sink.release(); onPressOut?.(event); }}
+      style={fixed ? fixed.target : (state) => visual(state).target}>
+      {fixed ? surface(IDLE, fixed.surface) : surface}
     </Pressable>
   );
 }
 
-function ButtonSurface({ children, pressed, enabled, reduced, ink, tone, style, gradient }: {
-  children: React.ReactNode; pressed: boolean; enabled: boolean; reduced: boolean; ink: InkRipple; tone?: RippleTone;
-  style: ViewStyle; gradient?: ActionGradient;
-}) {
-  useInkReleaseWhileBlocked(ink, enabled);
+/**
+ * The button's sink: 0 at rest, 1 pressed, driven straight from the touch
+ * events on the press curve and released on the release curve (pressMotion).
+ * A rapid second tap continues from where the surface is.
+ */
+function usePressScale(reduced: boolean) {
   const progress = useRef(new Animated.Value(0)).current;
-  // Press and release re-render this surface; one node keeps the native graph.
+  const [springs] = useState(() => new SpringTrack(0));
+  // One node for the surface's lifetime: no native graph rebuilt per press.
   const scale = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [1, buttonFeedback.scale], extrapolate: 'clamp' }), [progress]);
-  useEffect(() => {
-    if (reduced || !enabled) { progress.setValue(0); return; }
-    const animation = Animated.timing(progress, {
-      toValue: pressed ? 1 : 0,
-      duration: pressed ? buttonFeedback.pressDuration : buttonFeedback.releaseDuration,
-      easing: Easing.out(Easing.quad),
+  const move = useCallback((to: number, omega: number) => {
+    if (springs.target === to) return;
+    if (reduced) {
+      springs.jump(to);
+      progress.setValue(to);
+      return;
+    }
+    // Monotonic: a wall-clock step must not invent momentum.
+    const velocity = springs.launch(to, omega, performance.now());
+    Animated.spring(progress, {
+      toValue: to,
+      ...springConfig(omega, velocity, 0.001),
       useNativeDriver: Platform.OS !== 'web',
       isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [enabled, pressed, progress, reduced]);
+    }).start();
+  }, [progress, reduced, springs]);
+  const press = useCallback(() => move(1, pressMotion.press), [move]);
+  const release = useCallback(() => move(0, pressMotion.release), [move]);
+  return { scale, press, release };
+}
+
+function ButtonSurface({ children, reduced, ink, scale, tone, style, gradient }: {
+  children: React.ReactNode; reduced: boolean; ink: InkRipple; scale: Animated.AnimatedInterpolation<number>; tone?: RippleTone;
+  style: ViewStyle; gradient?: ActionGradient;
+}) {
   // Ink and gradient lie inside the surface's border.
   const shape = clipShape(style, true);
   const color = processColor(gradient ? gradient.colors[0] : style.backgroundColor);
   const palette = getRipplePalette(typeof color === 'number' ? color : null, tone);
+  // The label and icon sit on the sinking surface (one transform), above the
+  // ink: the fill deepens under them and their contrast only grows.
   return (
     <Animated.View pointerEvents="none" style={[styles.buttonSurface, style, {
-      transform: [{ scale: reduced || !enabled ? 1 : scale }],
+      transform: [{ scale: reduced ? 1 : scale }],
     }]}>
       {gradient ? <PrimaryButtonBackground shape={shape} gradient={gradient} /> : null}
       <InkRippleLayer ripple={ink} color={palette.rippleColor} opacity={palette.rippleOpacity} style={[styles.clip, shape]} />
@@ -120,13 +155,15 @@ function ButtonSurface({ children, pressed, enabled, reduced, ink, tone, style, 
  * order button starts loading on release). The ink layer therefore stays
  * mounted: unmounting detaches its Animated values, which stops the running
  * fade/spread where they are, and the next enable would paint that frozen,
- * half-spread ink again. A target that stops accepting input fades its ink.
+ * half-spread ink again. A target that stops accepting input fades its ink
+ * and rises back to its size.
  */
-function useInkReleaseWhileBlocked(ink: InkRipple, enabled: boolean) {
-  const { release } = ink;
+function useReleaseWhileBlocked(enabled: boolean, releaseInk: () => void, releaseSink?: () => void) {
   useEffect(() => {
-    if (!enabled) release();
-  }, [enabled, release]);
+    if (enabled) return;
+    releaseInk();
+    releaseSink?.();
+  }, [enabled, releaseInk, releaseSink]);
 }
 
 /**
@@ -178,7 +215,7 @@ function FeedbackActionPressable({ children, style, disabled, onPress, onPressIn
       : [style, styles.primary]
     : style;
   const enabled = !isBlocked(disabled, props) && !!onPress;
-  useInkReleaseWhileBlocked(ink, enabled);
+  useReleaseWhileBlocked(enabled, ink.release);
   // Rows may contain other touchables, so native touch coordinates can belong
   // to a child; the row's own page offset gives the location inside it.
   const startInk = (event: GestureResponderEvent) => {
@@ -207,54 +244,60 @@ function FeedbackActionPressable({ children, style, disabled, onPress, onPressIn
     else if (ref) ref.current = node;
   };
 
+  const releaseInk = () => {
+    if (!inked) return;
+    if (pending.current) pending.current.released = true;
+    ink.release();
+  };
+  const content = (state: PressableStateCallbackType) => {
+    const base = StyleSheet.flatten(feedbackStyle ?? (typeof surfaceStyle === 'function' ? surfaceStyle(state) : surfaceStyle)) ?? {};
+    const color = processColor(resolveSemanticColor(base.backgroundColor, colors, mode, financialPreference) ?? colors.screen);
+    const surface = typeof color === 'number' ? color : null;
+    // Copy only the clip shape; never clip the root's border/shadow/content.
+    // A fill lies inside the root's border; a compact surface is its own box.
+    const shape = clipShape(base, !feedbackStyle);
+    // The ink takes only the compact surface's geometry; its paint stays below.
+    const layer = feedbackStyle ? [styles.target, shape, feedbackStyle, styles.unpainted] : [styles.clip, shape];
+    const palette = getFeedbackPalette(surface);
+    const ripple = getRipplePalette(surface, tone);
+    return (
+      <>
+        {underlay}
+        {showPrimary ? <PrimaryButtonBackground shape={shape} /> : null}
+        {inked ? <InkRippleLayer ripple={ink} color={ripple.rippleColor} opacity={ripple.rippleOpacity} style={layer} /> : null}
+        {enabled && !inked ? (
+          <View
+            pointerEvents="none"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              feedbackStyle ? styles.target : styles.clip,
+              shape,
+              feedbackStyle,
+              {
+                backgroundColor: palette.washColor,
+                // Pressable owns cancel, release, keyboard input and accessibility activation.
+                opacity: state.pressed ? palette.washOpacity : 0,
+              },
+            ]}
+          />
+        ) : null}
+        {typeof children === 'function' ? children(state) : children}
+      </>
+    );
+  };
+  // Ink rows draw nothing from the pressed state (only the selection tint
+  // does), so a press re-renders them only for a caller's state callbacks.
+  const fixed = inked && typeof surfaceStyle !== 'function' && typeof children !== 'function';
   return (
-    <Pressable {...props} ref={setRef} style={surfaceStyle} disabled={disabled} onPress={onPress}
+    <Pressable {...props} ref={setRef} style={surfaceStyle} disabled={disabled}
+      // The finger lifted (see ButtonActionPressable): the ink fades now, not
+      // after the screen this row opens has mounted.
+      onPress={onPress && ((event) => { releaseInk(); onPress(event); })}
       onPressIn={(event) => { if (inked) startInk(event); onPressIn?.(event); }}
-      onPressOut={(event) => {
-        if (inked) {
-          if (pending.current) pending.current.released = true;
-          ink.release();
-        }
-        onPressOut?.(event);
-      }}>
-      {(state) => {
-        const base = StyleSheet.flatten(feedbackStyle ?? (typeof surfaceStyle === 'function' ? surfaceStyle(state) : surfaceStyle)) ?? {};
-        const color = processColor(resolveSemanticColor(base.backgroundColor, colors, mode, financialPreference) ?? colors.screen);
-        const surface = typeof color === 'number' ? color : null;
-        // Copy only the clip shape; never clip the root's border/shadow/content.
-        // A fill lies inside the root's border; a compact surface is its own box.
-        const shape = clipShape(base, !feedbackStyle);
-        // The ink takes only the compact surface's geometry; its paint stays below.
-        const layer = feedbackStyle ? [styles.target, shape, feedbackStyle, styles.unpainted] : [styles.clip, shape];
-        const palette = getFeedbackPalette(surface);
-        const ripple = getRipplePalette(surface, tone);
-        return (
-          <>
-            {underlay}
-            {showPrimary ? <PrimaryButtonBackground shape={shape} /> : null}
-            {inked ? <InkRippleLayer ripple={ink} color={ripple.rippleColor} opacity={ripple.rippleOpacity} style={layer} /> : null}
-            {enabled && !inked ? (
-              <View
-                pointerEvents="none"
-                accessible={false}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={[
-                  feedbackStyle ? styles.target : styles.clip,
-                  shape,
-                  feedbackStyle,
-                  {
-                    backgroundColor: palette.washColor,
-                    // Pressable owns cancel, release, keyboard input and accessibility activation.
-                    opacity: state.pressed ? palette.washOpacity : 0,
-                  },
-                ]}
-              />
-            ) : null}
-            {typeof children === 'function' ? children(state) : children}
-          </>
-        );
-      }}
+      onPressOut={(event) => { releaseInk(); onPressOut?.(event); }}>
+      {fixed ? content(IDLE) : content}
     </Pressable>
   );
 }

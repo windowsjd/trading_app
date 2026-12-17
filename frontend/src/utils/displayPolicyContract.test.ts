@@ -9,7 +9,8 @@ function read(sourcePath: string) {
 
 const marketRow = read('features/market/MarketAssetRow.tsx');
 const marketScreen = read('screens/market/MarketScreen.tsx');
-const marketSearch = read('screens/market/MarketSearchScreen.tsx');
+// The search is inline in the Market screen (2026-12-17): the screen and its field.
+const marketSearch = read('screens/market/MarketScreen.tsx') + read('screens/market/MarketSearchField.tsx');
 const marketSearchQuery = read('features/market/useMarketAssetSearch.ts');
 const orderAssetSheet = read('screens/order/OrderAssetSheet.tsx');
 const assetDetail = read('screens/asset/AssetDetailScreen.tsx');
@@ -25,7 +26,7 @@ const walletFxScreen = read('screens/wallet/WalletFxSheet.tsx');
 describe('numeric asset symbol display contract', () => {
   it('uses shared helpers across market, detail, order and record surfaces', () => {
     assert.match(marketRow, /getAssetSymbolMarketDisplay\(displayItem\)/u);
-    assert.match(marketSearch, /<MarketAssetRow item=\{item\}/u);
+    assert.match(marketSearch, /<MarketAssetRow\s+item=\{item\}/u);
     assert.match(assetChart, /getTradingPair\(asset\)/u);
     assert.match(read('features/asset/tradingHeader.ts'), /getAssetNameDisplay\(asset\)/u);
     assert.match(orderScreen, /label=\{stockLayout \? side === 'buy' \? '매수 주문' : '매도 주문' : side === 'buy' \? '매수' : '매도'\}/u);
@@ -35,19 +36,17 @@ describe('numeric asset symbol display contract', () => {
   });
 
   it('keeps numeric-symbol search wired to the API query', () => {
-    // Search screen and order asset sheet share one query; neither builds its own.
+    // The Market tab's inline search and the order asset sheet share one query; neither builds its own.
     assert.match(marketSearchQuery, /search:\s*trimmedSearchText \|\| undefined/u);
     for (const source of [marketSearch, orderAssetSheet]) {
       assert.match(source, /useMarketAssetSearch\(/u);
-      assert.doesNotMatch(source, /getAssets|useInfiniteQuery/u);
       assert.match(source, /placeholder="종목명 또는 심볼 검색"/u);
       assert.match(source, /<MarketAssetRow/u);
     }
-    assert.match(marketSearch, /placeholder="종목명 또는 심볼 검색"/u);
-    assert.match(
-      marketSearch,
-      /message="종목명 또는 심볼로 검색할 수 있습니다\."/u,
-    );
+    assert.doesNotMatch(orderAssetSheet, /getAssets|useInfiniteQuery/u);
+    // The Market screen's own query is the plain list: it never sends a search text itself.
+    assert.doesNotMatch(marketSearch, /\bsearch:\s*(query|typed|searchText)/u);
+    assert.match(marketSearch, /searchText: query,/u);
   });
 
   it('does not render raw market-row symbols or dangling separators', () => {

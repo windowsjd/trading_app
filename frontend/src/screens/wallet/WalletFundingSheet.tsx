@@ -56,28 +56,34 @@ export default function WalletFundingSheet({ request, visible, onClose, onGoMark
   // A new request is a new panel, never the last one's inputs.
   const sequence = useRef<{ request: FundingRequest | null; n: number }>({ request: null, n: 0 });
   if (sequence.current.request !== request) sequence.current = { request, n: sequence.current.n + 1 };
-  const panelKey = (kind: Open['kind']) => `${kind}-${sequence.current.n}`;
+  // The closing motion keeps the last sheet drawn (title, panel and its
+  // state, under its own key): it never empties or turns into the other sheet
+  // on the way down. It takes no input then, and nothing is sent again.
+  const last = useRef<{ open: Open; n: number } | null>(null);
+  if (open) last.current = { open, n: sequence.current.n };
+  const drawn = open ?? last.current?.open ?? null;
+  const panelKey = (kind: Open['kind']) => `${kind}-${open ? sequence.current.n : last.current?.n}`;
   const close = () => {
     // An 환전 reached from a transfer goes back to that transfer.
     if (open?.kind === 'fx' && open.returnTo) setOpen({ kind: 'transfer', draft: open.returnTo, notice: null });
     else onClose();
   };
-  const fx = open?.kind === 'fx';
-  const returnTo = open?.kind === 'fx' ? open.returnTo : null;
+  const fx = drawn?.kind === 'fx';
+  const returnTo = drawn?.kind === 'fx' ? drawn.returnTo : null;
   return (
     <SheetPortal>
       <InlineBottomSheet testID={`${testID}-${fx ? 'fx' : 'transfer'}-sheet`} title={fx ? '환전하기' : '이체하기'}
         visible={visible && !!open} dismissible={!busy} onClose={close}>
-        {open?.kind === 'transfer' ? (
-          <WalletTransferPanel key={panelKey('transfer')} initial={open.draft} notice={open.notice} onDone={onClose}
+        {drawn?.kind === 'transfer' ? (
+          <WalletTransferPanel key={panelKey('transfer')} initial={drawn.draft} notice={drawn.notice} onDone={onClose}
             onGoMarket={closeOnSuccess ? undefined : onGoMarket} onBusyChange={setBusy}
             onSucceeded={closeOnSuccess ? onClose : undefined}
             onExchange={(draft) => {
               // 환전 is its own guided practice: a quest that holds it says why.
               if (questNavigationAllowed('WalletFx')) setOpen({ kind: 'fx', fromCurrency: 'KRW', returnTo: draft });
             }} />
-        ) : open?.kind === 'fx' ? (
-          <WalletFxPanel key={panelKey('fx')} initialFromCurrency={open.fromCurrency} onBusyChange={setBusy}
+        ) : drawn?.kind === 'fx' ? (
+          <WalletFxPanel key={panelKey('fx')} initialFromCurrency={drawn.fromCurrency} onBusyChange={setBusy}
             onDone={close} onGoMarket={closeOnSuccess ? undefined : onGoMarket}
             onExchanged={returnTo
               ? () => setOpen({ kind: 'transfer', draft: returnTo, notice: BACK_FROM_EXCHANGE })

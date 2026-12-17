@@ -8,7 +8,6 @@ import WalletTransfer from '../../src/screens/wallet/WalletTransferSheet';
 import Wallet from '../../src/screens/wallet/WalletScreen';
 import Home from '../../src/screens/home/HomeScreen';
 import Market from '../../src/screens/market/MarketScreen';
-import Search from '../../src/screens/market/MarketSearchScreen';
 import Ranking from '../../src/screens/ranking/RankingScreen';
 import Record from '../../src/screens/record/RecordSeasonListScreen';
 import Overall from '../../src/screens/my/OverallScreen';
@@ -20,7 +19,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { navigation, transport } from './rootTabsMocks';
 
-const screens = { transfer: WalletTransfer, wallet: Wallet, home: Home, market: Market, search: Search, ranking: Ranking, record: Record, overall: Overall, guide: Guide, my: My, settings: Settings, mode: ModeSelection };
+// `search`: the Market tab, where a search is typed inline (2026-12-17; no search page).
+const screens = { transfer: WalletTransfer, wallet: Wallet, home: Home, market: Market, search: Market, ranking: Ranking, record: Record, overall: Overall, guide: Guide, my: My, settings: Settings, mode: ModeSelection };
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60000 } } });
 function App() {
   const [screen, setScreen] = React.useState(new URLSearchParams(location.search).get('screen') ?? 'home');

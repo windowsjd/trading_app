@@ -190,9 +190,18 @@ async function run() {
       assert.equal(await id('ranking-top3').textContent(), podium);
       rankingSelections.push({ appearance, width, fontScale, preference, state, scopes: ['all', 'friends', 'top10'], pagination: true });
     }
+    // The search is typed on the Market tab itself (2026-12-17): no screen opens,
+    // its results take the list's place, and 지우기 brings the market list back.
     await open('market');
-    await page.getByText('종목명 또는 심볼 검색', { exact: true }).click();
-    assert.deepEqual(await page.evaluate(() => window.fixture.navigation.calls.at(-1)), ['MarketSearch', { sort: 'turnover_desc' }]);
+    const navigations = await page.evaluate(() => window.fixture.navigation.calls.length);
+    await page.getByPlaceholder('종목명 또는 심볼 검색').fill('삼성');
+    await id('market-search-scope').waitFor();
+    await page.waitForFunction(() => window.fixture.transport.requests.some((p) => new URL(p, location.origin).searchParams.get('search') === '삼성'));
+    assert.equal(await page.evaluate(() => window.fixture.navigation.calls.length), navigations);
+    assert.equal(await id('market-search-input').inputValue(), '삼성');
+    await id('market-search-clear').click();
+    await id('market-session-summary').waitFor();
+    assert.equal(await id('market-search-input').inputValue(), '');
     await open('overall');
     await id('overall-Settings').click();
     assert.deepEqual(await page.evaluate(() => window.fixture.navigation.calls.at(-1)), ['Settings']);

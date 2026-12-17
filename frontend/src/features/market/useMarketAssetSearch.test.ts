@@ -13,9 +13,11 @@ const US_LIST = [usStock('NVDA', 'NVIDIA Corp.'), usStock('GOOGL', 'Alphabet Inc
   usStock('GOOG', 'Alphabet Inc. Class C'), usStock('JPM', 'JPMorgan Chase & Co.', 'NYS')];
 const DOMESTIC = [{ id: 'kr-005930', assetType: 'domestic_stock', symbol: '005930', name: 'Samsung Electronics', market: 'KRX' }];
 
-async function searchHarness(t: TestContext) {
+// The Market tab's inline search (2026-12-17). `scope`: the chip chosen as the
+// search starts (전체 시장), or the market tab on screen (국내 주식 first).
+async function searchHarness(t: TestContext, { scope = 'all' }: { scope?: 'all' | 'market' } = {}) {
   const h = interactionHarness('android');
-  Object.assign(h.native, { SafeAreaView: 'SafeAreaView', TextInput: 'TextInput', KeyboardAvoidingView: 'KeyboardAvoidingView' });
+  Object.assign(h.native, { SafeAreaView: 'SafeAreaView', TextInput: 'TextInput' });
   h.native.FlatList = (props: { ListHeaderComponent?: unknown; ListEmptyComponent?: unknown; data?: unknown[] }) =>
     React.createElement('FlatList', props, props.ListHeaderComponent, props.data?.length ? null : props.ListEmptyComponent);
   const requests: GetAssetsParams[] = [];
@@ -42,11 +44,12 @@ async function searchHarness(t: TestContext) {
       return page(needle ? sorted.filter((asset) => `${asset.symbol} ${asset.name}`.toLowerCase().includes(needle)) : sorted, params);
     },
   };
-  const Screen = h.load('src/screens/market/MarketSearchScreen.tsx', {
+  const Screen = h.load('src/screens/market/MarketScreen.tsx', {
     '@react-navigation/native': { useIsFocused: () => true },
-    '@react-navigation/elements': { useHeaderHeight: () => 56 },
+    './FuturesMarketList': { FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', useFuturesMarket: () => ({}), __esModule: true },
+    '../../features/auth/useAdminDiagnostics': { useAdminDiagnostics: () => false },
     '../../features/market/MarketSortControl': { __esModule: true, default: 'SortControl' },
-    '../../features/market/MarketAssetRow': { __esModule: true, default: 'AssetRow' },
+    '../../features/market/MarketAssetRow': { __esModule: true, default: 'AssetRow', MarketAssetRow: 'AssetRow' },
     '../../features/market/useMarketTickers': {
       useMarketTickers: () => ({ tickersByAssetId: new Map(), staleAssetIds: new Set(), showReconnectBanner: false }),
     },
@@ -58,16 +61,25 @@ async function searchHarness(t: TestContext) {
   }).default;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const renderer = h.render(React.createElement(QueryClientProvider, { client },
-    React.createElement(Screen, { navigation: { navigate() {} }, route: { params: {} } })));
+    React.createElement(Screen, { navigation: { navigate() {}, setParams() {} }, route: { params: {} } })));
   t.after(() => { act(() => renderer.unmount()); client.clear(); });
   const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 25)); }); };
+  await flush();
+  // The market list's own first page is not a search.
+  requests.length = 0;
+  const press = (testID: string) => act(() => renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === testID)[0].props.onPress());
   const type = async (text: string) => {
     act(() => renderer.root.findByProps({ testID: 'market-search-input' }).props.onChangeText(text));
-    await flush();
+    // Chosen before the pause ends: only that scope's search is sent.
+    if (scope === 'all' && text.trim()) press('market-search-scope-all');
+    // The search goes out once typing pauses (MARKET_SEARCH_DEBOUNCE_MS).
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 210)); });
+    // Then its answer (and a Korean name's stock list) arrives.
+    await flush(); await flush();
   };
   const ids = () => renderer.root.findAll((node: any) => node.type === 'FlatList')[0]?.props.data.map((item: { id: string }) => item.id) ?? [];
   const usListReads = () => requests.filter((params) => params.assetType === 'us_stock' && params.limit === 100);
-  return { renderer, requests, type, ids, usListReads, flush, control, client };
+  return { renderer, requests, type, ids, usListReads, flush, control, client, press };
 }
 
 it('a Korean name finds its US listing, which the server alone (English names, symbols) cannot', async (t) => {
@@ -95,14 +107,13 @@ it('English names and symbols stay on the server search; no extra US list is rea
 });
 
 it('a scope without US stocks never matches Korean names of US listings', async (t) => {
-  const s = await searchHarness(t);
-  const chip = (label: string) => s.renderer.root.findAll((node: any) => node.type === 'Pressable'
-    && node.findAll((child: any) => child.type === 'Text' && child.children.join('') === label).length > 0)[0];
-  act(() => chip('국내').props.onPress());
+  // The search starts in the market on screen: 국내 주식.
+  const s = await searchHarness(t, { scope: 'market' });
   await s.type('애플');
   assert.deepEqual(s.ids(), []);
   assert.equal(s.usListReads().length, 0);
-  act(() => chip('미국').props.onPress());
+  assert.deepEqual(s.requests.map((params) => [params.assetType, params.search]), [['domestic_stock', '애플']]);
+  s.press('market-tab-us');
   await s.flush();
   assert.deepEqual(s.ids(), ['us-AAPL']);
 });
@@ -144,8 +155,8 @@ it('a slower answer for an earlier text never replaces the current results', asy
   const field = s.renderer.root.findAll((node: any) => node.props?.testID === 'market-search-input');
   assert.equal(field.length, 1);
   assert.equal(field[0].props.accessibilityLabel, '종목 검색');
-  assert.equal(field[0].props.style.borderRadius, 12);
-  assert.equal(field[0].props.style.minHeight >= 48, true);
+  const fieldStyle = Object.assign({}, ...[field[0].props.style].flat(Infinity).filter(Boolean));
+  assert.equal(fieldStyle.minHeight >= 44, true);
   assert.equal(s.renderer.root.findAll((node: any) => node.props?.testID === 'market-search-loading').length, 1);
   await s.type('엔비디아');
   assert.deepEqual(s.ids(), ['us-NVDA']);

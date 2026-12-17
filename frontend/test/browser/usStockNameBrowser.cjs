@@ -108,6 +108,8 @@ async function run() {
           // 2. Market search: 애플 finds the listing; its row keeps the English line under the name.
           await page.goto(`${base}/?screen=search&viewport=1&usOfficial=1&fontScale=${fontScale}`);
           await page.getByTestId('market-search-input').fill('애플');
+          // The search starts in the market on screen (국내 주식); 애플 is a US listing.
+          await page.getByTestId('market-search-scope-all').click();
           await page.getByTestId('market-name-AAPL').waitFor();
           assert.equal(await text('market-name-AAPL'), '애플', `search name (${tag})`);
           assert.equal(await text('market-subtitle-AAPL'), '(Apple Inc.) · AAPL', `search English line (${tag})`);

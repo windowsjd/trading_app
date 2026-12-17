@@ -255,14 +255,15 @@ describe('session movement', () => {
   });
 
   it('keeps each practice to its own screens; the guard holds the rest and a move it missed ends the guide', () => {
-    const allowed = (quest: GuideSession['quest']) => ['HomeTab', 'MarketTab', 'QuestTab', 'WalletTab', 'MyTab', 'Market', 'MarketSearch',
+    const allowed = (quest: GuideSession['quest']) => ['HomeTab', 'MarketTab', 'QuestTab', 'WalletTab', 'MyTab', 'Market',
       'AssetDetail', 'Order', 'FuturesDetail', 'Futures', 'AssetChart', 'FuturesChart', 'Wallet', 'WalletFx', 'WalletTransfer', 'WalletTransactions', 'TradeHistory', 'Guide', 'Home']
       .filter(name => guideAllowsRoute(quest, name));
     assert.deepEqual(allowed('exchange'), ['WalletTab', 'Wallet', 'WalletFx']);
     assert.deepEqual(allowed('transfer'), ['WalletTab', 'Wallet', 'WalletTransfer']);
     for (const quest of ['marketBuy', 'protection', 'marketSell', 'limitBuy', 'krStock', 'usStock'] as const) {
       // 이체 / 환전 are sheets over the order screen (its wallet notice, the guide's 이체하기), not the Wallet tab.
-      assert.deepEqual(allowed(quest), ['MarketTab', 'Market', 'MarketSearch', 'AssetDetail', 'Order', 'AssetChart', 'WalletFx', 'WalletTransfer'], quest);
+      // Market search is inline in the Market screen (2026-12-17): no search page to allow.
+      assert.deepEqual(allowed(quest), ['MarketTab', 'Market', 'AssetDetail', 'Order', 'AssetChart', 'WalletFx', 'WalletTransfer'], quest);
     }
     for (const quest of ['futuresLong', 'futuresShort'] as const) {
       // The contract's detail (from the 선물 list) leads to the same order screen.

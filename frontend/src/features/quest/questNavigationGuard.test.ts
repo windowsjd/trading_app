@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { CommonActions, StackActions, StackRouter, TabRouter } = require('@react-navigation/routers');
 
 const TABS = ['HomeTab', 'MarketTab', 'QuestTab', 'WalletTab', 'MyTab'];
-const MARKET = ['Market', 'MarketSearch', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'];
+const MARKET = ['Market', 'AssetDetail', 'Order', 'FuturesDetail', 'Futures'];
 const WALLET = ['Wallet', 'WalletFx', 'WalletTransactions'];
 const ROOT = ['Splash', 'AuthStack', 'ModeSelection', 'MainTabs', 'TradeHistory', 'SeasonJoin', 'AssetChart', 'FuturesChart'];
 
@@ -114,7 +114,7 @@ describe('quest navigation guard', () => {
   it('holds unrelated screens inside the practice tab, keeps any listed asset and every way back open', async () => {
     const market = stack(MARKET);
     guide('marketBuy');
-    for (const [name, params] of [['MarketSearch', undefined], ['AssetDetail', { assetId: 'ETH' }], ['Order', { assetId: 'ETH', accountId: 'a' }]] as const) {
+    for (const [name, params] of [['AssetDetail', { assetId: 'ETH' }], ['Order', { assetId: 'ETH', accountId: 'a' }]] as const) {
       market.dispatch(CommonActions.navigate(name, params));
       assert.equal(market.focused(), name, `${name} is part of the spot practice`);
     }

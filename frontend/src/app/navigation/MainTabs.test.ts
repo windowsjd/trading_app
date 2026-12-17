@@ -167,7 +167,7 @@ describe('mode-aware bottom tabs', () => {
       const defaultStyle = tree.props.screenOptions.tabBarStyle;
 
       // Nested screen params are available before the child navigator mounts.
-      for (const name of [undefined, 'Market', 'MarketSearch', 'AssetDetail', 'MarketSearch', 'FuturesDetail', 'Futures', 'Order', 'Market']) {
+      for (const name of [undefined, 'Market', 'AssetDetail', 'Market', 'FuturesDetail', 'Futures', 'Order', 'Market']) {
         const route = { name: 'MarketTab', params: name ? { screen: name } : undefined };
         const options = screenOptions(market, route);
         assert.equal(options.title, '마켓');

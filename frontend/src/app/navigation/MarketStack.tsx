@@ -12,7 +12,6 @@ import { returnToEntryTab } from './marketTabEntry';
 
 import type { MarketStackParamList } from './types';
 import MarketScreen from '../../screens/market/MarketScreen';
-import MarketSearchScreen from '../../screens/market/MarketSearchScreen';
 import AssetDetailScreen from '../../screens/asset/AssetDetailScreen';
 import OrderScreen from '../../screens/order/OrderScreen';
 
@@ -27,11 +26,6 @@ export default function MarketStack() {
         name="Market"
         component={MarketScreen}
         options={{ title: '마켓', headerTitle: mainTabHeaderTitle('market') }}
-      />
-      <Stack.Screen
-        name="MarketSearch"
-        component={MarketSearchScreen}
-        options={{ title: '종목 검색' }}
       />
       {/* The trading screens' titles take the tab headers' heavy theme font:
           same family, color and size, only bolder. */}

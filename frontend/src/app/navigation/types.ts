@@ -44,7 +44,6 @@ export type MarketStackParamList = {
   /** `accountId`: the member's bound account; guest browsing (no account) omits it. */
   FuturesDetail: { accountId?: string; instrumentId: string };
   Market: { assetType?: import('../../features/market/api').AssetType } | undefined;
-  MarketSearch: { returnToAsset?: boolean; sort?: import('../../features/market/marketSort').MarketSort } | undefined;
   /** `returnTab`: opened from that tab, where back returns (marketTabEntry). */
   AssetDetail: { assetId: string; returnTab?: EntryTab };
   /**

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ScrollView, Text, View } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
@@ -68,13 +68,18 @@ const REFUSAL = {
  * 평가 기준가 or price) is never estimated here, and the change is not offered.
  */
 export default function FuturesLeverageChangeSheet({ request, onClose, busy, ...body }: Props) {
+  // The last request stays drawn through the closing motion (same key, no
+  // new estimate or command); the sheet takes no input while it closes.
+  const last = useRef<Props['request']>(null);
+  if (request) last.current = request;
+  const shown = request ?? last.current;
   return (
     <SheetPortal>
       <InlineBottomSheet testID="futures-leverage-change-sheet" title="레버리지 변경" visible={!!request}
         dismissible={!busy} onClose={onClose}>
         <ScrollView testID="futures-leverage-change-scroll" style={styles.scroll} contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled">
-          {request ? <ChangeBody key={`${request.position.id}:${request.toLeverage}:${request.kind}`} request={request}
+          {shown ? <ChangeBody key={`${shown.position.id}:${shown.toLeverage}:${shown.kind}`} request={shown}
             busy={busy} onClose={onClose} {...body} /> : null}
         </ScrollView>
       </InlineBottomSheet>

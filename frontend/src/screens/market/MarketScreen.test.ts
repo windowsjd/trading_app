@@ -9,7 +9,8 @@ function read(sourcePath: string) {
 }
 
 const marketScreen = read('screens/market/MarketScreen.tsx');
-const marketSearch = read('screens/market/MarketSearchScreen.tsx');
+// The search is inline (2026-12-17): its field and its results live in the Market screen.
+const marketSearch = marketScreen + read('screens/market/MarketSearchField.tsx');
 const marketApi = read('features/market/api.ts');
 const marketRow = read('features/market/MarketAssetRow.tsx');
 const viewStates = read('models/enums/viewState.ts');
@@ -27,7 +28,9 @@ describe('MarketScreen partial-price warning policy', () => {
   });
 
   it('continues to render every API item through the existing price policy', () => {
-    assert.match(marketScreen, /data=\{futuresMarket \? \[\] : items\}/u);
+    // The list shows the market's rows, or the search's while a text is typed.
+    assert.match(marketScreen, /const rows = searching \? searchItems : items;/u);
+    assert.match(marketScreen, /data=\{futuresMarket \? \[\] : rows\}/u);
     assert.match(marketScreen, /renderItem=\{\(\{ item, index \}\) =>/u);
     assert.match(marketScreen, /<MarketAssetRow/u);
     assert.match(marketRow, /getAssetPriceText\(displayItem\)/u);
@@ -43,16 +46,16 @@ describe('MarketScreen partial-price warning policy', () => {
   });
 
   it('keeps normal pagination and does not add an account-mode warning branch', () => {
-    assert.match(marketScreen, /marketQuery\.hasNextPage/u);
-    assert.match(marketScreen, /marketQuery\.fetchNextPage\(\)/u);
+    // One list pages whichever query it shows: the market's, or the search's.
+    assert.match(marketScreen, /const pagedQuery = searching \? searchQuery : marketQuery;/u);
+    assert.match(marketScreen, /pagedQuery\.hasNextPage/u);
+    assert.match(marketScreen, /pagedQuery\.fetchNextPage\(\)/u);
     assert.doesNotMatch(marketScreen, /selectedAccount\?\.mode\s*===/u);
   });
 
-  it('leaves the separate search-result warning unchanged', () => {
-    assert.match(
-      marketSearch,
-      /일부 검색 결과의 시세를 아직 불러오지 못했습니다\./u,
-    );
+  it('search results carry their own price errors to their rows, like the market list', () => {
+    assert.match(marketSearch, /const shownPages = searching \? searchQuery\.data\?\.pages : marketQuery\.data\?\.pages;/u);
+    assert.match(marketSearch, /priceError=\{priceErrorsByAssetId\.get\(item\.id\)\}/u);
   });
 });
 
@@ -84,10 +87,23 @@ describe('MarketScreen market switching', () => {
     h.native.FlatList = (props: any) => React.createElement('FlatList', { testID: props.testID }, props.ListHeaderComponent,
       props.data.length ? props.data.map((item: any, index: number) => React.createElement(React.Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item, index }))) : props.ListEmptyComponent);
     const results: Record<string, any> = {};
+    const searchResults: Record<string, any> = {};
+    const searches: any[] = [];
+    h.native.TextInput = 'TextInput';
+    const dismissed: number[] = [];
+    h.native.Keyboard = { dismiss: () => dismissed.push(1) };
     const keys: string[] = [], refetches: string[] = [], subscribed: string[][] = [];
     const Screen = h.load('src/screens/market/MarketScreen.tsx', {
       '@react-navigation/native': { useIsFocused: () => true },
       './FuturesMarketList': { FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', useFuturesMarket: () => ({}), __esModule: true },
+      // The search's own query (useMarketAssetSearch): each text/scope answers from `searchResults`.
+      '../../features/market/useMarketAssetSearch': { useMarketAssetSearch: (options: any) => {
+        searches.push(options);
+        const result = searchResults[`${options.scope}:${options.searchText}`] ?? { data: undefined, isLoading: options.enabled, isError: false };
+        const items = result.data?.pages.flatMap((page: any) => page.assets) ?? [];
+        return { searchQuery: { isFetching: false, refetch: async () => { refetches.push(`search:${options.searchText}`); }, ...result },
+          items, hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false } };
+      } },
       '@tanstack/react-query': { useInfiniteQuery: (options: any) => {
         const assetType = options.queryKey[2];
         keys.push(assetType);
@@ -117,7 +133,13 @@ describe('MarketScreen market switching', () => {
     const renderer = h.render(React.createElement(Fixture));
     const find = (predicate: (n: any) => boolean) => renderer.root.findAll(predicate);
     return {
-      h, results, keys, refetches, subscribed, renderer,
+      h, results, keys, refetches, subscribed, renderer, searchResults, searches, dismissed,
+      // Types into the inline field, then waits out the pause that sends the search.
+      type: async (text: string) => {
+        act(() => find((n: any) => n.type === 'TextInput' && n.props.testID === 'market-search-input')[0].props.onChangeText(text));
+        await act(async () => { await new Promise((done) => setTimeout(done, 260)); });
+      },
+      field: () => find((n: any) => n.type === 'TextInput' && n.props.testID === 'market-search-input')[0],
       refresh: () => act(() => rerender()),
       tab: (id: string) => act(() => find((n: any) => n.type === 'Pressable' && n.props.testID === id)[0].props.onPress()),
       selected: (id: string) => find((n: any) => n.type === 'Pressable' && n.props.testID === id)[0].props.accessibilityState.selected,
@@ -205,14 +227,70 @@ describe('MarketScreen market switching', () => {
     const header = flatten(host('market-list-header').props.style);
     assert.deepEqual(['backgroundColor', 'borderRadius', 'borderWidth', 'padding', 'paddingHorizontal', 'shadowOpacity', 'elevation']
       .filter((key) => header[key] !== undefined), [], 'the header draws no box of its own');
-    // The entry looks like the field it opens and stays a named button.
-    const search = m.renderer.root.findAll((n: any) => n.type === 'Pressable' && n.props.accessibilityLabel === '종목 검색')[0];
-    const searchStyle = flatten(search.props.style);
-    assert.deepEqual([searchStyle.borderRadius, searchStyle.borderColor, search.props.accessibilityRole], [12, semantic.border, 'button']);
-    assert.equal(searchStyle.backgroundColor, semantic.input);
-    assert.equal(searchStyle.minHeight >= 44, true);
+    // The field is typed in place, at the entry's former size and look.
+    const field = m.field();
+    const frame = flatten(m.renderer.root.findAll((n: any) => n.type === 'View' && n.children.includes(field))[0].props.style);
+    assert.deepEqual([frame.borderRadius, frame.borderColor, frame.backgroundColor, frame.minHeight], [12, semantic.border, semantic.input, 44]);
+    assert.deepEqual([field.props.accessibilityLabel, field.props.placeholder], ['종목 검색', '종목명 또는 심볼 검색']);
     // Each row is an open MarketAssetRow; only the last one drops its hairline.
     assert.deepEqual(m.rows(), ['domestic_stock-1', 'domestic_stock-2']);
     assert.deepEqual(m.lasts(), [false, true]);
+  });
+  const found = (assetType: string, ...ids: string[]) => ({ data: { pages: [{ assets: ids.map((id) => row(assetType, id)) }] }, isLoading: false, isError: false });
+  const press = (m: any, id: string) => act(() => m.renderer.root.findAll((n: any) => n.type === 'Pressable' && n.props.testID === id)[0].props.onPress());
+
+  it('inline search: the server searches the current market after a pause, its results take the list\'s place, and 지우기 brings the list back', async (t) => {
+    const m = marketHarness();
+    t.after(() => act(() => m.renderer.unmount()));
+    m.searchResults['domestic_stock:삼성'] = found('domestic_stock', 'kr-005930');
+    act(() => m.field().props.onChangeText('삼성'));
+    // Typing: the list area says a search is coming; nothing is sent mid-word.
+    assert.deepEqual([m.has('market-search-loading'), m.searches.at(-1).enabled, m.rows().length], [true, false, 0]);
+    await m.type('삼성');
+    const sent = m.searches.at(-1);
+    assert.deepEqual([sent.scope, sent.searchText, sent.enabled, sent.keepResultsWhileTyping, sent.sort], ['domestic_stock', '삼성', true, true, 'turnover_desc']);
+    assert.deepEqual(m.rows(), ['kr-005930']);
+    assert.deepEqual(m.lasts(), [true]);
+    assert.deepEqual(m.subscribed.at(-1), ['kr-005930'], 'live prices follow the rows on screen');
+    assert.deepEqual([m.field().props.value, m.has('market-tabs'), m.has('market-search-scope'), m.has('market-session-summary')], ['삼성', true, true, false]);
+    press(m, 'market-search-clear');
+    assert.deepEqual([m.field().props.value, m.rows()], ['', ['domestic_stock-1', 'domestic_stock-2']], 'the market list returns at once');
+    assert.deepEqual(m.subscribed.at(-1), ['domestic_stock-1', 'domestic_stock-2']);
+    assert.equal(m.has('market-search-clear'), false);
+  });
+
+  it('inline search: 전체 시장 widens the scope; no results and failures stay under the field with its text', async (t) => {
+    const m = marketHarness();
+    t.after(() => act(() => m.renderer.unmount()));
+    m.searchResults['domestic_stock:zzz'] = found('domestic_stock');
+    await m.type('zzz');
+    assert.deepEqual([m.renderer.root.findAll((n: any) => n.type === 'EmptyState').length, m.field().props.value], [1, 'zzz']);
+    assert.equal(m.selected('market-search-scope-market'), true);
+    press(m, 'market-search-scope-all');
+    assert.deepEqual([m.searches.at(-1).scope, m.selected('market-search-scope-all'), m.has('market-search-loading')], ['all', true, true]);
+    m.searchResults['all:zzz'] = { data: undefined, isLoading: false, isError: true, error: new Error('down') };
+    m.refresh();
+    assert.deepEqual([m.errors().length, m.field().props.value, m.has('market-tabs')], [1, 'zzz', true], 'the error never replaces the field');
+    m.errors()[0].props.onRetry();
+    assert.equal(m.refetches.at(-1), 'search:zzz');
+    m.searchResults['all:zzz'] = found('us_stock', 'us-ZZZ');
+    m.refresh();
+    assert.deepEqual(m.rows(), ['us-ZZZ']);
+  });
+
+  it('inline search: a result\'s detail opens over a lowered keyboard; 선물 keeps its own field and the spot search waits for 현물', async (t) => {
+    const m = marketHarness();
+    t.after(() => act(() => m.renderer.unmount()));
+    m.searchResults['domestic_stock:삼성'] = found('domestic_stock', 'kr-005930');
+    await m.type('삼성');
+    act(() => m.renderer.root.findAll((n: any) => n.type === 'AssetRow')[0].props.onPress('kr-005930'));
+    assert.equal(m.dismissed.length, 1);
+    m.tab('market-tab-crypto');
+    m.tab('crypto-product-futures');
+    assert.deepEqual([m.field() === undefined, m.renderer.root.findAll((n: any) => n.type === 'FuturesMarketControls').length], [true, 1]);
+    m.tab('crypto-product-spot');
+    assert.equal(m.field().props.value, '삼성', 'the text is kept');
+    await m.type('삼성');
+    assert.equal(m.searches.at(-1).scope, 'crypto', 'the search follows the market on screen');
   });
 });

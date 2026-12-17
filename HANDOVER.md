@@ -1,5 +1,36 @@
 # 프로젝트 인수인계서
 
+## 2026-12-17 (3) — 마켓 인라인 검색 · 탭 도착 · 터치 피드백 · 바텀시트 모션 (`improve/asset-price-snapshot-retention-20261217`, 미커밋, 프런트만)
+
+**의도: 마켓 검색에서 화면 이동을 없애고, 버튼·탭·바텀시트가 즉시 반응하고 자연스럽게 감속하도록 공통 컴포넌트에서 고친다.** API·DB·주문·지갑·정산·시즌 로직은 바꾸지 않았다. 터치·시트·탭 모션의 상세 근거는 `frontend/docs/pressed-feedback.md`의 2026-12-17 절에 있다.
+
+- **확인한 실제 원인:**
+  - **버튼:** 97% 축소는 `pressed` 재렌더 뒤의 effect에서 시작됐다. 해제는 Pressability가 130ms 늦게 보내는 `onPressOut`을 기다렸는데, 화면을 여는 버튼은 그동안 JS가 새 화면을 마운트하느라 막혀 있었다. 그래서 눌린 채 멈췄다가 튀어 올라오는 느낌이 났다. 그 밖에 press마다 Pressable 내용 전체가 재렌더됐고, Android native `timing`은 60fps 프레임 표를 보간 없이 재생해 90/120Hz에서 같은 값이 반복된다.
+  - **바텀시트:** 이동 거리가 창 높이였다. 짧은 시트는 상승 초반이 화면 밖이라 늦게 나타났고, 닫을 때는 초반에 사라진 뒤 보이지 않는 이동이 이어졌다. 닫힘이 시작되면 키보드만큼 아래로 툭 떨어졌다. `WalletFundingSheet`는 닫히는 순간 패널이 비고 제목이 '이체하기'로 바뀌었고, `FuturesLeverageChangeSheet`는 본문이 비었다.
+  - **검색:** 별도 `MarketSearch` 화면이었고, 오류가 나면 `ErrorState`가 입력창까지 포함한 화면 전체를 대체했다.
+  - **탭:** 11-06에 교차 페이드를 없앤 이유(반투명 겹침, 마운트 지연 동안 정지, 비활성 탭 유지)는 코드 기록과 일치했다. 그래서 교차 페이드를 되살리지 않았다.
+- **구현:**
+  - **공통 spring(`criticalSpring.ts`):** 임계감쇠 spring을 ω×거리 속도로 출발시키면 정확히 1−e^(−ωt)를 그린다. 첫 프레임부터 움직이고 overshoot가 없으며, 기기 프레임 시계로 적분된다. `SpringTrack`은 연속 입력 때 현재 위치와 속도를 이어받는다(monotonic `performance.now`).
+  - **ActionPressable·InkRipple:** 잉크 확산과 97% 축소가 같은 press 곡선(ω 22: 100ms에 89%, 137ms에 95%)을 탄다. 해제 곡선은 ω 26으로, 100ms에 93%, 130ms에 97%이며 반동이 없다. 둘 다 터치 이벤트에서 바로 시작하고, 해제는 손을 뗀 시점(`onPress` 래퍼)에 시작한다. 늦게 오는 `onPressOut`은 아무것도 다시 시작하지 않는다. `onPress` 자체는 감싸기만 하고 지연하지 않는다. 정적 style/children이면 press가 내용을 재렌더하지 않는다. 잉크는 계속 라벨 아래에 두어 대비를 유지한다. 라벨은 같은 표면 transform으로 함께 눌린다. 비활성·busy·Reduced Motion 정책은 그대로다.
+  - **InlineBottomSheet:** 열린 프레임이 높이를 잰 뒤(`ready`) 시트 높이+아래 여백+키보드만큼만 상승한다(ω 13: 177ms에 90%). 닫힘은 ω 18(128ms에 90%)이다. 측정 전에 닫히면 움직이지 않고 바로 언마운트한다. 닫히는 동안 키보드 오프셋을 고정하고, 이동 거리는 늘어나기만 한다. 닫히는 중 다시 열면 현재 위치와 속도에서 이어간다. dim은 같은 progress를 쓴다. 지갑 이체·환전 시트와 레버리지 시트는 닫히는 동안 마지막 패널·제목을 같은 key로 그린다. 그동안 입력은 막히고(`pointerEvents none`) 요청을 다시 보내거나 상태를 재활성화하지 않는다.
+  - **하단 탭:** 내장 전환은 모든 플랫폼에서 `none`이다(web의 190ms 페이드도 제거). 탭 navigator `layout`이 전환을 같은 렌더에서 읽고, 각 탭의 `screenLayout`이 도착한 탭만 opacity 0.8→1, 6dp→0으로 ω 22 spring에 맞춰 정착시킨다(native driver). 떠나는 탭은 즉시 사라진다. 같은 탭 재선택이나 위 화면 닫힘은 전환으로 보지 않는다. Reduced Motion에서는 움직이지 않는다.
+  - **마켓 인라인 검색:** `MarketSearchScreen`과 `MarketSearch` 라우트를 삭제했다(퀘스트 허용 목록·타입·`ROUTES`·브라우저 fixture 포함). 검색창(`MarketSearchField`)은 같은 자리에 같은 크기로 직접 입력한다. 검색어는 200ms 디바운스 뒤 기존 서버 검색(`useMarketAssetSearch`)으로 보내고, 결과가 목록 영역을 대체한다. 기본 범위는 현재 시장이고 칩으로 '전체 시장'을 고른다. 검색어를 비우면 즉시 시장 목록으로 돌아온다. 텍스트·범위·정렬마다 캐시 키가 따로라 늦은 응답이 최신 결과를 덮지 않는다. 입력 중에는 같은 범위·정렬의 이전 결과를 `placeholderData`로 유지하고 하단 로더를 표시한다. 로딩·결과 없음·오류·게스트 로그인 안내는 검색창 아래 목록 영역에만 나타나며, 입력과 포커스는 유지된다. 상세에 갔다 오거나 다른 탭에 갔다 와도 검색은 남는다. 홈의 '마켓으로 이동' 같은 명시적 시장 요청은 검색을 비운다. 키보드는 드래그, 탭 이탈, 상세 진입 때 내려가고, 행·칩·지우기 탭은 키보드가 떠 있어도 바로 동작한다. 하단 탭의 키보드 정책(`tabBarHideOnKeyboard` 미사용)은 그대로다. 선물 목록의 자체 검색은 변경 없다.
+  - **네이티브 스택:** 설정을 유지했다(iOS `simple_push` 350ms / Android `ios_from_right`). 체감 병목으로 확인된 것은 버튼 해제가 새 화면 렌더 뒤로 밀리는 문제였고, 위 press 수정으로 해결했다.
+- **변경 파일:**
+  - 신규: `frontend/src/components/common/criticalSpring.ts`, `frontend/src/app/navigation/tabScreenLayout.tsx`, `frontend/src/screens/market/MarketSearchField.tsx`, `frontend/test/sheetLayout.cjs`(테스트 렌더러에서 시트 onLayout을 발생시키는 헬퍼), 그리고 `criticalSpring`·`tabScreenLayout`의 `.test.ts`.
+  - 수정: `ActionPressable`, `InkRipple`, `pressFeedback`, `InlineBottomSheet`, `WalletFundingSheet`, `FuturesLeverageChangeSheet`, `transitionPolicy`, `MainTabs`, `MarketScreen`, `useMarketAssetSearch`(`keepResultsWhileTyping` 옵션, 기본 false라 주문 시트는 동작 불변), `MarketStack`, `types`, `questGuideModel`, `constants/routes`, `package.json`(lint 범위에 새 파일 추가).
+  - 삭제: `MarketSearchScreen.tsx`.
+  - 기존 테스트 19개 파일과 브라우저 스크립트·fixture 6개, `test/browser/README.md`를 갱신했다.
+- **검증:**
+  - 프런트 전체 4,204/4,204 통과(기준 4,189 + 신규 15). typecheck와 `lint:accounts:check`·`lint:guides:check` 통과.
+  - RN-Web(Playwright, 실제 navigator fixture)에서 탭 도착 첫 프레임 0.8/6px → 100ms 0.962 → 133ms 0.982를 확인했다. 검색 입력·범위 칩·지우기·탭 왕복 후 텍스트 유지가 동작했고 페이지 오류는 0건이었다.
+  - trading fixture의 币安人生·애플 '전체 시장' 검색 흐름이 통과했다.
+  - 실기기·에뮬레이터는 미실행(adb 없음, `/dev/kvm` 접근 불가).
+- **주의·후속:**
+  - rootTabs fixture는 HEAD에서도 모든 화면이 "Couldn't find a navigation object"로 실패한다. trading fixture는 `tradingMocks.js`에 `useFocusEffect`가 없어 빌드되지 않는다. 둘 다 기존 문제이고 이번에 고치지 않았다.
+  - 320px에서는 검색 시작 시 범위 칩과 정렬이 두 줄로 접혀 헤더가 44px 늘어난다.
+  - 실기기 확인 필요 항목: Android 90/120Hz에서 spring 체감, 키보드가 떠 있을 때 시트 열기·닫기, iOS 탭 정착, 화면 이동 버튼의 해제, 한글 IME 조합 중 디바운스, VoiceOver·TalkBack 범위 칩 낭독.
+
 ## 2026-12-17 (2) — PR #10 CI 실패 원인 해결 (`improve/asset-price-snapshot-retention-20261217`)
 
 **의도: 보관 정책·정리 알고리즘·제품 정책은 바꾸지 않고, PR #10의 CI 실패 6건을 근본 원인별로 해결.** 신규 문제는 A·B(이 브랜치), 기존 문제는 C(main `108e3f66` 이전부터)·D(main `2820c421`의 Meta SDK·개인정보 작업부터)다.

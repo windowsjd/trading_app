@@ -375,6 +375,8 @@ async function run() {
     records.push({ kind: 'han-market-detail' });
     await open('screen=search');
     await page.getByPlaceholder('종목명 또는 심볼 검색').fill('币安人生');
+    // The search starts in the market on screen (국내 주식); this is a coin.
+    await id('market-search-scope-all').click();
     await page.getByText('币安人生', { exact: true }).first().click();
     await id('asset-detail-open-buy-order').click();
     await id('asset-pair-header').waitFor();

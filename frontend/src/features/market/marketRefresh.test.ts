@@ -10,15 +10,14 @@ const {
   act,
 } = require('../../../test/interactionTestHarness.cjs');
 
-for (const screen of ['MarketScreen', 'MarketSearchScreen']) {
+// The market list, and the same screen's inline search (2026-12-17).
+for (const screen of ['MarketScreen', 'MarketScreen search'] as const) {
   it(`${screen} refreshes the first page and carries the new token through real infinite Query`, async () => {
     const h = interactionHarness('android');
     Object.assign(h.native, {
       SafeAreaView: 'SafeAreaView',
       FlatList: 'FlatList',
       TextInput: 'TextInput',
-      // The search list sits in a keyboard-avoiding view (below the header).
-      KeyboardAvoidingView: 'KeyboardAvoidingView',
     });
     h.native.FlatList = (props: { ListHeaderComponent?: unknown }) =>
       React.createElement('FlatList', props, props.ListHeaderComponent);
@@ -43,7 +42,7 @@ for (const screen of ['MarketScreen', 'MarketSearchScreen']) {
         };
       },
     };
-    const Screen = h.load(`src/screens/market/${screen}.tsx`, {
+    const Screen = h.load('src/screens/market/MarketScreen.tsx', {
       '@react-navigation/native': { useIsFocused: () => true },
       '@react-navigation/elements': { useHeaderHeight: () => 56 },
       './FuturesMarketList': { FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', useFuturesMarket: () => ({}), __esModule: true },
@@ -105,13 +104,19 @@ for (const screen of ['MarketScreen', 'MarketSearchScreen']) {
     };
     const list = () => renderer.root.findByType('FlatList');
     try {
-      if (screen === 'MarketSearchScreen')
+      await flush();
+      if (screen === 'MarketScreen search') {
         act(() =>
           renderer.root
             .findByProps({ testID: 'market-search-input' })
             .props.onChangeText('SAM'),
         );
-      await flush();
+        // The search is sent once typing pauses; the market list's own first page came before it.
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 210)); });
+        await flush();
+        assert.deepEqual(requests.map((params) => params.search), [undefined, 'SAM']);
+        requests.shift();
+      }
       act(() => list().props.onEndReached());
       await flush();
       assert.equal(requests[1].sortSnapshot, 'initial-order');
@@ -162,6 +167,9 @@ it('serializes an explicit fresh request through the existing Assets API', async
 it('Market consumes repeated Home category intents and preserves subsequent manual tab choices', async () => {
   const h = interactionHarness();
   h.native.SafeAreaView = 'SafeAreaView';
+  h.native.TextInput = 'TextInput';
+  let dismissed = 0;
+  h.native.Keyboard = { dismiss: () => { dismissed += 1; } };
   h.native.FlatList = props => React.createElement('FlatList', props, props.ListHeaderComponent);
   const categories: string[] = [];
   const Screen = h.load('src/screens/market/MarketScreen.tsx', {
@@ -172,6 +180,10 @@ it('Market consumes repeated Home category intents and preserves subsequent manu
       return { data: { pages: [] }, isLoading: false, isFetching: false, refetch: async () => {} };
     } },
     '../../features/market/api': { getAssets: async () => {} },
+    '../../features/market/useMarketAssetSearch': { useMarketAssetSearch: () => ({
+      searchQuery: { isFetching: false, isLoading: false, data: undefined, refetch: async () => {} },
+      items: [], hasPriceErrors: false, trimmedSearchText: '', refreshSort: { current: false },
+    }) },
     '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
     '../../features/market/MarketAssetRow': { MarketAssetRow: 'AssetRow' },
     '../../features/market/useMarketTickers': { useMarketTickers: () => ({ tickersByAssetId: new Map(), staleAssetIds: new Set() }) },
@@ -198,5 +210,11 @@ it('Market consumes repeated Home category intents and preserves subsequent manu
     assert.equal(categories.at(-1), 'us_stock'); assert.equal(params.assetType, undefined);
     act(() => tab('market-tab-domestic').props.onPress());
     assert.equal(categories.at(-1), 'domestic_stock');
+    // A category intent shows that market's list: a search typed before is cleared, its keyboard lowered.
+    const field = () => renderer.root.findAll(n => n.type === 'TextInput' && n.props.testID === 'market-search-input')[0];
+    act(() => field().props.onChangeText('삼성'));
+    const before = dismissed;
+    act(() => navigateCategory('crypto'));
+    assert.deepEqual([field().props.value, categories.at(-1), dismissed - before], ['', 'crypto', 1]);
   } finally { act(() => renderer.unmount()); }
 });

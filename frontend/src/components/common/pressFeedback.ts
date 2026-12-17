@@ -1,14 +1,27 @@
 import type { ViewStyle } from 'react-native';
 
-/** One clock drives the button surface scale; the ink ripple has its own. */
-export const buttonFeedback = { scale: 0.97, pressDuration: 90, releaseDuration: 150 } as const;
+/** A pressed button settles at 97% of its size (its target never shrinks). */
+export const buttonFeedback = { scale: 0.97 } as const;
 
 /**
- * Ink ripple (reference video 1): a hard-edged circle grows from the touch
- * point and covers the surface in about 130ms (ease-out), holds while pressed
- * and fades out in about 130ms on release.
+ * Press feedback (reference video 1, 2026-12-17): a hard-edged circle grows
+ * from the touch point, holds while pressed and fades on release. Each move
+ * is a critically damped spring launched at full speed (criticalSpring), so it
+ * starts on the first frame and slows down smoothly on every refresh rate:
+ *
+ * - press, ω 22: the ink reaches 89% of the farthest corner at 100ms and 95%
+ *   at 137ms; a button's 97% scale runs on the same curve, so the surface
+ *   sinks while it fills, one motion.
+ * - release, ω 26: the ink is 93% gone at 100ms and 97% at 130ms; the scale
+ *   returns on the same curve, without a bounce.
+ *
+ * Both start from the touch events themselves (never from a re-render), and
+ * the release starts when the finger lifts, also when that press navigates.
  */
-export const rippleMotion = { spreadDuration: 240, fadeDuration: 130, startScale: 0.01 } as const;
+export const pressMotion = { press: 22, release: 26 } as const;
+
+/** The ink's starting dot (of RIPPLE_BASE) and its spring's rest precision. */
+export const rippleMotion = { startScale: 0.01, rest: 0.001 } as const;
 
 /** `subtle` is for commands that execute a trade: feedback, never emphasis. */
 export type RippleTone = 'default' | 'subtle';

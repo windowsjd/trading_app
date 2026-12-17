@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { semantic } from '../../theme/tokens.ts';
+import { SpringTrack } from './criticalSpring.ts';
 
 const require = createRequire(import.meta.url);
 const { interactionHarness, React, act, flatten } = require('../../../test/interactionTestHarness.cjs');
@@ -254,37 +255,128 @@ describe('SegmentedControl', () => {
 function sheet(platform = 'android') {
   const h = interactionHarness(platform);
   const back: Array<() => boolean> = [];
+  const keyboard: Record<string, (event?: unknown) => void> = {};
   h.native.BackHandler = { addEventListener: (_event: string, handler: () => boolean) => { back.push(handler); return { remove: () => back.splice(back.indexOf(handler), 1) }; } };
-  h.native.Keyboard = { addListener: () => ({ remove() {} }), dismiss() {} };
+  h.native.Keyboard = {
+    addListener: (name: string, handler: (event?: unknown) => void) => { keyboard[name] = handler; return { remove() { if (keyboard[name] === handler) delete keyboard[name]; } }; },
+    dismiss() {},
+  };
   const Sheet = h.load('src/components/common/InlineBottomSheet.tsx', {
     '../../theme/safeArea': { useSafeAreaInsets: () => ({ bottom: 34, top: 0 }) },
     './ActionPressable': { default: h.ActionPressable, __esModule: true },
-  }).default;
-  return { h, Sheet, back };
+  });
+  return { h, Sheet: Sheet.default, sheetMotion: Sheet.sheetMotion, back, keyboard };
 }
 
+// The sheet's moving anchor (the Animated.View that measures itself).
+const anchorOf = (renderer: any) => renderer.root.findAllByType('AnimatedView').find((n: any) => typeof n.props.onLayout === 'function');
+const layoutSheet = (renderer: any, height: number) =>
+  act(() => anchorOf(renderer).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } }));
+const mountedSheet = (renderer: any) => renderer.root.findAll((n: any) => n.props.testID === 'sheet' && typeof n.type === 'string').length > 0;
+
 describe('InlineBottomSheet', () => {
-  it('rises from the bottom, closes by backdrop/close/back, and keeps the content mounted while closing', (t) => {
-    const { h, Sheet, back } = sheet();
+  it('rises over its own height once measured, closes by backdrop/close/back, and keeps the content mounted while closing', (t) => {
+    const { h, Sheet, sheetMotion, back } = sheet();
     let closes = 0;
     const render = (visible: boolean, dismissible = true) => React.createElement(Sheet, { visible, dismissible, title: '이체하기', testID: 'sheet', onClose: () => closes++ },
       React.createElement('Text', null, 'content'));
     const renderer = h.render(render(false));
     t.after(() => act(() => renderer.unmount()));
-    assert.equal(renderer.root.findAll((n: any) => n.props.testID === 'sheet' && typeof n.type === 'string').length, 0, 'closed sheets mount nothing');
+    assert.equal(mountedSheet(renderer), false, 'closed sheets mount nothing');
     act(() => renderer.update(render(true)));
+    // Before its size is known it waits out of view, dim clear, and nothing moves.
+    const offset = () => flatten(anchorOf(renderer).props.style).transform[0].translateY;
+    assert.deepEqual(offset().outputRange, [h.dimensions.height, 0]);
+    assert.equal(h.animations.length, 0);
+    layoutSheet(renderer, 300);
+    assert.deepEqual(offset().outputRange, [300, 0], 'the travel is the sheet itself: visible from its first frame');
     const open = h.animations.at(-1);
-    assert.equal(open.options.toValue, 1);
-    const frame = renderer.root.findAllByType('AnimatedView').find((n: any) => flatten(n.props.style).transform);
-    assert.deepEqual(flatten(frame.props.style).transform[0].translateY.outputRange, [h.dimensions.height, 0]);
+    assert.deepEqual([open.type, open.options.toValue, open.options.stiffness, open.options.damping, open.options.overshootClamping],
+      ['spring', 1, sheetMotion.open ** 2, 2 * sheetMotion.open, true]);
+    assert.equal(open.options.velocity, sheetMotion.open, 'launched at full speed: 1 − e^(−ωt)');
+    const dim = renderer.root.findAllByType('AnimatedView').find((n: any) => n !== anchorOf(renderer));
+    assert.equal(flatten(dim.props.style).opacity === offset().value, true, 'one progress moves the dim and the sheet');
     act(() => renderer.root.findAll((n: any) => n.props.testID === 'sheet-backdrop')[0].props.onPress());
     act(() => renderer.root.findAll((n: any) => n.props.testID === 'sheet-close' && n.type === 'Pressable')[0].props.onPress());
     assert.equal(back[0](), true); assert.equal(closes, 3);
     act(() => renderer.update(render(false)));
-    assert.equal(h.animations.at(-1).options.toValue, 0);
-    assert.ok(renderer.root.findAll((n: any) => n.props.testID === 'sheet' && typeof n.type === 'string').length > 0, 'the closing motion keeps the content');
+    const close = h.animations.at(-1);
+    assert.deepEqual([close.options.toValue, close.options.stiffness], [0, sheetMotion.close ** 2]);
+    assert.equal(mountedSheet(renderer), true, 'the closing motion keeps the content');
+    assert.equal(renderer.root.findAll((n: any) => n.props.testID === 'sheet' && typeof n.type === 'string')[0].props.pointerEvents, 'none',
+      'a closing sheet takes no input');
+    // A shorter layout while closing keeps the longer travel: the last frame is out of view.
+    layoutSheet(renderer, 120);
+    assert.deepEqual(offset().outputRange, [300, 0]);
     h.finish();
-    assert.equal(renderer.root.findAll((n: any) => n.props.testID === 'sheet' && typeof n.type === 'string').length, 0);
+    assert.equal(mountedSheet(renderer), false);
+    // Reopened: measured again (the content may differ), then it rises.
+    const before = h.animations.length;
+    act(() => renderer.update(render(true)));
+    assert.equal(h.animations.length, before);
+    layoutSheet(renderer, 180);
+    assert.deepEqual([offset().outputRange[0], h.animations.at(-1).options.toValue], [180, 1]);
+  });
+
+  it('a reopen while closing turns around from where the sheet is; a close before the measurement never moves', (t) => {
+    const { h, Sheet, sheetMotion } = sheet();
+    let clock = 1000;
+    t.mock.method(performance, 'now', () => clock);
+    const render = (visible: boolean) => React.createElement(Sheet, { visible, testID: 'sheet', onClose() {} }, null);
+    const renderer = h.render(render(true));
+    t.after(() => act(() => renderer.unmount()));
+    layoutSheet(renderer, 300);
+    clock += 400;
+    act(() => renderer.update(render(false)));
+    clock += 40;
+    act(() => renderer.update(render(true)));
+    const [, close, reopen] = h.animations;
+    assert.deepEqual([close.options.toValue, reopen.options.toValue], [0, 1]);
+    // 40ms into the close the sheet still moves down: the rise starts from that motion.
+    const expected = new SpringTrack(0);
+    expected.launch(1, sheetMotion.open, 1000);
+    expected.launch(0, sheetMotion.close, 1400);
+    const { position, velocity } = expected.state(1440);
+    assert.equal(velocity < 0 && position > 0.3, true);
+    assert.equal(Math.abs(reopen.options.velocity - expected.launch(1, sheetMotion.open, 1440)) < 1e-9, true);
+    assert.equal(reopen.options.velocity < sheetMotion.open * (1 - position), true, 'slower than a rise from rest there: no jolt');
+    assert.equal(mountedSheet(renderer), true);
+
+    act(() => renderer.update(render(false)));
+    h.finish();
+    assert.equal(mountedSheet(renderer), false);
+    const quick = h.animations.length;
+    act(() => renderer.update(render(true)));
+    act(() => renderer.update(render(false)));
+    assert.deepEqual([h.animations.length, mountedSheet(renderer)], [quick, false], 'closed before it was measured: gone at once');
+  });
+
+  it('a closing sheet falls from where the keyboard held it; Reduced Motion shows and hides in place', (t) => {
+    const { h, Sheet, keyboard } = sheet();
+    const render = (visible: boolean) => React.createElement(Sheet, { visible, testID: 'sheet', onClose() {} }, null);
+    const renderer = h.render(render(true));
+    t.after(() => act(() => renderer.unmount()));
+    layoutSheet(renderer, 300);
+    act(() => keyboard.keyboardDidShow({ endCoordinates: { height: 280 } }));
+    const style = () => flatten(anchorOf(renderer).props.style);
+    // Android: the bottom inset is added back (edge to edge).
+    assert.equal(style().marginBottom, 314);
+    layoutSheet(renderer, 260);
+    assert.equal(flatten(anchorOf(renderer).props.style).transform[0].translateY.outputRange[0], 260 + 314, 'travel clears the keyboard too');
+    act(() => renderer.update(render(false)));
+    act(() => keyboard.keyboardDidHide?.());
+    assert.equal(style().marginBottom, 314, 'no drop by the keyboard height as the close starts');
+    h.finish();
+    assert.equal(mountedSheet(renderer), false);
+
+    h.reduced = true;
+    const animations = h.animations.length;
+    act(() => renderer.update(render(true)));
+    assert.equal(mountedSheet(renderer), true);
+    const progress = flatten(anchorOf(renderer).props.style).transform[0].translateY.value;
+    assert.equal(progress.value, 1, 'in place at once, before any measurement');
+    act(() => renderer.update(render(false)));
+    assert.deepEqual([h.animations.length, mountedSheet(renderer)], [animations, false]);
   });
 
   it('a command in flight makes every close path inert (never a cancel)', (t) => {

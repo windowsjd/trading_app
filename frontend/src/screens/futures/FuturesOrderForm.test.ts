@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 const require = createRequire(import.meta.url);
 const { futuresHarness, deferred, leveragePreviewFixture } = require('../../../test/futuresHarness.cjs');
+const { layoutSheets } = require('../../../test/sheetLayout.cjs');
 const { getQuestGuideFacts } = require('../../features/quest/questGuideBridge.ts');
 
 // Fixture: contract btc, Futures Last 102, Mark 101, fee 0.1%, flat unless
@@ -332,6 +333,7 @@ test('leverage: presets, 직접 설정하기 for any integer 1–100, cancel kee
   await h.start(); t.after(h.close);
   assert.equal(h.leverage(), '1x');
   await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
   for (const value of [1, 2, 3, 5, 10, 25, 50, 100]) assert.equal(h.node(`futures-leverage-option-${value}`) !== undefined, true, String(value));
   assert.equal(h.node('futures-leverage-option-1').props['aria-selected'], true);
   assert.equal(getQuestGuideFacts('futures')?.leverageSheet, 'list', 'the beginner guide can follow the sheet');
@@ -340,7 +342,9 @@ test('leverage: presets, 직접 설정하기 for any integer 1–100, cancel kee
   assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none', 'a choice closes the list');
   assert.equal(getQuestGuideFacts('futures')?.leverageSheet === undefined, true);
   await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
   await h.press('futures-leverage-custom');
+  layoutSheets(h.renderer);
   assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none');
   assert.equal(h.node('futures-leverage-input').props.value, '10', 'starts from the current leverage');
   for (const invalid of ['0', '101', '', '2.5']) {
@@ -362,12 +366,16 @@ test('leverage: presets, 직접 설정하기 for any integer 1–100, cancel kee
   assert.equal(h.node('futures-leverage-custom-sheet').props.pointerEvents, 'none');
   // Closing without 설정하기 keeps 37x, and the next opening starts from it.
   await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
   await h.press('futures-leverage-custom');
+  layoutSheets(h.renderer);
   await h.change('futures-leverage-input', '80');
   await h.press('futures-leverage-custom-sheet-close');
   assert.equal(h.leverage(), '37x');
   await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
   await h.press('futures-leverage-custom');
+  layoutSheets(h.renderer);
   assert.equal(h.node('futures-leverage-input').props.value, '37');
   await h.amount('102');
   await h.press('futures-leverage-apply');

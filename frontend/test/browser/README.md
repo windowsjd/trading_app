@@ -412,7 +412,8 @@ This validates RN Web rendering; Android/iOS font measurement, safe areas,
 touch and screen-reader behavior still require device verification.
 
 Run `NODE_PATH=/path/to/browser-tools/node_modules node test/browser/rootTabsBrowser.cjs`
-to compare Home, Market, MarketSearch, Ranking, RecordSeasonList, Overall and Guide.
+to compare Home, Market, Market with a search typed (`screen=search`, the inline
+search since 2026-12-17), Ranking, RecordSeasonList, Overall and Guide.
 The 756 layouts use the same widths, appearances, font scales and normal/long
 strings. Ranking tabs also check selected/neutral palettes and tab semantics.
 An additional 96 Ranking flows cover 320/360/390/430px, font scales 1/1.5/2,
@@ -420,12 +421,13 @@ Light/Dark and both financial palettes, for Active/Settled publications. Keyboar
 and touch selection preserve canonical overall TOP3, friends/top10 scope and
 pagination publication tokens. Each root must share a centered 1120px content cap with 16px horizontal
 padding and a full screen scroll viewport. The runner also exercises actual
-Market/Ranking/Record pagination and navigation. Reports and screenshots go to
+Market/Ranking/Record pagination and navigation, and the Market tab's inline
+search (no screen opens; 지우기 brings the list back). Reports and screenshots go to
 `/tmp/trading-root-tabs-browser` (override `ROOT_TABS_BROWSER_OUTPUT`).
 
 
 Run `NODE_PATH=/path/to/browser-tools/node_modules node test/browser/profileFinancialBrowser.cjs`
-for Home/Ranking/MY avatars, Market/Search presentation and the device financial preference.
+for Home/Ranking/MY avatars, Market and its inline search and the device financial preference.
 It reuses the root-tab and trading fixtures, actual AppearanceProvider, Settings,
 order/quote UI and SVG candle renderer. The 304 layouts cover 320/360/390/430px,
 Light/Dark × Red/Blue/Green/Red, and font scales 1/1.5/2 for identity/market/settings.
