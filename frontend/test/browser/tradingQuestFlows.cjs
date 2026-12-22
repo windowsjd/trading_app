@@ -22,7 +22,9 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   await page.waitForFunction(()=>!document.querySelector('[data-testid="quest-guide-celebration"]'));
   done.push(key);
  };
- const start=async key=>{await tab('퀘스트').click();await id(`quest-card-${key}-start`).click();};
+ // QuestTab is hidden. Exercise the same destination as Home's header button.
+ const openQuests=()=>page.evaluate(()=>window.fixture.navigationRef.navigate('MainTabs',{screen:'QuestTab',params:{screen:'Guide',pop:true}}));
+ const start=async key=>{await id(`quest-card-${key}-start`).click();};
  const buy=async(key,asset)=>{
   await start(key);
   if(key==='marketBuy'){
@@ -49,10 +51,10 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
    assert.equal(await page.getByTestId('quest-guide-notice').count(),1);
    await press(id('crypto-product-spot'));await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-market-list"]'));
    // The list is held too; 안내 종료 lifts it, and the card starts anew.
-   await tab('퀘스트').click();
+   await openQuests();
    assert.equal(await onScreen('beginner-quest-list'),false);
    await id('quest-guide-notice-exit').click();
-   await tab('퀘스트').click();
+   await openQuests();
    assert.equal(await id('quest-card-marketBuy-start').getAttribute('aria-label'),'퀘스트 시작하기');
    assert.equal(await page.getByTestId('quest-guide-card').count(),0);
    await id('quest-card-marketBuy-start').click();
@@ -73,7 +75,7 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
  };
  if (process.env.QUEST_COMPACT === '1') { await page.setViewportSize({ width: 320, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' }); }
  await open('practice=1&fullQuests=1&quest=2&fxState=available'+(process.env.QUEST_COMPACT === '1'?'&fontScale=2&theme=dark':''));
- await tab('퀘스트').click();
+ await id('home-quest-button').click();
  assert.equal(await page.getByTestId('quest-card-futuresShort-start').getAttribute('aria-disabled'),'true');
  await buy('marketBuy','BTC');
  // TP/SL is set from the practiced holding's card under the order form, in its sheet (since 2026-10-16,
@@ -102,7 +104,7 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   await next();await next();await page.getByRole('tab',{name:direction,exact:true}).click();await next();
   // 2x from the leverage sheet (the guide points into it), then $102 = 1 contract at Last 102.
   await id('futures-leverage-select').click();await id('futures-leverage-option-2').waitFor();await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,`${key}-leverage-spotlight.png`)});await id('futures-leverage-option-2').click();
+  await page.screenshot({path:path.join(out,`${key}-leverage-spotlight.png`)});await id('futures-leverage-option-2').click(); await id('futures-leverage-apply').click();
   await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-leverage-sheet"]'));
   await next();await id('futures-amount').fill('102');await id('futures-submit').click();
   // 포지션 종료 on the card opens its sheet at 100% (the guide steps aside there); its confirm closes the lifetime.

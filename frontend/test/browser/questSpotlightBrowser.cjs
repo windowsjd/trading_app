@@ -310,7 +310,7 @@ async function runConfig(name, browser, base) {
     await next(); await settle(); await shot(`${key}-instrument`); await next(); await settle(); await shot(`${key}-direction`);
     await page.getByRole('tab', { name: direction, exact: true }).click(); await next(); await settle(); await shot(`${key}-margin`);
     await id('futures-leverage-select').click(); await id('futures-leverage-option-2').waitFor(); await settle(900); await shot(`${key}-leverage`);
-    await id('futures-leverage-option-2').click(); await page.waitForFunction(() => !document.querySelector('[data-testid="futures-leverage-sheet"]'));
+    await id('futures-leverage-option-2').click(); await id('futures-leverage-apply').click(); await page.waitForFunction(() => !document.querySelector('[data-testid="futures-leverage-sheet"]'));
     await next(); await settle(); await shot(`${key}-submit-empty`);
     await id('futures-amount').fill('102'); await settle(); await shot(`${key}-submit`);
     await showControl('futures-submit'); await id('futures-submit').click();

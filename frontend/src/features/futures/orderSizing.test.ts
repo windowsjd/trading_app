@@ -311,6 +311,28 @@ describe('pre-entry estimated liquidation price', () => {
     );
   });
 
+  it('suppresses ambiguous display digits on tiny adds, but keeps precise or display-stable estimates', () => {
+    for (const direction of ['long', 'short'] as const) {
+      // 1e-8 contracts at 100003.00000001, 7x, rounded up to 8 places.
+      const position = { quantity: '0.00000001', averageEntryPrice: '100003.00000001',
+        isolatedMargin: '0.00014287', leverage: 7, marginMode: 'isolated' as const };
+      const input = { marginMode: 'isolated' as const, direction, leverage: 7, feeRate: '0.001',
+        quantity: '0.00000001', price: '100003.00000001', position };
+      assert.equal(futuresEstimatedLiquidationPrice(input).state, 'unavailable');
+      const exact = futuresEstimatedLiquidationPrice({ ...input, position: { ...position, entryNotional: '0.0010000300000001' } });
+      const opened = futuresEstimatedLiquidationPrice({ ...input, quantity: '0.00000002', position: null });
+      assert.equal(opened.state, 'ready');
+      assert.deepEqual(exact, opened);
+      const inverted = futuresEstimatedLiquidationPrice({ ...input, position: { ...position, entryNotional: '0.00100009' } });
+      assert.equal(exact.state === 'ready' && inverted.state === 'ready' &&
+        new D(exact.price).sub(inverted.price).abs().gt('0.49'), true, 'one margin tick moves the displayed price');
+      assert.equal(futuresEstimatedLiquidationPrice({ ...input, position: { ...position, entryNotional: 'bad' } }).state, 'unavailable');
+      const larger = { ...input, quantity: '0.00123456' };
+      assert.equal(futuresEstimatedLiquidationPrice({ ...larger, displayPriceDecimals: 2 }).state, 'ready');
+      assert.equal(futuresEstimatedLiquidationPrice({ ...larger, displayPriceDecimals: 8 }).state, 'unavailable');
+    }
+  });
+
   it('matches backend planFuturesExecution + isolatedLiquidationPrice across high-quantity adds and partial reduces', () => {
     const fee = new D('0.001');
     const backendLiq = (qty: Decimal, avg: Decimal, margin: Decimal, direction: Side) => {
@@ -345,6 +367,24 @@ describe('pre-entry estimated liquidation price', () => {
         leverage: current.leverage,
       };
     };
+
+    // Five partial closes can leave more than a single margin tick of excess.
+    const tinyBasis = new D('0.00001001').mul('100003.00000001');
+    let tiny = { qty: new D('0.00001001'), avg: new D('100003.00000001'), leverage: 7,
+      entryNotional: tinyBasis, margin: ceil(tinyBasis.div(7)) };
+    for (let i = 0; i < 5; i++) tiny = backendReduce(tiny, new D('0.00000001'));
+    assert.equal(tiny.margin.sub(tiny.entryNotional.div(7)).gt('0.00000001'), true);
+    for (const direction of ['long', 'short'] as const) {
+      const input = { marginMode: 'isolated' as const, direction, leverage: 7, feeRate: '0.001',
+        price: '100003.00000001', quantity: '0.00000001', displayPriceDecimals: 3,
+        position: { marginMode: 'isolated' as const, leverage: 7, quantity: tiny.qty.toFixed(),
+          averageEntryPrice: tiny.avg.toFixed(), isolatedMargin: tiny.margin.toFixed() } };
+      const expected = backendIncrease(tiny, new D(input.quantity), tiny.avg, direction);
+      assert.equal(futuresEstimatedLiquidationPrice(input).state, 'unavailable');
+      assert.deepEqual(futuresEstimatedLiquidationPrice({
+        ...input, position: { ...input.position, entryNotional: tiny.entryNotional.toFixed() },
+      }), { state: 'ready', price: expected.liq });
+    }
 
     // High-quantity low-price contract where avg rounding causes oldQty * avg to drift by $10 from stored entryNotional.
     const opened = {

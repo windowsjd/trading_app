@@ -179,9 +179,13 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [leverageChoice, setLeverageChoice] = useState<string | null>(null);
   const [leverageSheet, setLeverageSheet] = useState<FuturesLeverageSheet>(null);
   const [controlsWidth, setControlsWidth] = useState(0);
-  // Tracks which open position (if any) the leverage sheet was opened for so a
-  // position disappearing mid-edit never silently applies to a new entry.
-  const leverageOpenedPositionId = useRef<string | null>(null);
+  // A flat side is an explicit target too. Never re-bind an open draft to a fill.
+  const leverageTarget = useRef<{
+    epoch: number;
+    instrumentId: string;
+    direction: Direction;
+    position?: Pick<FuturesPosition, 'id' | 'leverage' | 'quantity' | 'averageEntryPrice' | 'marginMode'>;
+  } | null>(null);
   // The USD order amount: the notional to open, add or reduce (never contracts).
   const [amount, setAmount] = useState("");
   // The quick ratio the amount was written from (kept through cent rounding).
@@ -206,7 +210,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [uncertainLeverage, setUncertainLeverage] = useState<number | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [collateralAttempted, setCollateralAttempted] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | { positionId: string; leverage: number; message: string } | null>(null);
   const [listView, setListView] = useState<ListView>('positions');
   // 이체 into the Futures wallet, opened over this screen (the selected account,
   // which a bound screen is); leaving the screen or the account closes it.
@@ -294,7 +298,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const feeRate = !tradingAccount.isError && tradingAccount.data?.id === accountId
     ? tradingAccount.data.feePolicy?.tradeFeeRate ?? null
     : null;
-  const current = (request: NonNullable<typeof action.current>) =>
+  const current = (request: { epoch: number; session: number }) =>
     scope.current.mounted &&
     request.epoch === scope.current.epoch &&
     isCurrentSession(request.session);
@@ -354,7 +358,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   });
   // Direct leverage change of an open position on 설정하기 (idempotent on uncertain answer).
   const leverageAction = useRef<{
-    signature: string;
+    accountId: string;
     positionId: string;
     command: { leverage: number; fromLeverage: number; idempotencyKey: string };
     epoch: number;
@@ -362,60 +366,78 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     uncertain?: boolean;
   } | null>(null);
   const leverageMutation = useMutation({
-    mutationFn: (request: NonNullable<typeof leverageAction.current>) =>
-      changeFuturesLeverage(accountId, request.positionId, request.command),
+    mutationFn: async (request: NonNullable<typeof leverageAction.current>) => {
+      const result = await changeFuturesLeverage(request.accountId, request.positionId, request.command);
+      if (result.tradingAccountId !== request.accountId || result.position.id !== request.positionId ||
+          result.position.leverage !== request.command.leverage ||
+          result.leverageChange.fromLeverage !== request.command.fromLeverage ||
+          result.leverageChange.toLeverage !== request.command.leverage)
+        throw new Error('FUTURES_LEVERAGE_RESULT_MISMATCH');
+      return result;
+    },
     onSuccess: (result, request) => {
       if (!isCurrentSession(request.session)) return;
-      queryClient.setQueryData<FuturesPositions>(
-        QUERY_KEYS.tradingAccount.futures.positions(accountId),
-        (previous) =>
-          previous && previous.tradingAccountId === accountId
-            ? {
-                ...previous,
-                positions: previous.positions.map((item) =>
-                  item.id === result.position.id
-                    ? {
-                        ...item,
-                        leverage: result.position.leverage,
-                        isolatedMargin: result.position.isolatedMargin ?? item.isolatedMargin,
-                        initialMargin: result.position.initialMargin ?? item.initialMargin,
-                      }
-                    : item,
-                ),
-                collateral: {
-                  ...previous.collateral,
-                  balanceAmount: result.collateral.balanceAmount,
-                  totalMarginUsed: result.collateral.totalMarginUsed,
-                  freeCollateral: result.collateral.freeCollateral,
-                },
-              }
-            : previous,
-      );
+      const id = request.accountId;
+      const positionsKey = QUERY_KEYS.tradingAccount.futures.positions(id);
+      // A pre-change poll must not restore its old snapshot on cancellation.
+      void queryClient.cancelQueries({ queryKey: positionsKey });
+      queryClient.setQueryData<FuturesPositions>(positionsKey, (previous) => {
+        if (!previous || previous.tradingAccountId !== id || queryClient.getQueryState(positionsKey)?.status !== 'success')
+          return undefined;
+        // A late receipt (including a replay) cannot supersede a newer lifetime or update.
+        const held = previous.positions.find(item => item.id === request.positionId);
+        if (!held || Date.parse(held.updatedAt ?? previous.evaluatedAt) > Date.parse(result.changedAt)) return undefined;
+        // Only entry terms are confirmed by the receipt. Drop the old valuation
+        // for every observer until GET positions replaces it as a whole.
+        return {
+          ...previous,
+          positions: previous.positions.map((item) => item.id !== request.positionId ? item : {
+            ...item,
+            ...result.position,
+            updatedAt: result.changedAt,
+            markState: 'unavailable_or_stale',
+            markPrice: null,
+            markEvidence: null,
+            markNotional: null,
+            markUnrealizedPnl: null,
+            roi: null,
+            risk: null,
+          }),
+          collateral: { ...result.collateral, freeCollateral: null },
+          cross: { ...previous.cross, metrics: null },
+        };
+      });
       for (const queryKey of [
-        QUERY_KEYS.tradingAccount.futures.all(accountId),
-        QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
-        QUERY_KEYS.tradingAccount.walletsAll(accountId),
-        QUERY_KEYS.tradingAccount.portfolioAll(accountId),
+        QUERY_KEYS.tradingAccount.futures.all(id),
+        QUERY_KEYS.tradingAccount.futuresCollateral(id),
+        QUERY_KEYS.tradingAccount.walletsAll(id),
+        QUERY_KEYS.tradingAccount.portfolioAll(id),
       ])
         void queryClient.invalidateQueries({ queryKey });
-      if (!scope.current.mounted || request.epoch !== scope.current.epoch) return;
+      if (!current(request)) return;
+      leverageTarget.current = null;
       leverageAction.current = null;
       setUncertainLeverage(null);
       setLeverageError(null);
       setLeverageChoice(null);
       setLeverageSheet(null);
       setFailure(null);
-      setNotice(`레버리지 ${result.leverageChange.fromLeverage}x → ${result.leverageChange.toLeverage}x 변경 완료`);
+      setNotice({
+        positionId: request.positionId,
+        leverage: result.position.leverage,
+        message: `레버리지 ${result.leverageChange.fromLeverage}x → ${result.leverageChange.toLeverage}x 변경 완료`,
+      });
     },
     onError: (error, request) => {
-      if (!scope.current.mounted || request.epoch !== scope.current.epoch || !isCurrentSession(request.session)) return;
+      if (!isCurrentSession(request.session)) return;
       const info = getApiErrorInfo(error);
-      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(accountId) });
-      if (info.serverCode === 'FUTURES_POSITION_CHANGED' || info.serverCode === 'FUTURES_POSITION_NOT_FOUND')
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.positions(accountId) });
-      // Only a lost or failed answer may have changed it: that one keeps its key.
+      // Refresh the original account even if the user has since left the screen.
       request.uncertain = !info.hasResponse || (info.status ?? 0) >= 500;
+      if (request.uncertain || info.serverCode === 'FUTURES_POSITION_CHANGED' || info.serverCode === 'FUTURES_POSITION_NOT_FOUND')
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.positions(request.accountId) });
+      if (!current(request)) return;
+      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(request.accountId) });
       if (!request.uncertain) {
         leverageAction.current = null;
         setUncertainLeverage(null);
@@ -643,7 +665,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         ? COLLATERAL_SHORT : null;
   const collateralShort = entryProblem === COLLATERAL_SHORT;
   const riskBlocked = entryProblem === MAINTENANCE_SHORT;
-  const orderNotice = collateralAttempted ? (collateralShort ? COLLATERAL_SHORT : null) : notice;
+  const currentNotice = typeof notice === 'string' ? notice
+    : notice && position?.id === notice.positionId && position.leverage === notice.leverage ? notice.message : null;
+  const orderNotice = collateralAttempted ? (collateralShort ? COLLATERAL_SHORT : null) : currentNotice;
   const clearFailure = () => {
     setCollateralAttempted(false);
     setFailure(null);
@@ -678,6 +702,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   };
   const switchDirection = (next: Direction) => {
     if (locked || next === direction) return;
+    handleLeverageSheetChange(null);
     keepTerms(instrument?.id, next);
     setDirection(next);
     clearFailure();
@@ -685,7 +710,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const choose = (id: string, side: Direction = direction) => {
     if (submitLock.current || pendingResult || limitBusy || conditionalBusy || leverageMutation.isPending) return;
     setInstrumentSheetOpen(false);
-    setLeverageSheet(null);
+    handleLeverageSheetChange(null);
     keepTerms(id, side);
     setSelectedId(id);
     setDirection(side);
@@ -832,6 +857,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     if (target.instrumentId !== instrument?.id) choose(target.instrumentId, target.direction);
     else {
       if (target.direction !== direction) {
+        handleLeverageSheetChange(null);
         setDirection(target.direction);
         clearFailure();
       }
@@ -842,13 +868,13 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   };
   const handleLeverageSheetChange = (next: FuturesLeverageSheet) => {
     if (leverageMutation.isPending) return;
-    if (next !== null && leverageSheet === null) {
-      leverageOpenedPositionId.current = position?.id ?? null;
-      setLeverageError(null);
-      setUncertainLeverage(null);
-      leverageAction.current = null;
-    }
-    if (next === null) {
+    if (next === null || leverageSheet === null) {
+      leverageTarget.current = next && instrument ? {
+        epoch: scope.current.epoch,
+        instrumentId: instrument.id,
+        direction,
+        position,
+      } : null;
       setLeverageError(null);
       setUncertainLeverage(null);
       leverageAction.current = null;
@@ -865,49 +891,57 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
           : null
     : null;
   const applyLeverage = (nextLeverage: number) => {
-    if (locked) return;
-    if (!position) {
-      if (leverageOpenedPositionId.current !== null) {
-        setLeverageError({ cause: null, message: '포지션 상태가 바뀌어 레버리지를 변경하지 않았어요. 다시 확인해 주세요.' });
-        return;
+    if (locked || !scope.current.mounted || !isCurrentSession(session)) return;
+    const target = leverageTarget.current;
+    const pending = leverageAction.current;
+    // Block repeated taps even before React renders the pending mutation.
+    if (pending && !pending.uncertain) return;
+    const retry = pending?.command.leverage === nextLeverage ? pending : null;
+    const latest = queryClient.getQueryState<FuturesPositions>(QUERY_KEYS.tradingAccount.futures.positions(accountId));
+    const held = latest?.data?.positions.find(p => p.instrumentId === instrument?.id && p.direction === direction);
+    const opened = target?.position;
+    const targetChanged = !target || target.epoch !== scope.current.epoch ||
+      target.instrumentId !== instrument?.id || target.direction !== direction ||
+      opened?.id !== position?.id || opened?.id !== held?.id;
+    const termsChanged = held && (!opened || held.tradingAccountId !== accountId ||
+      held.marginMode !== opened.marginMode || held.quantity !== opened.quantity ||
+      held.averageEntryPrice !== opened.averageEntryPrice ||
+      (held.leverage !== opened.leverage && held.leverage !== retry?.command.leverage));
+    if (!focused || targetChanged || termsChanged ||
+        latest?.status !== 'success' || latest.data?.tradingAccountId !== accountId) {
+      leverageTarget.current = null;
+      setLeverageError({ cause: null, message: '포지션 상태가 바뀌어 레버리지를 변경하지 않았어요. 최신 상태를 확인하고 다시 열어 주세요.' });
+      return;
+    }
+    if (!held || (!retry && nextLeverage === held.leverage)) {
+      if (!held) {
+        setLeverageChoice(String(nextLeverage));
+        clearFailure();
       }
-      setLeverageChoice(String(nextLeverage));
-      setLeverageSheet(null);
-      setLeverageError(null);
-      clearFailure();
+      handleLeverageSheetChange(null);
       return;
     }
-    if (leverageOpenedPositionId.current !== null && position.id !== leverageOpenedPositionId.current) {
-      setLeverageError({ cause: null, message: '포지션 상태가 바뀌어 레버리지를 변경하지 않았어요. 다시 확인해 주세요.' });
+    if (leverageBlockedReason || !latest.data.capabilities.canIncrease) {
+      setLeverageError({ cause: null, message: leverageBlockedReason ?? '현재 거래 제한 상태에서는 포지션 레버리지를 변경할 수 없어요.' });
       return;
     }
-    if (nextLeverage === position.leverage) {
-      setLeverageError(null);
-      setUncertainLeverage(null);
-      leverageAction.current = null;
-      setLeverageSheet(null);
-      return;
-    }
-    if (leverageBlockedReason) {
-      setLeverageError({ cause: null, message: leverageBlockedReason });
-      return;
-    }
-    const signature = JSON.stringify([scope.current.epoch, position.id, position.leverage, nextLeverage]);
-    if (leverageAction.current?.signature !== signature) {
-      leverageAction.current = {
-        signature,
-        positionId: position.id,
-        epoch: scope.current.epoch,
-        session,
-        command: {
-          leverage: nextLeverage,
-          fromLeverage: position.leverage,
-          idempotencyKey: createIdempotencyKey('futures-leverage'),
-        },
-      };
-    }
+    // Even if polling now shows the desired leverage, replay exactly the
+    // original request, including its fromLeverage, to confirm a lost answer.
+    const request = retry ? { ...retry, uncertain: false } : {
+      accountId,
+      positionId: held.id,
+      epoch: target.epoch,
+      session,
+      command: {
+        leverage: nextLeverage,
+        fromLeverage: held.leverage,
+        idempotencyKey: createIdempotencyKey('futures-leverage'),
+      },
+    };
+    leverageAction.current = request;
     setLeverageError(null);
-    leverageMutation.mutate(leverageAction.current);
+    clearFailure();
+    leverageMutation.mutate(request);
   };
   const estimateLines: string[] = [];
   if (sizing.state === "ready") {
@@ -923,11 +957,12 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       leverage: Number(selectedLeverage),
       quantity: sizing.quantity,
       price: basisPrice,
+      displayPriceDecimals: instrument?.underlying.displayPriceDecimals,
       feeRate,
       position: position && !marginLocked ? position : null,
     });
     estimateLines.push(
-      !marginLocked && estimatedLiq.state === 'ready' && instrument
+      !marginLocked && (!position || position.risk) && estimatedLiq.state === 'ready' && instrument
         ? `예상 청산가 ${formatAssetPrice(estimatedLiq.price, 'USD', instrument.underlying.displayPriceDecimals)}`
         : '예상 청산가 -',
     );
@@ -1112,13 +1147,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                         blockedReason={leverageBlockedReason}
                         error={leverageError}
                         uncertainLeverage={uncertainLeverage}
-                        onDraftChange={(nextDraft) => {
-                          if (leverageError) setLeverageError(null);
-                          if (uncertainLeverage !== null && nextDraft !== uncertainLeverage) {
-                            setUncertainLeverage(null);
-                            leverageAction.current = null;
-                          }
-                        }}
+                        onDraftChange={() => { if (leverageError) setLeverageError(null); }}
                         sheet={locked && !leverageMutation.isPending ? null : leverageSheet}
                         onSheetChange={handleLeverageSheetChange}
                         onChange={applyLeverage}

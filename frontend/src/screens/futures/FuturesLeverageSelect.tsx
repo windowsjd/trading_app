@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from '../../theme/native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import ActionPressable from '../../components/common/ActionPressable';
 import CTAButton from '../../components/common/CTAButton';
@@ -116,7 +116,10 @@ function LeverageSheetBody({
   onDraftChange?: (draftLeverage: number | null) => void;
   onApply: (leverage: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(current));
+  const { fontScale } = useWindowDimensions();
+  // Let the grid wrap before a large 100x label reaches the edge of the sheet.
+  const presetSlot = { ...styles.presetSlot, minWidth: Math.max(64, 36 * fontScale + 18) };
+  const [draft, setDraft] = useState(String(uncertainLeverage ?? current));
   const value = /^\d{1,3}$/u.test(draft) ? Number(draft) : NaN;
   const valid = isFuturesLeverage(value);
   const changing = valid && value !== current;
@@ -154,8 +157,8 @@ function LeverageSheetBody({
           );
           // The beginner futures practice suggests a low 2x.
           return preset === 2
-            ? <QuestTarget key={preset} id="futures-leverage-suggested" style={styles.presetSlot}>{chip}</QuestTarget>
-            : <View key={preset} style={styles.presetSlot}>{chip}</View>;
+            ? <QuestTarget key={preset} id="futures-leverage-suggested" style={presetSlot}>{chip}</QuestTarget>
+            : <View key={preset} style={presetSlot}>{chip}</View>;
         })}
       </View>
       <View style={styles.divider} />
@@ -252,7 +255,7 @@ const styles = StyleSheet.create({
   sheetBody: { flexShrink: 1, gap: 14, minHeight: 0, paddingBottom: 4 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  presetSlot: { flexBasis: '22%', flexGrow: 1, minWidth: 64 },
+  presetSlot: { flexBasis: '22%', flexGrow: 1 },
   presetChip: {
     minHeight: 44,
     paddingHorizontal: 8,
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
   custom: { gap: 12, paddingBottom: 4, minWidth: 0 },
   customHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
   customTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: semantic.text },
-  helper: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
+  helper: { flexShrink: 1, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   inputGroup: { flex: 1, minWidth: 0 },
   input: { ...orderInputStyle },

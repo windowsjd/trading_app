@@ -18,6 +18,12 @@ export const apiClient = {
   async get(path) {
     // Contract chart at the requested 봉 시간 (market data, not account-scoped).
     if (path.startsWith('/futures/instruments/') && path.includes('/candles')) return { data: { success: true, data: futuresCandlesFixture(decodeURIComponent(path.split('/')[3]), Date.now(), new URLSearchParams(path.split('?')[1] ?? '').get('interval') ?? '4h') } };
+    if (path.endsWith('/entry-tp-sl-plans')) {
+      const disabled = { enabled: false, canCreate: false };
+      return { data: { success: true, data: { tradingAccountId: path.split('/')[2], plans: [],
+        capabilities: { spot: disabled, futures: disabled, canCancel: true, maxPendingPerAccount: 30, maxPerEntry: 10 },
+        pagination: { limit: 100, offset: 0, total: 0, returned: 0, nextOffset: null } } } };
+    }
     if(path.endsWith('/protections')) {
       const protection = params.get('protection');
       if(protection==='error') throw new Error('protection fixture unavailable');

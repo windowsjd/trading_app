@@ -83,15 +83,11 @@ export default function AssetOrderLadder({
                   ) : (
                     <View style={styles.row}>
                       <Text
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
                         style={[styles.column, styles.priceCol]}
                       >
                         가격 ({snapshot.priceUnit})
                       </Text>
                       <Text
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
                         style={[styles.column, styles.quantityCol]}
                       >
                         수량 ({snapshot.quantityUnit})

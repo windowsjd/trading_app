@@ -222,9 +222,9 @@ export type FuturesEstimatedLiquidationPrice =
  * `isolatedMargin` from stored `entryNotional + rawNotional` while computing
  * `averageEntryPrice` from `oldQty * averageEntryPrice + rawNotional`. Since
  * `GET /futures/positions` does not expose `entryNotional` directly, we use
- * `position.entryNotional` when present and otherwise bound it via
- * `existingMargin * position.leverage` (within O(1e-8) USD, avoiding O(qty * 1e-8)
- * drift on high-quantity contracts).
+ * the margin-derived upper estimate and check sensitivity at display precision.
+ * Each partial reduce rounds margin up separately, so the history cannot be
+ * reconstructed exactly from this snapshot.
  */
 export function futuresEstimatedLiquidationPrice(input: {
   marginMode: MarginMode;
@@ -233,6 +233,7 @@ export function futuresEstimatedLiquidationPrice(input: {
   quantity: string | null | undefined;
   price: string | null | undefined;
   feeRate: string | null | undefined;
+  displayPriceDecimals?: number | null;
   position?: {
     quantity: string;
     averageEntryPrice: string;
@@ -260,6 +261,7 @@ export function futuresEstimatedLiquidationPrice(input: {
   const notional = rawNotional.toDecimalPlaces(8, Decimal.ROUND_HALF_UP);
   if (notional.lte(0) || !inRange(notional)) return { state: 'unavailable' };
 
+  let alternateMargin: Decimal | undefined;
   let totalQty = addQty;
   let averageEntryPrice = entryPrice;
   let isolatedMargin = rawNotional
@@ -287,19 +289,22 @@ export function futuresEstimatedLiquidationPrice(input: {
       .add(rawNotional)
       .div(totalQty)
       .toDecimalPlaces(8, Decimal.ROUND_HALF_UP);
-    // Backend `planFuturesExecution` adds rawNotional to stored `entryNotional`
-    // (not `oldQty * averageEntryPrice`), then takes ceil_8(entryNotional / leverage).
-    const oldEntryNotional = positiveEntryNotional(input.position.entryNotional)
-      ? new D(input.position.entryNotional)
-      : existingMargin.mul(input.position.leverage);
-    const totalEntryNotional = oldEntryNotional.add(rawNotional);
-    const derivedMargin = totalEntryNotional
-      .div(input.leverage)
-      .toDecimalPlaces(8, Decimal.ROUND_CEIL);
-    isolatedMargin =
-      input.position.leverage !== input.leverage
-        ? derivedMargin
-        : Decimal.max(existingMargin, derivedMargin);
+    const position = input.position;
+    const marginAfter = (basis: Decimal) => {
+      const derived = basis.add(rawNotional).div(input.leverage).toDecimalPlaces(8, Decimal.ROUND_CEIL);
+      return position.leverage === input.leverage ? Decimal.max(existingMargin, derived) : derived;
+    };
+    if (position.entryNotional != null) {
+      if (!positiveEntryNotional(position.entryNotional)) return { state: 'unavailable' };
+      isolatedMargin = marginAfter(new D(position.entryNotional));
+    } else {
+      // One ceil_8 can overstate basis by up to leverage × 1e-8 USD.
+      // A smaller quantity × average also checks for accumulated reduce rounding.
+      const upper = existingMargin.mul(position.leverage);
+      const lower = existingMargin.sub('0.00000001').mul(position.leverage);
+      isolatedMargin = marginAfter(upper);
+      alternateMargin = marginAfter(Decimal.min(lower, oldAvgNotional));
+    }
   }
 
   if (!inRange(totalQty) || !inRange(averageEntryPrice) || !inRange(isolatedMargin)) {
@@ -308,22 +313,21 @@ export function futuresEstimatedLiquidationPrice(input: {
 
   const entry = totalQty.mul(averageEntryPrice);
   const rate = new D(FUTURES_MAINTENANCE_RATE).add(input.feeRate);
-  const numerator =
-    input.direction === 'long'
-      ? entry.sub(isolatedMargin)
-      : entry.add(isolatedMargin);
-  const denominator = totalQty.mul(
-    input.direction === 'long' ? new D(1).sub(rate) : new D(1).add(rate),
-  );
-
-  if (numerator.lte(0) || denominator.lte(0)) return { state: 'none' };
-
-  const price = numerator
+  const long = input.direction === 'long';
+  const denominator = totalQty.mul(long ? new D(1).sub(rate) : new D(1).add(rate));
+  if (denominator.lte(0)) return { state: 'none' };
+  const liquidation = (margin: Decimal) => (long ? entry.sub(margin) : entry.add(margin))
     .div(denominator)
-    .toDecimalPlaces(
-      8,
-      input.direction === 'long' ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR,
-    );
+    .toDecimalPlaces(8, long ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR);
+  const price = liquidation(isolatedMargin);
+  if (alternateMargin && !alternateMargin.eq(isolatedMargin)) {
+    const alternate = liquidation(alternateMargin);
+    const digits = input.displayPriceDecimals ?? 2;
+    const places = Number.isInteger(digits) && digits >= 0 ? Math.min(8, digits) : 2;
+    if (price.gt(0) !== alternate.gt(0) || !price.toDecimalPlaces(places).eq(alternate.toDecimalPlaces(places)))
+      return { state: 'unavailable' };
+  }
+  if (long && price.lte(0)) return { state: 'none' };
   if (!inRange(price) || price.lte(0)) return { state: 'unavailable' };
   return { state: 'ready', price: price.toFixed() };
 }

@@ -5,10 +5,6 @@ const esbuild=require('esbuild'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'../..'),out=process.env.FUTURES_INTEGRATION_BROWSER_OUTPUT??'/tmp/trading-futures-integration-browser';
 async function overflow(page){return page.evaluate(()=>[...document.querySelectorAll('div,span,input')].flatMap(el=>{
  const r=el.getBoundingClientRect(),s=getComputedStyle(el);if(!r.width||!r.height)return[];
- // The existing order ladder explicitly scrolls horizontally inside its clipped
- // viewport. Check that viewport, not its deliberately wider scroll content.
- const ladder=el.closest('[data-testid="asset-order-book-asks-scroll"], [data-testid="asset-order-book-bids-scroll"]');
- if(ladder && ladder!==el)return[];
  // Only what can paint: clip the box to its overflow-clipping ancestors (a press
  // ripple scales far past its button but stays inside the button's clip).
  let left=r.left,right=r.right;
@@ -40,7 +36,7 @@ async function main(){
   const pickLimit=async()=>{await page.getByTestId('order-type-select').click();await page.getByTestId('order-method-limit').click();
    await page.waitForFunction(()=>!document.querySelector('[data-testid="order-method-sheet"]'));};
   await page.setViewportSize({width,height:width===320?568:844});await page.emulateMedia({colorScheme:theme});
-  await page.goto(`${base}/?screen=${screen}&asset=SUI&longName=1&pending=1&pendingKind=${scenario==='pending-futures-only'?'futures-only':scenario==='pending-spot-only'?'spot-only':scenario==='pending-empty'?'none':'mixed'}&fontScale=${fontScale}&protection=${scenario==='pending-protection'?'holding':'editor'}`);
+  await page.goto(`${base}/?screen=${screen}&asset=SUI&longName=1&plans=enabled&sell=enabled&valuation=1&pending=1&pendingKind=${scenario==='pending-futures-only'?'futures-only':scenario==='pending-spot-only'?'spot-only':scenario==='pending-empty'?'none':'mixed'}&fontScale=${fontScale}&protection=${scenario==='pending-protection'?'holding':'editor'}`);
   await page.waitForFunction(()=>window.tradingAppearance);await page.evaluate(v=>window.tradingAppearance.setPreference(v),theme);
   if(scenario==='market'){
    await page.getByRole('tab',{name:'암호화폐',exact:true}).click();
@@ -57,46 +53,61 @@ async function main(){
    await pickLimit();
    await page.getByRole('tab',{name:long?'롱(Long)':'숏(Short)',exact:true}).click();
    await page.getByTestId('futures-amount').fill('100');await page.getByTestId('futures-limit-price').fill('100');
-   await page.getByTestId(`protection-${sl?'stop_loss':'take_profit'}-toggle`).click();
-   await page.getByLabel(`${sl?'손절 (Stop Loss)':'익절 (Take Profit)'} 조건 가격`,{exact:true}).fill('100');
-   await page.getByTestId('futures-limit-submit').click();
+   await page.getByTestId('futures-limit-tp-sl-button').click();
+   const field=sl?'tp-sl-stop-loss':'tp-sl-take-profit';
+   await page.getByTestId(field+'-toggle').click();
+   await page.getByTestId(field+'-trigger-price').fill('100');
+   await page.getByTestId(field+'-ratio-50').click();
    const below=long===sl;
-   await page.getByText(`${long?'LONG':'SHORT'} ${sl?'손절가':'익절가'}는 진입 지정가보다 ${below?'낮아야':'높아야'} 합니다.`,{exact:true}).waitFor();
+   assert.equal(await page.getByTestId('tp-sl-draft-error').innerText(),`${sl?'손절':'익절'}가는 진입 가격보다 ${below?'낮게':'높게'} 입력해주세요.`);
+   assert.equal(await page.getByTestId('tp-sl-submit').getAttribute('aria-disabled'),'true');
    assert.equal(await page.evaluate(()=>window.fixture.state.requests.length),0,'invalid attachment must stop before API transport');
   }else if(scenario.startsWith('limit-')){
    await pickLimit();
    await page.getByRole('tab',{name:scenario==='limit-long'?'롱(Long)':'숏(Short)',exact:true}).click();
    await page.getByRole('tab',{name:scenario==='limit-long'?'교차(Cross)':'격리(Isolated)',exact:true}).click();
    await page.getByTestId('futures-leverage-select').click();await page.getByTestId('futures-leverage-option-100').click();
+   assert.equal(await page.evaluate(()=>window.fixture.state.requests.length),0);
+   await page.getByTestId('futures-leverage-apply').click();
    await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-leverage-sheet"]'));
    // A 16-digit USD amount: the long-number layout of the amount field.
    await page.getByTestId('futures-amount').fill('9999999999999999');
    await page.getByTestId('futures-limit-price').fill('1234567890123456.12345678');
-   for(const kind of ['stop_loss','take_profit']){
-    const label=kind==='stop_loss'?'손절 (Stop Loss)':'익절 (Take Profit)';
-    await page.getByTestId(`protection-${kind}-toggle`).click();await page.getByLabel(label+' 조건 가격',{exact:true}).fill(kind==='stop_loss'?'90000.00000001':'123456789.12345678');
-    await page.getByTestId(`protection-${kind}-limit`).click();await page.getByLabel(label+' 실행 지정가',{exact:true}).fill('1234567890123456.12345678');
+   await page.getByTestId('futures-limit-tp-sl-button').click();
+   for(const kind of ['stop-loss','take-profit']){
+    const below=(scenario==='limit-long')===(kind==='stop-loss');
+    await page.getByTestId(`tp-sl-${kind}-toggle`).click();
+    await page.getByTestId(`tp-sl-${kind}-trigger-price`).fill(below?'1234567890123456.12345677':'1234567890123456.12345679');
+    await page.getByTestId(`tp-sl-${kind}-ratio-50`).click();
    }
+   await page.getByTestId('tp-sl-submit').click();
+   await page.getByTestId('tp-sl-drafts').waitFor();
+   assert.deepEqual(await overflow(page),[],`${scenario} plans`);
+   await page.getByTestId('tp-sl-sheet-close').click();
+   await page.getByTestId('tp-sl-sheet').waitFor({state:'detached'});
+   assert.equal(await page.getByTestId('futures-limit-tp-sl-button-summary').innerText(),'익절 1건 · 손절 1건');
   }else if(scenario==='holdings'){
-   await page.getByTestId('holding-protection-SUI').click();await page.getByTestId('protection-panel').waitFor();
-   // The holdings filter is a segmented control (tabs): selection is aria-selected.
+   await page.getByTestId('holding-SUI-tp-sl').click();await page.getByTestId('tp-sl-spot-holding').waitFor();
    assert.equal(await page.getByTestId('holdings-filter-current').getAttribute('aria-selected'),'true');
   }else{
-   await page.getByTestId('holdings-filter-pending').click();await page.getByTestId('pending-futures').waitFor({state:'attached'});
-   if(scenario==='pending-protection'){await page.getByTestId('pending-kind-protection').click();await page.getByTestId('pending-protections').waitFor();assert.equal(await page.getByTestId('pending-futures').count(),0);}
-   else if(['pending-futures-only','pending-spot-only','pending-empty'].includes(scenario)){
-    await page.waitForTimeout(100);
-    assert.equal(await page.getByTestId('pending-order-buy').count(),scenario==='pending-spot-only'?1:0);
-    assert.equal(await page.getByTestId('pending-futures').getByText(/선물 지정가 · Long/).count(),scenario==='pending-futures-only'?1:0);
-    assert.equal(await page.getByText('대기 중인 지정가 주문이 없습니다.',{exact:true}).count(),scenario==='pending-empty'?1:0);
-    await page.getByTestId('pending-kind-protection').click();await page.getByTestId('pending-protections').waitFor();
-    assert.equal(await page.getByText('대기 중인 지정가 주문이 없습니다.',{exact:true}).count(),0);
-    await page.getByTestId('pending-kind-limit').click();await page.getByTestId('pending-futures').waitFor({state:'attached'});
-   }else {await page.getByTestId('pending-order-buy').waitFor();assert.equal(await page.getByTestId('pending-order-child').count(),0);assert.equal(await page.getByTestId('pending-order-buy').count(),1);assert.equal(await page.getByTestId('pending-order-sell').count(),1);}
+   // Limit orders and legacy protections now share the pending list.
+   await page.getByTestId('holdings-filter-pending').click();
+   await page.getByTestId('pending-list').waitFor();
+   const spot=!['pending-futures-only','pending-empty'].includes(scenario);
+   const futures=!['pending-spot-only','pending-empty'].includes(scenario);
+   if(scenario==='pending-empty') await page.getByText('대기 중인 주문이 없습니다.',{exact:true}).waitFor();
+   else await page.getByText(`대기 ${(spot?2:0)+(futures?2:0)}건`,{exact:true}).waitFor();
+   for(const side of ['buy','sell'])assert.equal(await page.getByTestId('pending-item-spot_limit-'+side).count(),spot?1:0);
+   assert.equal(await page.getByTestId('pending-item-spot_limit-child').count(),0);
+   for(const side of ['long','short'])assert.equal(await page.getByTestId('pending-item-futures_limit-entry-'+side).count(),futures?1:0);
+   if(scenario==='pending-protection') await page.getByTestId('pending-protections').waitFor();
+   assert.equal(await page.getByTestId('pending-protections').count(),scenario==='pending-protection'?1:0);
+   assert.equal(await page.getByText('대기 중인 주문이 없습니다.',{exact:true}).count(),scenario==='pending-empty'?1:0);
+   assert.equal(await page.locator('[data-testid^="pending-source-error-"]').count(),0);
   }
   await page.waitForTimeout(60);assert.deepEqual(await overflow(page),[],`${width}/${theme}/${fontScale}/${scenario}`);
   const label=`${width}-${theme}-${fontScale}-${scenario}`;results.push(label);
-  if(width===320&&fontScale===2){const target=scenario.startsWith('limit-')?'futures-limit-submit':scenario==='market'?'futures-screen':scenario==='holdings'?'holding-protection-SUI':scenario==='pending-empty'?'pending-kind-limit':scenario==='pending-spot-only'?'pending-order-buy':scenario.startsWith('pending-')&&scenario!=='pending-protection'?'pending-futures':'pending-protections';await page.getByTestId(target).scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,label+'.png')});}
+  if(width===320&&fontScale===2){const target=scenario.endsWith('-error')?'tp-sl-draft-error':scenario.startsWith('limit-')?'futures-limit-submit':scenario==='market'?'futures-screen':scenario==='holdings'?'tp-sl-spot-holding':scenario==='pending-protection'?'pending-protections':'pending-list';await page.getByTestId(target).scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,label+'.png')});}
  }
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({layouts:results.length,results,errors,scope:'RN Web real screens; native IME/device not exercised'},null,2));console.log(`Futures integration browser PASS ${results.length} layouts and Market navigation`);
  }finally{await browser.close();await new Promise(r=>server.close(r));}

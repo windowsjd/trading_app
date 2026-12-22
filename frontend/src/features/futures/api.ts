@@ -57,6 +57,8 @@ export type FuturesMarketStats =
     };
 export type FuturesPosition = {
   id: string;
+  /** Server lifetime update time, distinct from the Mark evaluation time. */
+  updatedAt?: string;
   tradingAccountId: string;
   instrumentId: string;
   direction: Direction;

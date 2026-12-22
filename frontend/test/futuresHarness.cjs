@@ -72,6 +72,13 @@ function futuresHarness(options = {}) {
         }
         if (path.includes('limit-orders')) return { data: { data: { tradingAccountId: h.wrongScope ?? id, orders: h.pendingEntries ?? [], pagination: { limit: 100, offset: 0, total: h.pendingEntries?.length ?? 0, returned: h.pendingEntries?.length ?? 0, nextOffset: null } } } };
         const key = path.includes('instruments') ? 'catalog' : path.includes('positions') ? 'positions' : path.includes('executions') ? 'executions' : path.includes('liquidations') ? 'liquidations' : 'final';
+        if (key === 'positions' && h.changedPosition) {
+          const row = f.positions.positions.find(position => position.id === h.changedPosition.id);
+          if (row) {
+            Object.assign(row, h.changedPosition, { roi: '-50', risk: { ...row.risk, liquidationPrice: row.marginMode === 'cross' ? null : '98.6' } });
+            f.positions.collateral.freeCollateral = '9996';
+          }
+        }
         // Market list tests replace the catalog's contracts (24h statistics etc.).
         if (key === 'catalog' && h.catalogInstruments) return { data: { success: true, data: { ...f.catalog, instruments: h.catalogInstruments(f.catalog.instruments[0]) } } };
         return { data: { success: true, data: f[key] } };
@@ -102,11 +109,12 @@ function futuresHarness(options = {}) {
         if (path.endsWith('/leverage')) {
           const positionId = decodeURIComponent(path.split('/')[5]);
           if (h.leverageFailure) throw h.leverageFailure;
-          options.leverage = body.leverage;
+          h.changedPosition = { id: positionId, leverage: body.leverage, initialMargin: '4',
+            isolatedMargin: options.marginMode === 'cross' ? '0' : '4' };
           return { data: { success: true, data: { tradingAccountId: path.split('/')[2], changeId: 'change',
-            position: { id: positionId, leverage: body.leverage, isolatedMargin: '1', initialMargin: '1' }, changedAt: new Date().toISOString(),
-            leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: '1' },
-            collateral: { balanceAmount: '10000', totalMarginUsed: '1', freeCollateral: '9996' } } } };
+            position: h.changedPosition, changedAt: new Date().toISOString(),
+            leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: h.changedPosition.isolatedMargin },
+            collateral: { balanceAmount: '10000', totalMarginUsed: h.changedPosition.isolatedMargin, freeCollateral: '9996' } } } };
         }
         return { data: { success: true, data: { tradingAccountId: path.split('/')[2], commandId: 'command',
           ...(body.fromLeverage !== undefined ? { leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: '1' } } : {}), execution: { positionId: body.positionId ?? 'position', direction: body.direction ?? 'long', leverage: Number(body.leverage ?? 37), positionAfter: { quantity: body.operation === 'close' ? '0.00000000' : body.quantity ?? '1.00000000' }, operation: body.operation, feeAmount: '0.1' } } } };

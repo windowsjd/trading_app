@@ -1,6 +1,6 @@
 // Futures order layout (RN Web, real FuturesScreen): the form left of the
 // contract book at every phone width, font scale and theme; the USD amount,
-// ratio, leverage and margin-mode sheets; the ladder's scroll/collapse; and
+// ratio, leverage and margin-mode sheets; the ladder's width/collapse; and
 // the submit button's ink after a refused (409) order; since 2026-10-16 also no
 // 선물 지갑 card or header description and the 격리/교차 help copy. Transport, account
 // selection and navigation are fixtures (futuresMocks.js); `?viewport=1` gives
@@ -138,21 +138,29 @@ async function main() {
         // Leverage: a preset, then 직접 설정하기.
         // Sheets rise for 280ms: measure the settled sheet, not the motion.
         await id('futures-leverage-select').click(); await id('futures-leverage-option-10').waitFor(); await page.waitForTimeout(350);
-        assert.ok(await hittable('futures-leverage-option-100') && await hittable('futures-leverage-custom'), `${label}: leverage rows reachable`);
+        assert.ok(await hittable('futures-leverage-option-100') && await hittable('futures-leverage-input') && await hittable('futures-leverage-slider'), `${label}: leverage rows reachable`);
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: leverage sheet text`);
         if (width === 320 && fontScale === 2) await page.screenshot({ path: path.join(out, `${label}-leverage-sheet.png`) });
-        await id('futures-leverage-option-10').click(); await sheetSettled('futures-leverage-sheet');
+        await id('futures-leverage-option-10').click();
+        assert.equal(await id('futures-leverage-value').textContent(), '1x');
+        assert.equal(await page.evaluate(() => window.futuresFixture.requests.length), 0);
+        await id('futures-leverage-apply').click(); await sheetSettled('futures-leverage-sheet');
         assert.equal(await id('futures-leverage-value').textContent(), '10x');
         assert.equal(await id('futures-amount-ratio').textContent(), '10%', `${label}: 10x recomputes the ratio`);
-        await id('futures-leverage-select').click(); await id('futures-leverage-custom').click(); await id('futures-leverage-input').waitFor();
-        await sheetSettled('futures-leverage-sheet'); await page.waitForTimeout(350);
+        await id('futures-leverage-select').click(); await id('futures-leverage-input').waitFor();
+        await page.waitForTimeout(350);
         assert.equal(await id('futures-leverage-input').inputValue(), '10');
         await id('futures-leverage-input').fill('101'); await id('futures-leverage-error').waitFor();
-        await id('futures-leverage-input').fill('37');
+        assert.equal(await id('futures-leverage-apply').getAttribute('aria-disabled'), 'true');
+        await id('futures-leverage-input').fill('36');
+        await id('futures-leverage-slider').press('ArrowRight');
+        assert.equal(await id('futures-leverage-input').inputValue(), '37');
+        assert.equal(await id('futures-leverage-value').textContent(), '10x');
+        assert.equal(await page.evaluate(() => window.futuresFixture.requests.length), 0);
         assert.ok(await hittable('futures-leverage-apply'), `${label}: 설정하기 reachable`);
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: custom sheet text`);
         if (width === 320 && fontScale === 2) await page.screenshot({ path: path.join(out, `${label}-leverage-custom.png`) });
-        await id('futures-leverage-apply').click(); await sheetSettled('futures-leverage-custom-sheet');
+        await id('futures-leverage-apply').click(); await sheetSettled('futures-leverage-sheet');
         assert.equal(await id('futures-leverage-value').textContent(), '37x');
         // 증거금 모드 ⓘ: explanation only in its sheet.
         assert.equal(await page.getByText(/선물 지갑의 담보를 함께 사용하는/).count(), 0);
@@ -164,10 +172,12 @@ async function main() {
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: help sheet text`);
         if (width === 320 && fontScale === 2) await page.screenshot({ path: path.join(out, `${label}-margin-help.png`) });
         await id('futures-margin-info-sheet-close').click(); await sheetSettled('futures-margin-info-sheet');
-        // The ladder keeps its horizontal scroll and collapse.
-        const ladder = await page.evaluate(() => { const el = document.querySelector('[data-testid="asset-order-book-asks-scroll"]'); if (!el) return null; const scroller = [el, ...el.querySelectorAll('div')].find((n) => n.scrollWidth > n.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(n).overflowX)); if (!scroller) return { overflow: false }; scroller.scrollLeft = 40; return { overflow: true, scrolled: scroller.scrollLeft > 0 }; });
-        assert.ok(ladder, `${label}: ladder rendered`);
-        if (ladder.overflow) assert.equal(ladder.scrolled, true, `${label}: wide ladder scrolls sideways`);
+        // Both sides now fit without horizontal scrolling.
+        for (const side of ['asks', 'bids']) {
+          const fits = await id(`asset-order-book-${side}`).evaluate((el) =>
+            [el, ...el.querySelectorAll('div')].every((row) => row.scrollWidth <= row.clientWidth + 1));
+          assert.ok(fits, `${label}: ${side} fits the book`);
+        }
         await id('futures-order-book-toggle').click(); await page.waitForFunction(() => !document.querySelector('[data-testid="asset-order-book"]'));
         const collapsedForm = await box('futures-trade'), collapsedBook = await box('futures-price-column');
         assert.ok(collapsedForm.x + collapsedForm.width <= collapsedBook.x + 1, `${label}: collapsed book keeps its column`);

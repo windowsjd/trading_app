@@ -94,6 +94,11 @@ export function useHeldFuturesInstrumentIds(
     queryFn: ({ signal }) => (fetchPositions ? fetchPositions(activeId, signal) : Promise.reject(new Error('unavailable'))),
     enabled: active,
     staleTime: 0,
+    // Liquidations can arrive without a fill event or push. Only watch
+    // accounts with open positions, and recover failed reads while visible.
+    refetchInterval: (read) => active && (read.state.status === 'error' ||
+      read.state.data?.positions.some((position) => Number(position.quantity) > 0))
+      ? 30_000 : false,
     refetchOnReconnect: true,
     retry: false,
   });

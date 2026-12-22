@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 const require = createRequire(import.meta.url);
 const { futuresHarness, deferred } = require('../../../test/futuresHarness.cjs');
+const { act } = require('react-test-renderer');
 const { layoutSheets } = require('../../../test/sheetLayout.cjs');
 const { getQuestGuideFacts } = require('../../features/quest/questGuideBridge.ts');
 
@@ -291,7 +293,7 @@ test('a failed leverage change keeps the previous leverage and surfaces the refu
     await h.press('futures-leverage-apply');
     assert.equal(h.leverage(), '100x', `${code}: never pretends success`);
     assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'auto', `${code}: sheet stays open with reason`);
-    assert.match(JSON.stringify(h.node('futures-leverage-submit-error')?.props), expected, code);
+    assert.match(text(h, 'futures-leverage-submit-error'), expected, code);
   }
 });
 
@@ -304,6 +306,9 @@ test('uncertain leverage failure keeps the idempotency key for retry; REDUCE_ONL
   await h.press('futures-leverage-option-50');
   await h.press('futures-leverage-apply');
   assert.equal(h.leverage(), '100x');
+  assert.equal(h.node('futures-leverage-apply').props.label, '변경 결과 다시 확인');
+  await h.press('futures-leverage-option-25');
+  await h.press('futures-leverage-option-50');
   assert.equal(h.node('futures-leverage-apply').props.label, '변경 결과 다시 확인');
   h.leverageFailure = null;
   await h.press('futures-leverage-apply');
@@ -519,20 +524,151 @@ test('margin mode and leverage stay 1-row on normal phones and stack cleanly whe
   assert.equal(scaled.node('futures-leverage-value').props.numberOfLines, undefined);
 });
 
-test('a position gone while the leverage sheet is open refuses without silently applying to a new entry', async t => {
-  const { act } = createRequire(import.meta.url)('react-test-renderer');
-  const refetchPositions = (h: any) => act(async () => {
-    await h.client.refetchQueries({ predicate: (query: any) => JSON.stringify(query.queryKey).includes('positions') });
+const positionsKey = QUERY_KEYS.tradingAccount.futures.positions('A');
+async function openLeverageDraft(h: H) {
+  await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
+  await h.press('futures-leverage-option-50');
+}
+
+for (const change of ['opened', 'closed', 'replaced', 'leverage', 'quantity'] as const) {
+  test(`leverage draft refuses a position that was ${change} during editing`, async t => {
+    const h = futuresHarness({ position: change !== 'opened' });
+    await h.start(); t.after(h.close);
+    await openLeverageDraft(h);
+    h.options.position = change !== 'closed';
+    if (change === 'leverage') h.options.leverage = 25;
+    await act(async () => {
+      await h.client.refetchQueries({ queryKey: positionsKey });
+      if (change === 'replaced' || change === 'quantity') {
+        const patch = change === 'replaced' ? { id: 'other-lifetime' } : { quantity: '1' };
+        h.client.setQueryData(positionsKey, (data: any) => ({
+          ...data, positions: [{ ...data.positions[0], ...patch }],
+        }));
+      }
+    });
+    await h.flush();
+    await h.press('futures-leverage-apply');
+    assert.equal(h.requests.length, 0);
+    assert.match(text(h, 'futures-leverage-submit-error'), /포지션 상태가 바뀌어 레버리지를 변경하지 않았어요/);
+    assert.equal(h.leverage(), change === 'closed' ? '1x' : change === 'leverage' ? '25x' : '100x');
   });
-  // Closed by its 손절가/익절가, a liquidation or another device while the sheet is open.
-  const gone = futuresHarness({ position: true, markPrice: '102' });
-  await gone.start(); t.after(gone.close);
-  await gone.press('futures-leverage-select');
-  layoutSheets(gone.renderer);
-  await gone.press('futures-leverage-option-50');
-  gone.options.position = false;
-  await refetchPositions(gone); await gone.flush();
-  await gone.press('futures-leverage-apply');
-  assert.equal(gone.requests.length, 0, 'no leverage request after position disappeared');
-  assert.match(JSON.stringify(gone.node('futures-leverage-submit-error')?.props), /포지션 상태가 바뀌어 레버리지를 변경하지 않았어요/);
+}
+
+test('a retained apply callback cannot follow another direction, instrument, account or session', async t => {
+  const h = futuresHarness({ position: true, hedge: true, futuresOnly: true });
+  await h.start(); t.after(h.close);
+  for (const change of ['side', 'instrument', 'account', 'session']) {
+    await openLeverageDraft(h);
+    const apply = h.node('futures-leverage-apply').props.onPress;
+    if (change === 'side') await h.press('futures-direction-short');
+    if (change === 'instrument') await h.selectInstrument('hype');
+    if (change === 'account') { h.accountId = 'B'; await h.update(); }
+    if (change === 'session') { h.session++; await h.update(); }
+    await act(async () => { apply(); });
+    assert.equal(h.requests.length, 0, change);
+    if (change === 'account') { h.accountId = 'A'; await h.update(); }
+    assert.notEqual(h.leverage(), '50x', change);
+    if (change === 'account') await h.press('futures-leverage-sheet-close');
+  }
+});
+
+test('a lost receipt replays its original command after polling sees the target leverage, never on a replacement', async t => {
+  const h = futuresHarness({ position: true });
+  await h.start(); t.after(h.close);
+  await openLeverageDraft(h);
+  h.leverageFailure = new Error('timeout');
+  h.options.leverage = 50;
+  await h.press('futures-leverage-apply');
+  await h.flush();
+  assert.equal(h.leverage(), '50x');
+  assert.equal(h.node('futures-leverage-apply').props.label, '변경 결과 다시 확인');
+  const retry = h.node('futures-leverage-apply').props.onPress;
+  await act(async () => { retry(); retry(); });
+  await h.flush();
+  assert.equal(h.requests.length, 2, 'two taps in the same render replay the original command once');
+  assert.deepEqual(h.requests[1], h.requests[0]);
+  assert.equal(h.requests[1].body.fromLeverage, 100);
+  await act(async () => {
+    h.client.setQueryData(positionsKey, (data: any) => ({
+      ...data, positions: [{ ...data.positions[0], id: 'replacement' }],
+    }));
+  });
+  await h.flush();
+  await h.press('futures-leverage-apply');
+  assert.equal(h.requests.length, 2);
+  assert.match(text(h, 'futures-leverage-submit-error'), /최신 상태/);
+});
+
+test('an older replay receipt cannot roll back a more recent update of the same lifetime', async t => {
+  const h = futuresHarness({ position: true });
+  await h.start(); t.after(h.close);
+  await openLeverageDraft(h);
+  h.leverageFailure = new Error('timeout');
+  await h.press('futures-leverage-apply');
+  h.leverageFailure = null;
+  h.gate = deferred();
+  await h.press('futures-leverage-apply');
+  assert.equal(h.requests.length, 2);
+  assert.deepEqual(h.requests[1], h.requests[0]);
+  h.readGate = deferred();
+  await act(async () => {
+    h.client.setQueryData(positionsKey, (data: any) => ({
+      ...data, positions: [{ ...data.positions[0], leverage: 25, updatedAt: new Date(Date.now() + 10000).toISOString() }],
+    }));
+    h.gate.resolve();
+  });
+  await h.flush();
+  assert.equal(h.leverage(), '25x');
+  assert.equal(h.node('futures-order-notice') === undefined, true);
+  assert.equal(h.client.getQueryData(positionsKey).positions[0].leverage, 25);
+  h.readGate.resolve();
+});
+
+test('delayed positions read publishes no old ROI, liquidation, mark or cross metrics to shared observers', async t => {
+  const h = futuresHarness({ position: true });
+  await h.start(); t.after(h.close);
+  await openLeverageDraft(h);
+  const snapshot = () => h.client.getQueryData(positionsKey);
+  assert.equal(snapshot().positions[0].risk.liquidationPrice, '99.5');
+  h.readGate = deferred();
+  await h.press('futures-leverage-apply');
+  const pending = snapshot();
+  assert.equal(pending.positions[0].leverage, 50);
+  assert.equal(pending.positions[0].initialMargin, '4');
+  for (const field of ['markPrice', 'markNotional', 'markUnrealizedPnl', 'roi', 'risk']) {
+    assert.equal(pending.positions[0][field] === null, true, field);
+  }
+  assert.equal(pending.cross.metrics === null, true);
+  assert.equal(pending.collateral.freeCollateral === null, true);
+  assert.equal(text(h, 'futures-position-A:position-roi'), '-');
+  assert.equal(text(h, 'futures-available-collateral'), '주문가능 평가 대기');
+  assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none');
+  assert.equal(h.requests.length, 1);
+  h.readGate.resolve();
+  await h.flush();
+  assert.equal(snapshot().positions[0].roi, '-50');
+  assert.equal(snapshot().positions[0].risk.liquidationPrice, '98.6');
+  assert.equal(text(h, 'futures-position-A:position-roi'), '-50.00%');
+  assert.equal(text(h, 'futures-available-collateral'), '주문가능 9,996 USD');
+});
+
+test('a failed positions refresh hides the financial snapshot and recovers from the next server read', async t => {
+  const h = futuresHarness({ position: true, marginMode: 'cross' });
+  await h.start(); t.after(h.close);
+  await openLeverageDraft(h);
+  h.readFailures = { '/trading-accounts/A/futures/positions': new Error('offline') };
+  await h.press('futures-leverage-apply');
+  await h.flush();
+  assert.equal(h.client.getQueryState(positionsKey).status, 'error');
+  assert.equal(h.node('futures-position-A:position') === undefined, true);
+  assert.equal(h.node('futures-order-notice') === undefined, true);
+  assert.equal(h.node('futures-available-collateral') === undefined, true);
+  assert.equal(h.client.getQueryData(positionsKey).cross.metrics === null, true);
+  h.readFailures = {};
+  await act(async () => { await h.client.refetchQueries({ queryKey: positionsKey }); });
+  await h.flush();
+  assert.equal(h.leverage(), '50x');
+  assert.equal(text(h, 'futures-position-A:position-roi'), '-50.00%');
+  assert.equal(h.requests.length, 1);
 });

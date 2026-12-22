@@ -2,8 +2,8 @@
 // row over the form (the book keeps the price); with a long AND a short held,
 // 롱/숏 · 증거금 · 레버리지 stay in the form; a card's top switches the form to
 // its contract and side (no order); 수익률 / 평가 기준가 on the cards; another
-// leverage shows the change notice and its 레버리지 변경 sheet (server
-// estimate, confirm reachable, or no estimate/confirm when it is unknown); a
+// leverage applies on 설정하기. A delayed read suppresses old risk and
+// a refusal keeps the original leverage and the draft. A
 // held position's other margin mode is explained; 대기 주문 lists futures only.
 // No text is cut and nothing scrolls sideways at 320/360/390/430 × light/dark
 // × font 1/2. RN Web only — not a device check. Requires esbuild and Playwright
@@ -157,29 +157,51 @@ async function run() {
       assert.ok(trade && trade.y < height, `the form is in view (${tag})`);
       await shot(page, 'form-short');
 
-      // Another leverage: the notice, then 레버리지만 변경's confirmation sheet.
+      // One sheet: presets edit the draft, closing discards it.
       await id('futures-leverage-select').click();
       await id('futures-leverage-option-50').click();
-      await id('futures-leverage-change-notice').waitFor();
-      assert.match(await id('futures-leverage-change-notice').innerText(), /10x → 50x/u, `notice (${tag})`);
-      assert.deepEqual(await labelInside(page, 'futures-leverage-only'), [], tag);
-      await shot(page, 'leverage-notice');
-      await id('futures-leverage-only').click();
-      await id('futures-leverage-change-confirm').waitFor();
+      assert.equal(await id('futures-leverage-input').inputValue(), '50');
+      assert.equal(await requests(page), before);
+      await shot(page, 'leverage-draft');
+      await id('futures-leverage-sheet-close').click();
+      await id('futures-leverage-sheet').waitFor({ state: 'detached' });
+      assert.equal(await requests(page), before, `closing sends nothing (${tag})`);
+      await id('futures-leverage-select').click();
+      assert.equal(await id('futures-leverage-input').inputValue(), '10');
+      await id('futures-leverage-option-50').click();
       await page.waitForTimeout(450);
-      const sheetText = await id('futures-leverage-change-sheet').innerText();
-      for (const part of ['레버리지 변경', '필요 증거금', '주문가능 담보', '예상 청산가', '취소', '레버리지 변경'])
+      const sheetText = await id('futures-leverage-sheet').innerText();
+      for (const part of ['레버리지', '직접 설정', '현재 10x', '설정하기'])
         assert.equal(sheetText.includes(part), true, `${part} (${tag})`);
-      assert.match(await id('futures-leverage-change-leverage').innerText(), /10x → 50x/u, tag);
-      inside(await id('futures-leverage-change-scroll').boundingBox(), { x: 0, y: 0, width, height }, 'sheet body inside the viewport');
-      await id('futures-leverage-change-confirm').scrollIntoViewIfNeeded();
+      inside(await id('futures-leverage-list').boundingBox(), { x: 0, y: 0, width, height }, 'sheet body inside the viewport');
+      await id('futures-leverage-apply').scrollIntoViewIfNeeded();
       await page.waitForTimeout(100);
-      inside(await id('futures-leverage-change-confirm').boundingBox(), await id('futures-leverage-change-scroll').boundingBox(), 'confirm reachable');
-      for (const button of ['futures-leverage-change-confirm', 'futures-leverage-change-cancel']) assert.deepEqual(await labelInside(page, button), [], tag);
+      inside(await id('futures-leverage-apply').boundingBox(), await id('futures-leverage-list').boundingBox(), 'apply reachable');
+      for (const button of ['futures-leverage-apply', 'futures-leverage-sheet-close']) assert.deepEqual(await labelInside(page, button), [], tag);
       await shot(page, 'leverage-sheet');
-      await id('futures-leverage-change-cancel').click();
-      await page.waitForTimeout(450);
-      assert.equal(await requests(page), before, `취소 sends nothing (${tag})`);
+      assert.equal(await requests(page), before);
+      await page.evaluate(() => {
+        window.fixture.state.positionsGate = new Promise(resolve => { window.releasePositions = resolve; });
+      });
+      await id('futures-leverage-apply').click();
+      await id('futures-leverage-sheet').waitFor({ state: 'detached' });
+      assert.equal(await requests(page), before + 1);
+      const request = await page.evaluate(() => window.fixture.state.requests.at(-1));
+      assert.match(request.path, /account-fixture%3Ahedge\/leverage$/u);
+      assert.equal(request.body.leverage, 50);
+      assert.equal(request.body.fromLeverage, 10);
+      assert.equal(await id('futures-leverage-value').innerText(), '50x');
+      assert.equal(await id(`${short}-roi`).innerText(), '-');
+      assert.doesNotMatch(await id(short).innerText(), /99\.5/u);
+      assert.match(await id('futures-available-collateral').innerText(), /평가 대기/u);
+      await shot(page, 'leverage-refresh');
+      await page.evaluate(() => window.releasePositions());
+      await id(short).getByText('$101.39', { exact: true }).waitFor();
+      assert.match(await id(`${short}-roi`).innerText(), /-50\.00%/u);
+      assert.equal(await id('futures-available-collateral').innerText(), '주문가능 9,996 USD');
+      assert.match(await id('futures-order-notice').innerText(), /10x → 50x 변경 완료/u);
+      assert.equal(await requests(page), before + 1);
+      await shot(page, 'leverage-updated');
 
       // A held position's other margin mode is explained, never sent.
       await id('futures-margin-cross').scrollIntoViewIfNeeded();
@@ -206,19 +228,23 @@ async function run() {
       assert.deepEqual(pending.errors, [], `${tag} pending page errors`);
       await pending.close();
 
-      // An estimate the server cannot give: no values, no confirm.
-      const stale = await open('&leveragePreview=stale');
-      const sid = (testID) => stale.getByTestId(testID);
+      const refused = await open('&leverageRefused=1');
+      const sid = (testID) => refused.getByTestId(testID);
       await sid(long).waitFor();
       await sid('futures-leverage-select').click();
-      await sid('futures-leverage-option-50').click();
-      await sid('futures-leverage-only').click();
-      await sid('futures-leverage-change-unknown').waitFor();
-      assert.equal(await sid('futures-leverage-change-confirm').getAttribute('aria-disabled'), 'true', `no confirm (${tag})`);
-      assert.equal((await sid('futures-leverage-change-margin').innerText()).trim(), '-', `no guessed value (${tag})`);
-      await shot(stale, 'leverage-unknown');
-      assert.deepEqual(stale.errors, [], `${tag} stale page errors`);
-      await stale.close();
+      await sid('futures-leverage-slider').fill('49');
+      assert.equal(await sid('futures-leverage-input').inputValue(), '50');
+      assert.equal(await requests(refused), 0);
+      await sid('futures-leverage-apply').click();
+      assert.match(await sid('futures-leverage-submit-error').innerText(), /사용 가능한 담보가 부족합니다/u);
+      assert.equal(await requests(refused), 1);
+      assert.equal(await sid('futures-leverage-value').innerText(), '100x');
+      assert.equal(await sid('futures-leverage-input').inputValue(), '50');
+      assert.equal(await sid('futures-order-notice').count(), 0);
+      await sid('futures-leverage-submit-error').scrollIntoViewIfNeeded();
+      await shot(refused, 'leverage-refused');
+      assert.deepEqual(refused.errors, [], `${tag} refusal page errors`);
+      await refused.close();
     }
   } finally {
     await browser.close();
