@@ -152,7 +152,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
     },
     {
       testID: 'wallet-ledger',
-      label: '원장 보기',
+      label: '자금 내역',
       // An open ledger book.
       iconPath: 'M2.5 5.5c2.7-1.2 6-1.1 9.5 1.3v13c-3.5-2.4-6.8-2.5-9.5-1.3z M21.5 5.5c-2.7-1.2-6-1.1-9.5 1.3v13c3.5-2.4 6.8-2.5 9.5-1.3z',
       disabled: false,

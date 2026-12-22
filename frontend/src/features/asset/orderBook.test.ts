@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
-import { formatOrderBookDecimal, normalizeOrderBook } from './orderBook.ts';
+import { formatOrderBookCompactQuantity, formatOrderBookDecimal, normalizeOrderBook } from './orderBook.ts';
 import { createOrderBookFixture, createLongOrderBookFixture, createCryptoOrderBookFixture } from './orderBook.fixture.ts';
 import { TEST_IDS } from '../../constants/testIds.ts';
 
@@ -139,6 +139,18 @@ describe('exact order book decimal display', () => {
   ]) {
     it(`formats ${input} without rounding or Number conversion`, () => {
       assert.equal(formatOrderBookDecimal(input), expected);
+    });
+  }
+});
+
+describe('compact order book quantity display', () => {
+  for (const [input, expected] of [
+    ['0', '0'], ['0.000000000000000001', '<0.0001'], ['0.00125000', '0.0013'],
+    ['12.345', '12.35'], ['250', '250'], ['1234', '1.2K'], ['125400', '125K'],
+    ['999990', '1M'], ['3420000', '3.4M'], ['2500000000', '2.5B'], ['bad', '-'],
+  ]) {
+    it(`abbreviates ${input} to ${expected}`, () => {
+      assert.equal(formatOrderBookCompactQuantity(input), expected);
     });
   }
 });

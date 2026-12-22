@@ -13,7 +13,7 @@ const post = (patch: Record<string, unknown> = {}) => ({
   likeCount: 12, commentCount: 7, likedByMe: false, mine: false, isHot: true, ...patch,
 });
 
-function render(item: Record<string, unknown>, canModerate = false) {
+function render(item: Record<string, unknown>, canModerate = false, showCategory = false) {
   const h = interactionHarness('android');
   const calls: string[] = [];
   const Card = h.load('src/screens/community/CommunityPostCard.tsx', {
@@ -22,13 +22,14 @@ function render(item: Record<string, unknown>, canModerate = false) {
     './CommunityParts': {
       CommunityAvatar: ({ display }: any) => React.createElement('Avatar', { kind: display.kind }),
       TierMark: ({ name }: any) => (name ? React.createElement('Text', null, name) : null),
+      PostCategoryBadge: ({ category, testID }: any) => React.createElement('Text', { testID }, category === 'theory' ? '이론' : '자유'),
       AssetTagChip: () => React.createElement('AssetTag'),
       CountButton: ({ testID, onPress, count, active, disabled }: any) => React.createElement('Count', { testID, onPress, count, active, disabled }),
       PhotoCountChip: ({ text }: any) => React.createElement('PhotoCount', { text }),
     },
   }).default;
   const renderer = h.render(React.createElement(Card, {
-    post: item, now: Date.now(), canModerate, likeBusy: false,
+    post: item, now: Date.now(), canModerate, likeBusy: false, showCategory,
     onOpen: () => calls.push('open'), onOpenAuthor: (id: string) => calls.push(`author:${id}`), onToggleLike: () => calls.push('like'),
   }));
   const pressable = (id: string) => renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === id)[0];
@@ -72,5 +73,16 @@ describe('community feed card', () => {
     const other = operator.renderer.root.findAllByType('Count').find((node: any) => node.props.testID === 'community-post-p1-like');
     act(() => other.props.onPress());
     assert.equal(operator.calls.join(','), 'like');
+  });
+
+  it('shows 자유 / 이론 category badge only when showCategory is enabled', t => {
+    const hidden = render(post({ category: 'free' }), false, false); t.after(hidden.close);
+    assert.equal(hidden.renderer.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'community-post-p1-category').length, 0);
+
+    const free = render(post({ category: 'free' }), false, true); t.after(free.close);
+    assert.equal(free.renderer.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'community-post-p1-category')[0]?.props.children, '자유');
+
+    const theory = render(post({ category: 'theory' }), false, true); t.after(theory.close);
+    assert.equal(theory.renderer.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'community-post-p1-category')[0]?.props.children, '이론');
   });
 });

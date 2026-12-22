@@ -175,10 +175,13 @@ it('Market consumes repeated Home category intents and preserves subsequent manu
   const Screen = h.load('src/screens/market/MarketScreen.tsx', {
     '@react-navigation/native': { useIsFocused: () => true },
     './FuturesMarketList': { FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', useFuturesMarket: () => ({}), __esModule: true },
-    '@tanstack/react-query': { useInfiniteQuery: options => {
-      categories.push(options.queryKey[2]);
-      return { data: { pages: [] }, isLoading: false, isFetching: false, refetch: async () => {} };
-    } },
+    '@tanstack/react-query': {
+      useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+      useInfiniteQuery: options => {
+        categories.push(options.queryKey[2]);
+        return { data: { pages: [] }, isLoading: false, isFetching: false, refetch: async () => {} };
+      },
+    },
     '../../features/market/api': { getAssets: async () => {} },
     '../../features/market/useMarketAssetSearch': { useMarketAssetSearch: () => ({
       searchQuery: { isFetching: false, isLoading: false, data: undefined, refetch: async () => {} },

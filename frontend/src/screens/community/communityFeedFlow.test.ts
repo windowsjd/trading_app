@@ -200,4 +200,21 @@ describe('community feed: authors', () => {
     assert.equal(h.style(name).flexShrink, 1);
     assert.equal(h.style(h.node('community-tier-gold')).flexShrink, 0, 'the emblem and tier name never shrink');
   });
+
+  it('uses brand blue (#326FE5) for the compose FAB and shows category badges on the 전체 tab only', async (t) => {
+    const h = await feed((x) => {
+      x.server.addPost({ id: 'p-free', category: 'free', body: '자유 글', ageMinutes: 1 });
+      x.server.addPost({ id: 'p-theory', category: 'theory', body: '이론 글', ageMinutes: 2 });
+    });
+    t.after(h.close);
+    const compose = h.node('community-compose');
+    assert.equal(h.style(compose).backgroundColor, '#326FE5');
+    assert.equal(h.exists('community-post-p-free-category'), true);
+    assert.equal(h.exists('community-post-p-theory-category'), true);
+    assert.equal(h.text(h.node('community-post-p-free-category')), '자유');
+    assert.equal(h.text(h.node('community-post-p-theory-category')), '이론');
+    await h.press('community-chip-free');
+    await h.flush(2);
+    assert.equal(h.exists('community-post-p-free-category'), false);
+  });
 });

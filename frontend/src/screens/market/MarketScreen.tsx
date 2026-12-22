@@ -39,6 +39,7 @@ import {
   type MarketAssetItemDto,
 } from '../../features/market/api';
 import { MarketAssetRow } from '../../features/market/MarketAssetRow';
+import { useHeldSpotAssetIds } from '../../features/market/useHeldAssetIds';
 import { useMarketTickers } from '../../features/market/useMarketTickers';
 
 import ErrorState from '../../components/states/ErrorState';
@@ -49,8 +50,8 @@ import WhaleLoader from '../../components/states/WhaleLoader';
 type Props = MarketScreenProps;
 
 const TABS: Array<{ key: AssetType; label: string }> = [
-  { key: 'domestic_stock', label: '국내 주식' },
-  { key: 'us_stock', label: '미국 주식' },
+  { key: 'domestic_stock', label: '국내주식' },
+  { key: 'us_stock', label: '미국주식' },
   { key: 'crypto', label: '암호화폐' },
 ];
 
@@ -214,6 +215,7 @@ export default function MarketScreen({ navigation, route }: Props) {
     [navigation],
   );
   const futures = useFuturesMarket({ active: futuresMarket, sort, refreshVersion: futuresRefresh, onSelect: openFutures });
+  const heldAssetIds = useHeldSpotAssetIds(focused && !futuresMarket);
 
   const viewState = useMemo(() => {
     if (searching) {
@@ -372,6 +374,7 @@ export default function MarketScreen({ navigation, route }: Props) {
             ticker={tickersByAssetId.get(item.id) ?? null}
             isStale={staleAssetIds.has(item.id)}
             priceError={priceErrorsByAssetId.get(item.id)}
+            held={heldAssetIds.has(item.id)}
             onPress={openAsset}
             last={index === rows.length - 1}
           />

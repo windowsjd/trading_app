@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, ScrollView, Text, View } from '../../theme/native';
-import { semantic } from '../../theme/tokens';
-import { useAppearance } from '../../theme/appearance';
+import { primaryGradient, semantic } from '../../theme/tokens';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useCommunityNavigation } from '../../app/navigation/navigationHooks';
@@ -39,7 +38,6 @@ const HOT_CAPTION = '최근 24시간 동안 반응이 많은 글';
  */
 export default function CommunityFeedView({ request, testID = 'community-feed' }: { request?: CommunityFeedRouteParams; testID?: string }) {
   const navigation = useCommunityNavigation();
-  const { colors } = useAppearance();
   const viewer = useCommunityViewer();
   const { userId, canModerate } = viewer;
   const write = useCommunityWrite(userId);
@@ -123,6 +121,7 @@ export default function CommunityFeedView({ request, testID = 'community-feed' }
           onEndReached={() => { if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isError) void feed.fetchNextPage(); }}
           renderItem={({ item }) => (
             <CommunityPostCard post={item} now={now} canModerate={canModerate} likeBusy={likes.isBusy(item.id)}
+              showCategory={category === 'all'}
               onOpen={() => navigation.navigate('PostDetail', { postId: item.id })}
               onOpenAuthor={(authorId) => navigation.navigate('UserSeasonSummary', { userId: authorId })}
               onToggleLike={() => { setFailure(null); likes.toggle(item); }} />
@@ -144,10 +143,10 @@ export default function CommunityFeedView({ request, testID = 'community-feed' }
         <ActionPressable testID="community-compose" accessibilityRole="button" accessibilityLabel="글쓰기"
           accessibilityState={{ disabled: !!restricted }} aria-disabled={!!restricted} onPress={compose}
           style={{ position: 'absolute', right: 16, bottom: 24, minHeight: 48, borderRadius: 24, paddingHorizontal: 18,
-            flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: semantic.inverse, opacity: restricted ? 0.5 : 1,
+            flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: primaryGradient.colors[0], opacity: restricted ? 0.5 : 1,
             shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
-          <CommunityIcon name="pencil" size={18} color={colors.onInverse} />
-          <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: semantic.onInverse }} maxFontSizeMultiplier={1.4}>글쓰기</Text>
+          <CommunityIcon name="pencil" size={18} color={primaryGradient.foreground} />
+          <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: primaryGradient.foreground }} maxFontSizeMultiplier={1.4}>글쓰기</Text>
         </ActionPressable>
       </View>
       <BannerAdSlot testID={`${testID}-banner-ad`} />

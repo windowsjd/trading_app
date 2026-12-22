@@ -11,7 +11,7 @@ const navigationTheme = { useTheme: () => ({ fonts: { heavy: { fontFamily: 'Syst
 for (const [stack, root, label, icon] of [
   ['Home', 'Home', '홈', 'home'], ['Market', 'Market', '마켓', 'market'],
   ['Guide', 'Guide', '가이드', 'guide'], ['Community', 'Community', '커뮤니티', 'community'],
-  ['Wallet', 'Wallet', '지갑', 'wallet'], ['My', 'Overall', '전체', 'menu'],
+  ['Wallet', 'Wallet', '지갑', 'wallet'], ['My', 'Overall', 'MY', 'profile'],
 ]) {
   test(`${stack}: only the root title reuses its tab icon; detail headers and transitions stay native`, () => {
     const file = resolve(`src/app/navigation/${stack}Stack.tsx`);

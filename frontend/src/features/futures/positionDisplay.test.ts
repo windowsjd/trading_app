@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { it } from 'node:test';
 import { getFuturesPositionDisplay, futuresHolding } from './positionDisplay.ts';
-import { formatMoneyDecimal, formatSignedPercent } from '../../utils/format.ts';
+import { formatFixedSignedPercent, formatMoneyDecimal, formatSignedPercent } from '../../utils/format.ts';
 const require = createRequire(import.meta.url);
 const { futuresFixture } = require('../../../test/futuresFixtures.cjs');
 
@@ -23,7 +23,7 @@ for (const direction of ['long', 'short']) for (const marginMode of ['cross', 'i
       const display = getFuturesPositionDisplay(p, data.evaluatedAt, now);
       assert.equal(display.notional, '$9,876.54');
       assert.equal(display.pnlDirection, role);
-      assert.equal(display.roi, formatSignedPercent(roi));
+      assert.equal(display.roi, formatFixedSignedPercent(roi));
     }
     for (const evidence of [null, { effectiveAt: new Date(now - 6000).toISOString(), capturedAt: data.evaluatedAt },
       { effectiveAt: new Date(now + 1).toISOString(), capturedAt: new Date(now + 1).toISOString() }]) {

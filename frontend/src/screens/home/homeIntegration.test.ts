@@ -195,7 +195,7 @@ describe('Home keeps exchange entry in Wallet', () => {
         assert.equal(elements(walletTree, 'Pressable').find(
           (node) => node.props.testID === 'wallet-exchange',
         ).props.disabled, true);
-        for (const label of ['원장 보기', '주문 내역']) {
+        for (const label of ['자금 내역', '주문 내역']) {
           const button = elements(walletTree, 'Pressable').find(
             (node) => node.props.accessibilityLabel === label,
           );

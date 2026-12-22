@@ -162,3 +162,24 @@ it('rows sit open on the canvas: 14 dp rows split by hairlines (none under the l
   assert.deepEqual(['up', 'down', 'end'].map((id) => flatten(node(`market-change-${id}`).props.style).color),
     [financial.rise, financial.fall, semantic.secondary]);
 });
+
+it('shows 보유중 mini badge when held and session dot for open/closed markets', (t) => {
+  const { semantic } = require('../../theme/tokens.ts');
+  const h = interactionHarness();
+  const { MarketAssetRow } = h.load('src/features/market/MarketAssetRow.tsx', {
+    '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
+    '../../components/states/AdminDiagnosticPanel': { default: 'AdminDiagnosticPanel', __esModule: true },
+  });
+  const renderer = h.render(React.createElement(React.Fragment, null,
+    React.createElement(MarketAssetRow, { item: row({ id: 'open-held', marketStatus: 'open' }), held: true, onPress() {} }),
+    React.createElement(MarketAssetRow, { item: row({ id: 'closed-unheld', marketStatus: 'closed' }), held: false, onPress() {} }),
+    React.createElement(MarketAssetRow, { item: row({ id: 'unknown-status', marketStatus: 'unknown' }), onPress() {} }),
+  ));
+  t.after(() => act(() => renderer.unmount()));
+  const node = (id: string) => renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === id)[0];
+  assert.equal(node('market-held-open-held') !== undefined, true);
+  assert.equal(node('market-held-closed-unheld') === undefined, true);
+  assert.equal(flatten(node('market-session-dot-open-held').props.style).backgroundColor, semantic.success);
+  assert.equal(flatten(node('market-session-dot-closed-unheld').props.style).backgroundColor, semantic.placeholder);
+  assert.equal(node('market-session-dot-unknown-status') === undefined, true);
+});

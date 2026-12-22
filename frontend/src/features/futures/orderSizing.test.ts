@@ -8,6 +8,7 @@ import {
   futuresAmountRatio,
   futuresEntryCapacity,
   futuresEntryEstimate,
+  futuresEstimatedLiquidationPrice,
   futuresNotional,
   futuresPositionShare,
   futuresPrice,
@@ -243,5 +244,54 @@ describe('ratios', () => {
     assert.deepEqual([...FUTURES_LEVERAGE_PRESETS], [1, 2, 3, 5, 10, 25, 50, 100]);
     assert.equal(FUTURES_LEVERAGE_PRESETS.every(isFuturesLeverage), true);
     for (const value of [0, 101, 2.5, NaN, -1]) assert.equal(isFuturesLeverage(value), false, String(value));
+  });
+});
+
+describe('pre-entry estimated liquidation price', () => {
+  it('mirrors backend isolatedLiquidationPrice for isolated long and short entries', () => {
+    const long10x = futuresEstimatedLiquidationPrice({
+      marginMode: 'isolated', direction: 'long', leverage: 10,
+      quantity: '1', price: '100', feeRate: '0.001',
+    });
+    // (100 - 10) / (1 - 0.005 - 0.001) = 90 / 0.994 = 90.543259557... -> ROUND_CEIL 8 dec
+    assert.deepEqual(long10x, { state: 'ready', price: '90.54325956' });
+
+    const short10x = futuresEstimatedLiquidationPrice({
+      marginMode: 'isolated', direction: 'short', leverage: 10,
+      quantity: '1', price: '100', feeRate: '0.001',
+    });
+    // (100 + 10) / (1 + 0.005 + 0.001) = 110 / 1.006 = 109.343936381... -> ROUND_FLOOR 8 dec
+    assert.deepEqual(short10x, { state: 'ready', price: '109.34393638' });
+
+    const long1x = futuresEstimatedLiquidationPrice({
+      marginMode: 'isolated', direction: 'long', leverage: 1,
+      quantity: '1', price: '100', feeRate: '0.001',
+    });
+    assert.deepEqual(long1x, { state: 'none' });
+  });
+
+  it('merges an existing isolated position when increasing and returns unavailable for cross or incomplete inputs', () => {
+    const increased = futuresEstimatedLiquidationPrice({
+      marginMode: 'isolated', direction: 'long', leverage: 10,
+      quantity: '1', price: '120', feeRate: '0.001',
+      position: { quantity: '1', averageEntryPrice: '100', isolatedMargin: '10', leverage: 10, marginMode: 'isolated' },
+    });
+    // totalQty = 2, avgEntry = 110, entryNotional = 220, margin = 22 -> (220 - 22) / (2 * 0.994) = 99.597585513...
+    assert.deepEqual(increased, { state: 'ready', price: '99.59758552' });
+
+    assert.deepEqual(
+      futuresEstimatedLiquidationPrice({
+        marginMode: 'cross', direction: 'long', leverage: 10,
+        quantity: '1', price: '100', feeRate: '0.001',
+      }),
+      { state: 'unavailable' },
+    );
+    assert.deepEqual(
+      futuresEstimatedLiquidationPrice({
+        marginMode: 'isolated', direction: 'long', leverage: 10,
+        quantity: '1', price: '100', feeRate: null,
+      }),
+      { state: 'unavailable' },
+    );
   });
 });

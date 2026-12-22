@@ -46,9 +46,9 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   assert.equal(listText.includes('현재가는 선물 Last 거래 기준'), false);
   assert.equal(listText.includes('24시간 통계'), false);
   assert.equal(textOf(h.node('futures-list-summary')), 'USDⓈ-M 무기한 · 24시간 기준');
-  // The contract's own 24h change, signed; unavailable shows '-'.
+  // The contract's own 24h change, signed with fixed 2 decimals; unavailable shows '-'.
   assert.equal(textOf(h.node('futures-change-btc')), '+1.25%');
-  assert.equal(textOf(h.node('futures-change-eth')), '-3.5%');
+  assert.equal(textOf(h.node('futures-change-eth')), '-3.50%');
   assert.equal(textOf(h.node('futures-change-sol')), '-');
 
   await h.press('market-sort-changeRate');
@@ -61,7 +61,7 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   await h.client.refetchQueries();
   await h.flush();
   assert.deepEqual(rowIds(h), ['xrp', 'btc', 'eth', 'sol']);
-  assert.equal(textOf(h.node('futures-change-eth')), '+9.9%');
+  assert.equal(textOf(h.node('futures-change-eth')), '+9.90%');
   // …and an explicit refresh re-ranks it.
   h.refreshVersion = 1;
   await h.update();

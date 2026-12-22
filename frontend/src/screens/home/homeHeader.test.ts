@@ -397,3 +397,24 @@ it('season header passes the period caps through HomeHeaderTitle for season acco
     act(() => renderer.unmount());
   }
 });
+
+it('applies 16px horizontal outer padding on web headers so Home aligns with other tab headers', (t) => {
+  const h = interactionHarness('web');
+  h.dimensions = { width: 390, height: 844, fontScale: 1 };
+  const module = h.load('src/screens/home/HomeHeader.tsx', {
+    '../../theme/appearance': { useAppearance: () => ({ colors: { secondaryActionForeground: '#285B85' } }) },
+    '../../app/navigation/navigationHooks': { useRootNavigation: () => ({ navigate() {} }) },
+    '../../features/quest/useBeginnerQuestProgress': { useBeginnerQuestProgress: () => ({ progress: null }) },
+    '../../components/tradingAccount/AccountSwitcher': { __esModule: true, default: 'AccountSwitcher' },
+    '../../components/navigation/TabBarIcon': { __esModule: true, default: 'TabBarIcon' },
+    '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
+    './GeneralRewardSheet': { __esModule: true, HomeRewardButton: () => React.createElement('RewardButton') },
+  });
+  const left = h.render(React.createElement(module.HomeHeaderTitle, { mode: 'general' }));
+  t.after(() => act(() => left.unmount()));
+  assert.equal(flatten(left.root.findByType('View').props.style).paddingLeft, 16);
+
+  const right = h.render(React.createElement(module.HomeHeaderActions, { mode: 'general', onReward() {} }));
+  t.after(() => act(() => right.unmount()));
+  assert.equal(flatten(right.root.findByType('View').props.style).paddingRight, 16);
+});

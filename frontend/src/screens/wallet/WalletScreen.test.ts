@@ -104,7 +104,7 @@ describe('selected account Wallet and shared Home holdings', () => {
       assert.ok(nodes.indexOf(find(wallet, 'wallet-exchange')) < nodes.indexOf(find(wallet, 'wallet-ledger')));
       assert.ok(nodes.indexOf(find(wallet, 'wallet-ledger')) < nodes.indexOf(find(wallet, 'wallet-orders')));
       for (const [testID, label] of [
-        ['wallet-transfer', '이체하기'], ['wallet-exchange', '환전하기'], ['wallet-ledger', '원장 보기'], ['wallet-orders', '주문 내역'],
+        ['wallet-transfer', '이체하기'], ['wallet-exchange', '환전하기'], ['wallet-ledger', '자금 내역'], ['wallet-orders', '주문 내역'],
       ]) {
         const item = find(group, `${testID}-item`);
         const button = find(item, testID), caption = find(item, `${testID}-label`);

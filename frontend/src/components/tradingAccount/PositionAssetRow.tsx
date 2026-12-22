@@ -38,6 +38,9 @@ export default function PositionAssetRow({ position, onPress, testID, style, acc
         <Text testID={testID ? `${testID}-return` : undefined}
           accessibilityLabel={`평가손익 ${display.pnl}, 수익률 ${display.returnRate}`}
           style={[styles.returnRate, directionStyles[display.direction]]}>{display.performance}</Text>
+        {display.krwValue ? (
+          <Text testID={testID ? `${testID}-krw-value` : undefined} style={styles.krwValue}>{display.krwValue}</Text>
+        ) : null}
       </View>
     </View>
     {display.notice ? <Text testID={testID ? `${testID}-notice` : undefined} style={styles.notice}>{display.notice}</Text> : null}
@@ -72,5 +75,6 @@ const styles = StyleSheet.create({
   stackedValues: { maxWidth: '100%', width: '100%' },
   value: { minWidth: 0, textAlign: 'right', fontSize: 16, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   returnRate: { minWidth: 0, textAlign: 'right', fontSize: 14, lineHeight: 21, fontVariant: ['tabular-nums'] },
+  krwValue: { minWidth: 0, textAlign: 'right', fontSize: 12, lineHeight: 17, color: semantic.muted, fontVariant: ['tabular-nums'] },
   notice: { fontSize: 12, lineHeight: 18, color: semantic.warning, textAlign: 'right' },
 });

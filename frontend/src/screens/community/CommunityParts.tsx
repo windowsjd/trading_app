@@ -74,6 +74,22 @@ export function PostAuthorTag() {
   );
 }
 
+const POST_CATEGORY_LABEL: Record<string, string> = {
+  free: '자유',
+  theory: '이론',
+};
+
+/** Post category pill shown in the '전체' tab so free/theory posts are distinguishable at a glance. */
+export function PostCategoryBadge({ category, testID }: { category: string; testID?: string }) {
+  const label = POST_CATEGORY_LABEL[category];
+  if (!label) return null;
+  return (
+    <View testID={testID} style={{ backgroundColor: semantic.raised, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, flexShrink: 0 }}>
+      <Text style={{ fontSize: 11, lineHeight: 15, fontWeight: '600', color: semantic.secondary }} maxFontSizeMultiplier={1.6}>{label}</Text>
+    </View>
+  );
+}
+
 /**
  * The asset tag: the app's display name and, when the shared asset detail
  * read has it, the day's change in the financial colors. The detail is the

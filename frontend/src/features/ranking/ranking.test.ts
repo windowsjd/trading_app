@@ -490,9 +490,9 @@ describe('other ranking consumers', () => {
       const props = { account };
       // Home's account box no longer repeats the rank (the Ranking tab shows it).
       assert.equal(/#2/.test(h.render(screen, props)), !screen.startsWith('home/'));
-      // MY's 현재 등급 names the tier as every other screen does (2026-11-06): the
+      // MY's 현재 티어 names the tier as every other screen does (2026-11-06): the
       // API code (master) is never shown; an unknown code is the plain '-'.
-      const myTier = (html: string) => /현재 등급 (?:<!-- -->)?([^<]*)</.exec(html)?.[1] ?? null;
+      const myTier = (html: string) => /data-testid="my-quick-tier-value"[^>]*>([^<]*)</.exec(html)?.[1] ?? null;
       const shows = (name: string) => {
         const html = h.render(screen, props);
         assert.equal(html.includes(name), true, name);
@@ -548,7 +548,11 @@ describe('other ranking consumers', () => {
     const h = createHarness();
     const account = prepareAccountScreens(h);
     account.mode = 'general';
-    assert.match(h.render('my/MyScreen'), /일반 투자 계정에는 시즌 등급과 순위가 없습니다/);
+    const html = h.render('my/MyScreen');
+    assert.match(html, /투자 모드/);
+    assert.match(html, /일반모드/);
+    assert.match(html, /시즌 미참여/);
+    assert.doesNotMatch(html, /현재 티어|#2/);
     const options = h.queryOptions.find((q) => q.queryKey[0] === 'ranking');
     assert.equal(options.enabled, false);
   });
@@ -580,8 +584,8 @@ describe('friend portfolio reads (no polling)', () => {
     h.queries.set('ranking', h.ready(data));
     const html = h.render('ranking/UserSeasonSummaryScreen', { route: { params: { userId: 'user-2' } } });
     assert.match(html, /2026-10-20 12:04 조회 시점 기준 평가입니다/);
-    assert.match(html, /포지션 규모 \$1,234\.5"/);
-    assert.match(html, /\+\$25 \(\+12\.5%\)/);
+    assert.match(html, /포지션 규모 \$1,234\.50"/);
+    assert.match(html, /\+\$25\.00 \(\+12\.50%\)/);
     assert.doesNotMatch(html, /평가 대기/);
     // Evidence that was already stale at that evaluation stays unavailable.
     data.portfolio!.futures.positions[0].markEvidence = { effectiveAt: '2026-10-20T03:03:00.000Z', capturedAt: '2026-10-20T03:03:00.000Z' } as any;

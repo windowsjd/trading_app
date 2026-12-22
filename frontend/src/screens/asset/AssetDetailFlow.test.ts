@@ -545,3 +545,22 @@ test('domestic asset shows KRW and a long name wraps beside the badge', async (t
   assert.equal(h.node('asset-detail-name').props.style.flexShrink, 1);
   assert.equal(h.node('asset-detail-name').props.numberOfLines, undefined);
 });
+
+test('shows a 1-line holding summary strip when the signed-in account holds the asset and hides it when unheld', async (t) => {
+  const held = inlineTradingHarness();
+  await openDetail(held); t.after(held.close);
+  assert.equal(held.node('asset-detail-holding-strip') !== undefined, true);
+  assert.match(held.node('asset-detail-holding-strip').props.accessibilityLabel, /내 보유, 평단가 \$700/);
+
+  const unheld = inlineTradingHarness();
+  unheld.positions.general = '0';
+  await openDetail(unheld); t.after(unheld.close);
+  assert.equal(unheld.node('asset-detail-holding-strip') === undefined, true);
+});
+
+test('OrderSuccessBottomSheet 주문내역 보기 routes to TradeHistory with the bound accountId', async (t) => {
+  const h = inlineTradingHarness();
+  await h.mount(); t.after(h.close);
+  await act(async () => h.success().onGoOrderHistory());
+  assert.deepEqual(h.navigation.at(-1), ['TradeHistory', { accountId: 'general' }]);
+});

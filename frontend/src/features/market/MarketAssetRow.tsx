@@ -31,6 +31,8 @@ type Props = {
   /** Defaults to the Spot list ids; other lists keep their own ids. */
   testID?: string;
   changeTestID?: string;
+  /** True when the active account holds an open position in this asset/contract. */
+  held?: boolean;
   /** The list's last row: no hairline under it. */
   last?: boolean;
 };
@@ -52,6 +54,7 @@ function MarketAssetRowComponent({
   onPress,
   testID,
   changeTestID,
+  held = false,
   last = false,
 }: Props) {
   const displayItem = useMemo(
@@ -64,6 +67,12 @@ function MarketAssetRowComponent({
   const secondLine = getAssetNameSubline(nameDisplay) ?? getAssetSymbolMarketDisplay(displayItem);
   const change = getMarketChangeDisplay(displayItem);
   const exception = getMarketException(displayItem);
+  const sessionDotState =
+    displayItem.marketStatus === 'open' || displayItem.marketStatus === 'always_open'
+      ? 'open'
+      : displayItem.marketStatus === 'closed'
+        ? 'closed'
+        : null;
   // A closed US market's last confirmed close is named 종가 (no date), never "live".
   // ...and a pre-market/after-hours price is named by its session.
   const lastClose =
@@ -86,8 +95,29 @@ function MarketAssetRowComponent({
             symbol={displayItem.symbol} name={nameDisplay.primary} />
           <View style={styles.identity}>
             <Text testID={`market-name-${item.id}`} style={styles.itemSymbol}>{nameDisplay.primary}</Text>
-            {secondLine ? (
-              <Text testID={`market-subtitle-${item.id}`} style={styles.helper}>{secondLine}</Text>
+            {secondLine || sessionDotState || held ? (
+              <View style={styles.metaRow}>
+                {sessionDotState ? (
+                  <View
+                    testID={`market-session-dot-${item.id}`}
+                    accessible={false}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={[
+                      styles.sessionDot,
+                      sessionDotState === 'open' ? styles.sessionDotOpen : styles.sessionDotClosed,
+                    ]}
+                  />
+                ) : null}
+                {secondLine ? (
+                  <Text testID={`market-subtitle-${item.id}`} style={styles.helper}>{secondLine}</Text>
+                ) : null}
+                {held ? (
+                  <View testID={`market-held-${item.id}`} style={styles.heldBadge}>
+                    <Text style={styles.heldBadgeText}>보유중</Text>
+                  </View>
+                ) : null}
+              </View>
             ) : null}
           </View>
         </View>
@@ -129,6 +159,7 @@ export const MarketAssetRow = React.memo(
     previous.onPress === next.onPress &&
     previous.testID === next.testID &&
     previous.changeTestID === next.changeTestID &&
+    (previous.held ?? false) === (next.held ?? false) &&
     (previous.last ?? false) === (next.last ?? false),
 );
 
@@ -136,7 +167,19 @@ const styles = StyleSheet.create({
   // The logo's fixed circle and the names; below this width the price column
   // wraps under them (the names alone kept 110 before the logo's 40 + 10).
   leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 },
-  identity: { flex: 1, minWidth: 0 },
+  identity: { flex: 1, minWidth: 0, gap: 2 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
+  sessionDot: { width: 7, height: 7, borderRadius: 3.5, flexShrink: 0 },
+  sessionDotOpen: { backgroundColor: semantic.success },
+  sessionDotClosed: { backgroundColor: semantic.placeholder },
+  heldBadge: {
+    backgroundColor: semantic.secondaryActionSurface,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    flexShrink: 0,
+  },
+  heldBadgeText: { fontSize: 11, lineHeight: 15, fontWeight: '700', color: semantic.secondaryActionForeground },
   // An open row on the list's own canvas (no fill, corner or gap of its own):
   // the content sits on the screen's gutter, rows divided by one hairline.
   itemRow: {

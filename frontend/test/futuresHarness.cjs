@@ -247,11 +247,10 @@ function futuresHarness(options = {}) {
   h.view = async view => h.press(`futures-view-${view}`);
   // The USD order amount (a notional, never contracts).
   h.amount = async value => h.change('futures-amount', value);
-  // Leverage through the field and its sheets: a preset row, else 직접 설정하기.
+  // Leverage through the unified sheet: a preset chip, else direct input + 설정하기.
   h.setLeverage = async value => {
     await h.press('futures-leverage-select');
     if (h.node(`futures-leverage-option-${value}`)) { await h.press(`futures-leverage-option-${value}`); return; }
-    await h.press('futures-leverage-custom');
     await h.change('futures-leverage-input', String(value));
     await h.press('futures-leverage-apply');
   };

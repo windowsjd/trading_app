@@ -21,12 +21,13 @@ import type { MyScreenProps } from '../../app/navigation/types';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
 
-import { getMe } from '../../features/me/api';
+import { getMe, type MeDto } from '../../features/me/api';
 import { isAdminRole } from '../../features/admin/adminRole';
 import { useLogout } from '../../features/auth/useLogout';
 import { getRankings, getRankingTier } from '../../features/ranking/api';
 import { getHomeTierName } from '../home/tierPresentation';
 import { getMySeasonRecords } from '../../features/record/api';
+import { toSeasonBadges } from '../../features/record/seasonBadges';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import {
   ACCOUNT_INTEGRITY_TITLE,
@@ -39,14 +40,12 @@ import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
 
 type Props = MyScreenProps;
 
-export default function MyScreen({ navigation }: Props) {
-  /**
-   * Rank and tier are SEASON facts (작업 10 §A-12). A user whose selected
-   * account is their general account has neither, and the season dashboard
-   * request is about current-season participation they do not have — so it is
-   * not issued, and the two rows are not rendered as "-", which would read as
-   * "you are unranked" rather than "this does not apply".
-   */
+/**
+ * Account-scoped profile, current-season tier/rank, participated season count,
+ * and earned badge count shared by the unified MY hub (`OverallScreen`) and
+ * the compatibility `My` route (`MyScreen`).
+ */
+export function useMyProfileSummary() {
   const { selectedAccount, isLoading: accountsLoading } = useTradingAccount();
   const seasonId = selectedAccount?.season?.seasonId ?? null;
   const showsSeasonUi = selectedAccount?.mode === 'season' && !!seasonId;
@@ -58,13 +57,6 @@ export default function MyScreen({ navigation }: Props) {
     queryFn: getMe,
   });
 
-  /**
-   * The rank shown here belongs to the SELECTED account's season, named
-   * explicitly (작업 11 §10.1). The season dashboard would have answered for
-   * whichever season is current, which is a different season as soon as the
-   * user selects a past one — and a rank under the wrong season is worse than
-   * no rank.
-   */
   const rankingQuery = useQuery({
     queryKey: QUERY_KEYS.ranking.list({
       scope: 'all',
@@ -88,11 +80,175 @@ export default function MyScreen({ navigation }: Props) {
     queryKey: QUERY_KEYS.record.seasons({ limit: 20, offset: 0 }),
     queryFn: () => getMySeasonRecords({ limit: 20, offset: 0 }),
   });
+
   const refresh = usePullToRefresh([
     meQuery,
     recordsQuery,
     { ...rankingQuery, enabled: !accountsLoading && showsSeasonUi },
   ]);
+
+  const integrityFailure = findAccountIntegrityFailure([
+    {
+      section: '순위',
+      isError: rankingQuery.isError,
+      error: rankingQuery.error,
+      retry: () => void rankingQuery.refetch(),
+    },
+    {
+      section: '시즌 기록',
+      isError: recordsQuery.isError,
+      error: recordsQuery.error,
+      retry: () => void recordsQuery.refetch(),
+    },
+  ]);
+
+  const myRanking =
+    rankingQuery.data?.myRanking.state === 'available'
+      ? rankingQuery.data.myRanking
+      : null;
+  const ranking = showsSeasonUi
+    ? {
+        rank: myRanking ? String(myRanking.rank) : '-',
+        tier: getHomeTierName(getRankingTier(myRanking, rankType)) ?? '-',
+      }
+    : null;
+  const seasonCount = recordsQuery.data?.pagination.total ?? null;
+  const badgeCount = recordsQuery.data
+    ? toSeasonBadges(recordsQuery.data.items).length
+    : null;
+  const modeLabel =
+    selectedAccount?.mode === 'beginner'
+      ? '초보모드'
+      : selectedAccount?.mode === 'season'
+        ? '시즌모드'
+        : '일반모드';
+
+  return {
+    accountsLoading,
+    showsSeasonUi,
+    modeLabel,
+    meQuery,
+    rankingQuery,
+    recordsQuery,
+    refresh,
+    integrityFailure,
+    me: meQuery.data ?? null,
+    ranking,
+    seasonCount,
+    badgeCount,
+  };
+}
+
+type MyProfileOverviewProps = {
+  me: MeDto;
+  ranking: { rank: string; tier: string } | null;
+  modeLabel: string;
+  seasonCount: number | null;
+  badgeCount: number | null;
+  showsSeasonUi: boolean;
+  rankingError?: unknown;
+  onOpenRecords?: () => void;
+  onOpenBadges: () => void;
+};
+
+function renderMyProfileOverview({
+  me,
+  ranking,
+  modeLabel,
+  seasonCount,
+  badgeCount,
+  showsSeasonUi,
+  rankingError,
+  onOpenRecords,
+  onOpenBadges,
+}: MyProfileOverviewProps) {
+  return (
+    <View testID="my-profile-overview" style={styles.profile}>
+      <View style={styles.identity}>
+        <ProfileAvatar profileImageUrl={me.profileImageUrl} size={60} testID="my-profile-avatar" />
+        <View style={styles.identityText}>
+          <Text style={styles.title}>{me.nickname}</Text>
+          <Text style={styles.helper}>{me.email}</Text>
+        </View>
+      </View>
+      {/* Photo and nickname editing under the avatar and nickname they change. */}
+      <MyProfileEditor key={me.id} me={me} />
+      <View testID="my-quick-cards" style={styles.quickCards}>
+        <View testID="my-quick-tier" style={styles.quickCard}>
+          <Text style={styles.quickLabel}>{ranking ? '현재 티어' : '투자 모드'}</Text>
+          <Text testID="my-quick-tier-value" style={styles.quickValue}>
+            {ranking ? ranking.tier : modeLabel}
+          </Text>
+          <Text testID="my-quick-tier-sub" style={styles.quickSub}>
+            {ranking ? (ranking.rank === '-' ? '현재 순위 -' : `현재 순위 #${ranking.rank}`) : '시즌 미참여'}
+          </Text>
+        </View>
+        {onOpenRecords ? (
+          <ActionPressable
+            testID="my-quick-seasons"
+            accessibilityRole="button"
+            accessibilityLabel={`참여 시즌 수 ${seasonCount ?? 0}개, 전적 보기`}
+            style={styles.quickCard}
+            onPress={onOpenRecords}
+          >
+            <Text style={styles.quickLabel}>참여 시즌 수</Text>
+            <Text testID="my-quick-seasons-value" style={styles.quickValue}>
+              {seasonCount === null ? '-' : `${seasonCount}개`}
+            </Text>
+            <Text style={styles.quickSub}>전적 보기</Text>
+          </ActionPressable>
+        ) : (
+          <View testID="my-quick-seasons" style={styles.quickCard}>
+            <Text style={styles.quickLabel}>참여 시즌 수</Text>
+            <Text testID="my-quick-seasons-value" style={styles.quickValue}>
+              {seasonCount === null ? '-' : `${seasonCount}개`}
+            </Text>
+            <Text style={styles.quickSub}>누적 참여</Text>
+          </View>
+        )}
+        <ActionPressable
+          testID={TEST_IDS.my.badgeMenu}
+          accessibilityRole="button"
+          accessibilityLabel={`내 뱃지 ${badgeCount ?? 0}개`}
+          style={styles.quickCard}
+          onPress={onOpenBadges}
+        >
+          <Text style={styles.quickLabel}>내 뱃지</Text>
+          <Text testID="my-quick-badges-value" style={styles.quickValue}>
+            {badgeCount === null ? '-' : `${badgeCount}개`}
+          </Text>
+          <Text style={styles.quickSub}>보유 뱃지 ›</Text>
+        </ActionPressable>
+      </View>
+      {showsSeasonUi && rankingError ? <AdminDiagnosticPanel error={rankingError} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Top MY hub identity header + 3-column quick summary cards (tier/mode,
+ * participated season count, and 내 뱃지 shortcut).
+ */
+export function MyProfileOverview(props: MyProfileOverviewProps) {
+  return renderMyProfileOverview(props);
+}
+
+export default function MyScreen({ navigation }: Props) {
+  const summary = useMyProfileSummary();
+  const {
+    accountsLoading,
+    showsSeasonUi,
+    modeLabel,
+    meQuery,
+    rankingQuery,
+    recordsQuery,
+    refresh,
+    integrityFailure,
+    me,
+    ranking,
+    seasonCount,
+    badgeCount,
+  } = summary;
 
   const viewState = useMemo(() => {
     if (
@@ -117,37 +273,11 @@ export default function MyScreen({ navigation }: Props) {
     recordsQuery.data,
   ]);
 
-  // One shared implementation (작업 10 §B-12): it clears the WHOLE query cache,
-  // not just the account-scoped keys, so no legacy financial entry survives
-  // into the next user's session.
   const onLogout = useLogout();
 
   if (viewState === 'my_loading') {
     return <FullPageLoading message="내 정보를 불러오는 중입니다." />;
   }
-
-  /**
-   * A structural fault behind the rank must not become "-" (작업 12 §3).
-   *
-   * Rank and tier render as "-" whenever `myRanking` is absent, and that is
-   * correct for a user who has not been ranked yet. It is badly wrong for
-   * SEASON_RANKING_SCOPE_MISMATCH, which means the ranking row the server found
-   * belongs to a different account than the one it was asked about.
-   */
-  const integrityFailure = findAccountIntegrityFailure([
-    {
-      section: '순위',
-      isError: rankingQuery.isError,
-      error: rankingQuery.error,
-      retry: () => void rankingQuery.refetch(),
-    },
-    {
-      section: '시즌 기록',
-      isError: recordsQuery.isError,
-      error: recordsQuery.error,
-      retry: () => void recordsQuery.refetch(),
-    },
-  ]);
 
   if (integrityFailure) {
     return (
@@ -164,7 +294,7 @@ export default function MyScreen({ navigation }: Props) {
     );
   }
 
-  if (viewState === 'my_error' || !meQuery.data || !recordsQuery.data) {
+  if (viewState === 'my_error' || !me || !recordsQuery.data) {
     return (
       <ErrorState error={meQuery.isError ? meQuery.error : recordsQuery.error}
         title="내 정보를 불러오지 못했습니다."
@@ -181,61 +311,23 @@ export default function MyScreen({ navigation }: Props) {
     );
   }
 
-  const me = meQuery.data;
-  const myRanking = rankingQuery.data?.myRanking.state === 'available'
-    ? rankingQuery.data.myRanking
-    : null;
-  const ranking = showsSeasonUi
-    ? {
-        rank:
-          myRanking ? String(myRanking.rank) : '-',
-        // The ranking API's code (master) under its shown name (Whale), as on 내 순위.
-        tier: getHomeTierName(getRankingTier(myRanking, rankType)) ?? '-',
-      }
-    : null;
-  const seasonCount = recordsQuery.data.pagination.total;
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView refreshControl={refresh.refreshControl} testID={TEST_IDS.my.screen} contentContainerStyle={styles.content}>
-        <View style={styles.profile}>
-          <View style={styles.identity}>
-            <ProfileAvatar profileImageUrl={me.profileImageUrl} size={64} testID="my-profile-avatar" />
-            <Text style={styles.title}>{me.nickname}</Text>
-          </View>
-          {/* Photo and nickname editing under the avatar and nickname they change. */}
-          <MyProfileEditor key={me.id} me={me} />
-          <Text style={styles.helper}>이메일 {me.email}</Text>
-          {ranking ? (
-            <>
-              <Text style={styles.helper}>현재 등급 {ranking.tier}</Text>
-              <Text style={styles.helper}>
-                현재 순위 {ranking.rank === '-' ? '-' : `#${ranking.rank}`}
-              </Text>
-            </>
-          ) : (
-            <Text style={styles.helper}>
-              일반 투자 계정에는 시즌 등급과 순위가 없습니다.
-            </Text>
-          )}
-          <Text style={styles.helper}>참여 시즌 수 {seasonCount}</Text>
-          {showsSeasonUi && rankingQuery.isError ? <AdminDiagnosticPanel error={rankingQuery.error} /> : null}
-        </View>
+        {renderMyProfileOverview({
+          me,
+          ranking,
+          modeLabel,
+          seasonCount,
+          badgeCount,
+          showsSeasonUi,
+          rankingError: rankingQuery.isError ? rankingQuery.error : undefined,
+          onOpenRecords: () => navigation.navigate('Record'),
+          onOpenBadges: () => navigation.navigate('Badges'),
+        })}
 
-        <View style={styles.menu}>
-          <ActionPressable
-            testID={TEST_IDS.my.badgeMenu}
-            accessibilityRole="button"
-            style={styles.menuRow}
-            onPress={() => navigation.navigate('Badges')}
-          >
-            <Text style={styles.menuText}>내 뱃지</Text>
-            <RowChevron />
-          </ActionPressable>
-
-          {/* Admins only, from this successful /me read; a failed or unknown role
-              shows nothing. The server re-checks the role on every request. */}
-          {isAdminRole(me.role) ? (
+        {isAdminRole(me.role) ? (
+          <View style={styles.menu}>
             <ActionPressable
               testID={TEST_IDS.my.adminConsoleMenu}
               accessibilityRole="button"
@@ -245,10 +337,9 @@ export default function MyScreen({ navigation }: Props) {
               <Text style={styles.menuText}>관리자 전용 콘솔</Text>
               <RowChevron />
             </ActionPressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
-        {/* The session action stands apart from the rows that open screens. */}
         <LogoutButton testID={TEST_IDS.my.logoutMenu} onPress={onLogout} />
       </ScrollView>
     </SafeAreaView>
@@ -257,17 +348,32 @@ export default function MyScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: semantic.screen },
-  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 24 },
-  // The profile sits on the screen; the menu under it is a list of open rows.
-  profile: { gap: 10, minWidth: 0 },
+  content: { ...getScreenContentStyle(Platform.OS), padding: 16, gap: 20 },
+  profile: { gap: 12, minWidth: 0 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+  identityText: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 20, fontWeight: '700', lineHeight: 28, color: semantic.text },
+  helper: { fontSize: 13, lineHeight: 19, color: semantic.secondary },
+  quickCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 },
+  quickCard: {
+    flex: 1,
+    flexBasis: 96,
+    minWidth: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: semantic.border,
+    backgroundColor: semantic.surface,
+    gap: 2,
+  },
+  quickLabel: { fontSize: 11, lineHeight: 16, color: semantic.muted, fontWeight: '600' },
+  quickValue: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: semantic.text, fontVariant: ['tabular-nums'] },
+  quickSub: { fontSize: 11, lineHeight: 16, color: semantic.secondary },
   menu: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
-  // A long nickname or email wraps rather than running off the card.
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { flex: 1, minWidth: 0, fontSize: 22, fontWeight: '700', lineHeight: 30 },
-  helper: { fontSize: 14, color: semantic.secondary, lineHeight: 21 },
   menuRow: {
     minHeight: 56,
-    paddingVertical: 16,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

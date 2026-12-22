@@ -1,6 +1,6 @@
 import { financial } from '../../theme/financialColors.ts';
 import { semantic } from '../../theme/tokens.ts';
-import { formatPercent } from '../../utils/format.ts';
+import { formatFixedSignedPercent } from '../../utils/format.ts';
 import { getAssetTradingWarning } from '../asset/tradingUx.ts';
 import { getExtendedHoursSessionLabel } from '../asset/extendedHours.ts';
 import type { AssetTickerMessage } from '../asset/assetTickerPolicy';
@@ -12,9 +12,10 @@ export function getMarketChangeDisplay(item: MarketAssetItemDto) {
   const value = item.price?.state === 'available' ? item.price.changeRate : null;
   const rate = value?.trim() ? Number(value) : NaN;
   if (!Number.isFinite(rate)) return { text: '-', color: semantic.secondary };
+  const text = formatFixedSignedPercent(value);
   return {
-    text: `${rate > 0 ? '+' : ''}${formatPercent(value)}%`,
-    color: rate > 0 ? financial.rise : rate < 0 ? financial.fall : semantic.secondary,
+    text,
+    color: text.startsWith('+') ? financial.rise : text.startsWith('-') ? financial.fall : semantic.secondary,
   };
 }
 

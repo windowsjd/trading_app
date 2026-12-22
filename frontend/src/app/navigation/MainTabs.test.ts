@@ -131,7 +131,7 @@ describe('mode-aware bottom tabs', () => {
       ['MarketTab', 'MarketStack', '마켓', 'market'],
       ['CommunityTab', 'CommunityStack', '커뮤니티', 'community'],
       ['WalletTab', 'WalletStack', '지갑', 'wallet'],
-      ['MyTab', 'MyStack', 'MY', 'menu'],
+      ['MyTab', 'MyStack', 'MY', 'profile'],
     ]);
     // Home's 가이드 opens it; its first screen goes back to Home (MemberGuideStack).
     assert.deepEqual(tabContract(tree, 'hidden'), [['GuideTab', 'MemberGuideStack', '가이드', 'guide']]);
@@ -144,7 +144,7 @@ describe('mode-aware bottom tabs', () => {
       ['MarketTab', 'MarketStack', '마켓', 'market'],
       ['RankingTab', 'RankingStack', '리그', 'ranking'],
       ['WalletTab', 'WalletStack', '지갑', 'wallet'],
-      ['MyTab', 'MyStack', 'MY', 'menu'],
+      ['MyTab', 'MyStack', 'MY', 'profile'],
     ]);
     assert.deepEqual(tabContract(tree, 'hidden'), []);
   });
@@ -354,7 +354,7 @@ it('beginner has exactly five tabs with 커뮤니티 third and MY last; 퀘스�
   assert.deepEqual(tabContract(tree), [
     ['HomeTab', 'HomeStack', '홈', 'home'], ['MarketTab', 'MarketStack', '마켓', 'market'],
     ['CommunityTab', 'CommunityStack', '커뮤니티', 'community'], ['WalletTab', 'WalletStack', '지갑', 'wallet'],
-    ['MyTab', 'MyStack', 'MY', 'menu'],
+    ['MyTab', 'MyStack', 'MY', 'profile'],
   ]);
   // The quest guide is bound to the QuestTab name: kept under it, opened from Home's 퀘스트.
   assert.deepEqual(tabContract(tree, 'hidden'), [['QuestTab', 'QuestStack', '퀘스트', 'quest']]);

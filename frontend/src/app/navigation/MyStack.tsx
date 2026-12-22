@@ -33,7 +33,7 @@ export default function MyStack() {
       <Stack.Screen
         name="Overall"
         component={OverallScreen}
-        options={{ title: '전체', headerTitle: mainTabHeaderTitle('menu') }}
+        options={{ title: 'MY', headerTitle: mainTabHeaderTitle('profile') }}
       />
       <Stack.Screen name="Record" component={RecordStack} options={{ headerShown: false }} />
       <Stack.Screen

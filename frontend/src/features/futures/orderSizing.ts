@@ -201,3 +201,99 @@ export function futuresAmountExceeds(amount: string, limit: string | null | unde
   if (!limit || !AMOUNT.test(amount.trim())) return false;
   return new D(amount.trim()).gt(limit);
 }
+
+export type FuturesEstimatedLiquidationPrice =
+  | { state: 'ready'; price: string }
+  | { state: 'none' }
+  | { state: 'unavailable' };
+
+/**
+ * Pre-entry estimated liquidation price mirroring backend `planFuturesExecution`
+ * and `isolatedLiquidationPrice` (FUTURES_MMR = 0.005 + trade fee rate).
+ * Cross positions share collateral and have no individual liquidation price,
+ * matching backend `presentPositionRisk` (`liquidationPrice: null`).
+ */
+export function futuresEstimatedLiquidationPrice(input: {
+  marginMode: MarginMode;
+  direction: Direction;
+  leverage: number;
+  quantity: string | null | undefined;
+  price: string | null | undefined;
+  feeRate: string | null | undefined;
+  position?: {
+    quantity: string;
+    averageEntryPrice: string;
+    isolatedMargin: string;
+    leverage: number;
+    marginMode: MarginMode;
+  } | null;
+}): FuturesEstimatedLiquidationPrice {
+  if (input.marginMode !== 'isolated') return { state: 'unavailable' };
+  if (
+    !isFuturesLeverage(input.leverage) ||
+    !positive(input.quantity) ||
+    !positive(input.price) ||
+    !input.feeRate ||
+    !FEE.test(input.feeRate)
+  ) {
+    return { state: 'unavailable' };
+  }
+
+  const addQty = new D(input.quantity);
+  const entryPrice = new D(input.price);
+  const rawNotional = addQty.mul(entryPrice);
+
+  let totalQty = addQty;
+  let averageEntryPrice = entryPrice;
+  let isolatedMargin = rawNotional
+    .div(input.leverage)
+    .toDecimalPlaces(8, Decimal.ROUND_CEIL);
+
+  if (input.position) {
+    if (
+      input.position.marginMode !== 'isolated' ||
+      !positive(input.position.quantity) ||
+      !positive(input.position.averageEntryPrice)
+    ) {
+      return { state: 'unavailable' };
+    }
+    const existingMargin = signed(input.position.isolatedMargin);
+    if (!existingMargin || existingMargin.lt(0)) {
+      return { state: 'unavailable' };
+    }
+    const oldQty = new D(input.position.quantity);
+    const oldEntry = oldQty.mul(input.position.averageEntryPrice);
+    totalQty = oldQty.add(addQty);
+    const totalEntryNotional = oldEntry.add(rawNotional);
+    averageEntryPrice = totalEntryNotional
+      .div(totalQty)
+      .toDecimalPlaces(8, Decimal.ROUND_HALF_UP);
+    const derivedMargin = totalEntryNotional
+      .div(input.leverage)
+      .toDecimalPlaces(8, Decimal.ROUND_CEIL);
+    isolatedMargin =
+      input.position.leverage !== input.leverage
+        ? derivedMargin
+        : Decimal.max(existingMargin, derivedMargin);
+  }
+
+  const entry = totalQty.mul(averageEntryPrice);
+  const rate = new D(FUTURES_MAINTENANCE_RATE).add(input.feeRate);
+  const numerator =
+    input.direction === 'long'
+      ? entry.sub(isolatedMargin)
+      : entry.add(isolatedMargin);
+  const denominator = totalQty.mul(
+    input.direction === 'long' ? new D(1).sub(rate) : new D(1).add(rate),
+  );
+
+  if (numerator.lte(0) || denominator.lte(0)) return { state: 'none' };
+
+  const price = numerator
+    .div(denominator)
+    .toDecimalPlaces(
+      8,
+      input.direction === 'long' ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR,
+    );
+  return { state: 'ready', price: price.toFixed() };
+}

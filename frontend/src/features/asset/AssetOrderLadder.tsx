@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from '../../theme/native';
 import {
+  formatOrderBookCompactQuantity,
   formatOrderBookDecimal,
   normalizeOrderBook,
   type AssetOrderBook,
@@ -33,21 +34,22 @@ export default function AssetOrderLadder({
   const levels = [...(snapshot?.asks ?? []), ...(snapshot?.bids ?? [])];
   const priceWidth =
     Math.max(
-      8,
+      5,
       ...levels.map((row) => formatOrderBookDecimal(row.price).length),
     ) *
-      6.6 *
+      6 *
       fontScale +
     8;
   const quantityWidth =
     Math.max(
-      7,
-      ...levels.map((row) => formatOrderBookDecimal(row.quantity).length),
+      4,
+      ...levels.map((row) => formatOrderBookCompactQuantity(row.quantity).length),
     ) *
-      6.6 *
+      6 *
       fontScale +
     8;
   const tableWidth = Math.max(width, priceWidth + quantityWidth);
+  const overflowing = width > 0 && tableWidth > width;
   return (
     <View
       testID="asset-order-book"
@@ -63,9 +65,6 @@ export default function AssetOrderLadder({
           {statusMessage}
         </Text>
       ) : null}
-      {width > 0 && tableWidth > width ? (
-        <Text style={styles.hint}>호가 좌우로 밀기 ↔</Text>
-      ) : null}
       {(['asks', 'bids'] as const).map((side) => {
         const ask = side === 'asks';
         const entries = ask
@@ -78,7 +77,8 @@ export default function AssetOrderLadder({
               <ScrollView
                 horizontal
                 nestedScrollEnabled
-                showsHorizontalScrollIndicator
+                scrollEnabled={overflowing}
+                showsHorizontalScrollIndicator={overflowing}
                 testID={`asset-order-book-${side}-scroll`}
                 style={styles.scroll}
               >
@@ -88,10 +88,16 @@ export default function AssetOrderLadder({
                 >
                   {ask ? (
                     <View style={styles.row}>
-                      <Text style={[styles.column, { width: priceWidth }]}>
+                      <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={[styles.column, { width: priceWidth }]}
+                      >
                         가격 ({snapshot.priceUnit})
                       </Text>
                       <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
                         style={[
                           styles.column,
                           { flex: 1, minWidth: quantityWidth },
@@ -104,19 +110,21 @@ export default function AssetOrderLadder({
                   {entries.map((level, index) => {
                     const rank = ask ? entries.length - index : index + 1;
                     const price = formatOrderBookDecimal(level.price);
-                    const quantity = formatOrderBookDecimal(level.quantity);
+                    const exactQuantity = formatOrderBookDecimal(level.quantity);
+                    const compactQuantity = formatOrderBookCompactQuantity(level.quantity);
                     return (
                       <View
                         key={rank}
                         testID={`asset-order-book-${side}-${rank}`}
                         accessible
-                        accessibilityLabel={`${ask ? '매도' : '매수'} ${rank}호가, 가격 ${price} ${snapshot.priceUnit}, 수량 ${quantity} ${snapshot.quantityUnit}`}
+                        accessibilityLabel={`${ask ? '매도' : '매수'} ${rank}호가, 가격 ${price} ${snapshot.priceUnit}, 수량 ${exactQuantity} ${snapshot.quantityUnit}`}
                         style={[
                           styles.row,
                           ask ? styles.askRow : styles.bidRow,
                         ]}
                       >
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.number,
                             { width: priceWidth },
@@ -126,12 +134,13 @@ export default function AssetOrderLadder({
                           {price}
                         </Text>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.number,
                             { flex: 1, minWidth: quantityWidth },
                           ]}
                         >
-                          {quantity}
+                          {compactQuantity}
                         </Text>
                       </View>
                     );
@@ -172,5 +181,4 @@ const styles = StyleSheet.create({
   askRow: { backgroundColor: financial.askSurface },
   bidRow: { backgroundColor: financial.bidSurface },
   status: { fontSize: 11, color: semantic.warning },
-  hint: { fontSize: 10, color: semantic.muted },
 });

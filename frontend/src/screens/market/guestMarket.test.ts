@@ -42,10 +42,13 @@ describe('Market list in guest browsing', () => {
         searchQuery: { isFetching: false, refetch: async () => {}, isLoading: false, data: undefined, ...(options.enabled ? searchResult : {}) },
         items: [], hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false },
       }) },
-      '@tanstack/react-query': { useInfiniteQuery: (options: any) => {
-        h.queries.push(options);
-        return { isFetching: false, refetch: async () => {}, isLoading: false, data: undefined, ...result };
-      } },
+      '@tanstack/react-query': {
+        useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+        useInfiniteQuery: (options: any) => {
+          h.queries.push(options);
+          return { isFetching: false, refetch: async () => {}, isLoading: false, data: undefined, ...result };
+        },
+      },
       '../../features/market/api': { getAssets: async () => {} },
       '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
       '../../features/market/MarketAssetRow': { MarketAssetRow: 'AssetRow' },
@@ -78,7 +81,7 @@ describe('Market list in guest browsing', () => {
     t.after(() => act(() => h.renderer.unmount()));
     const panels = h.all('GuestSignInPanel');
     assert.equal(panels.length, 1);
-    assert.equal(panels[0].props.title, '로그인하면 국내 주식 시세를 확인할 수 있습니다.');
+    assert.equal(panels[0].props.title, '로그인하면 국내주식 시세를 확인할 수 있습니다.');
     assert.equal(h.all('ErrorState').length, 0);
     assert.deepEqual(h.tickers.filter(Boolean), [], 'a guest never opens the realtime socket');
     // The 401 is final: the list query does not retry it.

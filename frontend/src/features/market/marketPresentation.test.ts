@@ -17,7 +17,8 @@ test('closed rows retain the canonical price/change; zero and unavailable remain
   assert.deepEqual(getMarketChangeDisplay(row), { text: '+0.84%', color: financial.rise });
   assert.equal(getMarketException(row), null);
   for (const [value, text, color] of [
-    ['-3.52', '-3.52%', financial.fall], ['0', '0%', semantic.secondary],
+    ['-3.52', '-3.52%', financial.fall], ['0', '0.00%', semantic.secondary],
+    ['-0.5', '-0.50%', financial.fall], ['0.1', '+0.10%', financial.rise],
     [null, '-', semantic.secondary], ['', '-', semantic.secondary], ['bad', '-', semantic.secondary],
   ] as const) {
     const item = { ...row, price: { ...row.price!, changeRate: value } };

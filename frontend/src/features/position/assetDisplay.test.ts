@@ -7,20 +7,26 @@ import { HoldingsContractError } from '../tradingAccount/holdings.ts';
 describe('Home/Wallet holding value and unrealized return', () => {
   it('uses the complete local valuation and canonical return, regardless of quantity/cost/price', () => {
     assert.deepEqual(getPositionAssetDisplay(holding()), {
-      name: '삼성전자', englishName: '(005930)', quantity: '보유수량 0.12345678 주', value: '1,120,000원', pnl: '+1,000원', returnRate: '+4.82%', performance: '+1,000원 (+4.82%)', direction: 'rise', notice: null,
+      name: '삼성전자', englishName: '(005930)', quantity: '보유수량 0.12345678 주', value: '1,120,000원', krwValue: null, pnl: '+1,000원', returnRate: '+4.82%', performance: '+1,000원 (+4.82%)', direction: 'rise', notice: null,
     });
   });
   for (const assetType of ['us_stock', 'crypto', 'domestic_stock']) {
     it(`${assetType} follows the valuation currency instead of guessing from asset type`, () => {
       const position = holding('usd');
       Object.assign(position, { assetType, currencyCode: 'KRW' });
-      Object.assign(position.valuation, { priceCurrency: 'USD', positionValue: '530.25', unrealizedPnl: '-11.6', returnRate: '-2.14' });
+      Object.assign(position.valuation, { priceCurrency: 'USD', positionValue: '530.25', positionValueKrw: '742350', unrealizedPnl: '-11.6', returnRate: '-2.14' });
       const display = getPositionAssetDisplay(position);
       assert.equal(display.value, '$530.25');
+      assert.equal(display.pnl, '-$11.60');
       assert.equal(display.returnRate, '-2.14%');
+      assert.equal(display.krwValue, '약 742,350원');
       assert.equal(display.direction, 'fall');
     });
   }
+  it('groups large holding quantities with thousands commas', () => {
+    const position = holding('ada', { assetType: 'crypto', market: 'BINANCE', symbol: 'ADAUSDT', quantity: '3710.77547' });
+    assert.equal(getPositionAssetDisplay(position).quantity, '보유수량 3,710.77547 ADA');
+  });
   it('a US holding leads with its Korean name and keeps `(English) · SYMBOL`; without its market it stays English', () => {
     const position = holding('usd');
     Object.assign(position, { assetType: 'us_stock', name: 'Apple Inc.', symbol: 'AAPL', market: 'NAS' });
@@ -36,7 +42,7 @@ describe('Home/Wallet holding value and unrealized return', () => {
     const position = holding();
     Object.assign(position.valuation, { returnRate: '0', unrealizedPnl: '0' });
     assert.equal(getPositionAssetDisplay(position).direction, 'neutral');
-    assert.equal(getPositionAssetDisplay(position).returnRate, '0%');
+    assert.equal(getPositionAssetDisplay(position).returnRate, '0.00%');
     Object.assign(position.valuation, { returnRate: null, positionValue: null, unrealizedPnl: null });
     const display = getPositionAssetDisplay(position);
     assert.equal(display.value, '-');

@@ -1,5 +1,4 @@
 import React, {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -34,6 +33,12 @@ import {
   readSelectedAccountId,
   writeSelectedAccountId,
 } from './selectionStorage';
+import {
+  TradingAccountContext,
+  useOptionalTradingAccount,
+} from './tradingAccountContextRef';
+
+export { useOptionalTradingAccount };
 
 /**
  * THE single source of truth for "which trading account is this screen about"
@@ -92,9 +97,11 @@ export type TradingAccountContextValue = {
   handleSelectedAccountMissing: () => Promise<void>;
 };
 
-const TradingAccountContext = createContext<TradingAccountContextValue | null>(
-  null,
-);
+/**
+ * Account context instance lives in `tradingAccountContextRef.ts` so read-only
+ * hooks (e.g. market row held indicators) can read it without importing
+ * AsyncStorage-backed storage helpers.
+ */
 
 export function TradingAccountProvider({ children }: PropsWithChildren) {
   const [capabilityRevision, setCapabilityRevision] = useState(0);

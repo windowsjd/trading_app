@@ -22,19 +22,24 @@ export function HomeHeaderTitle({ mode }: { mode: HomeHeaderMode }) {
   const { width, fontScale } = useWindowDimensions();
   const layout = homeHeaderLayout(width, fontScale, mode);
   const season = mode === 'season' ? homeSeasonHeaderLayout(width, fontScale, Platform.OS, SEASON_PERIOD_SHAPE) : null;
-  return <AccountSwitcher homeHeader maxWidth={layout.titleMaxWidth} titleFontCap={layout.titleFontCap}
+  const switcher = <AccountSwitcher homeHeader maxWidth={layout.titleMaxWidth} titleFontCap={layout.titleFontCap}
     changeFontCap={layout.changeFontCap}
     seasonPeriodCaps={season ? { title: season.titleFontCap, period: season.periodFontCap } : undefined} />;
+  // Native toolbars already inset headerLeft by 16dp; elements' web header does not.
+  return Platform.OS === 'web' ? <View style={{ paddingLeft: 16 }}>{switcher}</View> : switcher;
 }
 
 /** Home's headerRight: 퀘스트 (beginner), 가이드 + 보상 (general), nothing for a season account. */
 export function HomeHeaderActions({ mode, onReward }: { mode: HomeHeaderMode; onReward?: () => void }) {
   const { width, fontScale } = useWindowDimensions();
   const { iconOnly } = homeHeaderLayout(width, fontScale, mode);
-  if (mode === 'beginner') return <HomeQuestButton iconOnly={iconOnly} />;
+  const webInset = Platform.OS === 'web' ? { paddingRight: 16 } : undefined;
+  if (mode === 'beginner') {
+    return webInset ? <View style={webInset}><HomeQuestButton iconOnly={iconOnly} /></View> : <HomeQuestButton iconOnly={iconOnly} />;
+  }
   if (mode !== 'general') return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: iconOnly ? 4 : 8 }}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: iconOnly ? 4 : 8 }, webInset]}>
       <HomeGuideButton iconOnly={iconOnly} />
       {onReward ? <HomeRewardButton iconOnly={iconOnly} onPress={onReward} /> : null}
     </View>

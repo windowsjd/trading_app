@@ -19,7 +19,7 @@ const summary = (lines: ReturnType<typeof build>) => lines.map((line) => [line.k
 
 describe('futures chart lines', () => {
   it('the position: its average entry price with the card\'s own leverage ROI, only while the Mark is fresh', () => {
-    assert.deepEqual(summary(build({ positions: [position()] })), [['average', '롱 진입가', 67000.5, '+12.5%']]);
+    assert.deepEqual(summary(build({ positions: [position()] })), [['average', '롱 진입가', 67000.5, '+12.50%']]);
     assert.deepEqual(summary(build({ positions: [position({ direction: 'short', roi: '-38.25' })] })), [['average', '숏 진입가', 67000.5, '-38.25%']]);
     // A read older than 5 s, a Mark that is not fresh or stale evidence: the price only.
     for (const input of [{ evaluatedAt: at(6000) }, { positions: [position({ markState: 'stale' })] },
@@ -64,7 +64,7 @@ describe('futures chart lines', () => {
       ],
       protections: protections(),
     });
-    assert.deepEqual(summary(lines), [['average', '롱 진입가', 67000.5, '+12.5%'], ['trigger', '손절가', 62000, null],
+    assert.deepEqual(summary(lines), [['average', '롱 진입가', 67000.5, '+12.50%'], ['trigger', '손절가', 62000, null],
       ['trigger', '익절가', 80000, null], ['trigger', '손절가', 61000, null]]);
     assert.equal(build({ positions: [position()], protections: protections({ canMonitorFutures: false }) }).length, 1);
     // Without the position, its 손절가/익절가 are not drawn.

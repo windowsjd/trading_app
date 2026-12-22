@@ -134,6 +134,7 @@ describe('touch coverage and exclusions', () => {
     assert.equal(MarketAssetRow.compare(props, { ...props, ticker: { ...props.ticker } }), false);
     assert.equal(MarketAssetRow.compare(props, { ...props, isStale: true }), false);
     assert.equal(MarketAssetRow.compare(props, { ...props, item: { ...props.item } }), false);
+    assert.equal(MarketAssetRow.compare(props, { ...props, held: true }), false);
     assert.equal(MarketAssetRow.compare(props, { ...props, onPress: () => {} }), false);
   });
 });

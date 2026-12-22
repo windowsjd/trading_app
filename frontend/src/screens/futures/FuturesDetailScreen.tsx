@@ -39,13 +39,14 @@ import {
   futuresPreviousUtcDayStart,
 } from '../../features/futures/detailDisplay';
 import { freshFuturesReference, futuresServerNow } from '../../features/futures/policy';
+import { futuresHolding, getFuturesPositionDisplay } from '../../features/futures/positionDisplay';
 import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { resolveAccountBinding } from '../../features/tradingAccount/accountBinding';
 import { usdKrwRefetchDelay } from '../../features/tradingAccount/homePortfolio';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import { BUY_COLOR, SELL_COLOR } from '../../features/order/sideColors';
 import { getCurrentFxRate } from '../../features/wallet/api';
-import { formatAssetPrice } from '../../utils/format';
+import { formatAssetPrice, formatFixedSignedPercent } from '../../utils/format';
 import FuturesCandleChart from './FuturesCandleChart';
 import FuturesInstrumentSheet from './FuturesInstrumentSheet';
 
@@ -150,13 +151,14 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
   // A beginner's new entry is gated as on the order screen. With a position on
   // this contract (or positions unknown) the order screen shows that
   // position's terms and decides, so the detail never blocks the way there.
+  // Signed-in members also see a 1-line summary strip when they hold a position here.
   const learning = useLearningAccess(accountId);
   // The same account test useLearningAccess applies.
   const beginner = selectedAccount?.id === accountId && selectedAccount.mode === 'beginner';
   const positions = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.futures.positions(accountId),
     queryFn: ({ signal }) => getFuturesPositions(accountId, signal),
-    enabled: focused && bound && beginner,
+    enabled: focused && !guest && bound && !!accountId,
     retry: false,
   });
   if (!guest && binding.state === 'loading') return <FullPageLoading message="선물 계정을 확인하고 있습니다." />;
@@ -193,7 +195,10 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
   };
   const tradable = !!instrument;
   const heldPositions = positions.data?.tradingAccountId === accountId ? positions.data.positions : undefined;
-  const heldHere = heldPositions?.some((position) => position.instrumentId === instrumentId && Number(position.quantity) > 0);
+  const contractPositions = heldPositions?.filter((position) => position.instrumentId === instrumentId && Number(position.quantity) > 0) ?? [];
+  const heldHere = heldPositions ? contractPositions.length > 0 : undefined;
+  const positionsEvaluatedAt = positions.data?.tradingAccountId === accountId ? positions.data.evaluatedAt : undefined;
+  const positionsNow = futuresServerNow(positions.data?.tradingAccountId === accountId ? positions.data : undefined, clock);
   const entryGate = (direction: 'long' | 'short') =>
     beginner && heldHere === false ? learning.gate(direction === 'short' ? 'futuresShortOpen' : 'futuresLongOpen') : null;
   const shortGate = entryGate('short');
@@ -268,6 +273,36 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
             displayPriceDecimals={decimals ?? 2} currentPrice={lastFresh ? last : null}
             timeframe={timeframe} onTimeframeChange={setTimeframe} />
         </ScrollView>
+        {!guest && contractPositions.length > 0 ? (
+          <View testID="futures-detail-position-strip" style={styles.positionStripGroup}>
+            {contractPositions.map((position) => {
+              const display = getFuturesPositionDisplay(futuresHolding(position), positionsEvaluatedAt, positionsNow);
+              const roiText = display.fresh ? formatFixedSignedPercent(position.roi) : '-';
+              const roiStyle = display.pnlDirection === 'rise' ? styles.up : display.pnlDirection === 'fall' ? styles.down : null;
+              const entryText = formatAssetPrice(position.averageEntryPrice, 'USD', decimals);
+              const liqText = position.marginMode === 'isolated'
+                ? (display.fresh && position.risk
+                    ? (position.risk.liquidationPrice === null ? '-' : formatAssetPrice(position.risk.liquidationPrice, 'USD', decimals))
+                    : '-')
+                : '교차';
+              const sideText = position.direction === 'long' ? '롱' : '숏';
+              return (
+                <View
+                  key={position.id}
+                  testID={`futures-detail-position-${position.id}`}
+                  accessible
+                  accessibilityLabel={`내 ${sideText} ${position.leverage}배 포지션, 평단가 ${entryText}, 수익률 ${roiText}, 청산가 ${liqText}`}
+                  style={styles.positionStrip}
+                >
+                  <Text style={styles.positionTag}>내 포지션 · {sideText} {position.leverage}x</Text>
+                  <Text style={styles.positionMetric} numberOfLines={1}>
+                    평단 {entryText} · <Text style={[styles.positionRoi, roiStyle]}>{roiText}</Text> · 청산 {liqText}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
         <View style={{ ...styles.footer, paddingBottom: styles.footer.paddingBottom + insets.bottom }} testID="futures-detail-actions">
           <View style={styles.action}>
             <CTAButton testID="futures-detail-short" label="숏(Short)" state={tradable ? 'enabled' : 'disabled'}
@@ -330,6 +365,41 @@ const styles = {
   card: { margin: 16, padding: 16, gap: 10, borderRadius: 14, borderWidth: 1, borderColor: semantic.border, backgroundColor: semantic.surface },
   unbound: { alignSelf: 'stretch' as const },
   heading: { fontSize: 17, fontWeight: '700' as const, color: semantic.text },
+  positionStripGroup: {
+    flexShrink: 0,
+    borderTopWidth: 1,
+    borderTopColor: semantic.border,
+    backgroundColor: semantic.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  positionStrip: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    columnGap: 8,
+    rowGap: 2,
+  },
+  positionTag: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '700' as const,
+    color: semantic.text,
+    flexShrink: 0,
+  },
+  positionMetric: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: semantic.secondary,
+    fontVariant: ['tabular-nums' as const],
+    flexShrink: 1,
+  },
+  positionRoi: {
+    fontWeight: '700' as const,
+    fontVariant: ['tabular-nums' as const],
+  },
   footer: {
     flexShrink: 0,
     flexDirection: 'row' as const,

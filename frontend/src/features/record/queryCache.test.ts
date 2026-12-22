@@ -11,9 +11,9 @@ const { QueryClient, QueryObserver, InfiniteQueryObserver } = require('@tanstack
 
 function assertMyCount(tree: any, count: number) {
   const row = elements(tree, 'Text').find((n: any) =>
-    Array.isArray(n.props.children) && n.props.children[0] === '참여 시즌 수 ');
-  assert.ok(row, 'MY should render the participation count');
-  assert.equal(row.props.children[1], count);
+    n.props.testID === 'my-quick-seasons-value');
+  assert.equal(row !== undefined, true, 'MY should render the participation count');
+  assert.equal(row.props.children, `${count}개`);
 }
 
 function assertCacheShapes(h: any) {

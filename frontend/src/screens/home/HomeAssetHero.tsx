@@ -5,7 +5,7 @@ import { financial } from '../../theme/financialColors';
 import { TEST_IDS } from '../../constants/testIds';
 import type { TradingAccountPortfolioSummaryDto, TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
 import { homeUnrealizedPnlKrw } from '../../features/tradingAccount/homePortfolio';
-import { formatKrw, formatPercent } from '../../utils/format';
+import { formatFixedPercent, formatKrw } from '../../utils/format';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
 import { GuestSignInActions } from '../../components/guest/GuestSignIn';
 import { fitHeroTotal, heroTotalWidth, HERO_ASIDE_GAP, HERO_TOTAL_FONT_SIZE, HERO_TOTAL_MIN_FONT_SIZE } from './heroTotalFit';
@@ -99,7 +99,7 @@ export default function HomeAssetHero({ summary, finalResult, settled = false, c
               <Text style={performanceStyle(result.returnRate)}>
                 {result.returnRate === null || result.returnRate === undefined
                   ? '알 수 없음'
-                  : `${formatPercent(result.returnRate)}%`}
+                  : `${formatFixedPercent(result.returnRate)}%`}
               </Text>
             </Text>
             {/* Spot + futures Mark unrealized PnL in one line. */}

@@ -102,4 +102,34 @@ describe('shared PositionAssetRow', () => {
       }
     });
   }
+
+  it('formats USD holdings with fixed 2-decimal amounts, comma-grouped quantity, and KRW secondary equivalent', () => {
+    const position = holding('ada', {
+      assetType: 'crypto',
+      market: 'BINANCE',
+      symbol: 'ADAUSDT',
+      name: 'Cardano',
+      currencyCode: 'USD',
+      quantity: '3710.77547000',
+      valuation: {
+        state: 'available',
+        currentPrice: '0.1272',
+        priceCurrency: 'USD',
+        positionValue: '472.01',
+        positionValueKrw: '660814',
+        unrealizedPnl: '-429.5',
+        unrealizedPnlKrw: '-601300',
+        returnRate: '-47.64',
+        assetPriceSnapshotId: 'snap',
+        priceEffectiveAt: '',
+        priceCapturedAt: '',
+        priceSource: null,
+      },
+    });
+    const tree = Row({ position, testID: 'holding', onPress() {} });
+    assert.equal(find(tree, 'holding-quantity').props.children, '보유수량 3,710.77547 ADA');
+    assert.equal(find(tree, 'holding-value').props.children, '$472.01');
+    assert.equal(find(tree, 'holding-return').props.children, '-$429.50 (-47.64%)');
+    assert.equal(find(tree, 'holding-krw-value').props.children, '약 660,814원');
+  });
 });

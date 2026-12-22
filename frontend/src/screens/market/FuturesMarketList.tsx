@@ -6,11 +6,12 @@ import { useIsFocused } from '@react-navigation/native';
 import { Text, TextInput, View, StyleSheet } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
-import { getFuturesInstruments, getFuturesMarketInstruments, isAccountFuturesInstruments, type FuturesInstruments, type FuturesMarketInstruments } from '../../features/futures/api';
+import { getFuturesInstruments, getFuturesMarketInstruments, getFuturesPositions, isAccountFuturesInstruments, type FuturesInstruments, type FuturesMarketInstruments } from '../../features/futures/api';
 import { guestRefetchInterval, isGuestBrowsing, isGuestSignInRequired, retryGuestRead } from '../../features/auth/guestBrowsing';
 import { futuresMarketRow, sortFuturesMarket } from '../../features/futures/marketList';
 import MarketSortControl from '../../features/market/MarketSortControl';
 import MarketAssetRow from '../../features/market/MarketAssetRow';
+import { useHeldFuturesInstrumentIds } from '../../features/market/useHeldAssetIds';
 import type { MarketSort } from '../../features/market/marketSort';
 import ErrorState from '../../components/states/ErrorState';
 import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
@@ -45,6 +46,7 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
   const [search, setSearch] = useState('');
   const [ranking, setRanking] = useState(0);
   const live = active && focused;
+  const heldInstrumentIds = useHeldFuturesInstrumentIds(guest ? null : selectedAccountId, live, getFuturesPositions);
   const query = useQuery<FuturesInstruments | FuturesMarketInstruments>({
     queryKey: guest ? QUERY_KEYS.futuresMarket.instruments() : QUERY_KEYS.tradingAccount.futures.instruments(selectedAccountId ?? ''),
     queryFn: ({ signal }) => (guest ? getFuturesMarketInstruments(signal) : getFuturesInstruments(selectedAccountId, signal)),
@@ -96,7 +98,7 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
   // A guest's market data carries no capabilities: no trading notice.
   const tradingMode = data && isAccountFuturesInstruments(data) ? data.capabilities.tradingMode : null;
   return { state, error: query.error, retry: () => void query.refetch(), tradingMode,
-    search, setSearch, rows, press };
+    search, setSearch, rows, heldInstrumentIds, press };
 }
 
 export type FuturesMarket = ReturnType<typeof useFuturesMarket>;
@@ -128,7 +130,7 @@ export function FuturesMarketRows({ market }: { market: FuturesMarket }) {
   if (market.state === 'loading') return <Text style={styles.text}>선물 상품을 확인하고 있습니다.</Text>;
   return <View testID="futures-market-list">
     {market.rows.map(({ id, item }, index) => (
-      <MarketAssetRow key={id} item={item} onPress={market.press} testID={`futures-market-${id}`} changeTestID={`futures-change-${id}`}
+      <MarketAssetRow key={id} item={item} held={market.heldInstrumentIds.has(id)} onPress={market.press} testID={`futures-market-${id}`} changeTestID={`futures-change-${id}`}
         last={index === market.rows.length - 1} />
     ))}
     {!market.rows.length ? <Text style={styles.text}>현재 조회 가능한 선물 상품이 없습니다.</Text> : null}

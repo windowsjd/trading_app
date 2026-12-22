@@ -218,7 +218,7 @@ export default function MainTabs(props: MainTabsScreenProps) {
             title: 'MY',
             tabBarAccessibilityLabel: position('MY', 5),
             tabBarIcon: ({ color, size, focused }) => (
-              <TabBarIcon focused={focused} name="menu" color={color} size={size} />
+              <TabBarIcon focused={focused} name="profile" color={color} size={size} />
             ),
           }}
         />

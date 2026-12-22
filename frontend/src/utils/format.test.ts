@@ -4,10 +4,14 @@ import { test } from 'node:test';
 import {
   formatCurrency,
   formatDisplayDecimal,
+  formatFixedMoneyDecimal,
+  formatFixedPercent,
+  formatFixedSignedPercent,
   formatKstDateTime,
   formatKrw,
   formatMoney,
   formatPercent,
+  formatQuantityDecimal,
   formatUsd,
   getAssetNameSubline,
   getAssetNameDisplay,
@@ -208,6 +212,32 @@ test('formatPercent', async (t) => {
     assert.equal(formatPercent(5.256), '5.26');
     assert.equal(formatPercent(-0.001), '0');
   });
+});
+
+test('fixed 2-decimal display formatters and quantity comma formatting', () => {
+  assert.equal(formatFixedPercent('0'), '0.00');
+  assert.equal(formatFixedPercent('-0.5'), '-0.50');
+  assert.equal(formatFixedPercent('0.1'), '0.10');
+  assert.equal(formatFixedPercent('-0.001'), '0.00');
+  assert.equal(formatFixedPercent(null), '-');
+
+  assert.equal(formatFixedSignedPercent('0'), '0.00%');
+  assert.equal(formatFixedSignedPercent('-0.5'), '-0.50%');
+  assert.equal(formatFixedSignedPercent('0.1'), '+0.10%');
+  assert.equal(formatFixedSignedPercent('-47.64'), '-47.64%');
+  assert.equal(formatFixedSignedPercent('-0.001'), '0.00%');
+  assert.equal(formatFixedSignedPercent(null), '-');
+
+  assert.equal(formatFixedMoneyDecimal('-429.5', 'USD', true), '-$429.50');
+  assert.equal(formatFixedMoneyDecimal('472.01', 'USD'), '$472.01');
+  assert.equal(formatFixedMoneyDecimal('0', 'USD', true), '$0.00');
+  assert.equal(formatFixedMoneyDecimal('1000', 'KRW', true), '+1,000원');
+
+  assert.equal(formatQuantityDecimal('3710.77547000'), '3,710.77547');
+  assert.equal(formatQuantityDecimal('10.000000'), '10');
+  assert.equal(formatQuantityDecimal('0.00080500'), '0.000805');
+  assert.equal(formatQuantityDecimal('1234567'), '1,234,567');
+  assert.equal(formatQuantityDecimal(null), '-');
 });
 
 test('getAssetNameDisplay', async (t) => {

@@ -428,4 +428,18 @@ describe('futures contract detail in guest browsing (2026-10-30)', () => {
     assert.equal(h.reads.includes('/futures/instruments'), false);
     assert.deepEqual([...new Set(h.readConfigs.map((read: any) => read.public))], [false]);
   });
+
+  it('shows a 1-line position summary strip (entry, ROI, liquidation price) when a position is held', async (t) => {
+    const held = futuresHarness({ screen: 'detail', position: true });
+    await held.start(); t.after(held.close);
+    const strip = held.node('futures-detail-position-strip');
+    assert.equal(strip !== undefined, true);
+    const row = held.node('futures-detail-position-A:position');
+    assert.equal(row !== undefined, true);
+    assert.match(row.props.accessibilityLabel, /내 롱 100배 포지션, 평단가 \$100, 수익률 .+, 청산가 /);
+
+    const flat = futuresHarness({ screen: 'detail', position: false });
+    await flat.start(); t.after(flat.close);
+    assert.equal(flat.node('futures-detail-position-strip') === undefined, true);
+  });
 });

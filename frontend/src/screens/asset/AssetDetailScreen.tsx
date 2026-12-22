@@ -1,18 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAssetDetail } from '../../features/asset/api';
+import { findAccountPosition, getTradingAccountPositions } from '../../features/tradingAccount/api';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import QuestTarget from '../../features/quest/QuestTarget';
 import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import { useTradingGuideFacts } from '../../features/quest/useTradingGuideFacts';
 import { semantic } from '../../theme/tokens';
+import { financial } from '../../theme/financialColors';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from '../../theme/native';
+import { StyleSheet, Text, View } from '../../theme/native';
 import { SafeAreaView, useSafeAreaInsets } from '../../theme/safeArea';
 import type { AssetDetailScreenProps } from '../../app/navigation/types';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import { BUY_COLOR, SELL_COLOR } from '../../features/order/sideColors';
 import { TEST_IDS } from '../../constants/testIds';
+import { formatAssetPrice, formatFixedSignedPercent, getFinancialDirection } from '../../utils/format';
 import CTAButton from '../../components/common/CTAButton';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
 import { AssetMarketChart } from './AssetChartScreen';
@@ -71,6 +74,27 @@ export function AssetDetailContent({
   useEffect(() => {
     if (!focused) setSignInOpen(false);
   }, [focused]);
+  // Reuses the same query key as useSpotChartPriceLines so no duplicate request is issued.
+  const positionQuery = useQuery({
+    queryKey: QUERY_KEYS.tradingAccount.positions(accountId ?? '', { assetId, limit: 20 }),
+    queryFn: () => getTradingAccountPositions(accountId ?? '', { assetId, limit: 20, offset: 0 }),
+    enabled: focused && !guest && !!accountId,
+  });
+  const positionData =
+    !guest && accountId && positionQuery.data && (!positionQuery.data.tradingAccountId || positionQuery.data.tradingAccountId === accountId)
+      ? positionQuery.data
+      : undefined;
+  const heldPosition = findAccountPosition(positionData, assetId);
+  const hasHeldPosition = !!heldPosition && Number(heldPosition.quantity) > 0;
+  const heldAvgCost = hasHeldPosition
+    ? formatAssetPrice(heldPosition.averageCost, heldPosition.currencyCode, detail.data?.asset.displayPriceDecimals)
+    : '-';
+  const heldReturnRate = hasHeldPosition && heldPosition.valuation.state !== 'unavailable'
+    ? formatFixedSignedPercent(heldPosition.valuation.returnRate)
+    : '-';
+  const heldDirection = hasHeldPosition && heldPosition.valuation.state !== 'unavailable'
+    ? getFinancialDirection(heldPosition.valuation.returnRate)
+    : 'neutral';
   const openOrder = (side: 'buy' | 'sell') => {
     if (guest) {
       setSignInOpen(true);
@@ -98,6 +122,22 @@ export function AssetDetailContent({
           ) : null}
         />
       </View>
+      {hasHeldPosition ? (
+        <View
+          testID="asset-detail-holding-strip"
+          accessible
+          accessibilityLabel={`내 보유, 평단가 ${heldAvgCost}, 수익률 ${heldReturnRate}`}
+          style={styles.holdingStrip}
+        >
+          <Text style={styles.holdingTag}>내 보유</Text>
+          <Text style={styles.holdingMetric} numberOfLines={1}>
+            평단 {heldAvgCost} · 수익률{' '}
+            <Text style={[styles.holdingRate, heldDirection === 'rise' ? styles.up : heldDirection === 'fall' ? styles.down : null]}>
+              {heldReturnRate}
+            </Text>
+          </Text>
+        </View>
+      ) : null}
       <View style={{ ...styles.footer, paddingBottom: styles.footer.paddingBottom + insets.bottom }} testID="asset-order-actions">
         <QuestTarget id="asset-sell" style={styles.actionSlot}><CTAButton
           testID={TEST_IDS.assetDetail.openSellOrder}
@@ -127,6 +167,25 @@ export function AssetDetailContent({
 const styles = StyleSheet.create({
   screen: { flex: 1, minHeight: 0, backgroundColor: semantic.screen },
   content: { flex: 1, minHeight: 0 },
+  holdingStrip: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 8,
+    rowGap: 2,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: semantic.border,
+    backgroundColor: semantic.surface,
+  },
+  holdingTag: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: semantic.text, flexShrink: 0 },
+  holdingMetric: { fontSize: 12, lineHeight: 18, color: semantic.secondary, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  holdingRate: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  up: { color: financial.rise },
+  down: { color: financial.fall },
   footer: {
     flexShrink: 0,
     flexDirection: 'row',

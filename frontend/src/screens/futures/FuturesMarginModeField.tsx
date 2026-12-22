@@ -26,8 +26,14 @@ export default function FuturesMarginModeField({ value, onChange, disabled }: {
   const [help, setHelp] = useState(false);
   return (
     <View style={styles.group}>
-      <View style={styles.title}>
-        <Text style={styles.label}>증거금 모드</Text>
+      <View style={styles.row}>
+        <View style={styles.segmentWrap}>
+          <SegmentedControl testID="futures-margin-mode" accessibilityLabel="증거금 모드" compact value={value} onChange={onChange}
+            options={(['isolated', 'cross'] as const).map((mode) => ({
+              key: mode, label: mode === 'isolated' ? '격리' : '교차', accessibilityLabel: MARGIN_LABEL[mode],
+              testID: `futures-margin-${mode}`, disabled,
+            }))} />
+        </View>
         <ActionPressable
           testID="futures-margin-info"
           accessibilityRole="button"
@@ -38,17 +44,12 @@ export default function FuturesMarginModeField({ value, onChange, disabled }: {
           onPress={() => setHelp(true)}
           style={styles.info}
         >
-          <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
+          <Svg width={15} height={15} viewBox="0 0 24 24" aria-hidden>
             <Path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.5" fill="none" stroke={colors.secondary}
               strokeWidth={2} strokeLinecap="round" />
           </Svg>
         </ActionPressable>
       </View>
-      <SegmentedControl testID="futures-margin-mode" accessibilityLabel="증거금 모드" compact value={value} onChange={onChange}
-        options={(['isolated', 'cross'] as const).map((mode) => ({
-          key: mode, label: mode === 'isolated' ? '격리' : '교차', accessibilityLabel: MARGIN_LABEL[mode],
-          testID: `futures-margin-${mode}`, disabled,
-        }))} />
       <SheetPortal>
         <InlineBottomSheet testID="futures-margin-info-sheet" title="증거금 모드" floating visible={help} onClose={() => setHelp(false)}>
           <ScrollView style={styles.scroll} bounces={false}>
@@ -74,10 +75,10 @@ export default function FuturesMarginModeField({ value, onChange, disabled }: {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 4, minWidth: 0 },
-  title: { flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 0 },
-  label: { fontSize: 12, color: semantic.muted, flexShrink: 1 },
-  info: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  group: { minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0 },
+  segmentWrap: { flex: 1, minWidth: 0 },
+  info: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   help: { gap: 16, paddingHorizontal: 4, paddingBottom: 8 },
   term: { gap: 4 },

@@ -1755,10 +1755,7 @@ export function OrderForm({
         onClose={() => setSuccessState(clearOrderSuccess())}
         onGoOrderHistory={() => {
           setSuccessState(clearOrderSuccess());
-          rootNavigation.navigate('MainTabs', {
-            screen: 'MyTab',
-            params: { screen: 'Record', initial: false, params: { screen: 'RecordSeasonList' } },
-          });
+          rootNavigation.navigate('TradeHistory', { accountId });
         }}
         onGoHome={() => {
           setSuccessState(clearOrderSuccess());

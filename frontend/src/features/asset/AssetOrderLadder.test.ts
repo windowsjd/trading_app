@@ -29,9 +29,28 @@ describe('compact trading depth presentation', () => {
       const scrolls = renderer.root.findAllByType('ScrollView');
       assert.equal(scrolls.length, 2);
       assert.ok(scrolls.every((scroll: any) => scroll.props.horizontal));
+      assert.equal(JSON.stringify(renderer.toJSON()).includes('호가 좌우로 밀기'), false);
       assert.equal(renderer.root.findByProps({ testID: 'canonical-price' }).props.children, '$777.1234');
     });
   }
+  it('abbreviates displayed depth quantities while keeping exact values for accessibility and no tap-to-fill', (t) => {
+    const h = interactionHarness();
+    const Ladder = h.load('src/features/asset/AssetOrderLadder.tsx').default;
+    const book = {
+      assetId: 'ada', priceUnit: 'USDT', quantityUnit: 'ADA', capturedAt: '2026-10-18T00:00:00.000Z',
+      asks: [{ price: '0.4512', quantity: '1234.56' }],
+      bids: [{ price: '0.4511', quantity: '3420000' }],
+    };
+    const renderer = h.render(React.createElement(Ladder, { book, statusMessage: null, currentPrice: React.createElement('Text', null, '$0.4512') }));
+    t.after(() => act(() => renderer.unmount()));
+    const ask = renderer.root.findByProps({ testID: 'asset-order-book-asks-1' });
+    const bid = renderer.root.findByProps({ testID: 'asset-order-book-bids-1' });
+    assert.equal(ask.children[1].props.children, '1.2K');
+    assert.equal(bid.children[1].props.children, '3.4M');
+    assert.match(ask.props.accessibilityLabel, /1,234\.56 ADA/);
+    assert.match(bid.props.accessibilityLabel, /3,420,000 ADA/);
+    assert.equal(renderer.root.findAllByType('Pressable').length, 0, 'no tap-to-fill');
+  });
   it('shows status and current price without inventing depth during loading', (t) => {
     const h = interactionHarness(); const Ladder = h.load('src/features/asset/AssetOrderLadder.tsx').default;
     const renderer = h.render(React.createElement(Ladder, { book: null, statusMessage: '호가 정보를 불러오는 중입니다.', currentPrice: React.createElement('Text', null, '$763.79') }));

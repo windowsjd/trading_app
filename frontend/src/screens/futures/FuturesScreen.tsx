@@ -81,6 +81,7 @@ import {
   futuresAmountRatio,
   futuresEntryCapacity,
   futuresEntryEstimate,
+  futuresEstimatedLiquidationPrice,
   futuresPrice,
   futuresQuantityForAmount,
 } from "../../features/futures/orderSizing";
@@ -877,6 +878,20 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       estimateLines.push(`${leverageChange ? '이번 주문 ' : ''}예상 증거금 $${formatUsd(estimate.margin)}`);
       if (estimate.fee !== null) estimateLines.push(`예상 수수료 $${formatUsd(estimate.fee)}`);
     }
+    const estimatedLiq = futuresEstimatedLiquidationPrice({
+      marginMode: orderMarginMode,
+      direction: orderDirection,
+      leverage: Number(selectedLeverage),
+      quantity: sizing.quantity,
+      price: basisPrice,
+      feeRate,
+      position: position ?? null,
+    });
+    estimateLines.push(
+      estimatedLiq.state === 'ready' && instrument
+        ? `예상 청산가 ${formatAssetPrice(estimatedLiq.price, 'USD', instrument.underlying.displayPriceDecimals)}`
+        : '예상 청산가 -',
+    );
   }
   const freeCollateral = collateralKnown ? data.collateral.freeCollateral : null;
   // The Futures wallet for a new entry or an increase only (a reduce or close
@@ -1033,20 +1048,26 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                   </Text>
                 ) : null}
                 <View ref={questGuideTarget('futures-margin')} collapsable={false} style={styles.controls}>
-                  <FuturesMarginModeField value={marginMode} onChange={(value) => { setMarginChoice(value); clearFailure(); }} disabled={locked} />
+                  <View testID="futures-margin-leverage-row" style={[styles.controlsRow, width / fontScale < 280 && styles.controlsRowStacked]}>
+                    <View style={styles.marginSlot}>
+                      <FuturesMarginModeField value={marginMode} onChange={(value) => { setMarginChoice(value); clearFailure(); }} disabled={locked} />
+                    </View>
+                    <View style={styles.leverageSlot}>
+                      <FuturesLeverageSelect
+                        leverage={Number(leverage)}
+                        disabled={locked}
+                        sheet={locked ? null : leverageSheet}
+                        onSheetChange={setLeverageSheet}
+                        onChange={(value) => { setLeverageChoice(String(value)); clearFailure(); }}
+                      />
+                    </View>
+                  </View>
                   {marginLocked && position ? (
                     <Text testID="futures-margin-locked" accessibilityLiveRegion="polite" style={styles.error}>
                       보유 {position.direction === 'long' ? '롱' : '숏'} 포지션은 {position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어요.
                       {' '}{position.marginMode === 'cross' ? '교차' : '격리'}로만 추가할 수 있어요.
                     </Text>
                   ) : null}
-                  <FuturesLeverageSelect
-                    leverage={Number(leverage)}
-                    disabled={locked}
-                    sheet={locked ? null : leverageSheet}
-                    onSheetChange={setLeverageSheet}
-                    onChange={(value) => { setLeverageChoice(String(value)); clearFailure(); }}
-                  />
                   {leverageChange && !marginLocked ? (
                     <View testID="futures-leverage-change-notice" style={styles.leverageNotice}>
                       <Text style={styles.leverageNoticeTitle}>
@@ -1405,8 +1426,12 @@ const styles = StyleSheet.create({
   priceColumn: { flex: 1, minWidth: 0, overflow: 'hidden' },
   pendingResult: { gap: 10, padding: 12, borderRadius: 10, backgroundColor: semantic.warningSurface, minWidth: 0 },
   group: { gap: 4, minWidth: 0 },
-  // Margin mode above leverage: the narrow form column stacks its controls.
-  controls: { gap: 12, minWidth: 0 },
+  // 1-row 2-column chip layout for margin mode and leverage; stacks at very large fonts.
+  controls: { gap: 8, minWidth: 0 },
+  controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
+  controlsRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+  marginSlot: { flex: 1.55, minWidth: 0 },
+  leverageSlot: { flex: 1, minWidth: 0 },
   label: { fontSize: 12, color: semantic.muted },
   helper: { fontSize: 12, color: semantic.secondary },
   // The position's leverage would change: shown under the selector, with the

@@ -24,7 +24,7 @@ export const FRIEND_REQUESTS_POLL_MS = 30_000;
  * late delivery) still shows; coming back from the background reads at once.
  * Another screen in front or the app in the background stops it.
  */
-export function usePendingFriendRequests() {
+export function usePendingFriendRequestCount(): number {
   const focused = useIsFocused();
   const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
   useEffect(() => {
@@ -50,5 +50,14 @@ export function usePendingFriendRequests() {
     if (active && !wasActive.current && focused) void refetch({ cancelRefetch: false });
     wasActive.current = active;
   }, [appState, focused, refetch]);
-  return !query.isError && (query.data?.pages[0]?.users.length ?? 0) > 0;
+  if (query.isError) return 0;
+  const firstPage = query.data?.pages[0];
+  if (!firstPage) return 0;
+  const total = firstPage.pagination?.total;
+  if (typeof total === 'number' && Number.isFinite(total) && total >= 0) return total;
+  return firstPage.users.length;
+}
+
+export function usePendingFriendRequests() {
+  return usePendingFriendRequestCount() > 0;
 }

@@ -221,58 +221,78 @@ describe('friend API and targeted cache updates', () => {
     client.clear();
   });
 });
-/** MY 전체 with the pending-request answer the hook would give. */
-function overallMenu(pending: boolean) {
+/** Unified MY hub (`OverallScreen`) with mocked profile and pending-request count. */
+function overallMenu(pendingCount: number) {
   const navigations: string[] = [];
   const Screen = load(resolve('src/screens/my/OverallScreen.tsx'), {
     'react-native': { ScrollView: 'ScrollView', Text: 'Text', View: 'View', Platform: { OS: 'android' }, StyleSheet: { create: (value: any) => value } },
-    '../../features/friends/usePendingFriendRequests': { usePendingFriendRequests: () => pending },
+    'react-native-svg': { default: 'Svg', Path: 'Path', __esModule: true },
+    '../../theme/appearance': {
+      useAppearance: () => ({ mode: 'light', preference: 'dark', financialPreference: 'red_blue', colors: { secondary: '#536170' } }),
+    },
+    '../../features/friends/usePendingFriendRequests': { usePendingFriendRequestCount: () => pendingCount },
+    '../../features/auth/useLogout': { useLogout: () => () => {} },
+    '../../components/common/LogoutButton': { default: 'LogoutButton', __esModule: true },
+    '../../components/states/SectionSkeleton': { default: 'SectionSkeleton', __esModule: true },
+    '../../components/states/ErrorState': { default: 'ErrorState', __esModule: true },
+    './MyScreen': {
+      MyProfileOverview: 'MyProfileOverview',
+      useMyProfileSummary: () => ({
+        me: { id: 'me', nickname: 'tester', email: 'test@example.com', profileImageUrl: null, role: 'user' },
+        ranking: { tier: 'Gold', rank: '12' },
+        modeLabel: '시즌모드',
+        seasonCount: 3,
+        badgeCount: 2,
+        showsSeasonUi: true,
+        integrityFailure: null,
+        meQuery: { isError: false, error: null, refetch: async () => {} },
+        rankingQuery: { isError: false, error: null, refetch: async () => {} },
+        recordsQuery: { isError: false, error: null, refetch: async () => {} },
+        refresh: { refreshControl: null },
+      }),
+    },
   }).default;
   const tree = Screen({ navigation: { navigate: (route: string) => navigations.push(route) } });
-  const rows = elements(tree, 'Pressable');
+  const rows = elements(tree, 'Pressable').filter((node: any) => String(node.props.testID ?? '').startsWith('overall-'));
   const dots = (row: any) => elements(row, 'View').filter((node: any) => node.props.testID === 'overall-Friends-request-dot');
-  return { navigations, rows, dots, row: (route: string) => rows.find((node: any) => node.props.testID === `overall-${route}`) };
+  return { tree, navigations, rows, dots, row: (route: string) => rows.find((node: any) => node.props.testID === `overall-${route}`) };
 }
 
 describe('overall menu and server privacy setting', () => {
-  it('routes to MY, friends, records, notices, inquiry and settings', () => {
-    const menu = overallMenu(false);
+  it('places profile overview at the top and routes directly to friends, records, notices, inquiry and settings without MY 1-depth', () => {
+    const menu = overallMenu(0);
+    assert.equal(elements(menu.tree, 'MyProfileOverview').length, 1);
+    assert.equal(menu.row('My') === undefined, true);
     menu.rows.forEach((node: any) => node.props.onPress());
-    assert.deepEqual(menu.navigations, ['My', 'Friends', 'Record', 'Notices', 'Inquiry', 'Settings']);
+    assert.deepEqual(menu.navigations, ['Friends', 'Record', 'Notices', 'Inquiry', 'Settings']);
   });
-  it('every menu is an open row: no box, a hairline under it and a chevron at the end', () => {
-    const menu = overallMenu(false);
-    assert.equal(menu.rows.length, 6);
+  it('uses compact 56dp open rows with icons, meta summaries, hairlines and chevrons', () => {
+    const menu = overallMenu(0);
+    assert.equal(menu.rows.length, 5);
     for (const row of menu.rows) {
       const { borderWidth, borderRadius, backgroundColor, minHeight, paddingVertical, flexDirection, justifyContent, borderBottomColor } = row.props.style;
       assert.deepEqual([borderWidth, borderRadius, backgroundColor, minHeight, paddingVertical, flexDirection, justifyContent, borderBottomColor],
-        [undefined, undefined, undefined, 74, 24, 'row', 'space-between', semantic.border], row.props.testID);
+        [undefined, undefined, undefined, 56, 14, 'row', 'space-between', semantic.border], row.props.testID);
       assert.equal('borderBottomWidth' in row.props.style, true, row.props.testID);
-      const children = React.Children.toArray(row.props.children) as any[];
-      assert.equal(children.length, 2, row.props.testID);
-      assert.equal(elements(children[0], 'Text').length, 1, 'the label first');
-      assert.equal(children[1].type?.name, 'RowChevron', 'the chevron last');
+      assert.equal(elements(row, 'Svg').length, 1, row.props.testID);
     }
+    const settingsMeta = elements(menu.row('Settings'), 'Text').find((node: any) => node.props.testID === 'overall-Settings-meta');
+    assert.equal(settingsMeta?.props.children, '다크 · 빨강/파랑');
+    const recordMeta = elements(menu.row('Record'), 'Text').find((node: any) => node.props.testID === 'overall-Record-meta');
+    assert.equal(recordMeta?.props.children, '3개 시즌');
   });
-  it('marks 친구 with a small red dot (not a count) only while received requests wait, without moving the row', () => {
-    const none = overallMenu(false);
+  it('shows pending friend request dot and count only while received requests wait', () => {
+    const none = overallMenu(0);
     assert.equal(none.rows.some((row: any) => none.dots(row).length > 0), false, 'no dot without pending requests');
     assert.equal(none.row('Friends').props.accessibilityLabel === undefined, true);
-    const pending = overallMenu(true);
+    const pending = overallMenu(2);
     const friends = pending.row('Friends');
     const [dot] = pending.dots(friends);
     assert.equal(dot === undefined, false);
     assert.deepEqual(pending.rows.filter((row: any) => pending.dots(row).length > 0).map((row: any) => row.props.testID), ['overall-Friends']);
-    // It hangs off the label's top-right corner: absolutely placed, so the row keeps its height and the label its place.
-    const { position, top, right, width, height, borderRadius, backgroundColor } = dot.props.style;
-    assert.deepEqual([position, top, right, width, height, borderRadius, backgroundColor], ['absolute', 0, -12, 8, 8, 4, '#F04452']);
-    const label = (menu: any) => elements(menu.row('Friends'), 'Text')[0];
-    assert.deepEqual(label(pending).props.style, label(none).props.style);
-    assert.deepEqual(friends.props.style, none.row('Friends').props.style);
-    assert.equal(elements(dot, 'Text').length, 0, 'a plain dot, no number');
-    assert.equal(dot.props.pointerEvents, 'none');
-    assert.equal(dot.props.importantForAccessibility, 'no-hide-descendants');
-    assert.equal(friends.props.accessibilityLabel, '친구, 받은 친구 요청 있음');
+    const meta = elements(friends, 'Text').find((node: any) => node.props.testID === 'overall-Friends-meta');
+    assert.equal(meta?.props.children, '요청 2건');
+    assert.equal(friends.props.accessibilityLabel, '친구, 받은 친구 요청 2건');
   });
   it('renders the persisted Boolean and updates /me cache before PATCH resolves', async () => {
     const mutations: any[] = [], options: any[] = [], saved: any[] = [];

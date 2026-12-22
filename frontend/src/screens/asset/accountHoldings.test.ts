@@ -339,7 +339,7 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     await h.press('holdings-filter-all');
     const before = text(h.node('account-holdings'));
     assert.match(before, /123\.45%/);
-    assert.match(before, /-99\.5%/);
+    assert.match(before, /-99\.50%/);
     assert.match(before, /1\.12345678/);
     assert.match(before, /시세 조회 불가/);
     assert.match(before, /이전 시세/);

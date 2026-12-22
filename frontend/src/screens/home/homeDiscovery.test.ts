@@ -18,7 +18,7 @@ for (const mode of ['season', 'general']) {
     assert.deepEqual(requests.map(r => [r.limit, r.offset]), [[1, 0]]);
     if (count) {
       assert.equal(h.rows()[0].props.testID, `home-position-item-${mode}-a0`);
-      assert.equal(h.node(`home-position-item-${mode}-a0-value`).props.children, '$100');
+      assert.equal(h.node(`home-position-item-${mode}-a0-value`).props.children, '$100.00');
       assert.equal(h.node(`home-position-item-${mode}-a0-logo`) !== undefined, true, 'the market logo beside the holding');
     }
     if (count > 1) {

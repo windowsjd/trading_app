@@ -7,14 +7,14 @@ import { describePostAuthor } from '../../features/community/authorDisplay';
 import { formatCommunityTime } from '../../features/community/format';
 import ActionPressable from '../../components/common/ActionPressable';
 import CommunityIcon from '../../components/community/CommunityIcon';
-import { AssetTagChip, CommunityAvatar, CountButton, PhotoCountChip, TierMark } from './CommunityParts';
+import { AssetTagChip, CommunityAvatar, CountButton, PhotoCountChip, PostCategoryBadge, TierMark } from './CommunityParts';
 
 /**
  * One feed post (contract §4). A public author's 44dp row opens 유저 시즌 요약;
  * an anonymous author is plain text and opens nothing. The rest of the card
  * opens the post. Operators also see the report count.
  */
-export default function CommunityPostCard({ post, now, canModerate, onOpen, onOpenAuthor, onToggleLike, likeBusy }: {
+export default function CommunityPostCard({ post, now, canModerate, onOpen, onOpenAuthor, onToggleLike, likeBusy, showCategory = false }: {
   post: CommunityPostDto;
   now: number;
   canModerate: boolean;
@@ -22,6 +22,8 @@ export default function CommunityPostCard({ post, now, canModerate, onOpen, onOp
   onOpenAuthor: (userId: string) => void;
   onToggleLike: () => void;
   likeBusy: boolean;
+  /** Show 자유 / 이론 badge on cards when viewing the combined '전체' tab. */
+  showCategory?: boolean;
 }) {
   const { colors } = useAppearance();
   const author = describePostAuthor(post.author);
@@ -52,6 +54,9 @@ export default function CommunityPostCard({ post, now, canModerate, onOpen, onOp
           </View>
         )}
         <View style={{ flex: 1 }} />
+        {showCategory && PostCategoryBadge ? (
+          <PostCategoryBadge category={post.category} testID={`community-post-${post.id}-category`} />
+        ) : null}
         {post.isHot ? <CommunityIcon name="flame" size={14} color={colors.hot} /> : null}
         {/* One line: a tight row (long nickname, large fonts) shortens the nickname, never wraps the time. */}
         <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: semantic.muted, flexShrink: 0 }} maxFontSizeMultiplier={1.6}>{time}</Text>

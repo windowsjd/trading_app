@@ -70,8 +70,8 @@ import { FINAL_RANKING_NOT_QUALIFIED_LABEL } from '../../features/record/seasonF
 type Props = PortfolioScreenProps;
 
 const POSITION_TABS: Array<{ key: PortfolioAssetType; label: string }> = [
-  { key: 'domestic_stock', label: '국내 주식' },
-  { key: 'us_stock', label: '미국 주식' },
+  { key: 'domestic_stock', label: '국내주식' },
+  { key: 'us_stock', label: '미국주식' },
   { key: 'crypto', label: '암호화폐' },
 ];
 
@@ -101,10 +101,10 @@ function getAllocationSegments(
     { key: 'cash', label: '현금', value: allocation.cashKrwValue },
     {
       key: 'domestic_stock',
-      label: '국내 주식',
+      label: '국내주식',
       value: allocation.domesticStockValueKrw,
     },
-    { key: 'us_stock', label: '미국 주식', value: allocation.usStockValueKrw },
+    { key: 'us_stock', label: '미국주식', value: allocation.usStockValueKrw },
     { key: 'crypto', label: '암호화폐', value: allocation.cryptoValueKrw },
   ];
 }

@@ -86,7 +86,11 @@ const MAX_DISPLAY_PRICE_DECIMALS = 8;
  * rounding is done on the digits. Returns null for anything non-decimal
  * (exponent strings included) so the caller can fall back.
  */
-function toFixedDecimalString(value: string, decimals: number): string | null {
+function toFixedDecimalString(
+  value: string,
+  decimals: number,
+  trim = true,
+): string | null {
   const trimmed = value.trim();
   const match = /^([+-]?)(\d+)(?:\.(\d*))?$/u.exec(trimmed);
   if (!match) return null;
@@ -124,12 +128,11 @@ function toFixedDecimalString(value: string, decimals: number): string | null {
   const fractionPart = kept.slice(integerLength);
   const isZero = !/[1-9]/u.test(kept);
   const sign = rawSign === '-' && !isZero ? '-' : '';
+  const combined = `${sign}${withThousandsSeparator(integerPart)}${
+    decimals > 0 ? `.${fractionPart}` : ''
+  }`;
 
-  return formatDisplayDecimal(
-    `${sign}${withThousandsSeparator(integerPart)}${
-      decimals > 0 ? `.${fractionPart}` : ''
-    }`,
-  );
+  return trim ? formatDisplayDecimal(combined) : combined;
 }
 
 /** KRW chart labels from API Decimal strings; preserves large integer digits. */
@@ -159,6 +162,79 @@ export function formatSignedPercent(value: string | null | undefined): string {
   const formatted = toFixedDecimalString(value, 2);
   if (formatted === null) return '-';
   return `${!formatted.startsWith('-') && /[1-9]/u.test(formatted) ? '+' : ''}${formatted}%`;
+}
+
+/**
+ * Display-only fixed-decimal money formatter for tabular financial columns:
+ * KRW stays integer (`1,120,000원`), USD fixes 2 decimals (`$472.01`, `-$429.50`).
+ * Never use for order inputs or API payloads.
+ */
+export function formatFixedMoneyDecimal(
+  value: string | null | undefined,
+  currencyCode: FormatCurrencyCode,
+  signed = false,
+): string {
+  if (value == null) return '-';
+  const code = normalizeCurrencyCode(currencyCode);
+  if (!code) return '-';
+  const formatted = toFixedDecimalString(value, code === 'KRW' ? 0 : 2, false);
+  if (formatted === null) return '-';
+  const negative = formatted.startsWith('-');
+  const magnitude = negative ? formatted.slice(1) : formatted;
+  const sign = negative ? '-' : signed && /[1-9]/u.test(magnitude) ? '+' : '';
+  return code === 'USD' ? `${sign}$${magnitude}` : `${sign}${magnitude}원`;
+}
+
+/**
+ * Display-only fixed-decimal percentage without '%' (default 2 decimals, e.g. `0.00`, `-0.50`).
+ * Never use for order inputs or API payloads.
+ */
+export function formatFixedPercent(
+  value: string | number | null | undefined,
+  digits = 2,
+): string {
+  if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'number' && !Number.isFinite(value)) return '-';
+  const formatted =
+    typeof value === 'string'
+      ? toFixedDecimalString(value, digits, false)
+      : toFixedDecimalString(value.toFixed(digits), digits, false);
+  if (formatted !== null) return formatted;
+  const parsed = toFiniteNumber(value);
+  if (parsed === null) return '-';
+  return toFixedDecimalString(parsed.toFixed(digits), digits, false) ?? '-';
+}
+
+/**
+ * Display-only signed fixed-decimal percentage (`0.00%`, `-0.50%`, `+0.10%`)
+ * so right-aligned columns keep stable decimal alignment.
+ */
+export function formatFixedSignedPercent(
+  value: string | number | null | undefined,
+  digits = 2,
+): string {
+  const formatted = formatFixedPercent(value, digits);
+  if (formatted === '-') return '-';
+  const prefix = !formatted.startsWith('-') && /[1-9]/u.test(formatted) ? '+' : '';
+  return `${prefix}${formatted}%`;
+}
+
+/**
+ * Display-only quantity formatter: applies thousands commas to the integer part
+ * and trims fractional trailing zeros without float conversion (e.g. `3,710.77547`).
+ */
+export function formatQuantityDecimal(
+  value: string | number | null | undefined,
+): string {
+  if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'number' && !Number.isFinite(value)) return '-';
+  const cleaned = formatDisplayDecimal(value);
+  if (cleaned === '-') return '-';
+  const match = /^([+-]?)(\d+)(?:\.(\d+))?$/u.exec(cleaned.replace(/,/gu, ''));
+  if (!match) return cleaned;
+  const [, sign, integerDigits, fraction] = match;
+  const normalizedInt = integerDigits.replace(/^0+(?=\d)/u, '');
+  return `${sign}${withThousandsSeparator(normalizedInt)}${fraction ? `.${fraction}` : ''}`;
 }
 
 /** Sign of a canonical decimal, without float conversion or calculation. */

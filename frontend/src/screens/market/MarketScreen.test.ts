@@ -104,12 +104,15 @@ describe('MarketScreen market switching', () => {
         return { searchQuery: { isFetching: false, refetch: async () => { refetches.push(`search:${options.searchText}`); }, ...result },
           items, hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false } };
       } },
-      '@tanstack/react-query': { useInfiniteQuery: (options: any) => {
-        const assetType = options.queryKey[2];
-        keys.push(assetType);
-        // A market never fetched before is pending; each key owns its result.
-        return { isFetching: false, refetch: async () => { refetches.push(assetType); }, ...(results[assetType] ?? { data: undefined, isLoading: true, isError: false }) };
-      } },
+      '@tanstack/react-query': {
+        useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+        useInfiniteQuery: (options: any) => {
+          const assetType = options.queryKey[2];
+          keys.push(assetType);
+          // A market never fetched before is pending; each key owns its result.
+          return { isFetching: false, refetch: async () => { refetches.push(assetType); }, ...(results[assetType] ?? { data: undefined, isLoading: true, isError: false }) };
+        },
+      },
       '../../features/market/api': { getAssets: async () => {} },
       '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
       '../../features/market/MarketAssetRow': { MarketAssetRow: 'AssetRow' },
