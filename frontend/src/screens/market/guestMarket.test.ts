@@ -52,7 +52,10 @@ describe('Market list in guest browsing', () => {
       '../../features/market/api': { getAssets: async () => {} },
       '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
       '../../features/market/MarketAssetRow': { MarketAssetRow: 'AssetRow' },
-      '../../features/market/marketPresentation': { getMarketSessionLabel: () => '' },
+      '../../features/market/marketPresentation': {
+        getMarketSessionLabel: () => '',
+        getMarketSessionDisplay: () => ({ label: '', tone: 'unknown', color: '#0f0005' }),
+      },
       '../../features/market/useMarketTickers': { useMarketTickers: (options: any) => {
         h.tickers.push(options.enabled);
         return { tickersByAssetId: new Map(), staleAssetIds: new Set() };

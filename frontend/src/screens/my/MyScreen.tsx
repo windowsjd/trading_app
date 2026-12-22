@@ -27,7 +27,7 @@ import { useLogout } from '../../features/auth/useLogout';
 import { getRankings, getRankingTier } from '../../features/ranking/api';
 import { getHomeTierName } from '../home/tierPresentation';
 import { getMySeasonRecords } from '../../features/record/api';
-import { toSeasonBadges } from '../../features/record/seasonBadges';
+import { useMySeasonBadges } from './useMySeasonBadges';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import {
   ACCOUNT_INTEGRITY_TITLE,
@@ -81,9 +81,13 @@ export function useMyProfileSummary() {
     queryFn: () => getMySeasonRecords({ limit: 20, offset: 0 }),
   });
 
+  // Shared with MyBadgesScreen so MY's badge count covers every settled season page.
+  const { query: badgesQuery, badgeCount } = useMySeasonBadges();
+
   const refresh = usePullToRefresh([
     meQuery,
     recordsQuery,
+    badgesQuery,
     { ...rankingQuery, enabled: !accountsLoading && showsSeasonUi },
   ]);
 
@@ -100,6 +104,12 @@ export function useMyProfileSummary() {
       error: recordsQuery.error,
       retry: () => void recordsQuery.refetch(),
     },
+    {
+      section: '뱃지',
+      isError: badgesQuery.isError,
+      error: badgesQuery.error,
+      retry: () => void badgesQuery.refetch(),
+    },
   ]);
 
   const myRanking =
@@ -113,9 +123,6 @@ export function useMyProfileSummary() {
       }
     : null;
   const seasonCount = recordsQuery.data?.pagination.total ?? null;
-  const badgeCount = recordsQuery.data
-    ? toSeasonBadges(recordsQuery.data.items).length
-    : null;
   const modeLabel =
     selectedAccount?.mode === 'beginner'
       ? '초보모드'
@@ -130,6 +137,7 @@ export function useMyProfileSummary() {
     meQuery,
     rankingQuery,
     recordsQuery,
+    badgesQuery,
     refresh,
     integrityFailure,
     me: meQuery.data ?? null,
@@ -187,7 +195,7 @@ function renderMyProfileOverview({
           <ActionPressable
             testID="my-quick-seasons"
             accessibilityRole="button"
-            accessibilityLabel={`참여 시즌 수 ${seasonCount ?? 0}개, 전적 보기`}
+            accessibilityLabel={seasonCount === null ? '참여 시즌 수, 전적 보기' : `참여 시즌 수 ${seasonCount}개, 전적 보기`}
             style={styles.quickCard}
             onPress={onOpenRecords}
           >
@@ -209,7 +217,7 @@ function renderMyProfileOverview({
         <ActionPressable
           testID={TEST_IDS.my.badgeMenu}
           accessibilityRole="button"
-          accessibilityLabel={`내 뱃지 ${badgeCount ?? 0}개`}
+          accessibilityLabel={badgeCount === null ? '내 뱃지' : `내 뱃지 ${badgeCount}개`}
           style={styles.quickCard}
           onPress={onOpenBadges}
         >
@@ -242,6 +250,7 @@ export default function MyScreen({ navigation }: Props) {
     meQuery,
     rankingQuery,
     recordsQuery,
+    badgesQuery,
     refresh,
     integrityFailure,
     me,
@@ -303,6 +312,7 @@ export default function MyScreen({ navigation }: Props) {
           void meQuery.refetch();
           if (showsSeasonUi) void rankingQuery.refetch();
           void recordsQuery.refetch();
+          void badgesQuery.refetch();
         }}
       >
         {meQuery.isError && recordsQuery.isError ? <AdminDiagnosticPanel error={recordsQuery.error} /> : null}
@@ -357,9 +367,9 @@ const styles = StyleSheet.create({
   quickCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, minWidth: 0 },
   quickCard: {
     flex: 1,
-    flexBasis: 96,
+    flexBasis: 84,
     minWidth: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,

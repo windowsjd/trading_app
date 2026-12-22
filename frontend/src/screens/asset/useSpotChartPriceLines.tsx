@@ -88,7 +88,7 @@ export function useSpotChartPriceLines({ accountId, assetId, currencyCode, focus
   // Only an answer for this account is ever drawn (the key holds it too).
   const own = <T extends { tradingAccountId: string }>(data: T | undefined) =>
     accountId && data?.tradingAccountId === accountId ? data : undefined;
-  const positionData = own(position.data);
+  const positionData = position.isError ? undefined : own(position.data);
   const pendingData = own(pending.data);
   const buyData = own(buys.data);
   const conditionData = own(conditions.data);

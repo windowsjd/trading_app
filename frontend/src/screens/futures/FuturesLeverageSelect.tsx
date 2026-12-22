@@ -5,6 +5,7 @@ import ActionPressable from '../../components/common/ActionPressable';
 import CTAButton from '../../components/common/CTAButton';
 import InlineBottomSheet from '../../components/common/InlineBottomSheet';
 import { SheetPortal } from '../../components/common/ScreenSheetHost';
+import ErrorNotice from '../../components/states/ErrorNotice';
 import QuestTarget from '../../features/quest/QuestTarget';
 import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import { FUTURES_LEVERAGE_PRESETS, isFuturesLeverage } from '../../features/futures/orderSizing';
@@ -16,21 +17,39 @@ export type FuturesLeverageSheet = 'list' | 'custom' | null;
 /**
  * 레버리지 for the entry: a compact chip (`10x ▾`) that opens a single bottom
  * sheet combining quick preset chips and direct 1–100 integer/slider controls.
- * Tapping a preset applies immediately; direct edits apply on 설정하기.
- * Closing without applying keeps the previous leverage.
+ * Presets, stepper, input, and slider all edit the same draft; pressing
+ * 설정하기 applies immediately (without an extra confirmation modal). Closing
+ * without applying keeps the previous leverage.
  */
-export default function FuturesLeverageSelect({ leverage, onChange, disabled, sheet, onSheetChange }: {
+export default function FuturesLeverageSelect({
+  leverage,
+  onChange,
+  disabled,
+  busy = false,
+  blockedReason = null,
+  error = null,
+  uncertainLeverage = null,
+  onDraftChange,
+  sheet,
+  onSheetChange,
+}: {
   leverage: number;
   onChange: (leverage: number) => void;
   disabled: boolean;
+  /** True while a live position leverage change request is in flight. */
+  busy?: boolean;
+  /** Reason a held position's leverage cannot currently be changed (null when allowed). */
+  blockedReason?: string | null;
+  /** Last server refusal or uncertain-result error from applying a leverage change. */
+  error?: { cause: unknown; message: string } | null;
+  /** When set, the last request for this leverage had an uncertain result and retries with the same key. */
+  uncertainLeverage?: number | null;
+  /** Called whenever the user edits the draft inside the sheet (clears stale errors). */
+  onDraftChange?: (draftLeverage: number | null) => void;
   sheet: FuturesLeverageSheet;
   onSheetChange: (sheet: FuturesLeverageSheet) => void;
 }) {
   const open = sheet !== null;
-  const choose = (value: number) => {
-    onSheetChange(null);
-    onChange(value);
-  };
   return (
     <View style={styles.group}>
       <ActionPressable
@@ -38,45 +57,38 @@ export default function FuturesLeverageSelect({ leverage, onChange, disabled, sh
         accessibilityRole="button"
         accessibilityLabel={`레버리지 ${leverage}배`}
         accessibilityHint="레버리지 설정 시트를 엽니다"
-        accessibilityState={{ disabled, expanded: open }}
-        disabled={disabled}
+        accessibilityState={{ disabled: disabled || busy, expanded: open }}
+        disabled={disabled || busy}
         onPress={() => onSheetChange('list')}
-        style={[styles.field, disabled && styles.disabled]}
+        style={[styles.field, (disabled || busy) && styles.disabled]}
       >
-        <Text testID="futures-leverage-value" style={styles.fieldValue} numberOfLines={1}>{leverage}x</Text>
+        <Text testID="futures-leverage-value" style={styles.fieldValue}>{leverage}x</Text>
         <Text style={styles.chevron} accessible={false}>▾</Text>
       </ActionPressable>
       <SheetPortal>
-        <InlineBottomSheet testID="futures-leverage-sheet" title="레버리지" floating visible={open} onClose={() => onSheetChange(null)}>
+        <InlineBottomSheet
+          testID="futures-leverage-sheet"
+          title="레버리지"
+          floating
+          visible={open}
+          dismissible={!busy}
+          onClose={() => { if (!busy) onSheetChange(null); }}
+        >
           <ScrollView testID="futures-leverage-list" ref={questGuideTarget('futures-leverage-viewport')} style={styles.scroll} bounces={false}>
-            <View style={styles.sheetBody}>
-              <View accessibilityRole="radiogroup" accessibilityLabel="레버리지 프리셋" style={styles.presetGrid}>
-                {FUTURES_LEVERAGE_PRESETS.map((value) => {
-                  const selected = value === leverage;
-                  const chip = (
-                    <ActionPressable
-                      key={value}
-                      testID={`futures-leverage-option-${value}`}
-                      accessibilityRole="radio"
-                      accessibilityLabel={`${value}배`}
-                      accessibilityState={{ selected, checked: selected }}
-                      aria-selected={selected}
-                      onPress={() => choose(value)}
-                      style={[styles.presetChip, selected && styles.presetChipSelected]}
-                    >
-                      <Text style={[styles.presetText, selected && styles.presetTextSelected]}>{value}x</Text>
-                    </ActionPressable>
-                  );
-                  // The beginner futures practice suggests a low 2x.
-                  return value === 2
-                    ? <QuestTarget key={value} id="futures-leverage-suggested" style={styles.presetSlot}>{chip}</QuestTarget>
-                    : <View key={value} style={styles.presetSlot}>{chip}</View>;
-                })}
-              </View>
-              <View style={styles.divider} />
-              {/* Every opening (also one during the closing motion) starts a fresh draft. */}
-              <CustomLeverage key={open ? 'open' : 'closed'} current={leverage} onApply={choose} />
-            </View>
+            {/* Every opening (also one during the closing motion) starts a fresh draft. */}
+            <LeverageSheetBody
+              key={open ? 'open' : 'closed'}
+              current={leverage}
+              busy={busy}
+              blockedReason={blockedReason}
+              error={error}
+              uncertainLeverage={uncertainLeverage}
+              onSelectPreset={() => {
+                if (sheet === 'list') onSheetChange('custom');
+              }}
+              onDraftChange={onDraftChange}
+              onApply={onChange}
+            />
           </ScrollView>
         </InlineBottomSheet>
       </SheetPortal>
@@ -84,54 +96,125 @@ export default function FuturesLeverageSelect({ leverage, onChange, disabled, sh
   );
 }
 
-/** Starts from the current leverage; only 설정하기 applies the draft. */
-function CustomLeverage({ current, onApply }: { current: number; onApply: (leverage: number) => void }) {
+/** Starts from the current leverage; presets and direct controls share one draft applied on 설정하기. */
+function LeverageSheetBody({
+  current,
+  busy,
+  blockedReason,
+  error,
+  uncertainLeverage,
+  onSelectPreset,
+  onDraftChange,
+  onApply,
+}: {
+  current: number;
+  busy: boolean;
+  blockedReason: string | null;
+  error: { cause: unknown; message: string } | null;
+  uncertainLeverage: number | null;
+  onSelectPreset: () => void;
+  onDraftChange?: (draftLeverage: number | null) => void;
+  onApply: (leverage: number) => void;
+}) {
   const [draft, setDraft] = useState(String(current));
   const value = /^\d{1,3}$/u.test(draft) ? Number(draft) : NaN;
   const valid = isFuturesLeverage(value);
-  const set = (next: number) => setDraft(String(Math.min(100, Math.max(1, next))));
+  const changing = valid && value !== current;
+  const blocked = changing && !!blockedReason;
+  const retryUncertain = valid && uncertainLeverage !== null && value === uncertainLeverage;
+  const updateDraft = (raw: string, preset = false) => {
+    if (busy) return;
+    setDraft(raw);
+    const parsed = /^\d{1,3}$/u.test(raw) ? Number(raw) : NaN;
+    onDraftChange?.(isFuturesLeverage(parsed) ? parsed : null);
+    if (preset) onSelectPreset();
+  };
+  const set = (next: number, preset = false) =>
+    updateDraft(String(Math.min(100, Math.max(1, next))), preset);
+
   return (
-    <View style={styles.custom} testID="futures-leverage-custom-body">
-      <View style={styles.customHeader}>
-        <Text style={styles.customTitle}>직접 설정</Text>
-        <Text style={styles.helper}>현재 {current}x · 1~100배 정수</Text>
+    <View style={styles.sheetBody}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="레버리지 프리셋" style={styles.presetGrid}>
+        {FUTURES_LEVERAGE_PRESETS.map((preset) => {
+          const selected = valid && preset === value;
+          const chip = (
+            <ActionPressable
+              key={preset}
+              testID={`futures-leverage-option-${preset}`}
+              accessibilityRole="radio"
+              accessibilityLabel={`${preset}배`}
+              accessibilityState={{ selected, checked: selected, disabled: busy }}
+              aria-selected={selected}
+              disabled={busy}
+              onPress={() => set(preset, true)}
+              style={[styles.presetChip, selected && styles.presetChipSelected, busy && styles.disabled]}
+            >
+              <Text style={[styles.presetText, selected && styles.presetTextSelected]}>{preset}x</Text>
+            </ActionPressable>
+          );
+          // The beginner futures practice suggests a low 2x.
+          return preset === 2
+            ? <QuestTarget key={preset} id="futures-leverage-suggested" style={styles.presetSlot}>{chip}</QuestTarget>
+            : <View key={preset} style={styles.presetSlot}>{chip}</View>;
+        })}
       </View>
-      <View style={styles.stepper}>
-        <StepButton testID="futures-leverage-decrease" label="레버리지 1배 줄이기" glyph="−" disabled={!valid || value <= 1} onPress={() => set(value - 1)} />
-        <View style={styles.inputGroup}>
-          <OrderNumberInput
-            testID="futures-leverage-input"
-            accessibilityLabel="레버리지 배수"
-            value={draft}
-            onChangeText={setDraft}
-            keyboardType="number-pad"
-            maxLength={3}
-            style={[styles.input, styles.inputCentered]}
-          />
+      <View style={styles.divider} />
+      <View style={styles.custom} testID="futures-leverage-custom-body">
+        <View style={styles.customHeader}>
+          <Text style={styles.customTitle}>직접 설정</Text>
+          <Text style={styles.helper}>현재 {current}x · 1~100배 정수</Text>
         </View>
-        <Text style={styles.unit} accessible={false}>x</Text>
-        <StepButton testID="futures-leverage-increase" label="레버리지 1배 늘리기" glyph="+" disabled={!valid || value >= 100} onPress={() => set(value + 1)} />
+        <View style={styles.stepper}>
+          <StepButton testID="futures-leverage-decrease" label="레버리지 1배 줄이기" glyph="−" disabled={busy || !valid || value <= 1} onPress={() => set(value - 1)} />
+          <View style={styles.inputGroup}>
+            <OrderNumberInput
+              testID="futures-leverage-input"
+              accessibilityLabel="레버리지 배수"
+              value={draft}
+              onChangeText={(next) => updateDraft(next)}
+              editable={!busy}
+              keyboardType="number-pad"
+              maxLength={3}
+              style={[styles.input, styles.inputCentered]}
+            />
+          </View>
+          <Text style={styles.unit} accessible={false}>x</Text>
+          <StepButton testID="futures-leverage-increase" label="레버리지 1배 늘리기" glyph="+" disabled={busy || !valid || value >= 100} onPress={() => set(value + 1)} />
+        </View>
+        <QuantityRatioSlider
+          testID="futures-leverage-slider"
+          accessibilityLabel="레버리지 배수"
+          steps={99}
+          valueText={(step) => `${step + 1}배`}
+          stepLabel="1배"
+          value={valid ? (value - 1) / 99 : 0}
+          disabled={busy}
+          onChange={(ratio) => set(Math.round(ratio * 99) + 1)}
+        />
+        <View style={styles.scale} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Text style={styles.scaleText}>1x</Text>
+          <Text style={styles.scaleText}>100x</Text>
+        </View>
+        {!valid ? (
+          <Text testID="futures-leverage-error" accessibilityLiveRegion="polite" style={styles.error}>
+            레버리지는 1~100 사이의 정수로 입력해주세요.
+          </Text>
+        ) : null}
+        {blocked && blockedReason ? (
+          <Text testID="futures-leverage-blocked" accessibilityLiveRegion="polite" style={styles.error}>
+            {blockedReason}
+          </Text>
+        ) : null}
+        {error ? (
+          <ErrorNotice testID="futures-leverage-submit-error" error={error.cause} message={error.message} style={styles.error} />
+        ) : null}
+        <CTAButton
+          testID="futures-leverage-apply"
+          label={retryUncertain ? '변경 결과 다시 확인' : '설정하기'}
+          state={busy ? 'loading' : valid && !blocked ? 'enabled' : 'disabled'}
+          onPress={() => { if (!busy && valid && !blocked) onApply(value); }}
+        />
       </View>
-      <QuantityRatioSlider
-        testID="futures-leverage-slider"
-        accessibilityLabel="레버리지 배수"
-        steps={99}
-        valueText={(step) => `${step + 1}배`}
-        stepLabel="1배"
-        value={valid ? (value - 1) / 99 : 0}
-        disabled={false}
-        onChange={(ratio) => set(Math.round(ratio * 99) + 1)}
-      />
-      <View style={styles.scale} accessible={false} importantForAccessibility="no-hide-descendants">
-        <Text style={styles.scaleText}>1x</Text>
-        <Text style={styles.scaleText}>100x</Text>
-      </View>
-      {!valid ? (
-        <Text testID="futures-leverage-error" accessibilityLiveRegion="polite" style={styles.error}>
-          레버리지는 1~100 사이의 정수로 입력해주세요.
-        </Text>
-      ) : null}
-      <CTAButton testID="futures-leverage-apply" label="설정하기" state={valid ? 'enabled' : 'disabled'} onPress={() => { if (valid) onApply(value); }} />
     </View>
   );
 }
@@ -155,7 +238,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: 4,
     minHeight: 40,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 11,
     borderWidth: 1,

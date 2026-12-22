@@ -78,6 +78,7 @@ type AssetMarketChartProps = {
   variant?: 'fullscreen' | 'detail';
   onBack?: () => void;
   onChangePair?: () => void;
+  onRefreshExtra?: () => Promise<unknown>;
   footerContent?: React.ReactNode | ((input: ReturnType<typeof useFocusedInputScroll>) => React.ReactNode);
 };
 
@@ -86,6 +87,7 @@ export function AssetMarketChart({
   variant = 'fullscreen',
   onBack,
   onChangePair,
+  onRefreshExtra,
   footerContent,
 }: AssetMarketChartProps) {
   const inputScroll = useFocusedInputScroll();
@@ -137,6 +139,9 @@ export function AssetMarketChart({
   const refresh = usePullToRefresh([
     { ...detailQuery, enabled: isFocused && variant === 'detail' },
     { ...candlesQuery, enabled: isFocused && variant === 'detail' },
+    ...(onRefreshExtra
+      ? [{ isFetching: false, refetch: onRefreshExtra, enabled: isFocused && variant === 'detail' }]
+      : []),
   ]);
 
   const { latestTicker, showReconnectBanner, isStale: isTickerStale, runtime: tickerRuntime } = useAssetTicker({

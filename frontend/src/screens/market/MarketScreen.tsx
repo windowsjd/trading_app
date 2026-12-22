@@ -8,7 +8,7 @@ import { marketSortParams, nextMarketPage, type MarketSort } from '../../feature
 import { semantic } from '../../theme/tokens';
 import { getHeaderScreenContentStyle, SCREEN_SECTION_GAP } from '../../theme/screenLayout';
 import { SafeAreaView } from '../../theme/safeArea';
-import { getMarketSessionLabel } from '../../features/market/marketPresentation';
+import { getMarketSessionDisplay } from '../../features/market/marketPresentation';
 import { useAdminDiagnostics } from '../../features/auth/useAdminDiagnostics';
 import { GUEST_LIST_REFRESH_MS, guestRefetchInterval, isGuestBrowsing, isGuestSignInRequired, retryGuestRead } from '../../features/auth/guestBrowsing';
 import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
@@ -149,7 +149,12 @@ export default function MarketScreen({ navigation, route }: Props) {
   // results shown are not this text's yet.
   const searchPending = query !== typed || searchQuery.isPlaceholderData;
 
-  const refresh = usePullToRefresh(searching ? [{ ...searchQuery, enabled: query.length > 0 }] : [marketQuery],
+  const heldSpot = useHeldSpotAssetIds(focused && !futuresMarket);
+  const refresh = usePullToRefresh(
+    [
+      ...(searching ? [{ ...searchQuery, enabled: query.length > 0 }] : [marketQuery]),
+      { isFetching: false, refetch: heldSpot.refetch, enabled: heldSpot.enabled },
+    ],
     () => {
       if (searching) search.refreshSort.current = true;
       else refreshSort.current = true;
@@ -215,7 +220,6 @@ export default function MarketScreen({ navigation, route }: Props) {
     [navigation],
   );
   const futures = useFuturesMarket({ active: futuresMarket, sort, refreshVersion: futuresRefresh, onSelect: openFutures });
-  const heldAssetIds = useHeldSpotAssetIds(focused && !futuresMarket);
 
   const viewState = useMemo(() => {
     if (searching) {
@@ -235,6 +239,7 @@ export default function MarketScreen({ navigation, route }: Props) {
     marketQuery.isLoading, marketQuery.isError, marketQuery.data, items.length]);
   const pagedQuery = searching ? searchQuery : marketQuery;
   const scopeLabel = TABS.find((tab) => tab.key === selectedTab)?.label ?? '';
+  const sessionDisplay = getMarketSessionDisplay(selectedTab, items, tickersByAssetId);
 
   // The market/product segments stay mounted while a market loads or fails, so
   // a first visit slides like a cached one. The list shows only the selected
@@ -298,8 +303,11 @@ export default function MarketScreen({ navigation, route }: Props) {
                   })}
                 </View>
               ) : (
-                <Text testID="market-session-summary" style={styles.sessionSummary}>
-                  {getMarketSessionLabel(selectedTab, items, tickersByAssetId)}
+                <Text
+                  testID="market-session-summary"
+                  style={[styles.sessionSummary, { color: sessionDisplay.color }]}
+                >
+                  {sessionDisplay.label}
                 </Text>
               )}
               <MarketSortControl value={sort} onChange={setSort} />
@@ -374,7 +382,7 @@ export default function MarketScreen({ navigation, route }: Props) {
             ticker={tickersByAssetId.get(item.id) ?? null}
             isStale={staleAssetIds.has(item.id)}
             priceError={priceErrorsByAssetId.get(item.id)}
-            held={heldAssetIds.has(item.id)}
+            held={heldSpot.ids.has(item.id)}
             onPress={openAsset}
             last={index === rows.length - 1}
           />

@@ -729,4 +729,59 @@ describe('SELL intents (condition, stop-loss, take-profit) and LOC SELL', () => 
     assert.deepEqual(shown.sort(), ['삼성전자 LOC 매도 체결 완료', '삼성전자 매도 체결 완료']);
     assert.ok(h.reads.includes('sell-watch:general:new-1'));
   });
+
+  it('invalidates the acting account holdings/positions on automatic spot fills, futures fills and liquidations without touching other accounts', async (t) => {
+    const { QUERY_KEYS } = require('../../constants/queryKeys.ts');
+    const h = notifierHarness();
+    h.cursors.set('general', { cursor: '2026-11-05T00:00:00.000Z', seen: [] });
+    h.cursors.set('season', { cursor: '2026-11-05T00:00:00.000Z', seen: [] });
+    await h.mount(); t.after(h.close);
+
+    // Seed spot holdings and futures positions for both accounts.
+    const generalHoldings = QUERY_KEYS.tradingAccount.holdings('general');
+    const seasonHoldings = QUERY_KEYS.tradingAccount.holdings('season');
+    const generalFutures = QUERY_KEYS.tradingAccount.futures.positions('general');
+    const seasonFutures = QUERY_KEYS.tradingAccount.futures.positions('season');
+    for (const key of [generalHoldings, seasonHoldings, generalFutures, seasonFutures]) {
+      h.client.setQueryData(key, { seeded: true });
+    }
+
+    // Automatic Spot fill on general invalidates general holdings only.
+    h.events.general = [{
+      key: 'fill:spot_order:spot-1', type: 'fill', market: 'spot', origin: 'limit',
+      side: 'buy', direction: null, asset: { id: 'samsung', symbol: '005930', name: '삼성전자', market: 'KRX' },
+      quantity: '1', price: '70000', currencyCode: 'KRW', executionType: 'limit',
+      at: '2026-11-05T00:30:00.000Z', visibleAt: '2026-11-05T00:30:00.000Z',
+    }];
+    await act(async () => {
+      await h.client.refetchQueries({ queryKey: QUERY_KEYS.tradingAccount.pendingOrderEvents('general') });
+    });
+    await h.settle();
+    assert.equal(h.client.getQueryState(generalHoldings)?.isInvalidated, true);
+    assert.equal(h.client.getQueryState(seasonHoldings)?.isInvalidated, false);
+    assert.equal(h.client.getQueryState(generalFutures)?.isInvalidated, false);
+
+    // Automatic Futures fill on season invalidates season futures only.
+    h.events.general = [];
+    h.events.season = [{
+      key: 'fill:futures:fut-1', type: 'fill', market: 'futures', origin: 'futures_limit',
+      side: null, direction: 'long', asset: { id: 'btc', symbol: 'BTCUSDT', name: 'Bitcoin', market: 'BINANCE' },
+      quantity: '0.1', price: '67000', currencyCode: 'USD', executionType: 'limit',
+      at: '2026-11-05T00:40:00.000Z', visibleAt: '2026-11-05T00:40:00.000Z',
+    }];
+    await act(async () => {
+      await h.client.refetchQueries({ queryKey: QUERY_KEYS.tradingAccount.pendingOrderEvents('season') });
+    });
+    await h.settle();
+    assert.equal(h.client.getQueryState(seasonFutures)?.isInvalidated, true);
+    assert.equal(h.client.getQueryState(generalFutures)?.isInvalidated, false);
+
+    // Foreground liquidation event on general invalidates general futures.
+    await act(async () => fillEvents.emitOrderFillEvent({
+      kind: 'liquidation', accountId: 'general', liquidationId: 'liq-1',
+      title: '선물 강제청산', detail: 'BTC 롱 포지션이 청산되었습니다.',
+    }));
+    await h.settle();
+    assert.equal(h.client.getQueryState(generalFutures)?.isInvalidated, true);
+  });
 });

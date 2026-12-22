@@ -163,8 +163,7 @@ it('rows sit open on the canvas: 14 dp rows split by hairlines (none under the l
     [financial.rise, financial.fall, semantic.secondary]);
 });
 
-it('shows 보유중 mini badge when held and session dot for open/closed markets', (t) => {
-  const { semantic } = require('../../theme/tokens.ts');
+it('shows 보유중 mini badge when held and renders no per-row market session dot', (t) => {
   const h = interactionHarness();
   const { MarketAssetRow } = h.load('src/features/market/MarketAssetRow.tsx', {
     '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
@@ -173,13 +172,15 @@ it('shows 보유중 mini badge when held and session dot for open/closed markets
   const renderer = h.render(React.createElement(React.Fragment, null,
     React.createElement(MarketAssetRow, { item: row({ id: 'open-held', marketStatus: 'open' }), held: true, onPress() {} }),
     React.createElement(MarketAssetRow, { item: row({ id: 'closed-unheld', marketStatus: 'closed' }), held: false, onPress() {} }),
+    React.createElement(MarketAssetRow, { item: row({ id: 'crypto-open', assetType: 'crypto', marketStatus: 'always_open' }), held: true, onPress() {} }),
     React.createElement(MarketAssetRow, { item: row({ id: 'unknown-status', marketStatus: 'unknown' }), onPress() {} }),
   ));
   t.after(() => act(() => renderer.unmount()));
   const node = (id: string) => renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === id)[0];
   assert.equal(node('market-held-open-held') !== undefined, true);
+  assert.equal(node('market-held-crypto-open') !== undefined, true);
   assert.equal(node('market-held-closed-unheld') === undefined, true);
-  assert.equal(flatten(node('market-session-dot-open-held').props.style).backgroundColor, semantic.success);
-  assert.equal(flatten(node('market-session-dot-closed-unheld').props.style).backgroundColor, semantic.placeholder);
-  assert.equal(node('market-session-dot-unknown-status') === undefined, true);
+  for (const id of ['open-held', 'closed-unheld', 'crypto-open', 'unknown-status']) {
+    assert.equal(node(`market-session-dot-${id}`) === undefined, true, `${id}: no per-row session dot`);
+  }
 });

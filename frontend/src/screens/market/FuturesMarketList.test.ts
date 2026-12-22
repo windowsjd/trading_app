@@ -87,3 +87,29 @@ test('the trading restriction notice stays while the removed price-basis line is
   assert.equal(listText.includes('현재가는 선물 Last 거래 기준'), false);
   assert.deepEqual(rowIds(h), ['btc']);
 });
+
+test('pull-to-refresh updates futures held badges and read failure clears stale held state', async t => {
+  const h = futuresHarness({ screen: 'market', position: true });
+  await h.start(); t.after(h.close);
+  assert.equal(h.node('market-held-btc') !== undefined, true);
+
+  // Pull-to-refresh refetches positions alongside instruments so a full close drops the badge.
+  h.options.position = false;
+  h.refreshVersion = 1;
+  await h.update();
+  await h.flush();
+  assert.equal(h.node('market-held-btc') === undefined, true);
+
+  // Opening a position and refreshing restores it; a subsequent read error clears stale state.
+  h.options.position = true;
+  h.refreshVersion = 2;
+  await h.update();
+  await h.flush();
+  assert.equal(h.node('market-held-btc') !== undefined, true);
+
+  h.readFailures = { '/trading-accounts/A/futures/positions': Object.assign(new Error('offline'), { response: { status: 503 } }) };
+  h.refreshVersion = 3;
+  await h.update();
+  await h.flush();
+  assert.equal(h.node('market-held-btc') === undefined, true);
+});

@@ -139,3 +139,83 @@ it('keeps the reward ledger one tap away, apart from the badges', async (t) => {
   await act(async () => { link.props.onPress(); });
   assert.deepEqual(h.navigations, [['Reward']]);
 });
+
+it('MY shared badge hook counts every settled page identically to MyBadgesScreen and hides incomplete or failed totals', async (t) => {
+  const ui = interactionHarness();
+  const requests: string[] = [];
+  let failPage2 = false;
+  const page1 = [
+    ...Array.from({ length: 98 }, (_, index) => season({ seasonId: `s-${index + 1}` })),
+    // Unqualified and excluded rows must never inflate the badge count.
+    season({ seasonId: 'unqualified', finalRank: null, finalTier: null, finalQualified: false }),
+    season({ seasonId: 'excluded', finalRank: null, finalTier: null, participantStatus: 'excluded' }),
+  ];
+  const page2 = [
+    season({ seasonId: 's-101' }),
+    season({ seasonId: 's-102' }),
+    season({ seasonId: 'ended', seasonStatus: 'ended', finalRank: 1, finalTier: 'gold' }),
+  ];
+  const pages = [page1, page2];
+  const api = ui.load('src/features/record/api.ts', {
+    '../../services/api/client': {
+      apiClient: {
+        get: async (path: string) => {
+          requests.push(path);
+          const url = new URL(path, 'https://fixture.invalid');
+          const limit = Number(url.searchParams.get('limit'));
+          const offset = Number(url.searchParams.get('offset'));
+          const index = offset / limit;
+          if (index === 1 && failPage2) throw new Error('page 2 failed');
+          const items = pages[index] ?? [];
+          return {
+            data: {
+              success: true,
+              data: {
+                seasons: items,
+                pagination: {
+                  limit,
+                  offset,
+                  total: pages.flat().length,
+                  returned: items.length,
+                  nextOffset: index + 1 < pages.length ? (index + 1) * limit : null,
+                },
+              },
+            },
+          };
+        },
+      },
+    },
+  });
+  const { useMySeasonBadges } = ui.load('src/screens/my/useMySeasonBadges.tsx', {
+    '@tanstack/react-query': query,
+    '../../features/record/api': api,
+  });
+  const client = new query.QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  let latest: any = null;
+  function Probe() {
+    latest = useMySeasonBadges();
+    return null;
+  }
+  const renderer = ui.render(React.createElement(query.QueryClientProvider, { client }, React.createElement(Probe)));
+  const flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); }); };
+  t.after(() => { act(() => renderer.unmount()); client.clear(); });
+  await flush();
+  assert.deepEqual(requests.map((path) => new URL(path, 'https://fixture.invalid').searchParams.get('offset')), ['0', '100']);
+  assert.equal(latest.isComplete, true);
+  assert.equal(latest.badgeCount, 100, '98 valid on page 1 + 2 valid on page 2');
+  assert.equal(latest.badges.length, 100);
+
+  // If a later page fails, badgeCount drops to null rather than showing an undercounted partial total.
+  const clientFail = new query.QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  failPage2 = true;
+  let failedLatest: any = null;
+  function FailProbe() {
+    failedLatest = useMySeasonBadges();
+    return null;
+  }
+  const rFail = ui.render(React.createElement(query.QueryClientProvider, { client: clientFail }, React.createElement(FailProbe)));
+  t.after(() => { act(() => rFail.unmount()); clientFail.clear(); });
+  await flush();
+  assert.equal(failedLatest.isComplete, false);
+  assert.equal(failedLatest.badgeCount, null);
+});

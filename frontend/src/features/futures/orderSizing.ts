@@ -12,7 +12,9 @@ import type { Direction, MarginMode } from './api';
  * is notional × the account's trade fee rate, maintenance is 0.5% of the Mark
  * notional plus the closing fee, and Cross positions are valued on Mark.
  */
-const D = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
+const D = Decimal.clone({ precision: 60, rounding: Decimal.ROUND_HALF_UP });
+const MAX_MONEY = new D('9999999999999999.99999999');
+const inRange = (value: Decimal) => value.isFinite() && value.abs().lte(MAX_MONEY);
 
 /** 기본 선택 배수. 2x is the low leverage the beginner futures practice suggests. */
 export const FUTURES_LEVERAGE_PRESETS = [1, 2, 3, 5, 10, 25, 50, 100] as const;
@@ -25,11 +27,14 @@ export const FUTURES_AMOUNT_HEADROOM = '0.005';
 
 const AMOUNT = /^\d{1,16}(\.\d{1,2})?$/u;
 const PRICE = /^\d{1,16}(\.\d{1,8})?$/u;
+const ENTRY_NOTIONAL = /^\d{1,20}(\.\d{1,16})?$/u;
 const SIGNED = /^-?\d{1,20}(\.\d{1,8})?$/u;
 const FEE = /^(?:0(?:\.\d{1,6})?|1(?:\.0{1,6})?)$/u;
 
 const positive = (value: string | null | undefined): value is string =>
   typeof value === 'string' && PRICE.test(value) && new D(value).gt(0);
+const positiveEntryNotional = (value: string | null | undefined): value is string =>
+  typeof value === 'string' && ENTRY_NOTIONAL.test(value) && new D(value).gt(0);
 const signed = (value: string | null | undefined) =>
   typeof value === 'string' && SIGNED.test(value.trim()) ? new D(value.trim()) : null;
 const cents = (value: Decimal) => Decimal.max(0, value).toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed();
@@ -209,9 +214,17 @@ export type FuturesEstimatedLiquidationPrice =
 
 /**
  * Pre-entry estimated liquidation price mirroring backend `planFuturesExecution`
- * and `isolatedLiquidationPrice` (FUTURES_MMR = 0.005 + trade fee rate).
+ * and `isolatedLiquidationPrice` (FUTURES_MMR = 0.005 + trade fee rate, precision 60).
  * Cross positions share collateral and have no individual liquidation price,
  * matching backend `presentPositionRisk` (`liquidationPrice: null`).
+ *
+ * When increasing an existing isolated position, backend derives the new
+ * `isolatedMargin` from stored `entryNotional + rawNotional` while computing
+ * `averageEntryPrice` from `oldQty * averageEntryPrice + rawNotional`. Since
+ * `GET /futures/positions` does not expose `entryNotional` directly, we use
+ * `position.entryNotional` when present and otherwise bound it via
+ * `existingMargin * position.leverage` (within O(1e-8) USD, avoiding O(qty * 1e-8)
+ * drift on high-quantity contracts).
  */
 export function futuresEstimatedLiquidationPrice(input: {
   marginMode: MarginMode;
@@ -224,6 +237,8 @@ export function futuresEstimatedLiquidationPrice(input: {
     quantity: string;
     averageEntryPrice: string;
     isolatedMargin: string;
+    entryNotional?: string | null;
+    direction?: Direction;
     leverage: number;
     marginMode: MarginMode;
   } | null;
@@ -242,6 +257,8 @@ export function futuresEstimatedLiquidationPrice(input: {
   const addQty = new D(input.quantity);
   const entryPrice = new D(input.price);
   const rawNotional = addQty.mul(entryPrice);
+  const notional = rawNotional.toDecimalPlaces(8, Decimal.ROUND_HALF_UP);
+  if (notional.lte(0) || !inRange(notional)) return { state: 'unavailable' };
 
   let totalQty = addQty;
   let averageEntryPrice = entryPrice;
@@ -252,22 +269,30 @@ export function futuresEstimatedLiquidationPrice(input: {
   if (input.position) {
     if (
       input.position.marginMode !== 'isolated' ||
+      (input.position.direction !== undefined && input.position.direction !== input.direction) ||
+      !isFuturesLeverage(input.position.leverage) ||
       !positive(input.position.quantity) ||
       !positive(input.position.averageEntryPrice)
     ) {
       return { state: 'unavailable' };
     }
     const existingMargin = signed(input.position.isolatedMargin);
-    if (!existingMargin || existingMargin.lt(0)) {
+    if (!existingMargin || existingMargin.lte(0)) {
       return { state: 'unavailable' };
     }
     const oldQty = new D(input.position.quantity);
-    const oldEntry = oldQty.mul(input.position.averageEntryPrice);
+    const oldAvgNotional = oldQty.mul(input.position.averageEntryPrice);
     totalQty = oldQty.add(addQty);
-    const totalEntryNotional = oldEntry.add(rawNotional);
-    averageEntryPrice = totalEntryNotional
+    averageEntryPrice = oldAvgNotional
+      .add(rawNotional)
       .div(totalQty)
       .toDecimalPlaces(8, Decimal.ROUND_HALF_UP);
+    // Backend `planFuturesExecution` adds rawNotional to stored `entryNotional`
+    // (not `oldQty * averageEntryPrice`), then takes ceil_8(entryNotional / leverage).
+    const oldEntryNotional = positiveEntryNotional(input.position.entryNotional)
+      ? new D(input.position.entryNotional)
+      : existingMargin.mul(input.position.leverage);
+    const totalEntryNotional = oldEntryNotional.add(rawNotional);
     const derivedMargin = totalEntryNotional
       .div(input.leverage)
       .toDecimalPlaces(8, Decimal.ROUND_CEIL);
@@ -275,6 +300,10 @@ export function futuresEstimatedLiquidationPrice(input: {
       input.position.leverage !== input.leverage
         ? derivedMargin
         : Decimal.max(existingMargin, derivedMargin);
+  }
+
+  if (!inRange(totalQty) || !inRange(averageEntryPrice) || !inRange(isolatedMargin)) {
+    return { state: 'unavailable' };
   }
 
   const entry = totalQty.mul(averageEntryPrice);
@@ -295,5 +324,6 @@ export function futuresEstimatedLiquidationPrice(input: {
       8,
       input.direction === 'long' ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR,
     );
+  if (!inRange(price) || price.lte(0)) return { state: 'unavailable' };
   return { state: 'ready', price: price.toFixed() };
 }

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppState, type AppStateStatus } from '../../theme/native';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { useTradingAccount } from '../tradingAccount/TradingAccountContext';
 import { getAccountDisplay } from '../tradingAccount/accountDisplay';
+import { invalidateAfterOrderCreate } from '../tradingAccount/invalidation';
 import {
   getPendingOrderEvents,
   getTradingAccountOrder,
@@ -73,6 +74,7 @@ function useAppActive() {
 }
 
 function FillSession({ generation, accounts }: { generation: number; accounts: TradingAccountDto[] }) {
+  const queryClient = useQueryClient();
   const tracker = useRef<FillTracker>(createFillTracker()).current;
   const [queue, setQueue] = useState<FillNotice[]>([]);
   // Tracker changes re-render the watchers so their polls switch on/off.
@@ -83,13 +85,32 @@ function FillSession({ generation, accounts }: { generation: number; accounts: T
   const current = useCallback(() => alive.current && isCurrentSession(generation), [generation]);
   const touched = useCallback(() => setRevision((value) => value + 1), []);
   const labels = useMemo(() => new Map(accounts.map((account) => [account.id, accounts.length > 1 ? getAccountDisplay(account).title : null])), [accounts]);
+  const accountModes = useMemo(() => new Map(accounts.map((account) => [account.id, account.mode])), [accounts]);
   const watchedIds = useMemo(() => new Set(accounts.map((account) => account.id)), [accounts]);
+
+  const invalidateFilledAccount = useCallback((accountId: string, market: 'spot' | 'futures') => {
+    const seasonUi = accountModes.get(accountId) === 'season';
+    if (market === 'spot') {
+      void invalidateAfterOrderCreate(queryClient, accountId, { seasonUi });
+      return;
+    }
+    for (const queryKey of [
+      QUERY_KEYS.tradingAccount.futures.all(accountId),
+      QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
+      QUERY_KEYS.tradingAccount.walletsAll(accountId),
+      QUERY_KEYS.tradingAccount.portfolioAll(accountId),
+      ...(seasonUi ? [QUERY_KEYS.record.all, QUERY_KEYS.ranking.all] : []),
+    ]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [accountModes, queryClient]);
 
   const announce = useCallback((accountId: string, order: FilledOrderFacts, origin: FillOrigin) => {
     const notice = buildFillNotice(accountId, order, { origin, accountLabel: labels.get(accountId) ?? null });
     if (!notice || !current() || !tracker.settle(accountId, notice.orderId)) return;
+    invalidateFilledAccount(accountId, 'spot');
     setQueue((previous) => enqueueFillNotice(previous, notice));
-  }, [current, labels, tracker]);
+  }, [current, invalidateFilledAccount, labels, tracker]);
 
   /**
    * The server's confirmed fills and met conditions (발동·체결 알림), also
@@ -99,12 +120,24 @@ function FillSession({ generation, accounts }: { generation: number; accounts: T
   const announceEvents = useCallback((accountId: string, events: PendingOrderEventDto[], skipped: number) => {
     if (!current()) return;
     const label = labels.get(accountId) ?? null;
-    const notices = events
-      .map((event) => buildPendingEventNotice(accountId, event, label))
-      .filter((notice): notice is FillNotice => !!notice && tracker.settle(accountId, notice.orderId));
+    const settledEvents: PendingOrderEventDto[] = [];
+    const notices: FillNotice[] = [];
+    for (const event of events) {
+      const notice = buildPendingEventNotice(accountId, event, label);
+      if (notice && tracker.settle(accountId, notice.orderId)) {
+        settledEvents.push(event);
+        notices.push(notice);
+      }
+    }
+    if (settledEvents.some((event) => event.type === 'fill' && event.market === 'spot')) {
+      invalidateFilledAccount(accountId, 'spot');
+    }
+    if (settledEvents.some((event) => event.type === 'fill' && event.market === 'futures')) {
+      invalidateFilledAccount(accountId, 'futures');
+    }
     if (notices.length) setQueue((previous) => enqueuePendingEventNotices(previous, notices, skipped));
     touched();
-  }, [current, labels, touched, tracker]);
+  }, [current, invalidateFilledAccount, labels, touched, tracker]);
 
   /** A failed read is unknown, never a cancel: keep the target for a later check. */
   const failed = useCallback((accountId: string, target: FillTarget, cause: unknown) => {
@@ -202,10 +235,13 @@ function FillSession({ generation, accounts }: { generation: number; accounts: T
       // Same queue as fills: one banner at a time, never stacked; the
       // settled set keeps a re-delivered push from showing again.
       const notice = buildLiquidationNotice(event);
-      if (tracker.settle(event.accountId, notice.orderId)) setQueue((previous) => enqueueFillNotice(previous, notice));
+      if (tracker.settle(event.accountId, notice.orderId)) {
+        invalidateFilledAccount(event.accountId, 'futures');
+        setQueue((previous) => enqueueFillNotice(previous, notice));
+      }
     } else announce(event.accountId, event.order, 'order');
     touched();
-  }), [announce, current, touched, tracker, watchedIds]);
+  }), [announce, current, invalidateFilledAccount, touched, tracker, watchedIds]);
 
   const head = queue[0] ?? null;
   return (

@@ -67,12 +67,6 @@ function MarketAssetRowComponent({
   const secondLine = getAssetNameSubline(nameDisplay) ?? getAssetSymbolMarketDisplay(displayItem);
   const change = getMarketChangeDisplay(displayItem);
   const exception = getMarketException(displayItem);
-  const sessionDotState =
-    displayItem.marketStatus === 'open' || displayItem.marketStatus === 'always_open'
-      ? 'open'
-      : displayItem.marketStatus === 'closed'
-        ? 'closed'
-        : null;
   // A closed US market's last confirmed close is named 종가 (no date), never "live".
   // ...and a pre-market/after-hours price is named by its session.
   const lastClose =
@@ -95,20 +89,8 @@ function MarketAssetRowComponent({
             symbol={displayItem.symbol} name={nameDisplay.primary} />
           <View style={styles.identity}>
             <Text testID={`market-name-${item.id}`} style={styles.itemSymbol}>{nameDisplay.primary}</Text>
-            {secondLine || sessionDotState || held ? (
+            {secondLine || held ? (
               <View style={styles.metaRow}>
-                {sessionDotState ? (
-                  <View
-                    testID={`market-session-dot-${item.id}`}
-                    accessible={false}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={[
-                      styles.sessionDot,
-                      sessionDotState === 'open' ? styles.sessionDotOpen : styles.sessionDotClosed,
-                    ]}
-                  />
-                ) : null}
                 {secondLine ? (
                   <Text testID={`market-subtitle-${item.id}`} style={styles.helper}>{secondLine}</Text>
                 ) : null}
@@ -169,9 +151,6 @@ const styles = StyleSheet.create({
   leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 },
   identity: { flex: 1, minWidth: 0, gap: 2 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
-  sessionDot: { width: 7, height: 7, borderRadius: 3.5, flexShrink: 0 },
-  sessionDotOpen: { backgroundColor: semantic.success },
-  sessionDotClosed: { backgroundColor: semantic.placeholder },
   heldBadge: {
     backgroundColor: semantic.secondaryActionSurface,
     borderRadius: 5,

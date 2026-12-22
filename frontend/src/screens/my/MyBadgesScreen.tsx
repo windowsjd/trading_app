@@ -1,15 +1,12 @@
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { semantic } from '../../theme/tokens';
-import React, { useEffect, useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, FlatList, Platform } from '../../theme/native';
 import { getScreenContentStyle } from '../../theme/screenLayout';
-import { useInfiniteQuery } from '@tanstack/react-query';
 
 import type { MyBadgesScreenProps } from '../../app/navigation/types';
-import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
-import { getMySeasonRecords } from '../../features/record/api';
-import { toSeasonBadges } from '../../features/record/seasonBadges';
+import { useMySeasonBadges } from './useMySeasonBadges';
 
 import ActionPressable from '../../components/common/ActionPressable';
 import FullPageLoading from '../../components/states/FullPageLoading';
@@ -17,9 +14,6 @@ import ErrorState from '../../components/states/ErrorState';
 import EmptyState from '../../components/states/EmptyState';
 import WhaleLoader from '../../components/states/WhaleLoader';
 import SeasonBadgeCard from './SeasonBadgeCard';
-
-/** The records contract's largest page: one page holds any realistic season history. */
-const PAGE_LIMIT = 100;
 
 /**
  * 내 뱃지: one card per settled season with my official final result — the
@@ -32,25 +26,9 @@ const PAGE_LIMIT = 100;
  * own screen (Reward), linked at the bottom.
  */
 export default function MyBadgesScreen({ navigation }: MyBadgesScreenProps) {
-  const recordsQuery = useInfiniteQuery({
-    queryKey: QUERY_KEYS.record.seasonBadges(PAGE_LIMIT),
-    queryFn: ({ pageParam }) =>
-      getMySeasonRecords({ seasonStatus: 'settled', limit: PAGE_LIMIT, offset: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.pagination.nextOffset ?? undefined,
-    initialPageParam: 0,
-  });
+  const { query: recordsQuery, badges } = useMySeasonBadges();
   const refresh = usePullToRefresh([recordsQuery]);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = recordsQuery;
-
-  // Every page is read: a card hidden on a later page would look like a lost season.
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
-
-  const badges = useMemo(
-    () => toSeasonBadges(recordsQuery.data?.pages.flatMap((page) => page.items) ?? []),
-    [recordsQuery.data],
-  );
+  const { isFetchingNextPage } = recordsQuery;
 
   if (recordsQuery.isLoading) {
     return <FullPageLoading message="뱃지를 불러오는 중입니다." />;

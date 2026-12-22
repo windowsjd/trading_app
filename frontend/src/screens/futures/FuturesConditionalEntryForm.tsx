@@ -128,13 +128,10 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
  * Before sending, the decided 이상/이하 is checked against the latest Last;
  * when it no longer holds it is decided again and the user confirms again.
  */
-export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, leverageChange, onBusy }: {
+export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, onBusy }: {
   accountId: string; instrumentId: string; direction: Direction; marginMode: MarginMode; leverage: string; quantity: string;
   draft: FuturesConditionalDraft; onDraftChange: (update: (draft: FuturesConditionalDraft) => FuturesConditionalDraft) => void;
   lastPrice: string | null; displayDecimals: number | null; allowed: boolean;
-  /** The open position of the direction changes leverage when this watch's order runs: the
-   * screen's confirmation runs first, and the watch then carries the leverage it changes from. */
-  leverageChange: { fromLeverage: number; confirm: (proceed: () => void) => void } | null;
   onBusy: (busy: boolean) => void;
 }) {
   const learning = useLearningAccess(accountId).gate('allTrading');
@@ -164,7 +161,7 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
   const current = () => alive.current && selected.current === accountId && isCurrentSession(session);
   const price = (value: string) => formatAssetPrice(value, 'USD', displayDecimals);
   const side = direction === 'long' ? '롱(Long)' : '숏(Short)';
-  const submit = async (confirmed = false) => {
+  const submit = async () => {
     if (locked.current || !current() || (!uncertain && !permission.current)) return;
     if (!uncertain) {
       // Never send a direction the latest Futures Last no longer supports.
@@ -178,14 +175,11 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
           ? triggerDirectionChangedText(LAST) : getTriggerDirectionText(next, triggerPrice, 'USD', LAST) ?? triggerDirectionChangedText(LAST) });
         return;
       }
-      // Another leverage than the position's: asked first, applied only when the order runs.
-      if (leverageChange && !confirmed) { leverageChange.confirm(() => void submit(true)); return; }
       request.current = {
         instrumentId, direction, marginMode, leverage: Number(leverage), quantity,
         triggerCondition: condition, triggerPrice: draft.triggerPrice, executionType: draft.executionType,
         ...(limit ? { limitPrice: draft.limitPrice } : {}),
         idempotencyKey: createIdempotencyKey('futures-conditional'),
-        ...(leverageChange ? { fromLeverage: leverageChange.fromLeverage } : {}),
       };
     }
     if (!request.current) return;
@@ -194,9 +188,8 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
     try {
       await createFuturesConditionalEntry(accountId, request.current);
       if (!current()) return;
-      const changing = request.current.fromLeverage !== undefined;
       request.current = null; setUncertain(false);
-      setMessage(`조건주문이 등록되었습니다. 감시 중이며, 담보는 주문이 실행될 때 확인합니다.${changing ? ' 포지션 레버리지는 주문이 실행될 때 함께 바뀌어요.' : ''}`);
+      setMessage('조건주문이 등록되었습니다. 감시 중이며, 담보는 주문이 실행될 때 확인합니다.');
       await client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.all(accountId) });
     } catch (error) {
       if (!current()) return;

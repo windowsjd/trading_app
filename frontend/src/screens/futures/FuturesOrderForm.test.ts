@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 const require = createRequire(import.meta.url);
-const { futuresHarness, deferred, leveragePreviewFixture } = require('../../../test/futuresHarness.cjs');
+const { futuresHarness, deferred } = require('../../../test/futuresHarness.cjs');
 const { layoutSheets } = require('../../../test/sheetLayout.cjs');
 const { getQuestGuideFacts } = require('../../features/quest/questGuideBridge.ts');
 
@@ -253,68 +253,73 @@ test('a held position\'s margin mode is fixed: another mode is explained and nev
   assert.equal(h.node('futures-submit').props.state, 'enabled');
 });
 
-test('another leverage than the position\'s changes nothing until the user confirms it with the server estimate', async t => {
+test('held position leverage applies directly on 설정하기 without an extra confirmation sheet', async t => {
   const h = futuresHarness({ position: true, markPrice: '102' });
   await h.start(); t.after(h.close);
-  await h.setLeverage(50);
-  // Choosing changes nothing: no request, and the form says what an order would do.
+  assert.equal(h.leverage(), '100x');
+  await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
+  await h.press('futures-leverage-option-50');
+  // Selecting a preset updates the sheet draft only; nothing is sent before 설정하기.
   assert.equal(h.requests.length, 0);
-  assert.match(text(h, 'futures-leverage-change-notice') + [h.node('futures-leverage-change-notice')?.findAll((n: any) => n.type === 'Text').map((n: any) => [n.props.children].flat().join(''))].flat().join(' '), /포지션 레버리지 100x → 50x/);
-  await h.amount('102');
-  await h.press('futures-submit');
-  assert.equal(h.requests.length, 0, 'the confirmation comes first');
-  assert.equal(h.node('futures-leverage-change-sheet')?.props.pointerEvents, 'auto');
-  assert.equal(text(h, 'futures-leverage-change-leverage'), '100x → 50x');
-  assert.equal(text(h, 'futures-leverage-change-margin'), '$2 → $4');
-  assert.match(text(h, 'futures-leverage-change-delta'), /\$2/);
-  assert.match(text(h, 'futures-leverage-change-liquidation'), /→/);
-  assert.equal(text(h, 'futures-leverage-change-apply'), '레버리지 변경과 추가 진입이 함께 적용돼요.');
-  assert.equal((h.previewReads ?? []).some((path: string) => /positions\/A%3Aposition\/leverage-preview\?leverage=50&quantity=1/.test(path)), true);
-  // 취소: nothing is sent.
-  await h.press('futures-leverage-change-cancel');
-  assert.equal(h.requests.length, 0);
-  // Confirmed: one add carrying the leverage it changes from.
-  await h.press('futures-submit');
-  await h.press('futures-leverage-change-confirm');
-  assert.equal(h.requests.length, 1);
-  assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.positionId, h.requests[0].body.leverage, h.requests[0].body.fromLeverage],
-    ['increase', 'A:position', 50, 100]);
-  assert.match(text(h, 'futures-order-notice'), /^레버리지 100x → 50x 변경 · /);
-});
-
-test('the change is not offered while the server cannot estimate it or would refuse it', async t => {
-  for (const [preview, expected] of [
-    [{ markState: 'unavailable_or_stale', after: null, collateral: null, refusal: 'FUTURES_MARK_UNAVAILABLE' }, /평가 기준가를 확인할 수 없어 예상 값을 표시하지 않아요/],
-    [{ refusal: 'INSUFFICIENT_FUTURES_FREE_COLLATERAL' }, /담보가 부족해 이 레버리지로 바꿀 수 없어요/],
-    [{ refusal: 'FUTURES_MAINTENANCE_UNSAFE' }, /바로 청산될 위험/],
-  ] as const) {
-    const h = futuresHarness({ position: true, markPrice: '102' });
-    h.leveragePreview = (positionId: string) => ({ ...leveragePreviewFixture(positionId), ...preview });
-    await h.start(); t.after(h.close);
-    await h.setLeverage(50);
-    await h.press('futures-leverage-only');
-    assert.match(text(h, preview.after === null ? 'futures-leverage-change-unknown' : 'futures-leverage-change-refused'), expected);
-    assert.equal(h.node('futures-leverage-change-confirm').props.state, 'disabled');
-    if (preview.after === null) assert.equal(text(h, 'futures-leverage-change-margin'), '-', 'no guessed value');
-    assert.equal(h.requests.length, 0);
-  }
-});
-
-test('레버리지만 변경 sends the leverage change alone, once per confirmation', async t => {
-  const h = futuresHarness({ position: true, markPrice: '102' });
-  await h.start(); t.after(h.close);
-  await h.setLeverage(50);
-  await h.press('futures-leverage-only');
-  assert.equal(text(h, 'futures-leverage-change-confirm') || h.node('futures-leverage-change-confirm').props.label, '레버리지 변경');
-  assert.match(text(h, 'futures-leverage-change-apply'), /보유 수량·평균 진입가·체결 내역과 손절가\/익절가 설정은 그대로/);
-  assert.equal(h.node('futures-leverage-change-quantity') === undefined, true, 'no add');
-  await h.press('futures-leverage-change-confirm');
+  assert.equal(h.node('futures-leverage-input').props.value, '50');
+  await h.press('futures-leverage-apply');
+  assert.equal(h.node('futures-leverage-change-sheet') === undefined, true, 'no extra confirmation modal');
+  assert.equal(h.node('futures-leverage-only') === undefined, true, 'no extra change button');
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0].path, '/trading-accounts/A/futures/positions/A%3Aposition/leverage');
   assert.deepEqual({ ...h.requests[0].body, idempotencyKey: '<key>' }, { leverage: 50, fromLeverage: 100, idempotencyKey: '<key>' });
   assert.match(h.requests[0].body.idempotencyKey, /^futures-leverage/);
+  assert.equal(h.leverage(), '50x');
+  assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none', 'closes after server confirms');
   assert.equal(text(h, 'futures-order-notice'), '레버리지 100x → 50x 변경 완료');
   assert.equal(h.requests.some((r: any) => r.path.endsWith('/execute')), false, 'no order');
+});
+
+test('a failed leverage change keeps the previous leverage and surfaces the refusal inside the sheet', async t => {
+  for (const [code, expected] of [
+    ['INSUFFICIENT_FUTURES_FREE_COLLATERAL', /사용 가능한 담보가 부족합니다/],
+    ['FUTURES_MAINTENANCE_UNSAFE', /유지 증거금을 충족하지 못합니다/],
+    ['FUTURES_MARK_UNAVAILABLE', /평가 기준가를 확인할 수 없습니다/],
+  ] as const) {
+    const h = futuresHarness({ position: true, markPrice: '102' });
+    h.leverageFailure = { response: { status: 409, data: { success: false, error: { code } } } };
+    await h.start(); t.after(h.close);
+    await h.press('futures-leverage-select');
+    layoutSheets(h.renderer);
+    await h.press('futures-leverage-option-50');
+    await h.press('futures-leverage-apply');
+    assert.equal(h.leverage(), '100x', `${code}: never pretends success`);
+    assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'auto', `${code}: sheet stays open with reason`);
+    assert.match(JSON.stringify(h.node('futures-leverage-submit-error')?.props), expected, code);
+  }
+});
+
+test('uncertain leverage failure keeps the idempotency key for retry; REDUCE_ONLY blocks position leverage change', async t => {
+  const h = futuresHarness({ position: true, markPrice: '102' });
+  h.leverageFailure = new Error('network timeout');
+  await h.start(); t.after(h.close);
+  await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
+  await h.press('futures-leverage-option-50');
+  await h.press('futures-leverage-apply');
+  assert.equal(h.leverage(), '100x');
+  assert.equal(h.node('futures-leverage-apply').props.label, '변경 결과 다시 확인');
+  h.leverageFailure = null;
+  await h.press('futures-leverage-apply');
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[0].body.idempotencyKey, h.requests[1].body.idempotencyKey, 'retries with same key');
+  assert.equal(h.leverage(), '50x');
+
+  const restricted = futuresHarness({ position: true, markPrice: '102', mode: 'REDUCE_ONLY' });
+  await restricted.start(); t.after(restricted.close);
+  await restricted.press('futures-leverage-select');
+  layoutSheets(restricted.renderer);
+  await restricted.press('futures-leverage-option-50');
+  assert.equal(restricted.node('futures-leverage-blocked') !== undefined, true);
+  assert.equal(restricted.node('futures-leverage-apply').props.state, 'disabled');
+  await restricted.press('futures-leverage-apply');
+  assert.equal(restricted.requests.length, 0);
 });
 
 test('a position card\'s top opens its contract and direction in the form, never an order', async t => {
@@ -350,8 +355,12 @@ test('leverage: unified single sheet with presets and direct 1–100 slider/inpu
   assert.equal(getQuestGuideFacts('futures')?.leverageSheet, 'list', 'the beginner guide can follow the sheet');
   assert.equal(h.node('futures-leverage-custom-sheet') === undefined, true, 'no second modal');
   await h.press('futures-leverage-option-10');
+  assert.equal(h.leverage(), '1x', 'selecting a preset edits the draft until 설정하기');
+  assert.equal(h.node('futures-leverage-input').props.value, '10');
+  assert.equal(getQuestGuideFacts('futures')?.leverageSheet, 'custom', 'quest spotlight steps aside so 설정하기 is reachable');
+  await h.press('futures-leverage-apply');
   assert.equal(h.leverage(), '10x');
-  assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none', 'a choice closes the sheet');
+  assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none', '설정하기 closes the sheet');
   assert.equal(getQuestGuideFacts('futures')?.leverageSheet === undefined, true);
   await h.press('futures-leverage-select');
   layoutSheets(h.renderer);
@@ -495,7 +504,22 @@ test('large fonts in the narrow column: 롱/숏 segment labels keep Long/Short a
   assert.deepEqual(labels(wide), [['롱(Long)', '롱(Long)'], ['숏(Short)', '숏(Short)']]);
 });
 
-test('a confirmed add sends what the sheet showed; a position gone meanwhile sends nothing (no new position in its place)', async t => {
+test('margin mode and leverage stay 1-row on normal phones and stack cleanly when order column is narrow or scaled', async t => {
+  const normal = futuresHarness({ dimensions: { width: 390, height: 844, fontScale: 1 } });
+  await normal.start(); t.after(normal.close);
+  assert.equal(flat(normal.node('futures-margin-leverage-row').props.style).flexDirection, 'row');
+
+  const narrowPhone = futuresHarness({ dimensions: { width: 320, height: 700, fontScale: 1 } });
+  await narrowPhone.start(); t.after(narrowPhone.close);
+  assert.equal(flat(narrowPhone.node('futures-margin-leverage-row').props.style).flexDirection, 'column');
+
+  const scaled = futuresHarness({ dimensions: { width: 360, height: 760, fontScale: 1.5 } });
+  await scaled.start(); t.after(scaled.close);
+  assert.equal(flat(scaled.node('futures-margin-leverage-row').props.style).flexDirection, 'column');
+  assert.equal(scaled.node('futures-leverage-value').props.numberOfLines, undefined);
+});
+
+test('a position gone while the leverage sheet is open refuses without silently applying to a new entry', async t => {
   const { act } = createRequire(import.meta.url)('react-test-renderer');
   const refetchPositions = (h: any) => act(async () => {
     await h.client.refetchQueries({ predicate: (query: any) => JSON.stringify(query.queryKey).includes('positions') });
@@ -503,13 +527,12 @@ test('a confirmed add sends what the sheet showed; a position gone meanwhile sen
   // Closed by its 손절가/익절가, a liquidation or another device while the sheet is open.
   const gone = futuresHarness({ position: true, markPrice: '102' });
   await gone.start(); t.after(gone.close);
-  await gone.setLeverage(50);
-  await gone.amount('102');
-  await gone.press('futures-submit');
-  assert.equal(gone.node('futures-leverage-change-sheet')?.props.pointerEvents, 'auto');
+  await gone.press('futures-leverage-select');
+  layoutSheets(gone.renderer);
+  await gone.press('futures-leverage-option-50');
   gone.options.position = false;
   await refetchPositions(gone); await gone.flush();
-  await gone.press('futures-leverage-change-confirm');
-  assert.equal(gone.requests.length, 0, 'no open command for the add the user confirmed');
-  assert.match(JSON.stringify(gone.node('futures-leverage-change-error')?.props), /포지션이 바뀌어 주문하지 않았어요/);
+  await gone.press('futures-leverage-apply');
+  assert.equal(gone.requests.length, 0, 'no leverage request after position disappeared');
+  assert.match(JSON.stringify(gone.node('futures-leverage-submit-error')?.props), /포지션 상태가 바뀌어 레버리지를 변경하지 않았어요/);
 });

@@ -546,11 +546,20 @@ test('domestic asset shows KRW and a long name wraps beside the badge', async (t
   assert.equal(h.node('asset-detail-name').props.numberOfLines, undefined);
 });
 
-test('shows a 1-line holding summary strip when the signed-in account holds the asset and hides it when unheld', async (t) => {
+test('shows a wrapping holding summary strip when held and hides it when unheld or position read fails', async (t) => {
   const held = inlineTradingHarness();
+  held.dimensions = { width: 320, height: 700, fontScale: 2 };
   await openDetail(held); t.after(held.close);
-  assert.equal(held.node('asset-detail-holding-strip') !== undefined, true);
-  assert.match(held.node('asset-detail-holding-strip').props.accessibilityLabel, /내 보유, 평단가 \$700/);
+  const strip = held.node('asset-detail-holding-strip');
+  assert.equal(strip !== undefined, true);
+  assert.match(strip.props.accessibilityLabel, /내 보유, 평단가 \$700/);
+  const stripTexts = strip.findAll((node: any) => node.type === 'Text');
+  assert.equal(stripTexts.every((node: any) => node.props.numberOfLines === undefined), true, 'holding figures wrap instead of clipping');
+
+  // A failed refresh never keeps showing stale holding data as confirmed.
+  held.positionState = { isError: true };
+  await held.update();
+  assert.equal(held.node('asset-detail-holding-strip') === undefined, true);
 
   const unheld = inlineTradingHarness();
   unheld.positions.general = '0';

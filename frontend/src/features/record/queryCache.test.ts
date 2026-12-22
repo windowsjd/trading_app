@@ -19,12 +19,14 @@ function assertMyCount(tree: any, count: number) {
 function assertCacheShapes(h: any) {
   const page = h.client.getQueryData(QUERY_KEYS.record.seasons({ limit: 20, offset: 0 }));
   const infinite = h.client.getQueryData(QUERY_KEYS.record.infiniteSeasons({ limit: 20, offset: 0 }));
+  const badges = h.client.getQueryData(QUERY_KEYS.record.seasonBadges(100));
   assert.equal(page.items.length, Math.min(h.total, 20));
   assert.equal(page.pagination.total, h.total);
   assert.equal(page.pages, undefined);
   assert.ok(Array.isArray(infinite.pages));
   assert.deepEqual(infinite.pageParams, infinite.pages.map((p: any) => p.pagination.offset));
   assert.equal(infinite.items, undefined);
+  assert.equal(Array.isArray(badges?.pages), true);
 }
 
 describe('record/MY real query cache regression', () => {
@@ -54,17 +56,18 @@ describe('record/MY real query cache regression', () => {
         assert.equal(elements(h.render('record'), 'FlatList')[0].props.data.length, 20);
         assertCacheShapes(h);
       }
-      assert.equal(h.requests.length, 2, 'visits reuse cache without forced refetch/clear');
+      assert.equal(h.requests.length, 3, 'visits reuse cache without forced refetch/clear');
       const observer = h.observers.find((o: any) => o instanceof InfiniteQueryObserver);
       await observer.fetchNextPage();
       assert.equal(elements(h.render('record'), 'FlatList')[0].props.data.length, 23);
       assert.equal(h.observers.at(-1).getCurrentResult().hasNextPage, false);
       assertMyCount(h.render('my'), 23);
       assertCacheShapes(h);
-      assert.deepEqual(h.requests, [
+      assert.deepEqual([...h.requests].sort(), [
         '/records/me/seasons?limit=20&offset=0',
         '/records/me/seasons?limit=20&offset=0',
         '/records/me/seasons?limit=20&offset=20',
+        '/records/me/seasons?seasonStatus=settled&limit=100&offset=0',
       ]);
     });
   }
@@ -115,7 +118,7 @@ describe('record/MY real query cache regression', () => {
       assertCacheShapes(h);
       assert.equal(h.client.getQueryData(home.queryKey).summary.totalAssetKrw, '10000000');
     }
-    assert.equal(h.requests.length, 2);
+    assert.equal(h.requests.length, 3);
   });
 
   it('leaves ordinary server/query failures in each screen ErrorState', async (t) => {

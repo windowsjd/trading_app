@@ -293,5 +293,128 @@ describe('pre-entry estimated liquidation price', () => {
       }),
       { state: 'unavailable' },
     );
+    assert.deepEqual(
+      futuresEstimatedLiquidationPrice({
+        marginMode: 'isolated', direction: 'short', leverage: 10,
+        quantity: '1', price: '100', feeRate: '0.001',
+        position: { quantity: '1', averageEntryPrice: '100', isolatedMargin: '10', direction: 'long', leverage: 10, marginMode: 'isolated' },
+      }),
+      { state: 'unavailable' },
+    );
+    assert.deepEqual(
+      futuresEstimatedLiquidationPrice({
+        marginMode: 'isolated', direction: 'long', leverage: 10,
+        quantity: '1', price: '100', feeRate: '0.001',
+        position: { quantity: '1', averageEntryPrice: '100', isolatedMargin: '0', leverage: 10, marginMode: 'isolated' },
+      }),
+      { state: 'unavailable' },
+    );
+  });
+
+  it('matches backend planFuturesExecution + isolatedLiquidationPrice across high-quantity adds and partial reduces', () => {
+    const fee = new D('0.001');
+    const backendLiq = (qty: Decimal, avg: Decimal, margin: Decimal, direction: Side) => {
+      const entry = qty.mul(avg);
+      const rate = new D('0.005').add(fee);
+      const num = direction === 'long' ? entry.sub(margin) : entry.add(margin);
+      const den = qty.mul(direction === 'long' ? new D(1).sub(rate) : new D(1).add(rate));
+      if (num.lte(0) || den.lte(0)) return null;
+      return num.div(den).toDecimalPlaces(8, direction === 'long' ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR).toFixed();
+    };
+    const backendIncrease = (
+      current: { qty: Decimal; avg: Decimal; entryNotional: Decimal; margin: Decimal; leverage: number },
+      addQty: Decimal, addPrice: Decimal, direction: Side,
+    ) => {
+      const rawNotional = addQty.mul(addPrice);
+      const newQty = current.qty.add(addQty);
+      const avg = money(current.qty.mul(current.avg).add(rawNotional).div(newQty));
+      const entryNotional = current.entryNotional.add(rawNotional);
+      const margin = Decimal.max(current.margin, ceil(entryNotional.div(current.leverage)));
+      return { qty: newQty, avg, entryNotional, margin, liq: backendLiq(newQty, avg, margin, direction) };
+    };
+    const backendReduce = (
+      current: { qty: Decimal; avg: Decimal; entryNotional: Decimal; margin: Decimal; leverage: number },
+      reduceQty: Decimal,
+    ) => {
+      const remaining = current.qty.sub(reduceQty);
+      return {
+        qty: remaining,
+        avg: current.avg,
+        entryNotional: current.entryNotional.mul(remaining).div(current.qty).toDecimalPlaces(16, Decimal.ROUND_CEIL),
+        margin: ceil(current.margin.mul(remaining).div(current.qty)),
+        leverage: current.leverage,
+      };
+    };
+
+    // High-quantity low-price contract where avg rounding causes oldQty * avg to drift by $10 from stored entryNotional.
+    const opened = {
+      qty: new D('100000000'), avg: new D('0.00001000'),
+      entryNotional: new D('1000'), margin: new D('100'), leverage: 10,
+    };
+    const afterFirstAdd = backendIncrease(opened, new D('200000000'), new D('0.00001001'), 'long');
+    // Verify the drift exists on oldQty * avg vs stored entryNotional (3003 vs 3002).
+    assert.equal(afterFirstAdd.qty.mul(afterFirstAdd.avg).eq('3003'), true);
+    assert.equal(afterFirstAdd.entryNotional.eq('3002'), true);
+
+    // Second add of 10,000,000 @ 0.00001000: frontend without entryNotional derives it from isolatedMargin * leverage.
+    const expectedSecond = backendIncrease(
+      { ...afterFirstAdd, leverage: 10 },
+      new D('10000000'), new D('0.00001000'), 'long',
+    );
+    const actualSecond = futuresEstimatedLiquidationPrice({
+      marginMode: 'isolated', direction: 'long', leverage: 10,
+      quantity: '10000000', price: '0.00001000', feeRate: '0.001',
+      position: {
+        quantity: afterFirstAdd.qty.toFixed(8),
+        averageEntryPrice: afterFirstAdd.avg.toFixed(8),
+        isolatedMargin: afterFirstAdd.margin.toFixed(8),
+        direction: 'long',
+        leverage: 10,
+        marginMode: 'isolated',
+      },
+    });
+    assert.deepEqual(actualSecond, { state: 'ready', price: expectedSecond.liq! });
+
+    // Partial reduce history (non-divisible 7x leverage & 1/3 remaining) followed by another add.
+    for (const direction of ['long', 'short'] as const) {
+      const start = {
+        qty: new D('3'), avg: new D('100'),
+        entryNotional: new D('300'), margin: ceil(new D('300').div(7)), leverage: 7,
+      };
+      const reduced = backendReduce(start, new D('1'));
+      const expectedAfterReduceAdd = backendIncrease(reduced, new D('0.33333333'), new D('105.12345678'), direction);
+      const actualWithoutEntryNotional = futuresEstimatedLiquidationPrice({
+        marginMode: 'isolated', direction, leverage: 7,
+        quantity: '0.33333333', price: '105.12345678', feeRate: '0.001',
+        position: {
+          quantity: reduced.qty.toFixed(8),
+          averageEntryPrice: reduced.avg.toFixed(8),
+          isolatedMargin: reduced.margin.toFixed(8),
+          direction,
+          leverage: 7,
+          marginMode: 'isolated',
+        },
+      });
+      assert.equal(actualWithoutEntryNotional.state, 'ready');
+      if (actualWithoutEntryNotional.state === 'ready') {
+        const diff = new D(actualWithoutEntryNotional.price).sub(expectedAfterReduceAdd.liq!).abs();
+        assert.equal(diff.lte('0.000001'), true, `${direction} diff ${diff.toFixed()} within display precision`);
+      }
+      // With explicit entryNotional supplied, parity is bit-exact to 8 decimals.
+      const actualExact = futuresEstimatedLiquidationPrice({
+        marginMode: 'isolated', direction, leverage: 7,
+        quantity: '0.33333333', price: '105.12345678', feeRate: '0.001',
+        position: {
+          quantity: reduced.qty.toFixed(8),
+          averageEntryPrice: reduced.avg.toFixed(8),
+          isolatedMargin: reduced.margin.toFixed(8),
+          entryNotional: reduced.entryNotional.toFixed(16),
+          direction,
+          leverage: 7,
+          marginMode: 'isolated',
+        },
+      });
+      assert.deepEqual(actualExact, { state: 'ready', price: expectedAfterReduceAdd.liq! });
+    }
   });
 });

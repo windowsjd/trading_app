@@ -32,22 +32,50 @@ export function getMarketException(item: MarketAssetItemDto): string | null {
   return '거래 제한';
 }
 
+export type MarketSessionTone = 'open' | 'closed' | 'unknown';
+
+const SESSION_TONE_COLOR: Record<MarketSessionTone, string> = {
+  open: semantic.success,
+  closed: semantic.error,
+  unknown: semantic.secondary,
+};
+
 /** Consensus of authoritative loaded rows, using the same accepted overlay as each row.
- * No clock/calendar inference, or assumption that one symbol speaks for the tab. */
-export function getMarketSessionLabel(assetType: AssetType, items: readonly MarketAssetItemDto[], tickers: ReadonlyMap<string, AssetTickerMessage>): string {
+ * No clock/calendar inference, or assumption that one symbol speaks for the tab.
+ * Color reflects market operating status only (independent of account trading restrictions). */
+export function getMarketSessionDisplay(
+  assetType: AssetType,
+  items: readonly MarketAssetItemDto[],
+  tickers: ReadonlyMap<string, AssetTickerMessage>,
+): { label: string; tone: MarketSessionTone; color: string } {
+  const result = (label: string, tone: MarketSessionTone) => ({
+    label,
+    tone,
+    color: SESSION_TONE_COLOR[tone],
+  });
   const rows = items.filter((item) => item.assetType === assetType)
     .map((item) => mergeMarketAssetTicker(item, tickers.get(item.id)));
   const states = new Set(rows.map((row) => row.marketStatus));
-  if (!states.size) return '시장 상태 확인 중';
-  if (states.has('unknown')) return '시장 상태 확인 불가';
-  if (states.size !== 1) return '시장 상태 확인 중';
-  if (assetType === 'crypto') return states.has('always_open') ? '24시간 거래' : '시장 상태 확인 불가';
-  if (states.has('open')) return '정규장 · 거래 중';
+  if (!states.size) return result('시장 상태 확인 중', 'unknown');
+  if (states.has('unknown')) return result('시장 상태 확인 불가', 'unknown');
+  if (states.size !== 1) return result('시장 상태 확인 중', 'unknown');
+  if (assetType === 'crypto') {
+    return states.has('always_open')
+      ? result('24시간 거래', 'open')
+      : result('시장 상태 확인 불가', 'unknown');
+  }
+  if (states.has('open')) return result('정규장 · 거래 중', 'open');
   if (states.has('closed')) {
     // US pre-market/after-hours, only when every row agrees (server state).
     const sessions = new Set(rows.map((row) => row.extendedHoursSession ?? null));
     const extended = sessions.size === 1 ? getExtendedHoursSessionLabel([...sessions][0]) : null;
-    return extended ? `${extended} · 시간외 거래` : '휴장 · 거래 종료';
+    return extended
+      ? result(`${extended} · 시간외 거래`, 'open')
+      : result('휴장 · 거래 종료', 'closed');
   }
-  return '시장 상태 확인 불가';
+  return result('시장 상태 확인 불가', 'unknown');
+}
+
+export function getMarketSessionLabel(assetType: AssetType, items: readonly MarketAssetItemDto[], tickers: ReadonlyMap<string, AssetTickerMessage>): string {
+  return getMarketSessionDisplay(assetType, items, tickers).label;
 }

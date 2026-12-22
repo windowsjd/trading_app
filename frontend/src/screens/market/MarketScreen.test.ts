@@ -105,7 +105,7 @@ describe('MarketScreen market switching', () => {
           items, hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false } };
       } },
       '@tanstack/react-query': {
-        useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+        useQuery: () => ({ data: undefined, isLoading: false, isError: false, refetch: async () => {} }),
         useInfiniteQuery: (options: any) => {
           const assetType = options.queryKey[2];
           keys.push(assetType);
@@ -116,7 +116,10 @@ describe('MarketScreen market switching', () => {
       '../../features/market/api': { getAssets: async () => {} },
       '../../features/market/MarketSortControl': { default: 'SortControl', __esModule: true },
       '../../features/market/MarketAssetRow': { MarketAssetRow: 'AssetRow' },
-      '../../features/market/marketPresentation': { getMarketSessionLabel: () => '' },
+      '../../features/market/marketPresentation': {
+        getMarketSessionLabel: () => '',
+        getMarketSessionDisplay: () => ({ label: '정규장 · 거래 중', tone: 'open', color: '#0f0014' }),
+      },
       '../../features/market/useMarketTickers': { useMarketTickers: ({ assetIds }: any) => {
         subscribed.push(assetIds);
         return { tickersByAssetId: new Map(), staleAssetIds: new Set() };
@@ -295,5 +298,17 @@ describe('MarketScreen market switching', () => {
     assert.equal(m.field().props.value, '삼성', 'the text is kept');
     await m.type('삼성');
     assert.equal(m.searches.at(-1).scope, 'crypto', 'the search follows the market on screen');
+  });
+
+  it('colors market-session-summary text according to operating status without adding extra badges', (t) => {
+    const { semantic } = require('../../theme/tokens.ts');
+    const m = marketHarness();
+    t.after(() => act(() => m.renderer.unmount()));
+    const summary = m.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === 'market-session-summary')[0];
+    assert.equal(summary !== undefined, true);
+    const flat = (style: any): Record<string, any> =>
+      Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : style || {};
+    assert.equal(summary.props.children, '정규장 · 거래 중');
+    assert.equal(flat(summary.props.style).color, semantic.success);
   });
 });

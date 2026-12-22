@@ -38,32 +38,40 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
   refreshVersion?: number;
 }) {
   const guest = isGuestBrowsing();
-  const { selectedAccountId } = useTradingAccount();
+  const { selectedAccountId, selectedAccount } = useTradingAccount();
+  const boundAccountId =
+    !guest && selectedAccountId && (!selectedAccount || selectedAccount.id === selectedAccountId)
+      ? selectedAccountId
+      : null;
   const focused = useIsFocused();
-  const currentAccount = useRef(selectedAccountId);
-  currentAccount.current = selectedAccountId;
+  const currentAccount = useRef(boundAccountId);
+  currentAccount.current = boundAccountId;
   const session = getSessionGeneration();
   const [search, setSearch] = useState('');
   const [ranking, setRanking] = useState(0);
   const live = active && focused;
-  const heldInstrumentIds = useHeldFuturesInstrumentIds(guest ? null : selectedAccountId, live, getFuturesPositions);
+  const heldFutures = useHeldFuturesInstrumentIds(boundAccountId, live, getFuturesPositions);
   const query = useQuery<FuturesInstruments | FuturesMarketInstruments>({
-    queryKey: guest ? QUERY_KEYS.futuresMarket.instruments() : QUERY_KEYS.tradingAccount.futures.instruments(selectedAccountId ?? ''),
-    queryFn: ({ signal }) => (guest ? getFuturesMarketInstruments(signal) : getFuturesInstruments(selectedAccountId, signal)),
-    enabled: (guest || !!selectedAccountId) && live, refetchInterval: live ? 5000 : false,
+    queryKey: guest ? QUERY_KEYS.futuresMarket.instruments() : QUERY_KEYS.tradingAccount.futures.instruments(boundAccountId ?? ''),
+    queryFn: ({ signal }) => (guest ? getFuturesMarketInstruments(signal) : getFuturesInstruments(boundAccountId, signal)),
+    enabled: (guest || !!boundAccountId) && live, refetchInterval: live ? 5000 : false,
     // A guest: the same poll, which stops after a sign-in 401.
     ...(guest ? { retry: retryGuestRead, refetchInterval: guestRefetchInterval(live, 5000) } : {}),
   });
   const { refetch } = query;
+  const { enabled: heldEnabled, refetch: refetchHeld } = heldFutures;
   useEffect(() => {
     if (!refreshVersion) return undefined;
     let current = true;
-    void refetch().then(() => { if (current) setRanking((value) => value + 1); });
+    void Promise.allSettled([
+      refetch(),
+      ...(heldEnabled ? [refetchHeld()] : []),
+    ]).then(() => { if (current) setRanking((value) => value + 1); });
     return () => { current = false; };
-  }, [refreshVersion, refetch]);
+  }, [refreshVersion, refetch, heldEnabled, refetchHeld]);
   // Leaving 선물 clears its search, as the list's own unmount used to.
   useEffect(() => { if (!active) setSearch(''); }, [active]);
-  const data = guest || (query.data && isAccountFuturesInstruments(query.data) && query.data.tradingAccountId === selectedAccountId)
+  const data = guest || (query.data && isAccountFuturesInstruments(query.data) && query.data.tradingAccountId === boundAccountId)
     ? query.data : undefined;
   // Re-rank only when the sort, the contract set or an explicit refresh
   // changes; a poll updates values in place (React's "previous render" pattern).
@@ -79,9 +87,9 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
       if (active && focused) onSelect(null, instrumentId);
       return;
     }
-    if (active && focused && selectedAccountId && currentAccount.current === selectedAccountId && isCurrentSession(session))
-      onSelect(selectedAccountId, instrumentId);
-  }, [guest, active, focused, selectedAccountId, session, onSelect]);
+    if (active && focused && boundAccountId && currentAccount.current === boundAccountId && isCurrentSession(session))
+      onSelect(boundAccountId, instrumentId);
+  }, [guest, active, focused, boundAccountId, session, onSelect]);
   const rows = useMemo(() => {
     if (!data) return [];
     const byId = new Map(data.instruments.map((instrument) => [instrument.id, instrument]));
@@ -94,11 +102,23 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
     });
   }, [data, order, search]);
   const state = guest && query.isError && isGuestSignInRequired(query.error) ? 'signIn' as const
-    : !guest && !selectedAccountId ? 'noAccount' as const : query.isError ? 'error' as const : !data ? 'loading' as const : 'ready' as const;
+    : !guest && !boundAccountId ? 'noAccount' as const : query.isError ? 'error' as const : !data ? 'loading' as const : 'ready' as const;
   // A guest's market data carries no capabilities: no trading notice.
   const tradingMode = data && isAccountFuturesInstruments(data) ? data.capabilities.tradingMode : null;
-  return { state, error: query.error, retry: () => void query.refetch(), tradingMode,
-    search, setSearch, rows, heldInstrumentIds, press };
+  return {
+    state,
+    error: query.error,
+    retry: () => {
+      void query.refetch();
+      if (heldEnabled) void refetchHeld();
+    },
+    tradingMode,
+    search,
+    setSearch,
+    rows,
+    heldInstrumentIds: heldFutures.ids,
+    press,
+  };
 }
 
 export type FuturesMarket = ReturnType<typeof useFuturesMarket>;

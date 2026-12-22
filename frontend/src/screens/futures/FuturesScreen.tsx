@@ -16,7 +16,6 @@ import FuturesConditionalEntryForm, {
 } from './FuturesConditionalEntryForm';
 import FuturesInstrumentSheet from './FuturesInstrumentSheet';
 import FuturesCloseSheet, { type FuturesCloseRequest } from './FuturesCloseSheet';
-import FuturesLeverageChangeSheet, { type FuturesLeverageChangeRequest } from './FuturesLeverageChangeSheet';
 import FuturesAmountField from './FuturesAmountField';
 import FuturesLeverageSelect, { type FuturesLeverageSheet } from './FuturesLeverageSelect';
 import FuturesMarginModeField from './FuturesMarginModeField';
@@ -61,6 +60,7 @@ import {
   type FuturesCommand,
   type FuturesInstrument,
   type FuturesPosition,
+  type FuturesPositions,
 } from "../../features/futures/api";
 import {
   freshFuturesEvaluation,
@@ -97,7 +97,7 @@ import {
   getSessionGeneration,
   isCurrentSession,
 } from "../../services/api/sessionOwnership";
-import { getApiErrorInfo } from "../../services/api/errorMapper";
+import { getApiErrorInfo, getErrorMessageFromCode } from "../../services/api/errorMapper";
 import { createIdempotencyKey } from "../../utils/idempotency";
 import { formatAssetPrice, formatDisplayDecimal, formatUsd } from "../../utils/format";
 import { useFocusedInputScroll } from "../../hooks/useFocusedInputScroll";
@@ -135,8 +135,8 @@ const MARK_WATCH_GAP_MS = 3000;
  * Two-way positions (2026-11-06): the form is the same whether or not a
  * position is held; an order of a direction opens it or adds to its open
  * position (never the other direction's), a held position's margin mode is
- * fixed, and another leverage changes the position's only after the user
- * confirms it. Reducing and closing stay in each card's 포지션 종료.
+ * fixed, and changing leverage in the leverage sheet applies directly on
+ * 설정하기. Reducing and closing stay in each card's 포지션 종료.
  * Futures keeps its own financial rules: execution on Futures Last, valuation
  * and liquidation on Mark (평가 기준가), an individual liquidation price for
  * isolated positions only.
@@ -172,12 +172,16 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [instrumentSheetOpen, setInstrumentSheetOpen] = useState(false);
   // The detail's 매수하기 / 매도하기 open a new long / short entry; long otherwise.
   const [direction, setDirection] = useState<Direction>(route.params.direction ?? "long");
-  // The user's own margin mode and leverage choices. Null follows the open
-  // position of the selected direction (its fixed margin mode, its current
-  // leverage), else 격리 and 1x: choosing never changes a position.
+  // The user's own margin mode and leverage choices for a new entry. Null
+  // follows the open position of the selected direction (its fixed margin mode,
+  // its current leverage), else 격리 and 1x.
   const [marginChoice, setMarginChoice] = useState<MarginMode | null>(null);
   const [leverageChoice, setLeverageChoice] = useState<string | null>(null);
   const [leverageSheet, setLeverageSheet] = useState<FuturesLeverageSheet>(null);
+  const [controlsWidth, setControlsWidth] = useState(0);
+  // Tracks which open position (if any) the leverage sheet was opened for so a
+  // position disappearing mid-edit never silently applies to a new entry.
+  const leverageOpenedPositionId = useRef<string | null>(null);
   // The USD order amount: the notional to open, add or reduce (never contracts).
   const [amount, setAmount] = useState("");
   // The quick ratio the amount was written from (kept through cent rounding).
@@ -197,12 +201,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [closeTarget, setCloseTarget] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<{ cause: unknown; message: string } | null>(null);
   const [closeNotice, setCloseNotice] = useState<string | null>(null);
-  // 레버리지 변경 확인: the change the user is asked to confirm, what the
-  // confirmation then sends (a limit or conditional form's own submit), and
-  // the leverage-only command's last refusal.
-  const [leverageConfirm, setLeverageConfirm] = useState<FuturesLeverageChangeRequest | null>(null);
-  const leverageProceed = useRef<(() => void) | null>(null);
+  // Last refusal or lost-answer error of a direct leverage change from the sheet.
   const [leverageError, setLeverageError] = useState<{ cause: unknown; message: string } | null>(null);
+  const [uncertainLeverage, setUncertainLeverage] = useState<number | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [collateralAttempted, setCollateralAttempted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -327,10 +328,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       setFailure(null);
       setAmount("");
       setChosenRatio(null);
-      // The chosen leverage stays: once the positions refresh it is the position's own.
-      const change = result.leverageChange;
+      // The chosen leverage stays; positions refresh carries the latest state.
       setNotice(
-        `${change ? `레버리지 ${change.fromLeverage}x → ${change.toLeverage}x 변경 · ` : ''}${operationLabel[result.execution.operation]} 체결 완료 · 수수료 $${formatUsd(result.execution.feeAmount)}`,
+        `${operationLabel[result.execution.operation]} 체결 완료 · 수수료 $${formatUsd(result.execution.feeAmount)}`,
       );
     },
     onError: (error, request) => {
@@ -352,7 +352,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       submitLock.current = false;
     },
   });
-  // 레버리지만 변경: its own idempotent command (the same key while its answer is unknown).
+  // Direct leverage change of an open position on 설정하기 (idempotent on uncertain answer).
   const leverageAction = useRef<{
     signature: string;
     positionId: string;
@@ -366,6 +366,31 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       changeFuturesLeverage(accountId, request.positionId, request.command),
     onSuccess: (result, request) => {
       if (!isCurrentSession(request.session)) return;
+      queryClient.setQueryData<FuturesPositions>(
+        QUERY_KEYS.tradingAccount.futures.positions(accountId),
+        (previous) =>
+          previous && previous.tradingAccountId === accountId
+            ? {
+                ...previous,
+                positions: previous.positions.map((item) =>
+                  item.id === result.position.id
+                    ? {
+                        ...item,
+                        leverage: result.position.leverage,
+                        isolatedMargin: result.position.isolatedMargin ?? item.isolatedMargin,
+                        initialMargin: result.position.initialMargin ?? item.initialMargin,
+                      }
+                    : item,
+                ),
+                collateral: {
+                  ...previous.collateral,
+                  balanceAmount: result.collateral.balanceAmount,
+                  totalMarginUsed: result.collateral.totalMarginUsed,
+                  freeCollateral: result.collateral.freeCollateral,
+                },
+              }
+            : previous,
+      );
       for (const queryKey of [
         QUERY_KEYS.tradingAccount.futures.all(accountId),
         QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
@@ -375,22 +400,35 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         void queryClient.invalidateQueries({ queryKey });
       if (!scope.current.mounted || request.epoch !== scope.current.epoch) return;
       leverageAction.current = null;
-      setLeverageConfirm(null);
+      setUncertainLeverage(null);
       setLeverageError(null);
+      setLeverageChoice(null);
+      setLeverageSheet(null);
       setFailure(null);
       setNotice(`레버리지 ${result.leverageChange.fromLeverage}x → ${result.leverageChange.toLeverage}x 변경 완료`);
     },
     onError: (error, request) => {
       if (!scope.current.mounted || request.epoch !== scope.current.epoch || !isCurrentSession(request.session)) return;
       const info = getApiErrorInfo(error);
+      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(accountId) });
+      if (info.serverCode === 'FUTURES_POSITION_CHANGED' || info.serverCode === 'FUTURES_POSITION_NOT_FOUND')
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.positions(accountId) });
       // Only a lost or failed answer may have changed it: that one keeps its key.
       request.uncertain = !info.hasResponse || (info.status ?? 0) >= 500;
-      if (!request.uncertain) leverageAction.current = null;
+      if (!request.uncertain) {
+        leverageAction.current = null;
+        setUncertainLeverage(null);
+      } else {
+        setUncertainLeverage(request.command.leverage);
+      }
       setLeverageError({
         cause: error,
         message: request.uncertain
           ? '변경 여부를 확인해야 해요. 같은 요청으로 다시 확인해 주세요.'
-          : futuresErrorMessage(info.serverCode, false),
+          : info.serverCode === 'BEGINNER_FEATURE_LOCKED'
+            ? getErrorMessageFromCode(info.serverCode)
+            : futuresErrorMessage(info.serverCode, false),
       });
     },
   });
@@ -400,15 +438,14 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     submitLock.current = true;
     mutation.mutate(action.current);
   };
-  // The terms the form shows for a contract: the user's choices, else the
-  // open position of the selected direction (two-way: each direction has its
-  // own), else 격리 · 1x.
+  // The terms the form shows for a contract: an open position always owns its
+  // leverage (changed directly via 설정하기); a new entry uses the user's choices.
   const formTerms = (contractId: string | undefined) => {
     const held = positions.data?.positions.find((p) => p.instrumentId === contractId && p.direction === direction);
     return {
       held,
       marginMode: marginChoice ?? held?.marginMode ?? 'isolated',
-      leverage: leverageChoice ?? (held ? String(held.leverage) : '1'),
+      leverage: held ? String(held.leverage) : (leverageChoice ?? '1'),
     };
   };
   const guideTerms = formTerms(selectedId || instruments.data?.instruments[0]?.id || positions.data?.positions[0]?.instrumentId);
@@ -457,9 +494,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const selectedOperation: Operation = position ? "increase" : "open";
   // A position's margin mode is fixed for its lifetime: another mode cannot add to it.
   const marginLocked = !!position && marginMode !== position.marginMode;
-  // Another leverage changes the position's own — only after the user confirms it.
-  const leverageChange = position && /^(?:[1-9]\d?|100)$/u.test(leverage) && Number(leverage) !== position.leverage
-    ? { fromLeverage: position.leverage, toLeverage: Number(leverage) } : null;
   // Each read is judged on its own server clock (evaluatedAt + time since the
   // request was sent), not on the device clock: a device a second or two ahead
   // of the server made a fresh Mark flash "Mark 확인 불가" before every poll.
@@ -710,21 +744,10 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       return;
     }
     setCollateralAttempted(false);
-    // Another leverage than the position's: the user confirms the change first.
-    if (leverageChange && position && !action.current?.uncertain) {
-      setLeverageError(null);
-      setLeverageConfirm({ kind: 'add', method: 'market', position, toLeverage: leverageChange.toLeverage,
-        quantity: selectedQuantity, price: null });
-      return;
-    }
-    send(null);
+    send();
   };
-  /**
-   * The market open or add, with the leverage the user confirmed changing from
-   * (or none). A confirmed add sends the quantity its sheet showed, not one the
-   * 2 s price poll recomputed while the sheet was open.
-   */
-  const send = (fromLeverage: number | null, quantity = selectedQuantity) => {
+  /** The market open or add. */
+  const send = (quantity = selectedQuantity) => {
     if (!instrument || submitLock.current) return;
     const signature = JSON.stringify([
       scope.current.epoch,
@@ -735,7 +758,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       selectedLeverage,
       direction,
       marginMode,
-      fromLeverage,
     ]);
     if (action.current?.signature !== signature) {
       const key = createIdempotencyKey("futures");
@@ -749,7 +771,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
           ? {
               ...positionCommand(position, "increase", quantity, key),
               leverage: Number(leverage),
-              ...(fromLeverage === null ? {} : { fromLeverage }),
             }
           : {
               instrumentId: instrument.id,
@@ -819,63 +840,81 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     }
     inputScroll.scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
-  // 레버리지만 변경: the confirmation sheet without an order.
-  const openLeverageOnly = () => {
-    if (locked || !position || !leverageChange) return;
-    Keyboard.dismiss();
-    setLeverageError(null);
-    setLeverageConfirm({ kind: 'only', method: method === 'limit' || method === 'conditional' ? method : 'market', position,
-      toLeverage: leverageChange.toLeverage, quantity: null, price: null });
-  };
-  // A limit or conditional form's submit, after the user confirms the change.
-  const confirmEntryLeverage = (kind: 'limit' | 'conditional') => (proceed: () => void) => {
-    if (!position || !leverageChange) { proceed(); return; }
-    leverageProceed.current = proceed;
-    setLeverageError(null);
-    setLeverageConfirm({ kind: 'add', method: kind, position, toLeverage: leverageChange.toLeverage,
-      quantity: selectedQuantity || null, price: basisPrice });
-  };
-  const confirmLeverage = () => {
-    const request = leverageConfirm;
-    if (!request) return;
-    if (request.kind === 'only') {
-      if (leverageMutation.isPending) return;
-      const signature = JSON.stringify([scope.current.epoch, request.position.id, request.position.leverage, request.toLeverage]);
-      if (leverageAction.current?.signature !== signature)
-        leverageAction.current = { signature, positionId: request.position.id, epoch: scope.current.epoch, session,
-          command: { leverage: request.toLeverage, fromLeverage: request.position.leverage,
-            idempotencyKey: createIdempotencyKey('futures-leverage') } };
-      setLeverageError(null);
-      leverageMutation.mutate(leverageAction.current);
-      return;
-    }
-    // An add: the order itself carries the leverage it confirmed changing from.
-    // Only the add that was confirmed: a position closed meanwhile (손절가/익절가,
-    // liquidation, another device) sends nothing, never a new position in its place.
-    if (request.method === 'market' && position?.id !== request.position.id) {
-      setLeverageError({ cause: null, message: '확인하는 동안 포지션이 바뀌어 주문하지 않았어요. 다시 확인해 주세요.' });
-      return;
-    }
-    setLeverageConfirm(null);
-    if (request.method === 'market') send(request.position.leverage, request.quantity ?? selectedQuantity);
-    else {
-      const proceed = leverageProceed.current;
-      leverageProceed.current = null;
-      proceed?.();
-    }
-  };
-  const closeLeverage = () => {
+  const handleLeverageSheetChange = (next: FuturesLeverageSheet) => {
     if (leverageMutation.isPending) return;
-    setLeverageConfirm(null);
+    if (next !== null && leverageSheet === null) {
+      leverageOpenedPositionId.current = position?.id ?? null;
+      setLeverageError(null);
+      setUncertainLeverage(null);
+      leverageAction.current = null;
+    }
+    if (next === null) {
+      setLeverageError(null);
+      setUncertainLeverage(null);
+      leverageAction.current = null;
+    }
+    setLeverageSheet(next);
+  };
+  const leverageBlockedReason = position
+    ? marginLocked
+      ? `보유 ${position.direction === 'long' ? '롱' : '숏'} 포지션은 ${position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어 이 모드에서 레버리지를 변경할 수 없어요.`
+      : !data.capabilities.canIncrease
+        ? '현재 거래 제한 상태에서는 포지션 레버리지를 변경할 수 없어요.'
+        : advancedGate.locked
+          ? advancedGate.message
+          : null
+    : null;
+  const applyLeverage = (nextLeverage: number) => {
+    if (locked) return;
+    if (!position) {
+      if (leverageOpenedPositionId.current !== null) {
+        setLeverageError({ cause: null, message: '포지션 상태가 바뀌어 레버리지를 변경하지 않았어요. 다시 확인해 주세요.' });
+        return;
+      }
+      setLeverageChoice(String(nextLeverage));
+      setLeverageSheet(null);
+      setLeverageError(null);
+      clearFailure();
+      return;
+    }
+    if (leverageOpenedPositionId.current !== null && position.id !== leverageOpenedPositionId.current) {
+      setLeverageError({ cause: null, message: '포지션 상태가 바뀌어 레버리지를 변경하지 않았어요. 다시 확인해 주세요.' });
+      return;
+    }
+    if (nextLeverage === position.leverage) {
+      setLeverageError(null);
+      setUncertainLeverage(null);
+      leverageAction.current = null;
+      setLeverageSheet(null);
+      return;
+    }
+    if (leverageBlockedReason) {
+      setLeverageError({ cause: null, message: leverageBlockedReason });
+      return;
+    }
+    const signature = JSON.stringify([scope.current.epoch, position.id, position.leverage, nextLeverage]);
+    if (leverageAction.current?.signature !== signature) {
+      leverageAction.current = {
+        signature,
+        positionId: position.id,
+        epoch: scope.current.epoch,
+        session,
+        command: {
+          leverage: nextLeverage,
+          fromLeverage: position.leverage,
+          idempotencyKey: createIdempotencyKey('futures-leverage'),
+        },
+      };
+    }
     setLeverageError(null);
-    leverageProceed.current = null;
+    leverageMutation.mutate(leverageAction.current);
   };
   const estimateLines: string[] = [];
   if (sizing.state === "ready") {
     estimateLines.push(`예상 수량 ${formatDisplayDecimal(sizing.quantity)} ${baseSymbol}`);
     const estimate = futuresEntryEstimate(amount, Number(selectedLeverage), feeRate);
     if (estimate) {
-      estimateLines.push(`${leverageChange ? '이번 주문 ' : ''}예상 증거금 $${formatUsd(estimate.margin)}`);
+      estimateLines.push(`예상 증거금 $${formatUsd(estimate.margin)}`);
       if (estimate.fee !== null) estimateLines.push(`예상 수수료 $${formatUsd(estimate.fee)}`);
     }
     const estimatedLiq = futuresEstimatedLiquidationPrice({
@@ -885,10 +924,10 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       quantity: sizing.quantity,
       price: basisPrice,
       feeRate,
-      position: position ?? null,
+      position: position && !marginLocked ? position : null,
     });
     estimateLines.push(
-      estimatedLiq.state === 'ready' && instrument
+      !marginLocked && estimatedLiq.state === 'ready' && instrument
         ? `예상 청산가 ${formatAssetPrice(estimatedLiq.price, 'USD', instrument.underlying.displayPriceDecimals)}`
         : '예상 청산가 -',
     );
@@ -913,6 +952,11 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   // segment has measured the full names in the device's font (OrderSideSegment).
   const compactSides = width < 220 * fontScale + 80;
   const compact = width < 600;
+  const estimatedOrderColumnWidth = Math.max(0, (width - 24 - (compact ? 6 : 12)) * (1.15 / 2.15));
+  const effectiveControlsWidth = controlsWidth > 0 ? controlsWidth : estimatedOrderColumnWidth;
+  // Keep 1-row 2-column on normal mobile widths (360–430dp at 1x); stack cleanly
+  // when the actual order-column width cannot fit [격리|교차] ⓘ + [100x ▾] without clipping.
+  const stackedMarginLeverage = effectiveControlsWidth / fontScale < 168;
   return (
     // Android draws edge to edge, so the keyboard no longer resizes the
     // window (adjustResize): pad for it on both platforms.
@@ -1047,18 +1091,37 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                     보유 {position.direction === 'long' ? '롱' : '숏'} 포지션에 추가 · {position.marginMode === 'cross' ? '교차' : '격리'} {position.leverage}x
                   </Text>
                 ) : null}
-                <View ref={questGuideTarget('futures-margin')} collapsable={false} style={styles.controls}>
-                  <View testID="futures-margin-leverage-row" style={[styles.controlsRow, width / fontScale < 280 && styles.controlsRowStacked]}>
-                    <View style={styles.marginSlot}>
+                <View
+                  ref={questGuideTarget('futures-margin')}
+                  collapsable={false}
+                  style={styles.controls}
+                  onLayout={(event) => {
+                    const nextWidth = event.nativeEvent.layout.width;
+                    if (nextWidth > 0 && Math.abs(nextWidth - controlsWidth) >= 1) setControlsWidth(nextWidth);
+                  }}
+                >
+                  <View testID="futures-margin-leverage-row" style={[styles.controlsRow, stackedMarginLeverage && styles.controlsRowStacked]}>
+                    <View style={stackedMarginLeverage ? styles.fullSlot : styles.marginSlot}>
                       <FuturesMarginModeField value={marginMode} onChange={(value) => { setMarginChoice(value); clearFailure(); }} disabled={locked} />
                     </View>
-                    <View style={styles.leverageSlot}>
+                    <View style={stackedMarginLeverage ? styles.fullSlot : styles.leverageSlot}>
                       <FuturesLeverageSelect
                         leverage={Number(leverage)}
                         disabled={locked}
-                        sheet={locked ? null : leverageSheet}
-                        onSheetChange={setLeverageSheet}
-                        onChange={(value) => { setLeverageChoice(String(value)); clearFailure(); }}
+                        busy={leverageMutation.isPending}
+                        blockedReason={leverageBlockedReason}
+                        error={leverageError}
+                        uncertainLeverage={uncertainLeverage}
+                        onDraftChange={(nextDraft) => {
+                          if (leverageError) setLeverageError(null);
+                          if (uncertainLeverage !== null && nextDraft !== uncertainLeverage) {
+                            setUncertainLeverage(null);
+                            leverageAction.current = null;
+                          }
+                        }}
+                        sheet={locked && !leverageMutation.isPending ? null : leverageSheet}
+                        onSheetChange={handleLeverageSheetChange}
+                        onChange={applyLeverage}
                       />
                     </View>
                   </View>
@@ -1067,24 +1130,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                       보유 {position.direction === 'long' ? '롱' : '숏'} 포지션은 {position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어요.
                       {' '}{position.marginMode === 'cross' ? '교차' : '격리'}로만 추가할 수 있어요.
                     </Text>
-                  ) : null}
-                  {leverageChange && !marginLocked ? (
-                    <View testID="futures-leverage-change-notice" style={styles.leverageNotice}>
-                      <Text style={styles.leverageNoticeTitle}>
-                        포지션 레버리지 {leverageChange.fromLeverage}x → {leverageChange.toLeverage}x
-                      </Text>
-                      <Text style={styles.helper}>
-                        선택만으로는 바뀌지 않아요. 주문하거나 아래에서 변경할 때 확인 후 적용돼요.
-                      </Text>
-                      <ActionPressable testID="futures-leverage-only" accessibilityRole="button"
-                        accessibilityLabel={`레버리지만 ${leverageChange.toLeverage}배로 변경`}
-                        accessibilityState={{ disabled: locked || !data.capabilities.canIncrease }}
-                        aria-disabled={locked || !data.capabilities.canIncrease}
-                        disabled={locked || !data.capabilities.canIncrease} onPress={openLeverageOnly}
-                        style={[styles.leverageOnly, (locked || !data.capabilities.canIncrease) && styles.disabledAction]}>
-                        <Text style={styles.leverageOnlyText}>레버리지만 변경</Text>
-                      </ActionPressable>
-                    </View>
                   ) : null}
                 </View>
                 <OrderTypeSelect
@@ -1170,7 +1215,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                         allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
                           && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
                         collateralError={collateralShort ? COLLATERAL_SHORT : null}
-                        leverageChange={leverageChange ? { fromLeverage: leverageChange.fromLeverage, confirm: confirmEntryLeverage('limit') } : null}
                         onBusy={setLimitBusy} />
                     ) : method === 'conditional' ? (
                       <FuturesConditionalEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
@@ -1180,7 +1224,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                         allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && referenceFresh
                           && !inputError && !pendingResult && !marginLocked && !leverageMutation.isPending
                           && conditionalGate.state === 'ready' && conditionalGate.enabled}
-                        leverageChange={leverageChange ? { fromLeverage: leverageChange.fromLeverage, confirm: confirmEntryLeverage('conditional') } : null}
                         onBusy={setConditionalBusy} />
                     ) : (
                       <View ref={inputScroll.submitRef}>
@@ -1324,15 +1367,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         onRetry={retryResult}
         onClose={() => setCloseTarget(null)}
       />
-      <FuturesLeverageChangeSheet
-        accountId={accountId}
-        request={focused && bound ? leverageConfirm : null}
-        active={focused && bound}
-        busy={leverageMutation.isPending}
-        error={leverageError}
-        onConfirm={confirmLeverage}
-        onClose={closeLeverage}
-      />
       {/* 이체 over this screen: closes on success; the next reads carry the new balance and margin. */}
       <WalletFundingSheet testID="futures" request={funding} visible={focused && bound} closeOnSuccess onClose={() => setFunding(null)} />
       <FuturesInstrumentSheet
@@ -1426,22 +1460,15 @@ const styles = StyleSheet.create({
   priceColumn: { flex: 1, minWidth: 0, overflow: 'hidden' },
   pendingResult: { gap: 10, padding: 12, borderRadius: 10, backgroundColor: semantic.warningSurface, minWidth: 0 },
   group: { gap: 4, minWidth: 0 },
-  // 1-row 2-column chip layout for margin mode and leverage; stacks at very large fonts.
+  // 1-row 2-column chip layout for margin mode and leverage; stacks when the order column is narrow.
   controls: { gap: 8, minWidth: 0 },
   controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   controlsRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
-  marginSlot: { flex: 1.55, minWidth: 0 },
+  fullSlot: { width: '100%', minWidth: 0 },
+  marginSlot: { flex: 1.6, minWidth: 0 },
   leverageSlot: { flex: 1, minWidth: 0 },
   label: { fontSize: 12, color: semantic.muted },
   helper: { fontSize: 12, color: semantic.secondary },
-  // The position's leverage would change: shown under the selector, with the
-  // explicit 레버리지만 변경 (choosing alone never changes the position).
-  leverageNotice: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: semantic.raised, minWidth: 0 },
-  leverageNoticeTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: semantic.text, flexShrink: 1 },
-  leverageOnly: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 8,
-    borderWidth: 1, borderColor: semantic.border, backgroundColor: semantic.surface, maxWidth: '100%' },
-  leverageOnlyText: { fontSize: 13, lineHeight: 19, fontWeight: '700', color: semantic.text, textAlign: 'center', flexShrink: 1 },
-  disabledAction: { opacity: 0.5 },
   input: { ...orderInputStyle },
   error: { fontSize: 12, color: semantic.error },
   warning: { color: semantic.warning, fontSize: 13, lineHeight: 20 },

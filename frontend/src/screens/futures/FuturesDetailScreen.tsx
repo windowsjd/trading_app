@@ -159,6 +159,8 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
     queryKey: QUERY_KEYS.tradingAccount.futures.positions(accountId),
     queryFn: ({ signal }) => getFuturesPositions(accountId, signal),
     enabled: focused && !guest && bound && !!accountId,
+    staleTime: 0,
+    refetchOnReconnect: true,
     retry: false,
   });
   if (!guest && binding.state === 'loading') return <FullPageLoading message="선물 계정을 확인하고 있습니다." />;
@@ -194,11 +196,12 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
     navigation.navigate('Futures', { accountId, instrumentId, direction });
   };
   const tradable = !!instrument;
-  const heldPositions = positions.data?.tradingAccountId === accountId ? positions.data.positions : undefined;
+  const positionsOwn = !positions.isError && positions.data?.tradingAccountId === accountId ? positions.data : undefined;
+  const heldPositions = positionsOwn?.positions;
   const contractPositions = heldPositions?.filter((position) => position.instrumentId === instrumentId && Number(position.quantity) > 0) ?? [];
   const heldHere = heldPositions ? contractPositions.length > 0 : undefined;
-  const positionsEvaluatedAt = positions.data?.tradingAccountId === accountId ? positions.data.evaluatedAt : undefined;
-  const positionsNow = futuresServerNow(positions.data?.tradingAccountId === accountId ? positions.data : undefined, clock);
+  const positionsEvaluatedAt = positionsOwn?.evaluatedAt;
+  const positionsNow = futuresServerNow(positionsOwn, clock);
   const entryGate = (direction: 'long' | 'short') =>
     beginner && heldHere === false ? learning.gate(direction === 'short' ? 'futuresShortOpen' : 'futuresLongOpen') : null;
   const shortGate = entryGate('short');
@@ -295,9 +298,11 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
                   style={styles.positionStrip}
                 >
                   <Text style={styles.positionTag}>내 포지션 · {sideText} {position.leverage}x</Text>
-                  <Text style={styles.positionMetric} numberOfLines={1}>
-                    평단 {entryText} · <Text style={[styles.positionRoi, roiStyle]}>{roiText}</Text> · 청산 {liqText}
-                  </Text>
+                  <View style={styles.positionMetrics}>
+                    <Text style={styles.positionMetric}>평단 {entryText}</Text>
+                    <Text style={[styles.positionMetric, styles.positionRoi, roiStyle]}>{roiText}</Text>
+                    <Text style={styles.positionMetric}>청산 {liqText}</Text>
+                  </View>
                 </View>
               );
             })}
@@ -388,6 +393,17 @@ const styles = {
     fontWeight: '700' as const,
     color: semantic.text,
     flexShrink: 0,
+  },
+  positionMetrics: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'flex-end' as const,
+    columnGap: 10,
+    rowGap: 2,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   positionMetric: {
     fontSize: 12,

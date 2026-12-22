@@ -222,10 +222,17 @@ describe('friend API and targeted cache updates', () => {
   });
 });
 /** Unified MY hub (`OverallScreen`) with mocked profile and pending-request count. */
-function overallMenu(pendingCount: number) {
+function overallMenu(pendingCount: number, dimensions = { width: 390, height: 844, fontScale: 1 }) {
   const navigations: string[] = [];
   const Screen = load(resolve('src/screens/my/OverallScreen.tsx'), {
-    'react-native': { ScrollView: 'ScrollView', Text: 'Text', View: 'View', Platform: { OS: 'android' }, StyleSheet: { create: (value: any) => value } },
+    'react-native': {
+      ScrollView: 'ScrollView',
+      Text: 'Text',
+      View: 'View',
+      Platform: { OS: 'android' },
+      StyleSheet: { create: (value: any) => value },
+      useWindowDimensions: () => dimensions,
+    },
     'react-native-svg': { default: 'Svg', Path: 'Path', __esModule: true },
     '../../theme/appearance': {
       useAppearance: () => ({ mode: 'light', preference: 'dark', financialPreference: 'red_blue', colors: { secondary: '#536170' } }),
@@ -248,6 +255,7 @@ function overallMenu(pendingCount: number) {
         meQuery: { isError: false, error: null, refetch: async () => {} },
         rankingQuery: { isError: false, error: null, refetch: async () => {} },
         recordsQuery: { isError: false, error: null, refetch: async () => {} },
+        badgesQuery: { isError: false, error: null, refetch: async () => {} },
         refresh: { refreshControl: null },
       }),
     },
@@ -292,7 +300,15 @@ describe('overall menu and server privacy setting', () => {
     assert.deepEqual(pending.rows.filter((row: any) => pending.dots(row).length > 0).map((row: any) => row.props.testID), ['overall-Friends']);
     const meta = elements(friends, 'Text').find((node: any) => node.props.testID === 'overall-Friends-meta');
     assert.equal(meta?.props.children, '요청 2건');
+    assert.equal(meta?.props.numberOfLines === undefined, true, 'meta wraps rather than clipping');
     assert.equal(friends.props.accessibilityLabel, '친구, 받은 친구 요청 2건');
+
+    // Narrow screen / large fontScale stacks meta beneath the menu label cleanly without clipping.
+    const narrow = overallMenu(2, { width: 320, height: 700, fontScale: 1.5 });
+    const narrowSettingsMeta = elements(narrow.row('Settings'), 'Text').find((node: any) => node.props.testID === 'overall-Settings-meta');
+    assert.equal(narrowSettingsMeta?.props.children, '다크 · 빨강/파랑');
+    assert.equal(narrowSettingsMeta?.props.numberOfLines === undefined, true);
+    assert.equal(narrow.dots(narrow.row('Friends')).length, 1);
   });
   it('renders the persisted Boolean and updates /me cache before PATCH resolves', async () => {
     const mutations: any[] = [], options: any[] = [], saved: any[] = [];

@@ -7,16 +7,6 @@ const { futuresFixture, futuresCandlesFixture, accounts } = require('./futuresFi
 const { deferred } = require('./walletTransferHarness.cjs');
 const { conditionalFixture } = require('./conditionalFixtures.cjs');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-/** The server's estimate of a 100x → `leverage` change of the fixture position (isolated). */
-function leveragePreviewFixture(positionId) {
-  const side = (leverage, margin, liquidation) => ({ leverage, quantity: '2.00000000', averageEntryPrice: '100.00000000',
-    isolatedMargin: margin, initialMargin: margin, initialRequirement: '2.02000000', liquidationPrice: liquidation, liquidationBuffer: '0.49000000' });
-  return { positionId, evaluatedAt: new Date().toISOString(), markState: 'fresh', basisPrice: null,
-    before: side(100, '2.00000000', '99.50000000'), after: side(50, '4.00000000', '98.50000000'),
-    collateral: { freeCollateralBefore: '9995.00000000', freeCollateralAfter: '9993.00000000', isolatedMarginDelta: '2.00000000',
-      initialRequirementDelta: '2.02000000', estimatedFee: '0.00000000', crossLiquidationBufferBefore: null, crossLiquidationBufferAfter: null },
-    refusal: null };
-}
 function futuresHarness(options = {}) {
   const h = { accountId: options.accountId ?? 'A', routeAccountId: options.accountId ?? 'A', requests: [], reads: [], readConfigs: [], invalidations: [], navigation: [], orderBookRequests: [], alerts: [], options, session: 1,
     // Screen focus (another screen in front when false) and the signed-in role (admin diagnostics).
@@ -80,14 +70,6 @@ function futuresHarness(options = {}) {
             capabilities: h.conditionalCapabilities ?? { enabled: true, canCreate: true, maxLivePerAccount: 20 }, entries,
             pagination: { limit: 100, offset: 0, total: entries.length, returned: entries.length, nextOffset: null } } } };
         }
-        // A leverage change estimate (positions/:id/leverage-preview): h.leveragePreview(positionId, params).
-        if (path.includes('/leverage-preview')) {
-          const positionId = decodeURIComponent(path.split('/')[5]);
-          h.previewReads ??= []; h.previewReads.push(path);
-          if (h.previewGate) await h.previewGate.promise;
-          return { data: { success: true, data: { tradingAccountId: h.wrongScope ?? id, positionId,
-            ...(h.leveragePreview?.(positionId, new URLSearchParams(path.split('?')[1] ?? '')) ?? leveragePreviewFixture(positionId)) } } };
-        }
         if (path.includes('limit-orders')) return { data: { data: { tradingAccountId: h.wrongScope ?? id, orders: h.pendingEntries ?? [], pagination: { limit: 100, offset: 0, total: h.pendingEntries?.length ?? 0, returned: h.pendingEntries?.length ?? 0, nextOffset: null } } } };
         const key = path.includes('instruments') ? 'catalog' : path.includes('positions') ? 'positions' : path.includes('executions') ? 'executions' : path.includes('liquidations') ? 'liquidations' : 'final';
         // Market list tests replace the catalog's contracts (24h statistics etc.).
@@ -116,11 +98,13 @@ function futuresHarness(options = {}) {
             : { tradingAccountId: path.split('/')[2], duplicate: false,
               settings: [...(body.stopLoss ? [row('stop_loss', body.stopLoss)] : []), ...(body.takeProfit ? [row('take_profit', body.takeProfit)] : [])] } } };
         }
-        // 레버리지만 변경 (positions/:id/leverage).
+        // Direct leverage change on 설정하기 (positions/:id/leverage).
         if (path.endsWith('/leverage')) {
           const positionId = decodeURIComponent(path.split('/')[5]);
+          if (h.leverageFailure) throw h.leverageFailure;
+          options.leverage = body.leverage;
           return { data: { success: true, data: { tradingAccountId: path.split('/')[2], changeId: 'change',
-            position: { id: positionId, leverage: body.leverage }, changedAt: new Date().toISOString(),
+            position: { id: positionId, leverage: body.leverage, isolatedMargin: '1', initialMargin: '1' }, changedAt: new Date().toISOString(),
             leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: '1' },
             collateral: { balanceAmount: '10000', totalMarginUsed: '1', freeCollateral: '9996' } } } };
         }
@@ -247,11 +231,11 @@ function futuresHarness(options = {}) {
   h.view = async view => h.press(`futures-view-${view}`);
   // The USD order amount (a notional, never contracts).
   h.amount = async value => h.change('futures-amount', value);
-  // Leverage through the unified sheet: a preset chip, else direct input + 설정하기.
+  // Leverage through the unified sheet: pick preset or input, then press 설정하기.
   h.setLeverage = async value => {
     await h.press('futures-leverage-select');
-    if (h.node(`futures-leverage-option-${value}`)) { await h.press(`futures-leverage-option-${value}`); return; }
-    await h.change('futures-leverage-input', String(value));
+    if (h.node(`futures-leverage-option-${value}`)) await h.press(`futures-leverage-option-${value}`);
+    else await h.change('futures-leverage-input', String(value));
     await h.press('futures-leverage-apply');
   };
   h.leverage = () => [h.node('futures-leverage-value')?.props.children].flat().join('');
@@ -260,4 +244,4 @@ function futuresHarness(options = {}) {
   h.close = async () => { await act(async () => h.renderer.unmount()); client.clear(); };
   return h;
 }
-module.exports = { futuresHarness, futuresCandlesFixture, deferred, leveragePreviewFixture };
+module.exports = { futuresHarness, futuresCandlesFixture, deferred };

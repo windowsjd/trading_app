@@ -35,9 +35,10 @@ describe('MY › 관리자 전용 콘솔 button', () => {
       h.role = 'admin';
       h.meFailure = httpError(500);
       h.render('my');
-      // Every read MY makes settles: /me fails, the season records load.
-      const settled = await Promise.allSettled(h.options.filter((q: any) => q.enabled !== false).map((q: any) => h.client.fetchQuery(q)));
-      assert.deepEqual(settled.map((result) => result.status).sort(), ['fulfilled', 'rejected']);
+      // Every read MY makes settles: /me fails, the season records and settled badges load.
+      const settled = await Promise.allSettled(h.options.filter((q: any) => q.enabled !== false).map((q: any) =>
+        q.getNextPageParam ? h.client.fetchInfiniteQuery(q) : h.client.fetchQuery(q)));
+      assert.deepEqual(settled.map((result) => result.status).sort(), ['fulfilled', 'fulfilled', 'rejected']);
       const tree = h.render('my');
       // Without a successful /me read MY stays on its loading/error state, never its menus.
       assert.equal(['FullPageLoading', 'ErrorState'].includes(tree.type), true, String(tree.type));

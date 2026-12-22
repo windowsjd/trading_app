@@ -27,12 +27,36 @@ describe('compact trading depth presentation', () => {
       assert.equal(renderer.root.findAllByType('Pressable').length, 0);
       assert.ok(rows.some((row: any) => row.props.accessibilityLabel.includes('0.000000000000000001')));
       const scrolls = renderer.root.findAllByType('ScrollView');
-      assert.equal(scrolls.length, 2);
-      assert.ok(scrolls.every((scroll: any) => scroll.props.horizontal));
+      assert.equal(scrolls.length, 0, 'no horizontal scroll container needed at any font scale');
       assert.equal(JSON.stringify(renderer.toJSON()).includes('호가 좌우로 밀기'), false);
       assert.equal(renderer.root.findByProps({ testID: 'canonical-price' }).props.children, '$777.1234');
     });
   }
+  it('fits narrow columns without horizontal scroll and stacks cleanly at large fontScale', (t) => {
+    const book = {
+      assetId: 'btc', priceUnit: 'USDT', quantityUnit: 'BTC', capturedAt: '2026-10-18T00:00:00.000Z',
+      asks: [{ price: '67890.5', quantity: '1234.56' }],
+      bids: [{ price: '67890.0', quantity: '3420000' }],
+    };
+    const normal = interactionHarness(); normal.dimensions = { width: 360, height: 800, fontScale: 1 };
+    const LadderNormal = normal.load('src/features/asset/AssetOrderLadder.tsx').default;
+    const rNormal = normal.render(React.createElement(LadderNormal, { book, statusMessage: null, currentPrice: React.createElement('Text', null, '$67,890') }));
+    t.after(() => act(() => rNormal.unmount()));
+    act(() => rNormal.root.findByProps({ testID: 'asset-order-book' }).props.onLayout({ nativeEvent: { layout: { width: 140 } } }));
+    assert.equal(flatten(rNormal.root.findByProps({ testID: 'asset-order-book-asks-1' }).props.style).flexDirection, 'row');
+    assert.equal(rNormal.root.findAllByType('ScrollView').length, 0);
+
+    const large = interactionHarness(); large.dimensions = { width: 320, height: 700, fontScale: 2 };
+    const LadderLarge = large.load('src/features/asset/AssetOrderLadder.tsx').default;
+    const rLarge = large.render(React.createElement(LadderLarge, { book, statusMessage: null, currentPrice: React.createElement('Text', null, '$67,890') }));
+    t.after(() => act(() => rLarge.unmount()));
+    act(() => rLarge.root.findByProps({ testID: 'asset-order-book' }).props.onLayout({ nativeEvent: { layout: { width: 120 } } }));
+    const askRow = rLarge.root.findByProps({ testID: 'asset-order-book-asks-1' });
+    assert.equal(flatten(askRow.props.style).flexDirection, 'column', 'stacks price over quantity instead of overflowing horizontally');
+    assert.deepEqual([askRow.children[0].props.children, askRow.children[1].props.children], ['67,890.5', '1.2K']);
+    assert.equal(rLarge.root.findAllByType('ScrollView').length, 0);
+    assert.equal(rLarge.root.findAllByType('Pressable').length, 0);
+  });
   it('abbreviates displayed depth quantities while keeping exact values for accessibility and no tap-to-fill', (t) => {
     const h = interactionHarness();
     const Ladder = h.load('src/features/asset/AssetOrderLadder.tsx').default;

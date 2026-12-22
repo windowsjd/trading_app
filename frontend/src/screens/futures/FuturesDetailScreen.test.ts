@@ -429,14 +429,22 @@ describe('futures contract detail in guest browsing (2026-10-30)', () => {
     assert.deepEqual([...new Set(h.readConfigs.map((read: any) => read.public))], [false]);
   });
 
-  it('shows a 1-line position summary strip (entry, ROI, liquidation price) when a position is held', async (t) => {
-    const held = futuresHarness({ screen: 'detail', position: true });
+  it('shows a wrapping position summary strip (entry, ROI, liquidation price) when held and hides stale data on read failure', async (t) => {
+    const held = futuresHarness({ screen: 'detail', position: true, dimensions: { width: 320, height: 700, fontScale: 2 } });
     await held.start(); t.after(held.close);
     const strip = held.node('futures-detail-position-strip');
     assert.equal(strip !== undefined, true);
     const row = held.node('futures-detail-position-A:position');
     assert.equal(row !== undefined, true);
     assert.match(row.props.accessibilityLabel, /내 롱 100배 포지션, 평단가 \$100, 수익률 .+, 청산가 /);
+    const rowTexts = row.findAll((node: any) => node.type === 'Text');
+    assert.equal(rowTexts.every((node: any) => node.props.numberOfLines === undefined), true, 'position metrics wrap instead of clipping');
+
+    // A failed positions read must not keep displaying stale confirmed position state.
+    held.readFailures = { '/trading-accounts/A/futures/positions': Object.assign(new Error('offline'), { response: { status: 503 } }) };
+    await held.client.invalidateQueries({ queryKey: ['tradingAccount', 'futures', 'A', 'positions'] });
+    await held.flush();
+    assert.equal(held.node('futures-detail-position-strip') === undefined, true);
 
     const flat = futuresHarness({ screen: 'detail', position: false });
     await flat.start(); t.after(flat.close);

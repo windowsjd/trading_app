@@ -75,13 +75,20 @@ export function AssetDetailContent({
     if (!focused) setSignInOpen(false);
   }, [focused]);
   // Reuses the same query key as useSpotChartPriceLines so no duplicate request is issued.
+  // Stale time 0 ensures screen re-entry and reconnect refresh immediately; errors clear stale rows.
   const positionQuery = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.positions(accountId ?? '', { assetId, limit: 20 }),
     queryFn: () => getTradingAccountPositions(accountId ?? '', { assetId, limit: 20, offset: 0 }),
     enabled: focused && !guest && !!accountId,
+    staleTime: 0,
+    refetchOnReconnect: true,
   });
   const positionData =
-    !guest && accountId && positionQuery.data && (!positionQuery.data.tradingAccountId || positionQuery.data.tradingAccountId === accountId)
+    !guest &&
+    accountId &&
+    !positionQuery.isError &&
+    positionQuery.data &&
+    (!positionQuery.data.tradingAccountId || positionQuery.data.tradingAccountId === accountId)
       ? positionQuery.data
       : undefined;
   const heldPosition = findAccountPosition(positionData, assetId);
@@ -116,6 +123,7 @@ export function AssetDetailContent({
           assetId={assetId}
           variant="detail"
           onChangePair={onOpenAssetSheet}
+          onRefreshExtra={!guest && accountId ? positionQuery.refetch : undefined}
           // Holdings, TP/SL and limit review live under the order screen (one place).
           footerContent={!isLoading && !accountId && !guest ? (
             <InlineEmptyState title="계정이 없습니다." message="계정을 개설하면 주문할 수 있습니다." />
@@ -130,12 +138,15 @@ export function AssetDetailContent({
           style={styles.holdingStrip}
         >
           <Text style={styles.holdingTag}>내 보유</Text>
-          <Text style={styles.holdingMetric} numberOfLines={1}>
-            평단 {heldAvgCost} · 수익률{' '}
-            <Text style={[styles.holdingRate, heldDirection === 'rise' ? styles.up : heldDirection === 'fall' ? styles.down : null]}>
-              {heldReturnRate}
+          <View style={styles.holdingMetrics}>
+            <Text style={styles.holdingMetric}>평단 {heldAvgCost}</Text>
+            <Text style={styles.holdingMetric}>
+              수익률{' '}
+              <Text style={[styles.holdingRate, heldDirection === 'rise' ? styles.up : heldDirection === 'fall' ? styles.down : null]}>
+                {heldReturnRate}
+              </Text>
             </Text>
-          </Text>
+          </View>
         </View>
       ) : null}
       <View style={{ ...styles.footer, paddingBottom: styles.footer.paddingBottom + insets.bottom }} testID="asset-order-actions">
@@ -182,6 +193,7 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.surface,
   },
   holdingTag: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: semantic.text, flexShrink: 0 },
+  holdingMetrics: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 10, rowGap: 2, flexGrow: 1, flexShrink: 1, minWidth: 0 },
   holdingMetric: { fontSize: 12, lineHeight: 18, color: semantic.secondary, fontVariant: ['tabular-nums'], flexShrink: 1 },
   holdingRate: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   up: { color: financial.rise },

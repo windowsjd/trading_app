@@ -2,7 +2,7 @@ import { semantic } from '../../theme/tokens';
 import { useAppearance, type AppearancePreference } from '../../theme/appearance';
 import type { FinancialColorPreference } from '../../theme/financialColors';
 import React from 'react';
-import { ScrollView, Text, StyleSheet, Platform, View } from '../../theme/native';
+import { ScrollView, Text, StyleSheet, Platform, View, useWindowDimensions } from '../../theme/native';
 import Svg, { Path } from 'react-native-svg';
 import { getScreenContentStyle } from '../../theme/screenLayout';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -69,6 +69,8 @@ export default function OverallScreen({
   navigation,
 }: NativeStackScreenProps<MyStackParamList, 'Overall'>) {
   const { colors, preference, financialPreference } = useAppearance();
+  const { width, fontScale } = useWindowDimensions();
+  const stackedMeta = width / fontScale < 300;
   const pendingFriendCount = usePendingFriendRequestCount();
   const profile = useMyProfileSummary();
   const onLogout = useLogout();
@@ -114,6 +116,7 @@ export default function OverallScreen({
           onRetry={() => {
             void profile.meQuery.refetch();
             void profile.recordsQuery.refetch();
+            void profile.badgesQuery.refetch();
             if (profile.showsSeasonUi) void profile.rankingQuery.refetch();
           }}
         />
@@ -167,10 +170,31 @@ export default function OverallScreen({
                 >
                   <Path d={menu.iconPath} />
                 </Svg>
-                <Text style={styles.label}>{menu.title}</Text>
+                <View style={styles.labelGroup}>
+                  <Text style={styles.label}>{menu.title}</Text>
+                  {stackedMeta && meta ? (
+                    <View style={styles.stackedMetaRow}>
+                      {hasFriendRequests ? (
+                        <View
+                          testID="overall-Friends-request-dot"
+                          style={styles.dot}
+                          pointerEvents="none"
+                          accessibilityElementsHidden
+                          importantForAccessibility="no-hide-descendants"
+                        />
+                      ) : null}
+                      <Text
+                        testID={`overall-${menu.route}-meta`}
+                        style={[styles.meta, styles.metaStacked, hasFriendRequests && styles.metaAlert]}
+                      >
+                        {meta}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
               <View style={styles.trailing}>
-                {hasFriendRequests ? (
+                {!stackedMeta && hasFriendRequests ? (
                   <View
                     testID="overall-Friends-request-dot"
                     style={styles.dot}
@@ -179,11 +203,10 @@ export default function OverallScreen({
                     importantForAccessibility="no-hide-descendants"
                   />
                 ) : null}
-                {meta ? (
+                {!stackedMeta && meta ? (
                   <Text
                     testID={`overall-${menu.route}-meta`}
                     style={[styles.meta, hasFriendRequests && styles.metaAlert]}
-                    numberOfLines={1}
                   >
                     {meta}
                   </Text>
@@ -248,10 +271,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: semantic.border,
   },
-  leading: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 },
+  leading: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  labelGroup: { flexShrink: 1, minWidth: 0, gap: 2 },
   label: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: semantic.text, flexShrink: 1 },
-  trailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  meta: { fontSize: 13, lineHeight: 18, color: semantic.muted, fontVariant: ['tabular-nums'] },
+  stackedMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 },
+  trailing: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, flexShrink: 1, minWidth: 0 },
+  meta: { fontSize: 13, lineHeight: 18, color: semantic.muted, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 1 },
+  metaStacked: { textAlign: 'left' },
   metaAlert: { color: NEW_REQUEST_DOT, fontWeight: '600' },
   dot: {
     width: 7,
