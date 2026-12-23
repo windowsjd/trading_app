@@ -49,6 +49,12 @@ import {
   type FxRequestScope,
 } from '../../features/wallet/fxAccountScope';
 import {
+  clearUncertainFxCommand,
+  getUncertainFxCommand,
+  setUncertainFxCommand,
+  type UncertainFxCommand,
+} from '../../features/wallet/fxUncertainCommand';
+import {
   getFxExecuteSuccessDisplay,
   getFxWalletLabel,
   getWalletByIdentity,
@@ -71,7 +77,6 @@ import {
   BLOCKED_REASON_MESSAGE,
   getApiErrorCode,
   getApiErrorInfo,
-  getApiErrorStatus,
   getErrorMessageFromCode,
   mapFxErrorCodeToBlockedReason,
 } from '../../services/api/errorMapper';
@@ -115,6 +120,45 @@ import {
 
 type Currency = 'KRW' | 'USD';
 type FxSuccessPayload = FxExecuteDto | WalletFxTransferDto;
+
+type FxRequest = {
+  scope: FxRequestScope;
+  seasonUi: boolean;
+  isGeneral: boolean;
+  usdScope: UsdWalletScope;
+  sourceWalletId?: string;
+  destinationWalletId?: string;
+  reportQuestCommand: ReturnType<typeof captureQuestGuideCommand>;
+  payload: Parameters<typeof quoteTradingAccountFx>[1];
+};
+type FxAction = QuotedAction<FxRequest, FxQuoteDto | WalletFxTransferQuoteDto> & {
+  uncertain?: boolean;
+};
+
+function buildRestoredAction(
+  record: UncertainFxCommand,
+  scope: FxRequestScope,
+): FxAction {
+  return {
+    request: {
+      scope,
+      seasonUi: record.seasonUi,
+      isGeneral: record.isGeneral,
+      usdScope: record.usdScope,
+      sourceWalletId: record.sourceWalletId,
+      destinationWalletId: record.destinationWalletId,
+      reportQuestCommand: captureQuestGuideCommand(),
+      payload: {
+        fromCurrency: record.fromCurrency,
+        toCurrency: record.toCurrency,
+        sourceAmount: record.sourceAmount,
+      },
+    },
+    idempotencyKey: record.idempotencyKey,
+    quote: record.quote,
+    uncertain: true,
+  };
+}
 
 const USD_WALLET_OPTIONS: ReadonlyArray<{ scope: UsdWalletScope; label: string }> = [
   { scope: 'securities', label: '증권 USD' },
@@ -161,10 +205,24 @@ const REQUOTE_REQUIRED_MESSAGE =
   '환율이 변경되어 환전하지 못했습니다. 환전하기를 다시 눌러주세요.';
 const IDEMPOTENCY_CONFLICT_MESSAGE =
   '이미 처리 중인 요청입니다. 환전 내역을 확인해주세요.';
+const IDEMPOTENCY_PENDING_CODES = new Set([
+  'IDEMPOTENCY_PENDING',
+  'IDEMPOTENCY_PENDING_STALE',
+]);
 const SOURCE_BASIS_HELPER =
   '받는 통화에서 수수료가 차감됩니다. 실제 환전 금액은 실행 시 확정됩니다.';
 const TARGET_BASIS_HELPER =
   '받을 금액에 맞춰 보낼 금액을 계산했습니다. 받는 통화에서 수수료가 차감되며, 실제 수령액은 실행 시 확정됩니다.';
+
+function isUncertainFxExecuteError(error: unknown, hasQuote: boolean): boolean {
+  if (!hasQuote || error instanceof WalletBalanceCheckError) return false;
+  if (error instanceof WalletTransferContractError) return true;
+  const info = getApiErrorInfo(error);
+  if (!info.hasResponse) return true;
+  if ((info.status ?? 0) >= 500) return true;
+  const code = getApiErrorCode(error);
+  return !!code && IDEMPOTENCY_PENDING_CODES.has(code);
+}
 
 function getFxDomainErrorMessage(
   code?: string | null,
@@ -177,6 +235,9 @@ function getFxDomainErrorMessage(
     code === 'INSUFFICIENT_FUTURES_FREE_COLLATERAL'
   ) {
     return '잔액이 부족합니다.';
+  }
+  if (code === 'IDEMPOTENCY_FAILED') {
+    return '이전 환전 요청이 실행되지 않았습니다. 환전하기를 눌러 새로 진행해주세요.';
   }
   if (isGeneralAccount && isSeasonNotActiveReason(code)) {
     return '환전을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.';
@@ -260,19 +321,57 @@ export default function WalletFxPanel({
     scopeEpoch: scopeRef.current.epoch,
   });
 
-  const [fromCurrency, setFromCurrency] = useState<Currency>(initialFromCurrency);
-  const [selectedUsdScope, setSelectedUsdScope] = useState<UsdWalletScope>('securities');
-  const usdScope: UsdWalletScope = allowUsdWalletSelection ? selectedUsdScope : 'securities';
+  const storedUncertain = hasAccount ? getUncertainFxCommand(accountId) : null;
+  const [uncertainCommand, setUncertainCommand] = useState<UncertainFxCommand | null>(
+    storedUncertain,
+  );
+  const [draftAccountId, setDraftAccountId] = useState<string>(accountId);
+  const activeUncertain =
+    uncertainCommand && uncertainCommand.accountId === accountId
+      ? uncertainCommand
+      : storedUncertain;
+  const isUncertain = !!activeUncertain;
+  const draftIsCurrent = draftAccountId === accountId;
+
+  const [fromCurrencyState, setFromCurrency] = useState<Currency>(
+    storedUncertain?.fromCurrency ?? initialFromCurrency,
+  );
+  const [selectedUsdScope, setSelectedUsdScope] = useState<UsdWalletScope>(
+    storedUncertain?.usdScope ?? 'securities',
+  );
+  const fromCurrency: Currency = activeUncertain
+    ? activeUncertain.fromCurrency
+    : draftIsCurrent
+      ? fromCurrencyState
+      : initialFromCurrency;
+  const usdScope: UsdWalletScope = activeUncertain
+    ? activeUncertain.usdScope
+    : allowUsdWalletSelection
+      ? draftIsCurrent
+        ? selectedUsdScope
+        : 'securities'
+      : 'securities';
   const isComposite = usdScope !== 'securities';
   const sourceIsFutures = fromCurrency === 'USD' && usdScope === 'crypto_futures';
 
   // The field typed last, as typed; the other field is computed from it.
-  const [entry, setEntry] = useState<FxAmountEntry>({ currency: initialFromCurrency, text: '' });
+  const [entryState, setEntry] = useState<FxAmountEntry>(
+    storedUncertain
+      ? { currency: storedUncertain.fromCurrency, text: storedUncertain.sourceAmount }
+      : { currency: initialFromCurrency, text: '' },
+  );
+  const entry: FxAmountEntry = activeUncertain
+    ? { currency: activeUncertain.fromCurrency, text: activeUncertain.sourceAmount }
+    : draftIsCurrent
+      ? entryState
+      : { currency: initialFromCurrency, text: '' };
   // The ratio that sized the amount to pay, while it still describes it.
   const [chosenRatio, setChosenRatio] = useState<number | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
-  const [diagnosticError, setDiagnosticError] = useState<unknown>(null);
+  const [diagnosticError, setDiagnosticError] = useState<unknown>(
+    storedUncertain?.lastError ?? null,
+  );
   const [fxDomainState, setFxDomainState] = useState<FxDomainState | null>(null);
   const [successData, setSuccessData] = useState<FxSuccessPayload | null>(null);
   const [, setPreviewClock] = useState(0);
@@ -285,20 +384,9 @@ export default function WalletFxPanel({
     };
   }, []);
 
-  type FxRequest = {
-    scope: FxRequestScope;
-    seasonUi: boolean;
-    isGeneral: boolean;
-    usdScope: UsdWalletScope;
-    sourceWalletId?: string;
-    destinationWalletId?: string;
-    reportQuestCommand: ReturnType<typeof captureQuestGuideCommand>;
-    payload: Parameters<typeof quoteTradingAccountFx>[1];
-  };
-  type FxAction = QuotedAction<FxRequest, FxQuoteDto | WalletFxTransferQuoteDto> & {
-    uncertain?: boolean;
-  };
-  const actionRef = useRef<FxAction | null>(null);
+  const actionRef = useRef<FxAction | null>(
+    storedUncertain ? buildRestoredAction(storedUncertain, readScope()) : null,
+  );
   const submitLockRef = useRef(false);
   const balanceFailureRead = useRef<{ wallets?: number; futures?: number }>({});
   const isCurrent = (request: FxRequest) =>
@@ -443,7 +531,10 @@ export default function WalletFxPanel({
     onSuccess: async (data, action) => {
       if (!data) return;
       const request = action.request;
+      clearUncertainFxCommand(request.scope.accountId, action.idempotencyKey);
       if (isCurrent(request)) {
+        actionRef.current = null;
+        setUncertainCommand(null);
         if (request.usdScope === 'securities') {
           const fxResult = data.result as FxExecuteDto;
           // A beginner following QUEST 01 sees the guide's server-checked
@@ -472,7 +563,7 @@ export default function WalletFxPanel({
           else if (!adopted) setSuccessData(fxResult);
         } else {
           const compositeResult = data.result as WalletFxTransferDto;
-          if (onExchanged) onExchanged(compositeResult.fx);
+          if (onExchanged && allowUsdWalletSelection) onExchanged(compositeResult.fx);
           else setSuccessData(compositeResult);
         }
         setEntry((current) => ({ currency: current.currency, text: '' }));
@@ -496,29 +587,71 @@ export default function WalletFxPanel({
       ]);
     },
     onError: (error, action) => {
+      const uncertain = isUncertainFxExecuteError(error, !!action.quote);
+      if (uncertain && action.quote) {
+        action.uncertain = true;
+        // Retain per-account in memory even after unmount or account switch so
+        // reopening or returning to this account reconciles instead of duplicating.
+        const record = setUncertainFxCommand({
+          accountId: action.request.scope.accountId,
+          idempotencyKey: action.idempotencyKey,
+          quote: action.quote,
+          usdScope: action.request.usdScope,
+          fromCurrency: action.request.payload.fromCurrency,
+          toCurrency: action.request.payload.toCurrency,
+          sourceAmount: action.request.payload.sourceAmount,
+          sourceWalletId: action.request.sourceWalletId,
+          destinationWalletId: action.request.destinationWalletId,
+          isGeneral: action.request.isGeneral,
+          seasonUi: action.request.seasonUi,
+          lastError: error,
+        });
+        // Refresh the acting account's wallets/ledger so any committed change
+        // is observable if the user closes this sheet to check balances.
+        void (action.request.usdScope === 'securities'
+          ? invalidateAfterFx(queryClient, action.request.scope.accountId, {
+              seasonUi: action.request.seasonUi,
+            })
+          : invalidateAfterWalletFxTransfer(queryClient, action.request.scope.accountId, {
+              seasonUi: action.request.seasonUi,
+              futuresCollateral: action.request.usdScope === 'crypto_futures',
+            }));
+        if (!isCurrent(action.request)) return;
+        balanceFailureRead.current = {
+          wallets: walletsQuery.dataUpdatedAt,
+          futures: futuresCollateralQuery.dataUpdatedAt,
+        };
+        actionRef.current = action;
+        setUncertainCommand(record);
+        setFromCurrency(action.request.payload.fromCurrency);
+        setSelectedUsdScope(action.request.usdScope);
+        setEntry({
+          currency: action.request.payload.fromCurrency,
+          text: action.request.payload.sourceAmount,
+        });
+        setChosenRatio(null);
+        setFieldError(null);
+        setDomainError(null);
+        setFxDomainState(null);
+        setDiagnosticError(error);
+        return;
+      }
+
+      // Definitive non-execution: the server checks committed replay before
+      // status/expiry/balance validation, so a 4xx rejection or preflight check
+      // confirms this command did not execute and clears any prior uncertainty.
+      clearUncertainFxCommand(action.request.scope.accountId, action.idempotencyKey);
       if (!isCurrent(action.request)) return;
       balanceFailureRead.current = {
         wallets: walletsQuery.dataUpdatedAt,
         futures: futuresCollateralQuery.dataUpdatedAt,
       };
-      action.uncertain =
-        !(error instanceof WalletBalanceCheckError) &&
-        !!action.quote &&
-        (error instanceof WalletTransferContractError ||
-          !getApiErrorInfo(error).hasResponse ||
-          (getApiErrorStatus(error) ?? 0) >= 500);
-      // An unknown outcome is retried as the same command: the form shows the
-      // amount that command pays, never a re-converted amount to receive.
-      if (action.uncertain) {
-        const { fromCurrency: paying, sourceAmount: paid } = action.request.payload;
-        setEntry((current) =>
-          current.currency === paying ? current : { currency: paying, text: paid },
-        );
-      }
+      action.uncertain = false;
+      actionRef.current = null;
+      setUncertainCommand(null);
       setDiagnosticError(error);
       const code = getApiErrorCode(error);
       if (isFxRequoteRequiredCode(code)) {
-        actionRef.current = null;
         setFxDomainState('fx_execute_requote_required');
         setDomainError(
           code === ERROR_CODE.QUOTE_EXPIRED
@@ -529,7 +662,6 @@ export default function WalletFxPanel({
         isFxIdempotencyConflictCode(code) ||
         code === 'WALLET_TRANSFER_IDEMPOTENCY_CONFLICT'
       ) {
-        actionRef.current = null;
         setFxDomainState('fx_idempotency_conflict');
         setDomainError(IDEMPOTENCY_CONFLICT_MESSAGE);
       } else {
@@ -585,16 +717,32 @@ export default function WalletFxPanel({
 
   useEffect(() => {
     clearInputFocus();
-    setSelectedUsdScope('securities');
-    setEntry((current) => ({ currency: current.currency, text: '' }));
+    setDraftAccountId(accountId);
+    const restored = accountId ? getUncertainFxCommand(accountId) : null;
     setChosenRatio(null);
     setFieldError(null);
     setDomainError(null);
-    setDiagnosticError(null);
     setFxDomainState(null);
     setSuccessData(null);
-    actionRef.current = null;
-  }, [accountId, clearInputFocus]);
+    if (restored) {
+      setUncertainCommand(restored);
+      setFromCurrency(restored.fromCurrency);
+      setSelectedUsdScope(restored.usdScope);
+      setEntry({ currency: restored.fromCurrency, text: restored.sourceAmount });
+      setDiagnosticError(restored.lastError ?? null);
+      actionRef.current = buildRestoredAction(restored, {
+        accountId: scopeRef.current.accountId,
+        scopeEpoch: scopeRef.current.epoch,
+      });
+    } else {
+      setUncertainCommand(null);
+      setFromCurrency(initialFromCurrency);
+      setSelectedUsdScope('securities');
+      setEntry({ currency: initialFromCurrency, text: '' });
+      setDiagnosticError(null);
+      actionRef.current = null;
+    }
+  }, [accountId, clearInputFocus, initialFromCurrency]);
 
   const pending = executeMutation.isPending;
   useEffect(() => {
@@ -640,11 +788,7 @@ export default function WalletFxPanel({
         !futuresCollateralQuery.isFetching));
   const sourceAvailable = balanceReady ? spendable(fromCurrency) : null;
   const amountFits = !!sourceAmount && transferAmountFits(sourceAmount, sourceAvailable);
-  const uncertainRetry =
-    !!actionRef.current?.uncertain &&
-    !!actionRef.current.quote &&
-    actionRef.current.request.usdScope === usdScope &&
-    actionRef.current.request.payload.fromCurrency === fromCurrency;
+  const uncertainRetry = isUncertain;
   const insufficient =
     !!sourceAmount && sourceAvailable !== null && !amountFits && !uncertainRetry;
 
@@ -673,17 +817,24 @@ export default function WalletFxPanel({
         : fxDomainState ??
           (entryText && amounts.invalidReason ? 'fx_input_invalid' : 'fx_input_idle');
 
-  const canExecute =
-    walletLookupState === 'wallet_ready' &&
-    compositeIdsReady &&
-    !!availableRate &&
-    !!preview &&
-    !!sourceAmount &&
-    (amountFits || uncertainRetry) &&
-    capabilities?.canExchange &&
+  const canReconcileUncertain =
+    isUncertain &&
     !pending &&
     !successData &&
     !actionRef.current?.completed;
+
+  const canExecute =
+    canReconcileUncertain ||
+    (walletLookupState === 'wallet_ready' &&
+      compositeIdsReady &&
+      !!availableRate &&
+      !!preview &&
+      !!sourceAmount &&
+      amountFits &&
+      capabilities?.canExchange &&
+      !pending &&
+      !successData &&
+      !actionRef.current?.completed);
 
   const inputErrorMessage =
     fieldError ??
@@ -720,7 +871,7 @@ export default function WalletFxPanel({
   }, [revealView]);
 
   const resetFxActionState = () => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current || isUncertain) return;
     actionRef.current = null;
     setFieldError(null);
     setDomainError(null);
@@ -729,19 +880,22 @@ export default function WalletFxPanel({
     setSuccessData(null);
   };
   const chooseDirection = (currency: Currency) => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current || isUncertain) return;
+    setDraftAccountId(accountId);
     setFromCurrency(currency);
     setChosenRatio(null);
     resetFxActionState();
   };
   const chooseUsdWallet = (scope: UsdWalletScope) => {
-    if (submitLockRef.current || !allowUsdWalletSelection || scope === usdScope) return;
+    if (submitLockRef.current || isUncertain || !allowUsdWalletSelection || scope === usdScope) return;
+    setDraftAccountId(accountId);
     setSelectedUsdScope(scope);
     setChosenRatio(null);
     resetFxActionState();
   };
   const editAmount = (currency: Currency, text: string) => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current || isUncertain) return;
+    setDraftAccountId(accountId);
     setEntry({ currency, text });
     setChosenRatio(null);
     resetFxActionState();
@@ -767,13 +921,14 @@ export default function WalletFxPanel({
       : null;
   const displayedRatio = activeRatio ?? fxSourceShare(sourceAmount, ratioBase);
   const applyRatio = (value: number) => {
-    if (submitLockRef.current || ratioDisabledReason || !Number.isFinite(value)) return;
+    if (submitLockRef.current || isUncertain || ratioDisabledReason || !Number.isFinite(value)) return;
     const ratio = Math.max(0, Math.min(1, value));
     const text = ratio === 0 ? '' : fxSourceAtRatio(ratioBase, ratio);
     if (text === null || (ratio > 0 && !(Number(text) > 0))) {
       setFieldError('계산된 환전 금액이 너무 작습니다.');
       return;
     }
+    setDraftAccountId(accountId);
     setEntry({ currency: fromCurrency, text });
     setChosenRatio(ratio);
     resetFxActionState();
@@ -784,7 +939,30 @@ export default function WalletFxPanel({
     if (sourceIsFutures) void futuresCollateralQuery.refetch();
   };
   const executeQuote = () => {
-    if (submitLockRef.current || !canExecute || !sourceAmount) return;
+    if (submitLockRef.current || !canExecute) return;
+    if (isUncertain && activeUncertain) {
+      // Reconcile the unresolved command with its exact original quote and
+      // idempotency key without requiring fresh balance/rate/fee previews.
+      const currentScope = readScope();
+      const existing = actionRef.current;
+      const action =
+        existing &&
+        existing.uncertain &&
+        existing.quote &&
+        existing.idempotencyKey === activeUncertain.idempotencyKey &&
+        existing.request.scope.accountId === currentScope.accountId &&
+        existing.request.scope.scopeEpoch === currentScope.scopeEpoch
+          ? existing
+          : buildRestoredAction(activeUncertain, currentScope);
+      actionRef.current = action;
+      setFieldError(null);
+      setDomainError(null);
+      setFxDomainState(null);
+      submitLockRef.current = true;
+      executeMutation.mutate(action);
+      return;
+    }
+    if (!sourceAmount) return;
     if (isComposite && !fxTransferGate.allowed) {
       fxTransferGate.guard(() => undefined);
       return;
@@ -799,7 +977,6 @@ export default function WalletFxPanel({
     const kept = actionRef.current?.request;
     if (
       kept &&
-      !uncertainRetry &&
       (kept.payload.fromCurrency !== fromCurrency ||
         kept.payload.toCurrency !== toCurrency ||
         kept.payload.sourceAmount !== sourceAmount ||
@@ -840,7 +1017,7 @@ export default function WalletFxPanel({
     );
   }
 
-  if (hasAccount && viewState === 'wallet_loading') {
+  if (hasAccount && !isUncertain && viewState === 'wallet_loading') {
     return <FullPageLoading message="지갑 정보를 불러오는 중입니다." />;
   }
 
@@ -861,7 +1038,7 @@ export default function WalletFxPanel({
     ? null
     : getCapabilityBlockMessage(capabilities, capabilities?.exchangeBlockReason);
 
-  if (exchangeBlockMessage) {
+  if (exchangeBlockMessage && !isUncertain) {
     return (
       <View style={styles.content}>
         <View testID={TEST_IDS.tradingAccount.capabilityNotice} style={styles.card}>
@@ -902,7 +1079,7 @@ export default function WalletFxPanel({
     );
   }
 
-  if (viewState === 'wallet_not_joined') {
+  if (!isUncertain && viewState === 'wallet_not_joined') {
     return (
       <BlockedState
         title="시즌 참가가 필요합니다."
@@ -913,7 +1090,7 @@ export default function WalletFxPanel({
     );
   }
 
-  if (viewState === 'wallet_unavailable') {
+  if (!isUncertain && viewState === 'wallet_unavailable') {
     return (
       <ErrorState
         title="지갑 정보를 사용할 수 없습니다."
@@ -924,7 +1101,7 @@ export default function WalletFxPanel({
     );
   }
 
-  if (viewState === 'wallet_error' || !walletsQuery.data) {
+  if (!isUncertain && (viewState === 'wallet_error' || !walletsQuery.data)) {
     return (
       <ErrorState
         title="지갑 정보를 불러오지 못했습니다."
@@ -936,6 +1113,18 @@ export default function WalletFxPanel({
   }
 
   const usdWalletName = getFxWalletLabel(usdScope, 'USD');
+  const uncertainSourceLabel = activeUncertain
+    ? activeUncertain.fromCurrency === 'KRW'
+      ? '증권 KRW'
+      : getFxWalletLabel(activeUncertain.usdScope, 'USD')
+    : null;
+  const uncertainDestLabel = activeUncertain
+    ? activeUncertain.toCurrency === 'KRW'
+      ? '증권 KRW'
+      : getFxWalletLabel(activeUncertain.usdScope, 'USD')
+    : null;
+  const uncertainPendingOnServer =
+    isUncertain && IDEMPOTENCY_PENDING_CODES.has(getApiErrorCode(diagnosticError) ?? '');
 
   // The sheet supplies keyboard room; the scroll keeps the input and CTA visible.
   return (
@@ -997,7 +1186,7 @@ export default function WalletFxPanel({
               paying={fromCurrency === 'KRW'}
               spendable={spendable('KRW')}
               value={amounts.fields.KRW}
-              editable={!pending}
+              editable={!pending && !isUncertain}
               fieldRef={krwFieldRef}
               inputRef={fromCurrency === 'KRW' ? questGuideTarget('fx-amount') : undefined}
               onChangeText={(text) => editAmount('KRW', text)}
@@ -1017,7 +1206,7 @@ export default function WalletFxPanel({
                 direction="down"
                 accessibilityLabel={`증권 KRW에서 ${usdWalletName}로 환전`}
                 selected={fromCurrency === 'KRW'}
-                disabled={pending}
+                disabled={pending || isUncertain}
                 onPress={() => chooseDirection('KRW')}
               />
               <DirectionArrow
@@ -1025,7 +1214,7 @@ export default function WalletFxPanel({
                 direction="up"
                 accessibilityLabel={`${usdWalletName}에서 증권 KRW로 환전`}
                 selected={fromCurrency === 'USD'}
-                disabled={pending}
+                disabled={pending || isUncertain}
                 onPress={() => chooseDirection('USD')}
               />
             </View>
@@ -1036,7 +1225,7 @@ export default function WalletFxPanel({
               spendable={spendable('USD')}
               spendableLoading={sourceIsFutures && futuresCollateralQuery.isFetching}
               value={amounts.fields.USD}
-              editable={!pending}
+              editable={!pending && !isUncertain}
               fieldRef={usdFieldRef}
               inputRef={fromCurrency === 'USD' ? questGuideTarget('fx-amount') : undefined}
               onChangeText={(text) => editAmount('USD', text)}
@@ -1052,17 +1241,18 @@ export default function WalletFxPanel({
                   >
                     {USD_WALLET_OPTIONS.map((option) => {
                       const active = usdScope === option.scope;
+                      const chipDisabled = pending || isUncertain;
                       return (
                         <ActionPressable
                           key={option.scope}
                           testID={`fx-usd-wallet-${option.scope}`}
                           accessibilityRole="radio"
                           accessibilityLabel={option.label}
-                          accessibilityState={{ selected: active, checked: active, disabled: pending }}
+                          accessibilityState={{ selected: active, checked: active, disabled: chipDisabled }}
                           aria-checked={active}
-                          disabled={pending}
+                          disabled={chipDisabled}
                           hitSlop={{ top: 4, bottom: 4 }}
-                          style={[styles.usdWalletChip, active && filterChip.selected, pending && styles.chipDisabled]}
+                          style={[styles.usdWalletChip, active && filterChip.selected, chipDisabled && styles.chipDisabled]}
                           onPress={() => chooseUsdWallet(option.scope)}
                         >
                           <Text style={[styles.usdWalletChipText, active ? filterChip.selectedText : filterChip.text]}>
@@ -1075,6 +1265,7 @@ export default function WalletFxPanel({
                 ) : null
               }
               extraNotice={
+                !isUncertain &&
                 sourceIsFutures &&
                 spendable('USD') === null &&
                 !futuresCollateralQuery.isFetching ? (
@@ -1094,7 +1285,25 @@ export default function WalletFxPanel({
               }
             />
 
-            {inputErrorMessage || domainError ? (
+            {isUncertain && activeUncertain ? (
+              <View
+                testID="fx-uncertain-notice"
+                style={styles.uncertainCard}
+                accessibilityLiveRegion="polite"
+              >
+                <Text style={styles.uncertainTitle}>환전 결과를 확인하지 못했습니다</Text>
+                <Text style={styles.uncertainSummary}>
+                  {uncertainSourceLabel} → {uncertainDestLabel} ·{' '}
+                  {formatMoney(activeUncertain.sourceAmount, activeUncertain.fromCurrency)}
+                </Text>
+                <Text style={styles.uncertainBody}>
+                  {uncertainPendingOnServer
+                    ? '이전 환전 요청이 아직 처리 중입니다. 중복 환전을 막기 위해 기존 요청을 유지하고 있습니다. 잠시 후 아래 버튼으로 같은 요청의 처리 결과를 다시 확인해주세요.'
+                    : '네트워크 오류 등으로 처리 결과를 확인하지 못했습니다. 서버에서 이미 완료되었을 수 있어 중복 환전을 막기 위해 기존 요청을 유지하고 있습니다. 아래 버튼으로 같은 요청의 처리 결과를 다시 확인해주세요.'}
+                </Text>
+                <AdminDiagnosticPanel error={diagnosticError} />
+              </View>
+            ) : inputErrorMessage || domainError ? (
               <View style={styles.messages}>
                 {inputErrorMessage ? <Text style={styles.errorText}>{inputErrorMessage}</Text> : null}
                 {domainError ? <Text style={styles.errorText}>{domainError}</Text> : null}
@@ -1111,7 +1320,7 @@ export default function WalletFxPanel({
                 pickLabel="사용 가능 금액"
                 value={displayedRatio}
                 active={activeRatio}
-                disabled={pending || !!ratioDisabledReason}
+                disabled={pending || isUncertain || !!ratioDisabledReason}
                 reason={ratioDisabledReason}
                 onChange={applyRatio}
               />
@@ -1175,9 +1384,9 @@ export default function WalletFxPanel({
               <View ref={questGuideTarget('fx-submit')} collapsable={false}>
                 <CTAButton
                   testID={TEST_IDS.walletFx.executeSubmit}
-                  label="환전하기"
+                  label={isUncertain ? '환전 결과 다시 확인' : '환전하기'}
                   state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
-                  learningHint={isComposite && fxTransferGate.locked ? fxTransferGate.message : null}
+                  learningHint={!isUncertain && isComposite && fxTransferGate.locked ? fxTransferGate.message : null}
                   onPress={executeQuote}
                 />
               </View>
@@ -1377,6 +1586,32 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.raised,
   },
   arrowSelected: { backgroundColor: semantic.selected, borderColor: semantic.text },
+  uncertainCard: {
+    borderWidth: 1,
+    borderColor: semantic.warning,
+    borderRadius: 12,
+    padding: 14,
+    backgroundColor: semantic.warningSurface,
+    gap: 6,
+  },
+  uncertainTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 22,
+    color: semantic.warning,
+  },
+  uncertainSummary: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    color: semantic.text,
+    fontVariant: ['tabular-nums'],
+  },
+  uncertainBody: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: semantic.secondary,
+  },
   messages: { gap: 6, paddingHorizontal: 4 },
   ratio: { paddingHorizontal: 4 },
   label: { fontSize: 13, color: semantic.secondary },

@@ -193,6 +193,90 @@ describe('wallet ledger contract and real screen integration', () => {
     );
   });
 
+  it('requires server confirmation of includeInitialGrant when requested, while accepting legitimate empty filtered pages and legacy responses', async () => {
+    // 1. Requested includeInitialGrant=true, server omits filters.includeInitialGrant (e.g. version skew) -> fail closed!
+    const missingFlag = page(null);
+    delete missingFlag.filters.includeInitialGrant;
+    assert.throws(
+      () => parseWalletLedgerResponse(missingFlag, 'ta-1', { includeInitialGrant: true }),
+      WalletLedgerContractError,
+    );
+    const hMissing = createLedgerHarness();
+    const treeMissing = await receive(hMissing, { success: true, data: missingFlag });
+    assert.equal(hMissing.query.error instanceof WalletLedgerContractError, true);
+    assert.equal(treeMissing.type, 'ErrorState');
+    assert.equal(elements(treeMissing, 'FlatList').length, 0);
+
+    // 2. Requested includeInitialGrant=true, server returns false / null / string -> fail closed!
+    for (const invalidValue of [false, null, 'true', 1]) {
+      const mismatch = page('KRW');
+      mismatch.filters.includeInitialGrant = invalidValue;
+      assert.throws(
+        () => parseWalletLedgerResponse(mismatch, 'ta-1', { currency: 'KRW', includeInitialGrant: true }),
+        WalletLedgerContractError,
+      );
+    }
+
+    // 3. Requested includeInitialGrant=false explicitly -> requires server to echo false (rejects omitted or true).
+    const omitForFalse = page('KRW');
+    delete omitForFalse.filters.includeInitialGrant;
+    assert.throws(
+      () => parseWalletLedgerResponse(omitForFalse, 'ta-1', { currency: 'KRW', includeInitialGrant: false }),
+      WalletLedgerContractError,
+    );
+    const trueForFalse = page('KRW');
+    trueForFalse.filters.includeInitialGrant = true;
+    assert.throws(
+      () => parseWalletLedgerResponse(trueForFalse, 'ta-1', { currency: 'KRW', includeInitialGrant: false }),
+      WalletLedgerContractError,
+    );
+    const validFalse = page('KRW');
+    validFalse.filters.includeInitialGrant = false;
+    assert.equal(
+      parseWalletLedgerResponse(validFalse, 'ta-1', { currency: 'KRW', includeInitialGrant: false }).transactions.length,
+      validFalse.transactions.length,
+    );
+
+    // 4. Requested includeInitialGrant=true with filters that legitimately yield zero initial_grant rows -> valid!
+    const filteredNoGrant = page('USD');
+    filteredNoGrant.filters = {
+      currency: 'USD',
+      walletScope: 'crypto_spot',
+      walletId: null,
+      direction: null,
+      txType: null,
+      fromDate: '2026-12-23',
+      toDate: '2026-12-23',
+      includeInitialGrant: true,
+    };
+    filteredNoGrant.transactions = [];
+    filteredNoGrant.pagination = { limit: 20, offset: 0, total: 0, returned: 0, nextOffset: null };
+    assert.equal(
+      parseWalletLedgerResponse(filteredNoGrant, 'ta-1', {
+        currency: 'USD',
+        walletScope: 'crypto_spot',
+        fromDate: '2026-12-23',
+        toDate: '2026-12-23',
+        includeInitialGrant: true,
+      }).transactions.length,
+      0,
+    );
+
+    // 5. Legacy call (includeInitialGrant omitted in params): accepts legacy 3-key response or includeInitialGrant=false, rejects true.
+    const legacy = page('KRW');
+    delete legacy.filters.includeInitialGrant;
+    assert.equal(parseWalletLedgerResponse(legacy, 'ta-1', { currency: 'KRW' }).transactions.length, legacy.transactions.length);
+    const legacyWithFalse = page('KRW');
+    legacyWithFalse.filters.includeInitialGrant = false;
+    assert.equal(parseWalletLedgerResponse(legacyWithFalse, 'ta-1', { currency: 'KRW' }).transactions.length, legacyWithFalse.transactions.length);
+    const legacyWithTrue = page('KRW');
+    legacyWithTrue.filters.includeInitialGrant = true;
+    assert.throws(
+      () => parseWalletLedgerResponse(legacyWithTrue, 'ta-1', { currency: 'KRW' }),
+      WalletLedgerContractError,
+    );
+  });
+
   it('shows both transfer legs, their wallet identities and a shared USD route', async () => {
     const data = page('USD');
     data.filters.includeInitialGrant = true;

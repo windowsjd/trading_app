@@ -54,7 +54,7 @@ export default function HomeAssetTrend({
       style={[styles.toggle, !!trailing && styles.toggleLead]}
     >
       <Text style={styles.toggleText}>자산추이 보기</Text>
-      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.text} />
+      <DisclosureTriangle testID="home-trend-disclosure" direction={expanded ? 'up' : 'down'} color={semantic.secondaryActionForeground} />
     </ActionPressable>
   );
   return (
@@ -113,13 +113,13 @@ export default function HomeAssetTrend({
 
 const styles = StyleSheet.create({
   container: { minWidth: 0 },
-  toggle: { ...secondaryButton, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
+  toggle: { ...secondaryButton, backgroundColor: semantic.secondaryActionSurface, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', justifyContent: 'center',
     paddingHorizontal: 14 },
   // Reversed so a wrapping row (narrow screens, large text) keeps the trailing
   // tier name under the emblem and moves the disclosure to the next line.
   toggleRow: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, minWidth: 0 },
   toggleLead: { marginRight: 'auto', alignSelf: 'auto', flexShrink: 1 },
-  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
+  toggleText: { flexShrink: 1, fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
   // Open on the canvas: no surface, border or inset of its own.
   card: { paddingTop: 16, gap: 12, minWidth: 0 },
   header: { gap: 10, minWidth: 0 },

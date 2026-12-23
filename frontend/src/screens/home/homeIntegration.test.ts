@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { createHomeHarness, elements } from '../../../test/homeTestHarness.cjs';
 import { getCapabilityBlockMessage } from '../../features/tradingAccount/capabilities.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
+import { secondaryButton } from '../../theme/controlStyles.ts';
 import { semantic } from '../../theme/tokens.ts';
 import { TEST_IDS } from '../../constants/testIds.ts';
 import type { TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
@@ -600,7 +601,11 @@ for (const mode of ['general', 'season']) it(`${mode} disclosure, ranges and acc
   const scroll = elements(rendered.tree, 'ScrollView')[0].props.contentContainerStyle;
   assert.deepEqual([scroll.gap, scroll.paddingBottom], [16, 32]);
   const disclosure = styleOf(toggle());
-  assert.deepEqual([disclosure.borderRadius, disclosure.backgroundColor], [12, semantic.border]);
+  assert.deepEqual([disclosure.borderRadius, disclosure.backgroundColor], [12, semantic.secondaryActionSurface]);
+  assert.equal(styleOf(elements(toggle(), 'Text')[0]).color, semantic.secondaryActionForeground);
+  assert.equal(icon().props.style.borderTopColor, semantic.secondaryActionForeground);
+  // Common secondaryButton stays neutral gray so other screens' secondary actions are unaffected.
+  assert.deepEqual(secondaryButton, { borderRadius: 12, backgroundColor: semantic.border });
   assert.equal(disclosure.minHeight + toggle().props.hitSlop.top + toggle().props.hitSlop.bottom >= 44, true);
   assert.equal(icon().props.style.borderTopWidth, 7);
   assert.equal(toggle().props.accessibilityState.expanded, false);
@@ -609,6 +614,7 @@ for (const mode of ['general', 'season']) it(`${mode} disclosure, ranges and acc
   rendered = h.openTrend();
   assert.equal(toggle().props.accessibilityState.expanded, true);
   assert.equal(icon().props.style.borderBottomWidth, 7);
+  assert.equal(icon().props.style.borderBottomColor, semantic.secondaryActionForeground);
   toggle().props.onPress(); rendered = h.render();
   assert.equal(icon().props.style.borderTopWidth, 7);
   rendered = h.openTrend();

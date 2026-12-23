@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import { TEST_IDS } from '../../constants/testIds.ts';
+import { clearAllUncertainFxCommands } from '../../features/wallet/fxUncertainCommand.ts';
+import { getSessionGeneration, startSessionInstall } from '../../services/api/sessionOwnership.ts';
+
+afterEach(() => {
+  clearAllUncertainFxCommands();
+});
 
 const require = createRequire(import.meta.url);
 const { createTradingUiHarness, textContent, elements } = require('../../../test/tradingUiHarness.cjs');
@@ -521,18 +527,18 @@ test('outgoing Futures FX blocks amounts exceeding free collateral and fails clo
   assert.match(textContent(tree), /현재 선물 지갑의 사용 가능 금액을 확인할 수 없습니다\./);
 });
 
-test('switching USD wallet clears kept quote/error and prevents cross-wallet command replay', async () => {
+test('switching USD wallet after a definitive 409 failure clears the failed attempt and issues a fresh key', async () => {
   const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
   h.post = async (url: string, body: any) => {
     if (url.endsWith('/quote')) return compositeQuote(body, 'KRW');
-    throw new Error('network');
+    throw rejected('INSUFFICIENT_BALANCE');
   };
   h.control(h.render(), 'fx-usd-wallet-crypto_spot').props.onPress();
   input(h, '135000', 'KRW');
   press(h);
   await h.flush();
   assert.equal(h.requests.length, 2);
-  // Switch wallet to crypto_futures: previous uncertain quote & key MUST be discarded!
+  // Definitive 409 proves non-execution -> switching wallet is allowed and gets a fresh key.
   h.control(h.render(), 'fx-usd-wallet-crypto_futures').props.onPress();
   let lastQuote: ReturnType<typeof compositeQuote> | null = null;
   h.post = async (url: string, body: any) => {
@@ -547,6 +553,212 @@ test('switching USD wallet clears kept quote/error and prevents cross-wallet com
   assert.equal(h.requests.length, 4);
   assert.equal(h.requests[2].body.destinationWalletId, 'wallet-futures-usd');
   assert.notEqual(h.requests[3].body.idempotencyKey, h.requests[1].body.idempotencyKey);
+});
+
+test('uncertain composite FX retains quote/key, blocks wallet/direction/amount/ratio changes, and reconciles despite rate/balance loss', async () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  let lastQuote: ReturnType<typeof compositeQuote> | null = null;
+  let fail = true;
+  h.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) {
+      lastQuote = compositeQuote(body, 'KRW');
+      return lastQuote;
+    }
+    if (fail) throw new Error('network');
+    return compositeExecute(lastQuote!, 'crypto_spot');
+  };
+  h.control(h.render(), 'fx-usd-wallet-crypto_spot').props.onPress();
+  input(h, '135000', 'KRW');
+  press(h);
+  await h.flush();
+  assert.equal(h.requests.length, 2);
+
+  // Uncertain notice is shown (not definitive failure); submit button asks to re-check.
+  let tree = h.render();
+  assert.equal(elements(tree).some((n: any) => n.props.testID === 'fx-uncertain-notice'), true);
+  assert.match(textContent(tree), /환전 결과를 확인하지 못했습니다/);
+  assert.equal(h.control(tree, TEST_IDS.walletFx.executeSubmit).props.label, '환전 결과 다시 확인');
+  assert.equal(h.control(tree, 'fx-usd-wallet-crypto_futures').props.disabled, true);
+  assert.equal(h.control(tree, TEST_IDS.walletFx.directionUsdKrw).props.disabled, true);
+  assert.equal(h.control(tree, field('KRW')).props.editable, false);
+  assert.equal(h.control(tree, field('USD')).props.editable, false);
+
+  // Attempting to switch USD wallet, direction, amount, or ratio MUST NOT discard the uncertain command.
+  h.control(tree, 'fx-usd-wallet-crypto_futures').props.onPress();
+  h.control(tree, TEST_IDS.walletFx.directionUsdKrw).props.onPress();
+  h.control(tree, field('KRW')).props.onChangeText('50000');
+  h.control(tree, 'wallet-fx-ratio-50').props.onPress();
+  tree = h.render();
+  assert.equal(textContent(h.control(tree, 'fx-wallet-usd-name')), '암호화폐 현물');
+  assert.equal(value(h, 'KRW', tree), '135000');
+
+  // Even if balance drops to 0 AND display FX rate fails while recovering, reconciliation stays enabled!
+  h.walletQuery = { data: wallets('KRW', '0', '0') };
+  h.rateQuery = { data: undefined, isLoading: false, isError: true };
+  tree = h.render();
+  assert.equal(disabled(h, tree), false);
+
+  // Reconciling sends the exact original execute command (same quoteId + idempotencyKey), zero new quote.
+  fail = false;
+  press(h);
+  await h.flush();
+  assert.equal(h.requests.length, 3);
+  assert.deepEqual(h.requests[2], h.requests[1]);
+  assert.equal(elements(h.render(), 'FxReceipt').length, 1);
+  assert.equal(elements(h.render()).some((n: any) => n.props.testID === 'fx-uncertain-notice'), false);
+});
+
+test('uncertain FX survives sheet close/reopen on the same account and stays isolated across account switches', async () => {
+  const firstSheet = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  let lastQuote: ReturnType<typeof compositeQuote> | null = null;
+  firstSheet.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) {
+      lastQuote = compositeQuote(body, 'KRW');
+      return lastQuote;
+    }
+    throw { response: { status: 503, data: {} } };
+  };
+  firstSheet.control(firstSheet.render(), 'fx-usd-wallet-crypto_spot').props.onPress();
+  input(firstSheet, '135000', 'KRW');
+  press(firstSheet);
+  await firstSheet.flush();
+  const originalExecute = firstSheet.requests[1];
+
+  // Switching to account-2 inside the open sheet shows a clean form with zero leakage from account-1.
+  firstSheet.account = { ...firstSheet.account, id: 'account-2' };
+  const acc2Tree = firstSheet.render();
+  assert.equal(elements(acc2Tree).some((n: any) => n.props.testID === 'fx-uncertain-notice'), false);
+  assert.equal(textContent(firstSheet.control(acc2Tree, 'fx-wallet-usd-name')), '증권 USD');
+  assert.equal(value(firstSheet, 'KRW', acc2Tree), '');
+
+  // Closing the sheet and reopening a fresh sheet instance on account-1 restores the exact uncertain command.
+  const reopened = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  let reopenedTree = reopened.render();
+  assert.equal(elements(reopenedTree).some((n: any) => n.props.testID === 'fx-uncertain-notice'), true);
+  assert.equal(textContent(reopened.control(reopenedTree, 'fx-wallet-usd-name')), '암호화폐 현물');
+  assert.equal(value(reopened, 'KRW', reopenedTree), '135000');
+  assert.equal(reopened.control(reopenedTree, TEST_IDS.walletFx.executeSubmit).props.label, '환전 결과 다시 확인');
+  reopened.post = async (url: string) => {
+    if (url.endsWith('/wallet-transfers/execute')) return compositeExecute(lastQuote!, 'crypto_spot');
+    throw new Error(`Unexpected requote during reconciliation: ${url}`);
+  };
+  press(reopened);
+  await reopened.flush();
+  assert.equal(reopened.requests.length, 1);
+  assert.deepEqual(reopened.requests[0], originalExecute);
+  assert.equal(elements(reopened.render(), 'FxReceipt').length, 1);
+});
+
+test('definitive 409 (QUOTE_EXPIRED / FX_RATE_CHANGED / IDEMPOTENCY_FAILED) during reconciliation unlocks new FX', async () => {
+  for (const code of ['QUOTE_EXPIRED', 'FX_RATE_CHANGE_EXCEEDED', 'IDEMPOTENCY_FAILED']) {
+    clearAllUncertainFxCommands();
+    const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+    let phase: 'network' | 'definitive' | 'ok' = 'network';
+    h.post = async (url: string, body: any) => {
+      if (url.endsWith('/quote')) return quoteOf(body);
+      if (phase === 'network') throw new Error('network');
+      if (phase === 'definitive') throw rejected(code);
+      return { ...body, tradingAccountId: 'account-1', exchangeId: 'fx-new', netTargetAmount: '50', wallets: { KRW: '900000', USD: '150' } };
+    };
+    input(h, '100000', 'KRW');
+    press(h);
+    await h.flush();
+    assert.equal(elements(h.render()).some((n: any) => n.props.testID === 'fx-uncertain-notice'), true);
+
+    // Reconciliation receives definitive 409 -> proves non-execution, unlocks form!
+    phase = 'definitive';
+    press(h);
+    await h.flush();
+    const afterDefinitive = h.render();
+    assert.equal(elements(afterDefinitive).some((n: any) => n.props.testID === 'fx-uncertain-notice'), false, code);
+    assert.equal(h.control(afterDefinitive, 'fx-usd-wallet-crypto_spot').props.disabled, false, code);
+    assert.equal(h.control(afterDefinitive, field('KRW')).props.editable, true, code);
+    assert.equal(h.control(afterDefinitive, TEST_IDS.walletFx.executeSubmit).props.label, '환전하기', code);
+
+    // Now the user can safely start a brand-new FX request with a new quote & key.
+    phase = 'ok';
+    press(h);
+    await h.flush();
+    assert.equal(h.requests.length, 5, code);
+    assert.notEqual(h.requests[4].body.idempotencyKey, h.requests[1].body.idempotencyKey, code);
+    assert.equal(elements(h.render(), 'FxReceipt').length, 1, code);
+  }
+});
+
+test('IDEMPOTENCY_PENDING keeps uncertain state pinned; outgoing Futures FX can still reconcile when collateral drops to 0', async () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  h.walletQuery = {
+    data: {
+      tradingAccountId: 'account-1',
+      wallets: [
+        { id: 'wallet-sec-krw', walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '1000000', reservedAmount: '0' },
+        { id: 'wallet-sec-usd', walletScope: 'securities', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+        { id: 'wallet-spot-usd', walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+        { id: 'wallet-futures-usd', walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '200', reservedAmount: '0' },
+      ],
+    },
+  };
+  h.futuresCollateral = {
+    tradingAccountId: 'account-1',
+    evaluatedAt: new Date().toISOString(),
+    collateral: { walletId: 'wallet-futures-usd', currencyCode: 'USD', freeCollateral: '100.00000000' },
+  };
+  let lastQuote: ReturnType<typeof compositeQuote> | null = null;
+  let step: 'network' | 'pending' | 'committed' = 'network';
+  h.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) {
+      lastQuote = compositeQuote(body, 'USD');
+      return lastQuote;
+    }
+    if (step === 'network') throw new Error('timeout');
+    if (step === 'pending') throw rejected('IDEMPOTENCY_PENDING');
+    return compositeExecute(lastQuote!, 'crypto_futures');
+  };
+  h.control(h.render(), 'fx-usd-wallet-crypto_futures').props.onPress();
+  h.control(h.render(), TEST_IDS.walletFx.directionUsdKrw).props.onPress();
+  input(h, '80', 'USD');
+  press(h);
+  await h.flush();
+
+  // Collateral drops to 0 after server debit & first retry sees IDEMPOTENCY_PENDING -> stays pinned!
+  h.futuresCollateral = {
+    tradingAccountId: 'account-1',
+    evaluatedAt: new Date().toISOString(),
+    collateral: { walletId: 'wallet-futures-usd', currencyCode: 'USD', freeCollateral: '0.00000000' },
+  };
+  step = 'pending';
+  press(h);
+  await h.flush();
+  const pendingTree = h.render();
+  assert.equal(elements(pendingTree).some((n: any) => n.props.testID === 'fx-uncertain-notice'), true);
+  assert.match(textContent(pendingTree), /아직 처리 중입니다/);
+  assert.equal(disabled(h, pendingTree), false);
+
+  // Next retry receives the committed replay with the exact same key.
+  step = 'committed';
+  press(h);
+  await h.flush();
+  assert.equal(h.requests.length, 4);
+  assert.deepEqual(h.requests[2], h.requests[1]);
+  assert.deepEqual(h.requests[3], h.requests[1]);
+  assert.equal(elements(h.render(), 'FxReceipt').length, 1);
+});
+
+test('auth session rotation invalidates retained uncertain FX commands from a previous session', async () => {
+  const first = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  first.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) return quoteOf(body);
+    throw new Error('network');
+  };
+  input(first, '50000', 'KRW');
+  press(first);
+  await first.flush();
+  assert.equal(elements(first.render()).some((n: any) => n.props.testID === 'fx-uncertain-notice'), true);
+
+  // A new login/session invalidates previous in-memory uncertain commands.
+  startSessionInstall(getSessionGeneration());
+  const nextSession = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  assert.equal(elements(nextSession.render()).some((n: any) => n.props.testID === 'fx-uncertain-notice'), false);
 });
 
 test('allowUsdWalletSelection=false locks FX to 증권 USD (protects order and transfer funding flows)', () => {

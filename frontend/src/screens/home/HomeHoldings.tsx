@@ -147,6 +147,6 @@ const styles = StyleSheet.create({
   notice: { fontSize: 13, lineHeight: 20, color: semantic.warning, paddingVertical: 8 },
   // The second empty area, divided from the first as two rows would be.
   emptyNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
-  toggle: { ...secondaryButton, minHeight: 44, marginTop: 14, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
-  action: { fontSize: 13, lineHeight: 20, color: semantic.text, fontWeight: '600' },
+  toggle: { ...secondaryButton, backgroundColor: semantic.secondaryActionSurface, minHeight: 44, marginTop: 14, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  action: { fontSize: 13, lineHeight: 20, color: semantic.secondaryActionForeground, fontWeight: '600' },
 });

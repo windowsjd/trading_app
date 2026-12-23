@@ -214,11 +214,12 @@ query parameter is supplied, `data.filters` includes `walletScope`, `walletId`,
 fields. All integrity checks (account scope, wallet scope/currency match,
 order/transfer metadata, and `initial_grant` row invariants) remain fail-closed.
 
-The mobile 자금 내역 screen now passes `includeInitialGrant=true`, defaults
-currency to `all` (preserving route-specified currency when provided) without
-summing across currencies, and provides period/currency/wallet/direction/type
-filters plus a top principal overview sourced from existing portfolio/account
-responses.
+The mobile 자금 내역 screen now passes `includeInitialGrant=true` (and fails
+closed with `WalletLedgerContractError` if the server omits or mismatches
+`data.filters.includeInitialGrant`), defaults currency to `all` (preserving
+route-specified currency when provided) without summing across currencies, and
+provides period/currency/wallet/direction/type filters plus a top principal
+overview sourced from existing portfolio/account responses.
 
 The account-scoped response is `success/data`, with required data fields:
 

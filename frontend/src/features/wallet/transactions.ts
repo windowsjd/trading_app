@@ -313,7 +313,11 @@ export function parseWalletLedgerResponse(
   if (params.fromDate === undefined && filters.fromDate !== undefined && filters.fromDate !== null) return fail();
   if (params.toDate !== undefined && filters.toDate !== params.toDate) return fail();
   if (params.toDate === undefined && filters.toDate !== undefined && filters.toDate !== null) return fail();
-  if (filters.includeInitialGrant !== undefined && filters.includeInitialGrant !== Boolean(params.includeInitialGrant)) return fail();
+  if (params.includeInitialGrant !== undefined) {
+    if (filters.includeInitialGrant !== params.includeInitialGrant) return fail();
+  } else if (filters.includeInitialGrant !== undefined && filters.includeInitialGrant !== false) {
+    return fail();
+  }
   if (!integer(pagination.limit) || pagination.limit !== Math.min(params.limit ?? 20, 100) ||
       !integer(pagination.offset) || pagination.offset !== (params.offset ?? 0) ||
       !integer(pagination.total) || !integer(pagination.returned) ||

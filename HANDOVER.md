@@ -1,5 +1,32 @@
 # 프로젝트 인수인계서
 
+## 2026-12-23 (2) — 홈 버튼 색상 복구 · 환전 불확실 상태 안전성 보완 · 자금 내역 `includeInitialGrant` 응답 검증 강화 (`main`, 미커밋, 기준 `d334235d`)
+
+**의도: 커밋 `6f66a82`에서 회색으로 바뀐 홈·지갑의 `자산추이 보기` 및 `보유종목 자세히 보기/접기` 버튼 색상을 기존 파란 계열 토큰으로 복구하고, 환전 실행 결과가 불확실할 때 지갑·방향·금액 변경이나 시트 닫기·재열기로 멱등성 키가 무단 폐기되어 중복 환전이 발생하는 위험을 차단하며, 자금 내역의 `includeInitialGrant` 요청에 대한 서버 응답 계약 검증을 fail-closed로 강화한다.** 백엔드 금융 쓰기 로직·수수료·수익률·원장·DB 스키마·공통 `secondaryButton` 토큰·평가 손익 툴팁은 변경하지 않았다.
+
+- **홈·지갑 버튼 색상 복구 (`HomeAssetTrend.tsx`, `HomeHoldings.tsx`):**
+  - `HomeAssetTrend.tsx`(홈·지갑 공유)의 `자산추이 보기` 배경(`semantic.secondaryActionSurface`), 글자 및 펼침·접힘 삼각형 아이콘(`semantic.secondaryActionForeground`)을 `6f66a82` 이전 파란 계열 토큰으로 복구했다.
+  - `HomeHoldings.tsx`의 `보유종목 자세히 보기/접기` 버튼도 동일한 토큰으로 복구했다.
+  - 반경 12px, 버튼 크기·여백·터치 피드백·펼침 동작과 `controlStyles.ts`의 공통 `secondaryButton`(중립 회색)은 그대로 유지해 다른 화면의 보조 버튼에는 영향이 없다.
+- **환전 결과 불확실 상태 안전성 보완 (`fxUncertainCommand.ts`, `WalletFxSheet.tsx`):**
+  - 견적 확보 후 `/execute`에서 네트워크 오류·타임아웃·5xx·응답 계약 오류(`WalletTransferContractError`)·서버 처리 중(`IDEMPOTENCY_PENDING`, `IDEMPOTENCY_PENDING_STALE`)이 발생하면 확정 실패 대신 **미확정 안내 카드(`fx-uncertain-notice`)** 와 `환전 결과 다시 확인` 버튼을 표시한다.
+  - 미확정 상태에서는 USD 지갑 선택, 방향 전환, 금액 수정, 비율 선택을 차단해 기존 `quoteId`·`idempotencyKey`·지갑 경로·방향·금액이 무단 폐기되지 않도록 했다.
+  - 재확인 시에는 기존 `quoteId`와 `idempotencyKey`를 그대로 재전송하며, 서버가 이미 커밋한 요청을 재조회할 때 바뀐 잔액·선물 담보·환율 오류·수수료 조회 실패·계정 상태 변경으로 재확인이 불필요하게 차단되지 않도록 했다(백엔드 단독·복합 환전 모두 커밋된 멱등성 재생을 상태·만료·잔액 검사보다 먼저 수행).
+  - 반대로 서버가 `409 QUOTE_EXPIRED`, `FX_RATE_CHANGE_EXCEEDED`, `INSUFFICIENT_BALANCE`, `IDEMPOTENCY_FAILED` 등 확정적 4xx 미실행을 반환하면 미확정 상태를 해제하고 폼을 잠금 해제해 새 환전을 진행할 수 있게 했다.
+  - 신규 경량 메모리 저장소 `fxUncertainCommand.ts`에 `(sessionGeneration, accountId)` 단위로 미확정 요청을 유지해, 시트 닫기·재열기(사용자를 화면에 가두지 않음)와 `A → B → A` 계정 전환에서도 A의 미확정 요청을 안전하게 복원하면서 계정 간·세션 간 격리를 유지한다. 계정 전환 첫 프레임 드래프트 누수도 `draftAccountId`로 차단했다.
+  - **복구 범위 한계:** 과도한 영속 요청 관리 시스템을 도입하지 않았으므로 앱 프로세스 완전 종료·재시작 시에는 메모리 상태가 초기화되며, 이 경우 사용자는 자금 내역·지갑 잔액에서 반영 여부를 확인해야 한다.
+- **자금 내역 `includeInitialGrant` 응답 계약 검증 강화 (`transactions.ts`):**
+  - `parseWalletLedgerResponse`에서 `params.includeInitialGrant`가 명시적으로 전달된 경우(`true`/`false`) 서버 응답 `filters.includeInitialGrant`가 누락(`undefined`)되거나 불일치하면 `WalletLedgerContractError`로 fail-closed 처리한다(배포 버전 불일치로 최초 지급금이 누락된 응답을 정상 내역으로 오표시 방지).
+  - 기간·지갑·유형 필터로 인해 최초 지급금이 실제로 0건인 정상 응답(`filters.includeInitialGrant === true`, `transactions: []`)과 구버전 클라이언트의 옵션 미지정 요청(기존 3키 `filters` 응답) 호환성은 모두 유지했다. 백엔드는 이미 해당 응답 계약을 충족하므로 코드 변경 없음(`backend/docs/trading-account-finance-api-contract.md`만 보완).
+- **주요 변경 파일:**
+  - 신규: `frontend/src/features/wallet/fxUncertainCommand.ts`.
+  - 수정: `frontend/src/screens/home/{HomeAssetTrend.tsx,HomeHoldings.tsx,homeIntegration.test.ts}`, `frontend/src/screens/wallet/{WalletFxSheet.tsx,WalletFxSheet.test.ts,WalletScreen.test.ts}`, `frontend/src/features/wallet/{transactions.ts,transactions.test.ts}`, `backend/docs/trading-account-finance-api-contract.md`, `HANDOVER.md`.
+- **검증:**
+  - 프런트: `npm run lint:accounts:check`, `npm run lint:guides:check`, `npm run typecheck` PASS.
+  - 프런트 테스트: 핵심 8개 스위트(`homeIntegration`, `WalletFxSheet`, `WalletScreen`, `transactions`, `fxUiDisplay`, `WalletTransferSheet`, `orderWalletFunding`, `pressFeedback`) **211/211 PASS** + 추가 12개 스위트(`appearance`, `native`, `guestBrowse`, `homeAssetHero`, `holdingsAndPositions`, `homeDiscovery`, `financialDiagnostics`, `walletQuestGuide`, `fxAccountScope`, `walletTransfer`, `quotedAction`, `invalidation`) 및 보조 버튼 4개 스위트(`CTAButton`, `ActionPressable`, `uiPrimitives`, `MyProfileEditor`, **66/66 PASS**) 모두 PASS.
+  - 백엔드: `npm run typecheck`, 지갑·환전 멱등성 단위 3개 스위트 **65/65 PASS**(백엔드 소스 무변경).
+  - 미검증: 로컬 PostgreSQL 미기동으로 DB 통합 테스트 미실행, 실기기/에뮬레이터 다크·라이트 시각 확인 미실행.
+
 ## 2026-12-23 — 홈·지갑 자산 요약 통일 · 자금 내역 개선 · 환전 대상 USD 지갑 선택 (`main`, 미커밋)
 
 **의도: 홈·지갑 상단 자산 요약의 수익 지표를 `총 손익 (수익률)`과 `평가 손익 ?` 2행으로 통일하고, 지갑 상단의 원금 상세를 자금 내역으로 옮겨 세로 공간을 확보하며, 자금 내역의 기간·통화·지갑·최초 지급금 조회와 지갑 탭의 다중 USD 지갑 환전을 기존 금융 정책·안전 불변조건·하위 호환성을 유지한 채 제공한다.** DB 스키마·마이그레이션·레거시 `/api/v1/wallets/transactions`·금융 쓰기/수수료/수익률 계산 정책은 변경하지 않았다. API 계약 상세는 `backend/docs/trading-account-finance-api-contract.md`, `backend/docs/wallet-transfers-api-contract.md`에 반영했다.

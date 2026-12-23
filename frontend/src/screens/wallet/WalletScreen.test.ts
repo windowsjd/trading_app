@@ -18,7 +18,12 @@ describe('selected account Wallet and shared Home holdings', () => {
       h.seed(h.account, { points: [] });
       const equityOptions = () => h.queries.find(q => q.queryKey.includes('equity'));
       let tree = h.renderWallet().tree;
-      assert.equal(find(tree, 'home-trend-toggle').props.accessibilityState.expanded, false);
+      const trendToggle = find(tree, 'home-trend-toggle');
+      const trendStyle = Object.assign({}, ...[trendToggle.props.style].flat().filter(Boolean));
+      assert.deepEqual([trendStyle.borderRadius, trendStyle.backgroundColor], [12, semantic.secondaryActionSurface]);
+      assert.equal(elements(trendToggle, 'Text')[0].props.style.color, semantic.secondaryActionForeground);
+      assert.equal(find(tree, 'home-trend-disclosure').props.color, semantic.secondaryActionForeground);
+      assert.equal(trendToggle.props.accessibilityState.expanded, false);
       assert.equal(find(tree, 'home-trend-chart') === undefined, true);
       assert.equal(equityOptions().enabled, false);
       assert.deepEqual(equityOptions().queryKey, QUERY_KEYS.tradingAccount.portfolioEquity(h.account.id, '30d', 'daily'));
@@ -64,9 +69,17 @@ describe('selected account Wallet and shared Home holdings', () => {
       h.client.setQueryData(QUERY_KEYS.tradingAccount.positions(h.account.id, { limit: 1 }), { tradingAccountId: h.account.id, positions: positions.slice(0, 1), pagination: { total: 7 } });
       h.client.setQueryData(QUERY_KEYS.tradingAccount.holdings(h.account.id), { tradingAccountId: h.account.id, positions });
       const collapsed = h.render().tree;
+      const holdingsToggle = find(collapsed, 'home-holdings-toggle');
+      const holdingsStyle = Object.assign({}, ...[holdingsToggle.props.style].flat().filter(Boolean));
+      assert.deepEqual([holdingsStyle.borderRadius, holdingsStyle.backgroundColor], [12, semantic.secondaryActionSurface]);
+      assert.equal(elements(holdingsToggle, 'Text')[0].props.style.color, semantic.secondaryActionForeground);
       assert.equal(elements(collapsed, 'Pressable').filter(row => row.props.testID?.startsWith('home-position-item-')).length, 1);
-      find(collapsed, 'home-holdings-toggle').props.onPress();
+      holdingsToggle.props.onPress();
       const home = h.render().tree, wallet = h.renderWallet().tree;
+      const expandedHoldingsToggle = find(home, 'home-holdings-toggle');
+      const expandedHoldingsStyle = Object.assign({}, ...[expandedHoldingsToggle.props.style].flat().filter(Boolean));
+      assert.deepEqual([expandedHoldingsStyle.borderRadius, expandedHoldingsStyle.backgroundColor], [12, semantic.secondaryActionSurface]);
+      assert.equal(elements(expandedHoldingsToggle, 'Text')[0].props.style.color, semantic.secondaryActionForeground);
       // The same hero; Home alone adds the season tier emblem beside the total
       // and its name on the asset trend disclosure's line.
       assert.equal(text(find(home, 'home-summary-card')), text(find(wallet, 'home-summary-card')));
