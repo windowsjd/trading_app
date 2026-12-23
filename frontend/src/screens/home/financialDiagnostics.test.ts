@@ -29,7 +29,7 @@ const cases = [
   { name: 'Wallet cash', screen: 'wallet', key: 'A:wallets', title: '현금 잔액을 불러오지 못했습니다.' },
   { name: 'Wallet holdings', screen: 'wallet', key: 'A:positions:full', title: '보유 종목을 불러오지 못했습니다.' },
   { name: 'Wallet equity', screen: 'wallet', key: 'A:portfolio/equity', message: '자산 추이를 불러오지 못했습니다.', open: 'home-trend-toggle' },
-  { name: 'Wallet ledger', screen: 'ledger', key: 'A:wallet-transactions', title: '지갑 원장을 불러오지 못했습니다.' },
+  { name: 'Wallet ledger', screen: 'ledger', key: 'A:wallet-transactions', title: '자금 내역을 불러오지 못했습니다.' },
   { name: 'Portfolio overview', screen: 'portfolio', key: 'A:portfolio', title: '포트폴리오를 불러오지 못했습니다.' },
   { name: 'Portfolio equity', screen: 'portfolio', key: 'A:portfolio/equity', message: '자산 추이를 불러오지 못했습니다.' },
   { name: 'Trade history', screen: 'history', key: 'A:orders', title: '거래 내역을 불러오지 못했습니다.' },

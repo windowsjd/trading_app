@@ -220,7 +220,11 @@ export default function SeasonAccountHome({
       ) : null}
 
       <View style={styles.assetOverview}>
-        <HomeAssetHero compactTop compactBottom
+        <HomeAssetHero
+          compactTop
+          compactBottom
+          accountId={accountId}
+          initialCapitalKrw={account.initialCapitalKrw}
           summary={summary}
           finalResult={portfolio.finalResult}
           settled={isSettled || !!portfolio.finalResult}

@@ -146,11 +146,22 @@ export function invalidateAfterWalletTransfer(client: InvalidatorClient, account
 }
 
 /** FX fees affect valuation; the internal transfer adds no funding boundary. */
-export function invalidateAfterWalletFxTransfer(client: InvalidatorClient, accountId: string, options: { seasonUi?: boolean } = {}) {
+export function invalidateAfterWalletFxTransfer(
+  client: InvalidatorClient,
+  accountId: string,
+  options: { seasonUi?: boolean; futuresCollateral?: boolean } = {},
+) {
   return invalidateAll(client, [
     QUERY_KEYS.tradingAccount.quests(accountId),
-    ...walletKeys(accountId), ...portfolioKeys(accountId),
+    ...walletKeys(accountId),
+    ...portfolioKeys(accountId),
     ...(options.seasonUi ? [QUERY_KEYS.ranking.all] : []),
+    ...(options.futuresCollateral
+      ? [
+          QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
+          QUERY_KEYS.tradingAccount.futures.positions(accountId),
+        ]
+      : []),
   ]);
 }
 

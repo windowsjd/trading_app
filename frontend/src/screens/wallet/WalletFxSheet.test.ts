@@ -170,17 +170,17 @@ test('KRW stays on top and USD below; two arrows with no words pick the directio
     assert.equal(elements(arrow, 'Svg').length, 1);
     assert.equal(arrow.props.accessibilityRole, 'radio');
   }
-  assert.deepEqual(arrows(tree, h).map((arrow: any) => arrow.props.accessibilityLabel), ['KRW에서 USD로 환전', 'USD에서 KRW로 환전']);
+  assert.deepEqual(arrows(tree, h).map((arrow: any) => arrow.props.accessibilityLabel), ['증권 KRW에서 증권 USD로 환전', '증권 USD에서 증권 KRW로 환전']);
   assert.deepEqual(arrows(tree, h).map((arrow: any) => [arrow.props['aria-checked'], arrow.props.accessibilityState.checked]), [[true, true], [false, false]]);
   const [down, up] = arrows(tree, h).map((arrow: any) => flat(arrow.props.style));
   assert.notEqual(down.backgroundColor, up.backgroundColor, 'the selected arrow is filled');
   assert.notEqual(down.borderColor, up.borderColor, 'and outlined');
-  assert.deepEqual(roles(), ['KRW 보낼 금액', 'USD 받을 금액 (예상)']);
+  assert.deepEqual(roles(), ['증권 KRW 보낼 금액', '증권 USD 받을 금액 (예상)']);
   h.control(tree, TEST_IDS.walletFx.directionUsdKrw).props.onPress();
   tree = h.render();
   assert.deepEqual(order(), ['fx-wallet-krw', 'wallet-fx-direction-row', 'fx-wallet-usd'], 'the wallets never move');
   assert.deepEqual(arrows(tree, h).map((arrow: any) => arrow.props['aria-checked']), [false, true]);
-  assert.deepEqual(roles(), ['KRW 받을 금액 (예상)', 'USD 보낼 금액']);
+  assert.deepEqual(roles(), ['증권 KRW 받을 금액 (예상)', '증권 USD 보낼 금액']);
   // The quest's amount target is the paying wallet's field.
   assert.equal(h.control(tree, field('USD')).props.ref, bridge.questGuideTarget('fx-amount'));
   assert.equal(h.control(tree, field('KRW')).props.ref, undefined);
@@ -330,4 +330,230 @@ test('a malformed amount to receive is explained and computes nothing', () => {
     assert.match(textContent(tree), /0보다 큰 금액을 소수점 이하 8자리까지 입력해주세요\./);
     assert.equal(disabled(h, tree), true);
   }
+});
+
+// ── USD target wallet selection & atomic composite FX+transfer routes ──
+function compositeQuote(body: { sourceWalletId: string; destinationWalletId: string; amount: string }, fromCurrency: 'KRW' | 'USD') {
+  const toCurrency = fromCurrency === 'KRW' ? 'USD' : 'KRW';
+  const amount = `${Number(body.amount).toFixed(8)}`;
+  const gross = fromCurrency === 'KRW' ? (Number(body.amount) / 1350).toFixed(8) : (Number(body.amount) * 1350).toFixed(8);
+  const fee = (Number(gross) * 0.001).toFixed(8);
+  const net = (Number(gross) - Number(fee)).toFixed(8);
+  return {
+    tradingAccountId: 'account-1',
+    quoteId: `wt-quote-${body.sourceWalletId}-${body.destinationWalletId}-${amount}`,
+    sourceWalletId: body.sourceWalletId,
+    destinationWalletId: body.destinationWalletId,
+    fromCurrency,
+    toCurrency,
+    sourceAmount: amount,
+    appliedRate: '1350.00000000',
+    grossTargetAmount: gross,
+    feeRate: '0.001000',
+    feeAmount: fee,
+    feeCurrency: toCurrency,
+    netTargetAmount: net,
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    maxChangeBps: '30',
+    rateCapturedAt: new Date().toISOString(),
+    rateEffectiveAt: new Date().toISOString(),
+    rateSource: {},
+  };
+}
+
+function compositeExecute(quote: ReturnType<typeof compositeQuote>, usdScope: 'crypto_spot' | 'crypto_futures') {
+  const krwAfter = quote.fromCurrency === 'KRW' ? '865000.00000000' : '1134865.00000000';
+  const usdAfter = quote.fromCurrency === 'KRW' ? quote.netTargetAmount : '50.00000000';
+  return {
+    commandId: 'cmd-1',
+    tradingAccountId: 'account-1',
+    quoteId: quote.quoteId,
+    executedAt: new Date().toISOString(),
+    sourceAmount: quote.sourceAmount,
+    receivedAmount: quote.netTargetAmount,
+    source: {
+      walletId: quote.sourceWalletId,
+      walletScope: quote.fromCurrency === 'KRW' ? 'securities' : usdScope,
+      currencyCode: quote.fromCurrency,
+      balanceAfter: quote.fromCurrency === 'KRW' ? krwAfter : usdAfter,
+      availableAfter: quote.fromCurrency === 'KRW' ? krwAfter : usdAfter,
+    },
+    destination: {
+      walletId: quote.destinationWalletId,
+      walletScope: quote.toCurrency === 'KRW' ? 'securities' : usdScope,
+      currencyCode: quote.toCurrency,
+      balanceAfter: quote.toCurrency === 'KRW' ? krwAfter : usdAfter,
+      availableAfter: quote.toCurrency === 'KRW' ? krwAfter : usdAfter,
+    },
+    fx: {
+      exchangeId: 'fx-composite-1',
+      executedAt: new Date().toISOString(),
+      fromCurrency: quote.fromCurrency,
+      toCurrency: quote.toCurrency,
+      sourceAmount: quote.sourceAmount,
+      grossTargetAmount: quote.grossTargetAmount,
+      feeRate: quote.feeRate,
+      feeAmount: quote.feeAmount,
+      feeCurrency: quote.feeCurrency,
+      appliedRate: quote.appliedRate,
+      quoteId: quote.quoteId,
+      quotedRate: quote.appliedRate,
+      executeRate: quote.appliedRate,
+      rateChangeBps: '0',
+      idempotencyKey: 'internal',
+      netTargetAmount: quote.netTargetAmount,
+      sourceWalletBalanceAfter: krwAfter,
+      targetWalletBalanceAfter: '0.00000000',
+      rateSource: {},
+    },
+    transferId: 'transfer-1',
+  };
+}
+
+for (const usdScope of ['crypto_spot', 'crypto_futures'] as const) {
+  for (const from of ['KRW', 'USD'] as const) {
+    test(`composite FX route 증권 KRW ↔ ${usdScope} (${from} pays) reuses atomic wallet-transfers/quote & execute`, async () => {
+      const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+      const usdWalletId = usdScope === 'crypto_spot' ? 'wallet-spot-usd' : 'wallet-futures-usd';
+      h.walletQuery = {
+        data: {
+          tradingAccountId: 'account-1',
+          wallets: [
+            { id: 'wallet-sec-krw', walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '1000000', reservedAmount: '0' },
+            { id: 'wallet-sec-usd', walletScope: 'securities', currencyCode: 'USD', balanceAmount: '10', reservedAmount: '0' },
+            { id: 'wallet-spot-usd', walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '200', reservedAmount: '50' },
+            { id: 'wallet-futures-usd', walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '300', reservedAmount: '0' },
+          ],
+        },
+      };
+      h.futuresCollateral = {
+        tradingAccountId: 'account-1',
+        evaluatedAt: new Date().toISOString(),
+        collateral: { walletId: 'wallet-futures-usd', currencyCode: 'USD', freeCollateral: '120.00000000' },
+      };
+      let tree = h.render();
+      // Default selection is always 증권 USD.
+      assert.equal(textContent(h.control(tree, 'fx-wallet-usd-name')), '증권 USD');
+      assert.equal(h.control(tree, 'fx-usd-wallet-securities').props['aria-checked'], true);
+      // Select target USD wallet.
+      h.control(tree, `fx-usd-wallet-${usdScope}`).props.onPress();
+      tree = h.render();
+      assert.equal(textContent(h.control(tree, 'fx-wallet-usd-name')), usdScope === 'crypto_spot' ? '암호화폐 현물' : '암호화폐 선물');
+      if (from === 'USD') {
+        h.control(tree, TEST_IDS.walletFx.directionUsdKrw).props.onPress();
+        tree = h.render();
+      }
+      // Verify spendable reflects the chosen wallet (spot excludes reservation; futures uses free collateral when outgoing).
+      if (from === 'USD') {
+        assert.equal(
+          textContent(h.control(tree, 'fx-wallet-usd-spendable')),
+          usdScope === 'crypto_spot' ? '사용 가능 $150' : '사용 가능 $120',
+        );
+      }
+      const typed = from === 'KRW' ? '135000' : '50';
+      let lastQuote: ReturnType<typeof compositeQuote> | null = null;
+      h.post = async (url: string, body: any) => {
+        if (url.endsWith('/wallet-transfers/quote')) {
+          lastQuote = compositeQuote(body, from);
+          return lastQuote;
+        }
+        if (url.endsWith('/wallet-transfers/execute')) {
+          return compositeExecute(lastQuote!, usdScope);
+        }
+        throw new Error(`Unexpected endpoint: ${url}`);
+      };
+      input(h, typed, from);
+      press(h);
+      await h.flush();
+      assert.equal(h.requests.length, 2);
+      assert.equal(h.requests[0].url, '/trading-accounts/account-1/wallet-transfers/quote');
+      assert.deepEqual(h.requests[0].body, {
+        sourceWalletId: from === 'KRW' ? 'wallet-sec-krw' : usdWalletId,
+        destinationWalletId: from === 'KRW' ? usdWalletId : 'wallet-sec-krw',
+        amount: typed,
+      });
+      assert.equal(h.requests[1].url, '/trading-accounts/account-1/wallet-transfers/execute');
+      assert.equal(h.requests[1].body.quoteId, lastQuote!.quoteId);
+      assert.ok(h.requests[1].body.idempotencyKey);
+      // No standalone FX or sequential transfer endpoints are called.
+      assert.equal(h.requests.some((r: any) => r.url.endsWith('/fx/quote') || r.url.endsWith('/wallet-transfers')), false);
+      assert.equal(elements(h.render(), 'FxReceipt').length, 1);
+    });
+  }
+}
+
+test('outgoing Futures FX blocks amounts exceeding free collateral and fails closed when collateral is unavailable', async () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  h.walletQuery = {
+    data: {
+      tradingAccountId: 'account-1',
+      wallets: [
+        { id: 'wallet-sec-krw', walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '1000000', reservedAmount: '0' },
+        { id: 'wallet-sec-usd', walletScope: 'securities', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+        { id: 'wallet-spot-usd', walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+        { id: 'wallet-futures-usd', walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '500', reservedAmount: '0' },
+      ],
+    },
+  };
+  h.futuresCollateral = {
+    tradingAccountId: 'account-1',
+    evaluatedAt: new Date().toISOString(),
+    collateral: { walletId: 'wallet-futures-usd', currencyCode: 'USD', freeCollateral: '80.00000000' },
+  };
+  let tree = h.render();
+  h.control(tree, 'fx-usd-wallet-crypto_futures').props.onPress();
+  h.control(h.render(), TEST_IDS.walletFx.directionUsdKrw).props.onPress();
+  // Even though wallet balance is $500, free collateral is $80 -> $81 is blocked!
+  tree = input(h, '81', 'USD');
+  assert.match(textContent(tree), /잔액이 부족합니다\./);
+  assert.equal(disabled(h, tree), true);
+  press(h);
+  assert.equal(h.requests.length, 0);
+
+  // Ratio 100% sizes to $80 free collateral, not $500 total balance.
+  h.control(h.render(), 'wallet-fx-ratio-100').props.onPress();
+  assert.equal(value(h, 'USD'), '80');
+
+  // Unavailable collateral fails closed and shows retry.
+  h.futuresCollateralQuery = { isError: true, data: undefined };
+  tree = h.render();
+  assert.equal(disabled(h, tree), true);
+  assert.match(textContent(tree), /현재 선물 지갑의 사용 가능 금액을 확인할 수 없습니다\./);
+});
+
+test('switching USD wallet clears kept quote/error and prevents cross-wallet command replay', async () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  h.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) return compositeQuote(body, 'KRW');
+    throw new Error('network');
+  };
+  h.control(h.render(), 'fx-usd-wallet-crypto_spot').props.onPress();
+  input(h, '135000', 'KRW');
+  press(h);
+  await h.flush();
+  assert.equal(h.requests.length, 2);
+  // Switch wallet to crypto_futures: previous uncertain quote & key MUST be discarded!
+  h.control(h.render(), 'fx-usd-wallet-crypto_futures').props.onPress();
+  let lastQuote: ReturnType<typeof compositeQuote> | null = null;
+  h.post = async (url: string, body: any) => {
+    if (url.endsWith('/quote')) {
+      lastQuote = compositeQuote(body, 'KRW');
+      return lastQuote;
+    }
+    return compositeExecute(lastQuote!, 'crypto_futures');
+  };
+  press(h);
+  await h.flush();
+  assert.equal(h.requests.length, 4);
+  assert.equal(h.requests[2].body.destinationWalletId, 'wallet-futures-usd');
+  assert.notEqual(h.requests[3].body.idempotencyKey, h.requests[1].body.idempotencyKey);
+});
+
+test('allowUsdWalletSelection=false locks FX to 증권 USD (protects order and transfer funding flows)', () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  h.screenProps = { allowUsdWalletSelection: false };
+  const tree = h.render();
+  assert.equal(elements(tree).find((n: any) => n.props.testID === 'fx-usd-wallet-selector') === undefined, true);
+  assert.equal(textContent(h.control(tree, 'fx-wallet-krw-name')), '증권 KRW');
+  assert.equal(textContent(h.control(tree, 'fx-wallet-usd-name')), '증권 USD');
 });

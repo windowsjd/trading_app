@@ -20,6 +20,7 @@ function createHomeHarness(mode = 'general') {
       id: mode + '-1',
       mode,
       status: 'active',
+      initialCapitalKrw: '10000000',
       season:
         mode === 'season'
           ? {

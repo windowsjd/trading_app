@@ -177,11 +177,48 @@ for Crypto. Account query keys and response ownership checks remain in force.
 
 `availableAmount = balanceAmount - reservedAmount`, same as the legacy API.
 
-`GET .../wallet-transactions` is the user's cash ledger. `initial_grant` is
-excluded BEFORE both count and pagination; its DB rows, integrity checks and
-writers remain intact. No amount or balance is recalculated. The legacy
+`GET .../wallet-transactions` is the user's cash ledger. By default (when
+`includeInitialGrant` is omitted or `false`), `initial_grant` is excluded
+BEFORE both count and pagination, and `filters` keeps the legacy 3-key shape
+(`currency`, `direction`, `txType`) so older clients that reject `initial_grant`
+continue working without breaking. Its DB rows, integrity checks and writers
+remain intact. No amount or balance is recalculated. The legacy
 `GET /api/v1/wallets/transactions` remains unchanged, including opening rows
 and its historical filter aliases.
+
+### Extended fund history filters & initial grant opt-in (2026-12-23)
+
+`GET /api/v1/trading-accounts/:accountId/wallet-transactions` additionally
+accepts optional scalar query parameters (validated via `ScalarQueryPipe`),
+applied BEFORE both `total` count and pagination:
+
+- `walletScope`: `securities` | `crypto_spot` | `crypto_futures`
+  (`400 INVALID_WALLET_SCOPE` otherwise)
+- `walletId`: canonical `CashWallet.id` belonging to `:accountId`
+  (`400 INVALID_WALLET_ID` if unknown or owned by another account)
+- `fromDate`, `toDate`: KST (`UTC+9`) calendar dates `YYYY-MM-DD`, inclusive
+  start (`fromDate 00:00:00 KST`) to exclusive next-day start
+  (`(toDate + 1d) 00:00:00 KST`) matched against `occurredAt`
+  (`400 INVALID_DATE_RANGE` on malformed calendar date or `fromDate > toDate`)
+- `includeInitialGrant`: `'true'` | `'false'`
+  (`400 INVALID_INCLUDE_INITIAL_GRANT` otherwise; default `false`)
+
+Conflicting combinations (e.g. `walletScope=crypto_spot` with `currency=KRW`,
+or a `walletId` whose scope/currency disagrees with `walletScope`/`currency`)
+return `400 INVALID_WALLET_FILTER`. When `includeInitialGrant=true`, persisted
+`initial_grant` rows are returned with their stored `amount`, `occurredAt`,
+`walletId`/`walletScope`, and `balanceAfter`, strictly distinct from
+`account_reset`, and `txType=initial_grant` filters to them. When any extended
+query parameter is supplied, `data.filters` includes `walletScope`, `walletId`,
+`fromDate`, `toDate`, and `includeInitialGrant` alongside the original three
+fields. All integrity checks (account scope, wallet scope/currency match,
+order/transfer metadata, and `initial_grant` row invariants) remain fail-closed.
+
+The mobile 자금 내역 screen now passes `includeInitialGrant=true`, defaults
+currency to `all` (preserving route-specified currency when provided) without
+summing across currencies, and provides period/currency/wallet/direction/type
+filters plus a top principal overview sourced from existing portfolio/account
+responses.
 
 The account-scoped response is `success/data`, with required data fields:
 
@@ -235,14 +272,19 @@ transfer amount references are checked before returning; corruption fails closed
 executed Order's full fill, in the same batch read; see the daily equity and
 trade metadata contract below.
 
-The mobile ledger always requests one currency (route currency, else KRW),
-never sums currencies, and reads `balanceAfter` as supplied. Its filter labels
-are 매수 (`order_buy`), 매도 (`order_sell`), 이체 (`wallet_transfer`, USD),
-환전 (`exchange`) and 광고 보상
-(`ad_reward`, general KRW credit only). Direction changes clear incompatible
-type selection. Current writers do not create standalone `fee`, `adjustment`
-or `settlement` ledger rows, so there are no chips for them. Existing such rows
-are still returned under all types and displayed; only `initial_grant` is hidden.
+The mobile 자금 내역 screen passes `includeInitialGrant=true`, defaults currency
+to `all` (or the route-specified currency when provided), never sums across
+currencies, and reads `balanceAfter` as supplied. Its filter controls cover
+period (KST inclusive `전체`/`1주`/`1개월`/`3개월`/`직접 선택`), currency
+(`전체`/`KRW`/`USD`), wallet (`전체`/`증권 KRW`/`증권 USD`/`암호화폐 현물`/
+`암호화폐 선물`, coupled with currency to prevent conflicts), direction, and
+type (`최초 지급금` `initial_grant`, `매수` `order_buy`, `매도` `order_sell`,
+`이체` `wallet_transfer`, `환전` `exchange`, `광고 보상` `ad_reward` for
+general KRW credit). Direction/currency/wallet changes clear incompatible type
+selections. Current writers do not create standalone `fee`, `adjustment` or
+`settlement` ledger rows, so there are no chips for them; existing such rows
+and `account_reset` remain visible under all types (`account_reset` stays
+distinct from `initial_grant`).
 
 `GET .../fx/transactions` returns the legacy exchange item shape under
 `data.exchanges` with `data.tradingAccountId`.

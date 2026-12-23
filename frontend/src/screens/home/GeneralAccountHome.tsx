@@ -179,7 +179,14 @@ export default function GeneralAccountHome({
       ) : null}
 
       <View style={styles.assetOverview}>
-        <HomeAssetHero compactTop compactBottom summary={summary} unavailableMessage={portfolioNotice?.message} />
+        <HomeAssetHero
+          compactTop
+          compactBottom
+          accountId={accountId}
+          initialCapitalKrw={account.initialCapitalKrw}
+          summary={summary}
+          unavailableMessage={portfolioNotice?.message}
+        />
 
         <HomeAssetTrend
           expanded={trendExpanded}

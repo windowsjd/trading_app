@@ -19,6 +19,7 @@ import {
   Prisma,
   SeasonStatus,
   TradingAccountMode,
+  type WalletScope,
   WalletTransactionType,
 } from '../generated/prisma/client';
 import { buildPagination, type Pagination } from '../common/pagination';
@@ -33,6 +34,14 @@ export type WalletTransactionsQuery = {
   txType?: string;
   limit?: string;
   offset?: string;
+};
+
+export type TradingAccountWalletTransactionsQuery = WalletTransactionsQuery & {
+  walletScope?: string;
+  walletId?: string;
+  fromDate?: string;
+  toDate?: string;
+  includeInitialGrant?: string;
 };
 
 type WalletsState = 'available' | 'not_joined' | 'unavailable';
@@ -87,6 +96,26 @@ type ParsedWalletTransactionsQuery = {
   limit: number;
   offset: number;
 };
+
+type ParsedTradingAccountWalletTransactionsQuery =
+  ParsedWalletTransactionsQuery & {
+    walletScope?: WalletScope;
+    walletId?: string;
+    fromDate?: string;
+    toDate?: string;
+    fromUtc?: Date;
+    toExclusiveUtc?: Date;
+    includeInitialGrant: boolean;
+    hasExtendedFilters: boolean;
+  };
+
+const VALID_WALLET_SCOPES: readonly WalletScope[] = [
+  'securities',
+  'crypto_spot',
+  'crypto_futures',
+];
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 type WalletTransactionsResponse = {
   success: true;
@@ -200,16 +229,20 @@ export class WalletsService {
   }
 
   /**
-   * User cash ledger: excludes opening grants before count/pagination, scoped by
-   * the ledger rows' own tradingAccountId (never a client-provided
-   * participant id).
+   * User cash ledger scoped by the ledger rows' own tradingAccountId (never a
+   * client-provided participant id).
+   *
+   * Backward compatibility: opening grants (`initial_grant`) stay excluded
+   * before count/pagination unless the caller opts in with
+   * `includeInitialGrant=true`, so older clients whose response parser rejects
+   * `initial_grant` keep working unchanged.
    */
   async getWalletTransactionsForTradingAccount(
     userId: string | undefined,
     tradingAccountId: string,
-    query: WalletTransactionsQuery = {},
+    query: TradingAccountWalletTransactionsQuery = {},
   ) {
-    const parsedQuery = this.parseWalletTransactionsQuery(query);
+    const parsedQuery = this.parseTradingAccountWalletTransactionsQuery(query);
     if (
       parsedQuery.txType &&
       parsedQuery.txType !== 'exchange' &&
@@ -229,12 +262,62 @@ export class WalletsService {
     // rows must never be silently dropped from an account-scoped read.
     await this.assertAccountFinancialReadIntegrity(account);
 
-    const where = {
+    if (parsedQuery.walletId) {
+      const wallet = await this.prisma.cashWallet.findFirst({
+        where: {
+          id: parsedQuery.walletId,
+          tradingAccountId: account.id,
+        },
+        select: {
+          id: true,
+          walletScope: true,
+          currencyCode: true,
+        },
+      });
+      if (!wallet) {
+        this.throwApiError(
+          HttpStatus.BAD_REQUEST,
+          'INVALID_WALLET_ID',
+          'Wallet does not belong to this trading account.',
+        );
+      }
+      if (
+        (parsedQuery.walletScope &&
+          wallet.walletScope !== parsedQuery.walletScope) ||
+        (parsedQuery.currency && wallet.currencyCode !== parsedQuery.currency)
+      ) {
+        this.throwApiError(
+          HttpStatus.BAD_REQUEST,
+          'INVALID_WALLET_FILTER',
+          'Wallet filter conflicts with currency or walletScope.',
+        );
+      }
+    }
+
+    const occurredAtWhere: Prisma.DateTimeFilter = {
+      ...(parsedQuery.fromUtc ? { gte: parsedQuery.fromUtc } : {}),
+      ...(parsedQuery.toExclusiveUtc ? { lt: parsedQuery.toExclusiveUtc } : {}),
+    };
+    const where: Prisma.WalletTransactionWhereInput = {
       tradingAccountId: account.id,
       ...(parsedQuery.currency ? { currencyCode: parsedQuery.currency } : {}),
       ...(parsedQuery.direction ? { direction: parsedQuery.direction } : {}),
+      ...(parsedQuery.walletId ? { walletId: parsedQuery.walletId } : {}),
+      ...(parsedQuery.walletScope
+        ? {
+            wallet: {
+              tradingAccountId: account.id,
+              walletScope: parsedQuery.walletScope,
+            },
+          }
+        : {}),
+      ...(Object.keys(occurredAtWhere).length > 0
+        ? { occurredAt: occurredAtWhere }
+        : {}),
       AND: [
-        { txType: { not: WalletTransactionType.initial_grant } },
+        ...(parsedQuery.includeInitialGrant
+          ? []
+          : [{ txType: { not: WalletTransactionType.initial_grant } }]),
         this.walletTransactionTxTypeWhere(parsedQuery.txType),
       ],
     };
@@ -261,6 +344,22 @@ export class WalletsService {
         },
       }),
     ]);
+
+    if (
+      transactions.some(
+        (row) =>
+          row.txType === WalletTransactionType.initial_grant &&
+          (row.direction !== 'credit' ||
+            row.currencyCode !== CurrencyCode.KRW ||
+            row.wallet.walletScope !== 'securities'),
+      )
+    ) {
+      this.throwApiError(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        'TRADING_ACCOUNT_INTEGRITY',
+        'Invalid initial grant ledger record.',
+      );
+    }
 
     // WalletTransaction has a polymorphic reference, not an Order relation.
     // Resolve executed quantities and assets in ONE read. Both execution paths
@@ -393,7 +492,7 @@ export class WalletsService {
       success: true as const,
       data: {
         tradingAccountId: account.id,
-        filters: this.walletTransactionFilters(parsedQuery),
+        filters: this.tradingAccountWalletTransactionFilters(parsedQuery),
         transactions: transactions.map((transaction) => ({
           id: transaction.id,
           walletId: transaction.walletId,
@@ -841,6 +940,170 @@ export class WalletsService {
       txType: this.parseTxType(query.txType),
       limit: this.parseLimit(query.limit),
       offset: this.parseOffset(query.offset),
+    };
+  }
+
+  private parseTradingAccountWalletTransactionsQuery(
+    query: TradingAccountWalletTransactionsQuery,
+  ): ParsedTradingAccountWalletTransactionsQuery {
+    const base = this.parseWalletTransactionsQuery(query);
+    const walletScope = this.parseWalletScope(query.walletScope);
+    const walletId = this.parseWalletId(query.walletId);
+    const fromDate = this.parseCalendarDate(query.fromDate);
+    const toDate = this.parseCalendarDate(query.toDate);
+    const includeInitialGrant = this.parseIncludeInitialGrant(
+      query.includeInitialGrant,
+    );
+
+    if (
+      walletScope &&
+      walletScope !== 'securities' &&
+      base.currency === CurrencyCode.KRW
+    ) {
+      this.throwApiError(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_WALLET_FILTER',
+        'Crypto wallets support USD only.',
+      );
+    }
+
+    if (fromDate && toDate && fromDate > toDate) {
+      this.throwApiError(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_DATE_RANGE',
+        'fromDate must not be after toDate.',
+      );
+    }
+
+    const hasExtendedFilters =
+      this.parseOptionalText(query.walletScope) !== undefined ||
+      this.parseOptionalText(query.walletId) !== undefined ||
+      this.parseOptionalText(query.fromDate) !== undefined ||
+      this.parseOptionalText(query.toDate) !== undefined ||
+      this.parseOptionalText(query.includeInitialGrant) !== undefined;
+
+    return {
+      ...base,
+      walletScope,
+      walletId,
+      fromDate,
+      toDate,
+      fromUtc: fromDate ? this.kstDateStartUtc(fromDate) : undefined,
+      toExclusiveUtc: toDate ? this.kstNextDateStartUtc(toDate) : undefined,
+      includeInitialGrant,
+      hasExtendedFilters,
+    };
+  }
+
+  private parseWalletScope(value: string | undefined): WalletScope | undefined {
+    const text = this.parseOptionalText(value);
+    if (!text) {
+      return undefined;
+    }
+
+    if (VALID_WALLET_SCOPES.includes(text as WalletScope)) {
+      return text as WalletScope;
+    }
+
+    this.throwApiError(
+      HttpStatus.BAD_REQUEST,
+      'INVALID_WALLET_SCOPE',
+      'Invalid walletScope.',
+    );
+  }
+
+  private parseWalletId(value: string | undefined): string | undefined {
+    const text = this.parseOptionalText(value);
+    if (!text) {
+      return undefined;
+    }
+
+    if (text.length > 64) {
+      this.throwApiError(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_WALLET_ID',
+        'Invalid walletId.',
+      );
+    }
+
+    return text;
+  }
+
+  private parseCalendarDate(value: string | undefined): string | undefined {
+    const text = this.parseOptionalText(value);
+    if (!text) {
+      return undefined;
+    }
+
+    const match = CALENDAR_DATE_PATTERN.exec(text);
+    if (!match) {
+      this.throwApiError(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_DATE_RANGE',
+        'Dates must use YYYY-MM-DD format.',
+      );
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const probe = new Date(Date.UTC(year, month - 1, day));
+    if (
+      !Number.isFinite(probe.getTime()) ||
+      probe.getUTCFullYear() !== year ||
+      probe.getUTCMonth() !== month - 1 ||
+      probe.getUTCDate() !== day
+    ) {
+      this.throwApiError(
+        HttpStatus.BAD_REQUEST,
+        'INVALID_DATE_RANGE',
+        'Invalid calendar date.',
+      );
+    }
+
+    return text;
+  }
+
+  private parseIncludeInitialGrant(value: string | undefined): boolean {
+    const text = this.parseOptionalText(value);
+    if (!text || text === 'false') {
+      return false;
+    }
+    if (text === 'true') {
+      return true;
+    }
+
+    this.throwApiError(
+      HttpStatus.BAD_REQUEST,
+      'INVALID_INCLUDE_INITIAL_GRANT',
+      'includeInitialGrant must be true or false.',
+    );
+  }
+
+  private kstDateStartUtc(dateText: string): Date {
+    const [year, month, day] = dateText.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day) - KST_OFFSET_MS);
+  }
+
+  private kstNextDateStartUtc(dateText: string): Date {
+    const [year, month, day] = dateText.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day + 1) - KST_OFFSET_MS);
+  }
+
+  private tradingAccountWalletTransactionFilters(
+    query: ParsedTradingAccountWalletTransactionsQuery,
+  ) {
+    const base = this.walletTransactionFilters(query);
+    if (!query.hasExtendedFilters) {
+      return base;
+    }
+    return {
+      ...base,
+      walletScope: query.walletScope ?? null,
+      walletId: query.walletId ?? null,
+      fromDate: query.fromDate ?? null,
+      toDate: query.toDate ?? null,
+      includeInitialGrant: query.includeInitialGrant,
     };
   }
 

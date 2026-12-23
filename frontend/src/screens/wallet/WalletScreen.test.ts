@@ -86,10 +86,10 @@ describe('selected account Wallet and shared Home holdings', () => {
       }
       assert.equal(elements(home, 'Pressable').filter((row) => row.props.testID?.startsWith('home-position-item-')).length, 7);
       assert.equal(elements(wallet, 'Pressable').filter((row) => row.props.testID?.startsWith('wallet-position-')).length, 7);
-      assert.match(text(wallet), /9,900,000원/); assert.match(text(wallet), /\$50.39/);
+      assert.match(text(wallet), /9,900,000원/); assert.match(text(wallet), /\$50\.39/);
       assert.doesNotMatch(text(find(wallet, 'wallet-cash-USD')), /\$500|\$700|\$1,250/);
-      assert.match(text(find(wallet, 'wallet-cash-crypto_spot-USD')), /\$500/);
-      assert.match(text(find(wallet, 'wallet-cash-crypto_futures-USD')), /\$700/);
+      assert.match(text(find(wallet, 'wallet-cash-crypto_spot-USD')), /\$500\.00/);
+      assert.match(text(find(wallet, 'wallet-cash-crypto_futures-USD')), /\$700\.00/);
       assert.match(text(wallet), /암호화폐 · 현물/);
       assert.match(text(wallet), /암호화폐 · 선물/);
       assert.doesNotMatch(text(wallet), /crypto_spot|crypto_futures|securities/);
@@ -209,30 +209,38 @@ describe('selected account Wallet and shared Home holdings', () => {
       assert.deepEqual(h.navigation.at(-1), ['TradeHistory', { accountId: h.account.id }]);
     }
   });
-  it('states the cumulative principal behind a general/beginner 수익률, on Wallet only', (t) => {
+  it('removes the principal breakdown from Wallet top and unifies 총 손익 and 2-decimal USD display', (t) => {
     const deepText = (node) => elements(node, 'Text').flatMap((child) => child.props.children)
       .filter((part) => typeof part === 'string').join('');
     const h = createHomeHarness('general'); t.after(h.close); h.seed(h.account, { points: [] });
+    h.client.setQueryData(QUERY_KEYS.tradingAccount.wallets(h.account.id), {
+      tradingAccountId: h.account.id,
+      wallets: [
+        { id: 'krw', walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '9000000' },
+        { id: 'usd', walletScope: 'securities', currencyCode: 'USD', balanceAmount: '0' },
+        { id: 'spot', walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '1000' },
+        { id: 'futures', walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '429.5' },
+      ],
+    });
     let wallet = h.renderWallet().tree;
-    assert.equal(deepText(find(wallet, 'wallet-cumulative-principal')), '누적 투자원금 10,001,000원');
-    assert.equal(deepText(find(wallet, 'wallet-principal-breakdown')), '최초 지급금 10,000,000원 · 광고 보상금 1,000원');
-    assert.equal(deepText(find(wallet, 'wallet-investment-pnl')), '투자 손익 0원');
-    // Home keeps its compact hero: the same numbers are not broken down there.
-    assert.equal(find(h.render().tree, 'wallet-principal-summary') === undefined, true);
+    assert.equal(find(wallet, 'wallet-principal-summary') === undefined, true);
+    assert.doesNotMatch(text(wallet), /누적 투자원금|최초 지급금|광고 보상금|투자 손익/);
+    assert.equal(deepText(find(wallet, 'home-total-pnl-value')), '0원 (0.00%)');
+    assert.equal(deepText(find(wallet, 'home-unrealized-pnl-value')), '-2,345원');
+    assert.match(deepText(find(wallet, 'wallet-cash-USD')), /\$0\.00/);
+    assert.match(deepText(find(wallet, 'wallet-cash-crypto_spot-USD')), /\$1,000\.00/);
+    assert.match(deepText(find(wallet, 'wallet-cash-crypto_futures-USD')), /\$429\.50/);
 
-    // A reward after a gain: PnL is unchanged, only the principal grew — the
-    // served rate already reflects that, and Wallet shows both basis figures.
+    // A reward after a gain: server investmentPnlKrw & returnRate match on Home and Wallet.
     const key = QUERY_KEYS.tradingAccount.portfolio(h.account.id);
     const portfolio = h.client.getQueryData<TradingAccountPortfolioDto>(key)!;
     h.client.setQueryData(key, { ...portfolio, summary: { ...portfolio.summary, totalAssetKrw: '14000000',
       returnRate: '16.66666667', cumulativeExternalFundingKrw: '12000000', cumulativeAdRewardKrw: '2000000', investmentPnlKrw: '2000000' } });
     wallet = h.renderWallet().tree;
-    assert.match(deepText(find(wallet, 'home-summary-card')), /수익률 16\.67%/);
-    assert.equal(deepText(find(wallet, 'wallet-cumulative-principal')), '누적 투자원금 12,000,000원');
-    assert.equal(deepText(find(wallet, 'wallet-principal-breakdown')), '최초 지급금 10,000,000원 · 광고 보상금 2,000,000원');
-    assert.equal(deepText(find(wallet, 'wallet-investment-pnl')), '투자 손익 2,000,000원');
+    assert.equal(deepText(find(wallet, 'home-total-pnl-value')), '+2,000,000원 (+16.67%)');
+    assert.equal(deepText(find(h.render().tree, 'home-total-pnl-value')), '+2,000,000원 (+16.67%)');
 
-    // Beginner: same basis, no ad-reward line (it cannot receive rewards).
+    // Beginner: cumulative_principal investmentPnlKrw matches on Home and Wallet.
     h.account = { ...h.account, id: 'beginner-1', mode: 'beginner' };
     h.seed(h.account, { points: [] });
     const beginnerKey = QUERY_KEYS.tradingAccount.portfolio(h.account.id);
@@ -241,14 +249,20 @@ describe('selected account Wallet and shared Home holdings', () => {
       returnRateMethod: 'cumulative_principal', totalAssetKrw: '9000000', returnRate: '-10', cumulativeExternalFundingKrw: '10000000',
       cumulativeAdRewardKrw: '0', investmentPnlKrw: '-1000000' } });
     wallet = h.renderWallet().tree;
-    assert.equal(deepText(find(wallet, 'wallet-cumulative-principal')), '누적 투자원금 10,000,000원');
-    assert.equal(deepText(find(wallet, 'wallet-investment-pnl')), '투자 손익 -1,000,000원');
-    assert.equal(find(wallet, 'wallet-principal-breakdown') === undefined, true);
+    assert.equal(deepText(find(wallet, 'home-total-pnl-value')), '-1,000,000원 (-10.00%)');
+    assert.equal(find(wallet, 'wallet-principal-summary') === undefined, true);
 
-    // Season: initial-capital method, no principal concept at all.
+    // Season: investmentPnlKrw is null, total PnL derives from totalAssetKrw - initialFundingKrw (never 0원).
     h.account = { ...h.account, id: 'season-2', mode: 'season' };
     h.seed(h.account, { points: [] });
+    const seasonKey = QUERY_KEYS.tradingAccount.portfolio(h.account.id);
+    const seasonPortfolio = h.client.getQueryData<TradingAccountPortfolioDto>(seasonKey)!;
+    h.client.setQueryData(seasonKey, { ...seasonPortfolio, summary: { ...seasonPortfolio.summary,
+      returnRateMethod: 'initial_capital', totalAssetKrw: '9282116', initialFundingKrw: '10000000',
+      investmentPnlKrw: null, returnRate: '-7.17884' } });
     wallet = h.renderWallet().tree;
+    assert.equal(deepText(find(wallet, 'home-total-pnl-value')), '-717,884원 (-7.18%)');
+    assert.equal(deepText(find(h.render().tree, 'home-total-pnl-value')), '-717,884원 (-7.18%)');
     assert.equal(find(wallet, 'wallet-principal-summary') === undefined, true);
     assert.doesNotMatch(text(wallet), /누적 투자원금|투자 손익/);
   });

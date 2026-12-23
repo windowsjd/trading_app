@@ -4,19 +4,21 @@ import { View, Text, StyleSheet } from '../../theme/native';
 
 import CTAButton from '../../components/common/CTAButton';
 import type { FxExecuteDto } from '../../features/wallet/api';
-import { getFxExecuteSuccessDisplay } from '../../features/wallet/mapper';
+import type { WalletFxTransferDto } from '../../features/tradingAccount/api';
+import { getFxReceiptDisplay } from '../../features/wallet/mapper';
 
 /**
- * The committed exchange, shown inside the 환전 sheet in place of its form
- * (the transfer receipt's layout): never a second sheet or a native modal over
- * it. 확인 closes the sheet; 마켓으로 가기 appears only where the host has it.
+ * The committed exchange (standalone Securities FX or atomic composite
+ * Securities KRW ↔ Crypto USD), shown inside the 환전 sheet in place of its
+ * form (the transfer receipt's layout): never a second sheet or a native modal
+ * over it. 확인 closes the sheet; 마켓으로 가기 appears only where the host has it.
  */
 export default function FxReceipt({ payload, onDone, onGoMarket }: {
-  payload: FxExecuteDto;
+  payload: FxExecuteDto | WalletFxTransferDto;
   onDone: () => void;
   onGoMarket?: () => void;
 }) {
-  const display = getFxExecuteSuccessDisplay(payload);
+  const display = getFxReceiptDisplay(payload);
   return (
     <View testID="fx-success" style={styles.content} accessibilityLiveRegion="polite">
       <View style={styles.iconCircle} accessible={false}>
@@ -24,14 +26,14 @@ export default function FxReceipt({ payload, onDone, onGoMarket }: {
       </View>
       <Text accessibilityRole="header" style={styles.title}>환전이 완료되었습니다</Text>
       <View style={styles.card}>
-        <Row label="환전 방향" value={display.direction} />
+        <Row label="환전 경로" value={display.direction} />
         <Row label="환전 금액" value={display.sourceAmount} />
         <Row label="수령 금액" value={display.netTargetAmount} />
         <Row label="적용 환율" value={display.appliedRate} />
         <Row label="수수료" value={display.fee} />
         <Row label="실행 시각" value={display.executedAt} />
-        <Row label="KRW 지갑 잔액" value={display.krwWalletBalance} />
-        <Row label="USD 지갑 잔액" value={display.usdWalletBalance} />
+        <Row label={display.sourceBalanceLabel} value={display.sourceBalance} />
+        <Row label={display.destinationBalanceLabel} value={display.destinationBalance} />
       </View>
       <View style={styles.buttonRow}>
         {/* Same pair as the transfer receipt: 확인 returns to the screen underneath. */}
@@ -98,6 +100,7 @@ const styles = StyleSheet.create({
     color: semantic.text,
     flex: 1,
     textAlign: 'right',
+    fontVariant: ['tabular-nums'],
   },
   buttonRow: {
     flexDirection: 'row',

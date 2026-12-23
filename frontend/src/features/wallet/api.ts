@@ -151,6 +151,11 @@ export interface WalletTransactionFiltersDto {
   currency: WalletCurrency | null;
   direction: WalletTransactionDirection | null;
   txType: WalletTransactionFilter | null;
+  walletScope?: WalletScope | null;
+  walletId?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  includeInitialGrant?: boolean;
 }
 
 export interface WalletTransactionDto {

@@ -1,5 +1,36 @@
 # 프로젝트 인수인계서
 
+## 2026-12-23 — 홈·지갑 자산 요약 통일 · 자금 내역 개선 · 환전 대상 USD 지갑 선택 (`main`, 미커밋)
+
+**의도: 홈·지갑 상단 자산 요약의 수익 지표를 `총 손익 (수익률)`과 `평가 손익 ?` 2행으로 통일하고, 지갑 상단의 원금 상세를 자금 내역으로 옮겨 세로 공간을 확보하며, 자금 내역의 기간·통화·지갑·최초 지급금 조회와 지갑 탭의 다중 USD 지갑 환전을 기존 금융 정책·안전 불변조건·하위 호환성을 유지한 채 제공한다.** DB 스키마·마이그레이션·레거시 `/api/v1/wallets/transactions`·금융 쓰기/수수료/수익률 계산 정책은 변경하지 않았다. API 계약 상세는 `backend/docs/trading-account-finance-api-contract.md`, `backend/docs/wallet-transfers-api-contract.md`에 반영했다.
+
+- **홈·지갑 상단 자산 요약 통일 (`HomeAssetHero`, `homePortfolio.ts`):**
+  - 단독 `수익률` 행을 제거하고 `총 손익` 금액 + 소수점 2자리 수익률을 같은 행에 강조 표시하며, 바로 아래에 `평가 손익`을 원화 금액 열 정렬(`onLayout` 라벨 폭 동기화) + `tabular-nums`로 배치했다.
+  - 일반·초보자 모드는 서버 `investmentPnlKrw`·`returnRate`를 그대로 사용한다. 시즌(활성·종료·정산 완료)은 `investmentPnlKrw`가 `null`이어도 0원으로 대체하지 않고 서버 `totalAssetKrw`와 계정의 `initialCapitalKrw`(`initialFundingKrw`)로 `Decimal` 차감 계산하며, 반올림된 수익률에서 역산하지 않는다. 데이터 미확정/실패 시 0원·0%로 대체하지 않는다.
+  - `평가 손익` 옆 14px 원형 `?` 아이콘(44×44 터치 영역)을 누르면 `SheetPortal` + `DismissBackdrop` 말풍선 툴팁을 띄우며, 외부 터치·화면 이탈·계정 전환·Android 뒤로가기 시 닫힌다. 기존 시즌 엠블럼 배치를 유지했다.
+- **지갑 탭 상단 간소화 및 USD 소수점 2자리 통일 (`WalletScreen.tsx`):**
+  - 지갑 상단의 `누적 투자원금`·`최초 지급금 · 광고 보상금`·별도 `투자 손익` 블록을 제거하고 공통 `HomeAssetHero`에 `finalResult`·`initialCapitalKrw`·`accountId`까지 전달해 홈과 동일한 지표를 표시한다.
+  - `지갑 구성`의 세 USD 지갑(`증권 USD`, `암호화폐 · 현물 USD`, `암호화폐 · 선물 USD`)에 기존 표시 전용 `formatFixedMoneyDecimal`을 적용해 소수점 2자리 고정(`$0.00`, `$1,000.00`, `$429.50`)으로 통일했다(API·입력·내부 정밀도 무변경).
+- **자금 내역 화면 및 백엔드 조회 API 개선 (`wallets.service.ts`, `trading-account-wallets.controller.ts`, `WalletTransactionsScreen.tsx`, `transactions.ts`):**
+  - 내비게이션·문구를 `자금 내역`으로 통일하고 본문 중복 제목을 제거했다. 상단에 서버 포트폴리오/계정 응답 기반 투자원금 요약(`누적 투자원금`, `최초 지급금`/`초기화 기준 자금`, `누적 광고 보상금` — 초보자 광고 항목 생략, 시즌 최초 지급금만 표시, 하단 거래 필터와 독립)을 배치했다.
+  - `GET /api/v1/trading-accounts/:accountId/wallet-transactions`에 선택 쿼리 `walletScope`, `walletId`, `fromDate`, `toDate`(KST `UTC+9` 포함 시작~익일 00:00 배타), `includeInitialGrant`를 추가해 서버에서 count·페이지네이션 이전에 필터링한다. 타 계정 `walletId`·잘못된 날짜 범위·통화/지갑 충돌은 `400`으로 차단한다.
+  - **하위 호환성:** 구버전 앱은 `initial_grant` 응답을 계약 오류로 거부하므로, `includeInitialGrant` 미지정/`false` 호출은 기존대로 `initial_grant`를 제외하고 3키 `filters` 응답 형태를 유지한다. 새 앱만 `includeInitialGrant=true`로 기존 원장의 `initial_grant`를 `account_reset`과 구분해 노출한다(신규 지급·원장 수정 없음).
+  - 화면 필터는 기간(`전체`/`1주`/`1개월`/`3개월`/`직접 선택` KST 달력)·통화(`전체`/`KRW`/`USD`, 통화 간 합산 금지)·지갑 5종(`전체`/`증권 KRW`/`증권 USD`/`암호화폐 현물`/`암호화폐 선물`, 통화-지갑 충돌 방지)·방향·유형(`최초 지급금` 포함)으로 구성했다.
+- **환전 대상 USD 지갑 선택 및 기존 복합 이체 API 재사용 (`WalletFxSheet.tsx`, `WalletFundingSheet.tsx`, `FxReceipt.tsx`, `mapper.ts`, `invalidation.ts`):**
+  - `KRW Wallet`/`USD Wallet` 명칭을 `증권 KRW`/`증권 USD`로 통일했다.
+  - 지갑 탭 환전 시트에서 `증권 KRW`를 고정한 채 USD 지갑(`증권 USD` 기본, `암호화폐 현물`, `암호화폐 선물`)을 선택해 6개 양방향 경로를 지원한다. `증권 KRW ↔ 증권 USD`는 기존 `fx/quote`·`fx/execute`, `증권 KRW ↔ 암호화폐 현물/선물`은 이미 구현된 단일 트랜잭션 복합 API `wallet-transfers/quote`·`wallet-transfers/execute`를 직접 호출한다(프런트 순차 호출 금지, 백엔드 금융 쓰기 로직 무변경).
+  - 선물 출금 경로는 `futuresCollateral` 가용 담보를 사전 확인하고 서버 담보 검증·초보자 `fxTransfer` 퀘스트 게이트·견적 만료/재가격·멱등성·계정/지갑 변경 시 상태 초기화를 유지한다. 주문 화면과 이체 화면 복귀(`환전하기 ›`)에서 여는 환전 시트는 `allowUsdWalletSelection=false`로 `증권 USD`에 고정해 기존 자금 조달 흐름을 보호했다.
+- **주요 변경 파일:**
+  - 백엔드: `backend/src/wallets/{wallets.service.ts,trading-account-wallets.controller.ts,trading-account-wallets.spec.ts}`, `backend/test/app.e2e-spec.ts`.
+  - 프런트엔드: `frontend/src/features/tradingAccount/{api.ts,homePortfolio.ts,invalidation.ts}`, `frontend/src/features/wallet/{api.ts,mapper.ts,transactions.ts}`, `frontend/src/screens/home/{HomeAssetHero.tsx,GeneralAccountHome.tsx,SeasonAccountHome.tsx,WalletTransactionsScreen.tsx}`, `frontend/src/screens/wallet/{WalletScreen.tsx,WalletFundingSheet.tsx,WalletFxSheet.tsx,FxReceipt.tsx}`, `frontend/src/components/common/BottomSheetBackdrop.tsx`, `frontend/src/app/navigation/WalletStack.tsx`, 테스트/하니스/브라우저 QA 스크립트 14개 파일(신규 `homeAssetHero.test.ts` 포함).
+  - 문서: `HANDOVER.md`, `backend/docs/trading-account-finance-api-contract.md`, `backend/docs/wallet-transfers-api-contract.md`.
+- **검증:**
+  - 프런트: `npm run lint:accounts:check`, `npm run lint:guides:check`, `npm run typecheck` PASS. 관련 23개 테스트 파일 **523/523 PASS** + 내비게이션·주문 회귀 10개 파일 **89/89 PASS**(최종 `HomeAssetHero.tsx` 수정 후 관련 7개 파일 84/84 및 린트/타입체크 재검증 완료).
+  - 백엔드: 수정 파일 `eslint --max-warnings=0`, `npm run lint:accounts:check`, `npm run typecheck`, `npm run build` PASS. 관련 지갑/FX/포트폴리오/계정 단위 28 suites **565/565 PASS**(전체 단위 352/353 suites **5,573/5,573 PASS** — 기존 `auth/auth-email.service.spec.ts`의 로컬 `express` 미설치 1건 제외), HTTP E2E `app.e2e-spec.ts` **470/470 PASS**.
+- **미검증·주의:**
+  - 로컬 환경에 PostgreSQL 서버가 실행 중이 아니어서(`/var/run/postgresql:5432 - no response`) DB 통합 테스트(`wallet-fx-transfer.integration.spec.ts` 등)는 실행하지 못했다. 복합 이체 백엔드 쓰기 로직은 무변경이나, 배포/CI PostgreSQL 환경에서 통합 테스트 실행을 권장한다.
+  - 실기기·에뮬레이터 환경이 없어 실제 iOS/Android 화면의 다크모드·글씨 확대(1.5~2배)·말풍선 툴팁 위치·달력 바텀시트 제스처·VoiceOver/TalkBack 낭독은 실기기 확인이 필요하다.
+
 ## 2026-12-17 (3) — 마켓 인라인 검색 · 탭 도착 · 터치 피드백 · 바텀시트 모션 (`improve/asset-price-snapshot-retention-20261217`, 미커밋, 프런트만)
 
 **의도: 마켓 검색에서 화면 이동을 없애고, 버튼·탭·바텀시트가 즉시 반응하고 자연스럽게 감속하도록 공통 컴포넌트에서 고친다.** API·DB·주문·지갑·정산·시즌 로직은 바꾸지 않았다. 터치·시트·탭 모션의 상세 근거는 `frontend/docs/pressed-feedback.md`의 2026-12-17 절에 있다.

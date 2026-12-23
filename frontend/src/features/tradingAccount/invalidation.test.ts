@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   invalidateAfterAdRewardClaim,
   invalidateAfterFx,
+  invalidateAfterWalletFxTransfer,
   invalidateAfterWalletTransfer,
   invalidateAfterOrderCancel,
   invalidateAfterOrderCreate,
@@ -23,6 +24,18 @@ it('Futures transfer refreshes only request-account cash/ledger and collateral',
   assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.futures.positions(B)), false);
   assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.portfolio(A)), false);
   assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.positions(A, {})), false);
+});
+
+it('Composite Futures FX transfer refreshes wallets, portfolio, and futures collateral for request account only', async () => {
+  const { client, keys } = recorder();
+  await invalidateAfterWalletFxTransfer(client, A, { seasonUi: false, futuresCollateral: true });
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.wallets(A)), true);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.walletTransactions(A, {})), true);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.portfolio(A)), true);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.futuresCollateral(A)), true);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.futures.positions(A)), true);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.wallets(B)), false);
+  assert.equal(matchesAny(keys, QUERY_KEYS.tradingAccount.futuresCollateral(B)), false);
 });
 
 function recorder() {

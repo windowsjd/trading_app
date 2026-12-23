@@ -139,6 +139,20 @@ query. Same-currency and standalone FX APIs remain intact.
 No automatic FX, order auto-funding or central wallet exists. Futures trading has
 its own default-OFF Futures command; it is not part of these transfer APIs.
 
+### Client FX target wallet integration (2026-12-23)
+
+The Wallet tab FX sheet (`WalletFxSheet`) lets users keep `증권 KRW` fixed and
+choose the USD wallet among `증권 USD` (default), `암호화폐 현물`, and
+`암호화폐 선물` in either direction. `증권 KRW ↔ 증권 USD` continues to call
+standalone `fx/quote` and `fx/execute`; `증권 KRW ↔ 암호화폐 현물/선물` directly
+reuses this atomic `wallet-transfers/quote` and `wallet-transfers/execute`
+contract (never sequential frontend FX + transfer calls). Outgoing Futures FX
+reads account-scoped Futures free collateral before submission while retaining
+all server-side collateral/margin checks, beginner `fxTransfer` learning gate,
+idempotency, and rollback guarantees. FX sheets opened from Order screens or
+the Transfer return flow remain locked to `증권 USD`. No backend financial write
+logic or schema changed.
+
 Schema additions use a new migration only. Applied migration
 `20261006160000_pin_order_wallet_and_add_transfers` must never be rewritten.
 Apply `20261007120000_add_cross_currency_wallet_transfers` and deploy new

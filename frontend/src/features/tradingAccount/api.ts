@@ -479,8 +479,13 @@ export interface TradingAccountWalletTransactionsDto {
 
 export interface TradingAccountWalletTransactionsParams {
   currency?: WalletCurrency;
+  walletScope?: WalletScope;
+  walletId?: string;
   direction?: WalletTransactionDirection;
   txType?: WalletTransactionFilter;
+  fromDate?: string;
+  toDate?: string;
+  includeInitialGrant?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -494,8 +499,15 @@ export async function getTradingAccountWalletTransactions(
   >(accountPath(accountId, '/wallet-transactions'), {
     params: {
       ...(params.currency ? { currency: params.currency } : {}),
+      ...(params.walletScope ? { walletScope: params.walletScope } : {}),
+      ...(params.walletId ? { walletId: params.walletId } : {}),
       ...(params.direction ? { direction: params.direction } : {}),
       ...(params.txType ? { txType: params.txType } : {}),
+      ...(params.fromDate ? { fromDate: params.fromDate } : {}),
+      ...(params.toDate ? { toDate: params.toDate } : {}),
+      ...(params.includeInitialGrant !== undefined
+        ? { includeInitialGrant: params.includeInitialGrant ? 'true' : 'false' }
+        : {}),
       limit: params.limit ?? 20,
       offset: params.offset ?? 0,
     },

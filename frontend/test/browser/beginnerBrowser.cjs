@@ -639,8 +639,8 @@ async function run() {
       const tops = await fxScreen.evaluate(el => ['fx-wallet-krw', 'wallet-fx-direction-row', 'fx-wallet-usd']
         .map(testId => el.querySelector(`[data-testid="${testId}"]`).getBoundingClientRect().top));
       assert.ok(tops[0] < tops[1] && tops[1] < tops[2], `${account}: KRW, the arrows, then USD`);
-      assert.match(await text('fx-wallet-krw'), /^KRW Wallet사용 가능 [\d,]+원보낼 금액$/u);
-      assert.match(await text('fx-wallet-usd'), /^USD Wallet사용 가능 \$[\d,.]+받을 금액 \(예상\)$/u);
+      assert.match(await text('fx-wallet-krw'), /^증권 KRW사용 가능 [\d,]+원보낼 금액$/u);
+      assert.match(await text('fx-wallet-usd'), /^증권 USD사용 가능 \$[\d,.]+.*받을 금액 \(예상\)$/u);
       assert.equal(await text('wallet-fx-direction-row'), '', 'arrows only, no words');
       const fxText = await text('wallet-fx-screen');
       assert.doesNotMatch(fxText, /지갑 요약|USD 환산|수집 시각|대체 환율/);

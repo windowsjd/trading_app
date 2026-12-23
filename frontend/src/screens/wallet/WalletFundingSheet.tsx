@@ -83,7 +83,9 @@ export default function WalletFundingSheet({ request, visible, onClose, onGoMark
               if (questNavigationAllowed('WalletFx')) setOpen({ kind: 'fx', fromCurrency: 'KRW', returnTo: draft });
             }} />
         ) : drawn?.kind === 'fx' ? (
-          <WalletFxPanel key={panelKey('fx')} initialFromCurrency={drawn.fromCurrency} onBusyChange={setBusy}
+          <WalletFxPanel key={panelKey('fx')} initialFromCurrency={drawn.fromCurrency}
+            allowUsdWalletSelection={!returnTo && !closeOnSuccess}
+            onBusyChange={setBusy}
             onDone={close} onGoMarket={closeOnSuccess ? undefined : onGoMarket}
             onExchanged={returnTo
               ? () => setOpen({ kind: 'transfer', draft: returnTo, notice: BACK_FROM_EXCHANGE })

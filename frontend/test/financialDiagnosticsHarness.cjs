@@ -64,7 +64,21 @@ function financialDiagnosticsHarness(screen = 'home', { role = 'admin', mode = '
           const offset = params.offset ?? 0, all = h.positions[id], rows = all.slice(offset, offset + params.limit);
           data = { tradingAccountId: id, state: 'available', positions: rows, valuationErrors: h.valuationErrors[id],
             pagination: { limit: params.limit, offset, total: all.length, returned: rows.length, nextOffset: offset + rows.length < all.length ? offset + rows.length : null } };
-        } else if (suffix === 'wallet-transactions') data = { tradingAccountId: id, transactions: [], pagination: { nextOffset: null } };
+        } else if (suffix === 'wallet-transactions') data = {
+          tradingAccountId: id,
+          filters: {
+            currency: params.currency ?? null,
+            direction: params.direction ?? null,
+            txType: params.txType ?? null,
+            walletScope: params.walletScope ?? null,
+            walletId: params.walletId ?? null,
+            fromDate: params.fromDate ?? null,
+            toDate: params.toDate ?? null,
+            includeInitialGrant: params.includeInitialGrant === 'true',
+          },
+          transactions: [],
+          pagination: { limit: params.limit ?? 20, offset: params.offset ?? 0, total: 0, returned: 0, nextOffset: null },
+        };
         else if (suffix === 'orders') data = { tradingAccountId: id, state: 'available', orders: h.orders[id].map(order => ({ ...order, asset: { ...order.asset } })), pagination: { nextOffset: null } };
         else throw new Error(`Unexpected fixture path: ${path}`);
         return { data: { success: true, data } };

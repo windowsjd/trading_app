@@ -43,6 +43,7 @@ jest.mock('../generated/prisma/client', () => {
       adjustment: 'adjustment',
       settlement: 'settlement',
       ad_reward: 'ad_reward',
+      account_reset: 'account_reset',
       wallet_transfer: 'wallet_transfer',
     },
   };
@@ -385,7 +386,7 @@ function ledgerServices(mode: 'general' | 'season' = 'season') {
       tradingAccountId: 'ta-1',
       amount: new Prisma.Decimal(row.amount),
       walletId: row.currencyCode === 'USD' ? 'wallet-1' : 'wallet-0',
-      wallet: { walletScope: 'securities' },
+      wallet: { walletScope: 'securities', tradingAccountId: 'ta-1' },
       balanceAfter: new Prisma.Decimal(row.balanceAfter),
       occurredAt: new Date(row.occurredAt),
       createdAt: new Date(row.createdAt),
@@ -398,6 +399,12 @@ function ledgerServices(mode: 'general' | 'season' = 'season') {
       if (value && typeof value === 'object') {
         if ('not' in value) return row[key] !== value.not;
         if ('in' in value) return value.in.includes(row[key]);
+        if ('gte' in value || 'lt' in value) {
+          const time = row[key].getTime();
+          if ('gte' in value && time < value.gte.getTime()) return false;
+          if ('lt' in value && time >= value.lt.getTime()) return false;
+          return true;
+        }
       }
       return row[key] === value;
     });
@@ -667,4 +674,268 @@ describe('executed trade quantity metadata', () => {
       );
     },
   );
+});
+
+describe('extended fund history filters and backward compatibility', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('includes persisted initial_grant only when includeInitialGrant=true and distinguishes account_reset', async () => {
+    const h = ledgerServices('general');
+    const resetRow = {
+      id: 'wtx-reset',
+      tradingAccountId: 'ta-1',
+      walletId: 'wallet-0',
+      wallet: { walletScope: 'securities', tradingAccountId: 'ta-1' },
+      currencyCode: 'KRW',
+      direction: 'credit',
+      txType: 'account_reset',
+      referenceType: 'general_account_reset',
+      referenceId: 'reset-1',
+      amount: new Prisma.Decimal('2000000.00000000'),
+      balanceAfter: new Prisma.Decimal('10000000.00000000'),
+      occurredAt: new Date('2026-09-05T00:00:00.000Z'),
+      createdAt: new Date('2026-09-05T00:00:00.000Z'),
+    };
+    h.rows.push(resetRow);
+
+    // Legacy caller (no includeInitialGrant): excludes initial_grant and keeps legacy filters shape.
+    const legacy = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { currency: 'KRW' },
+    );
+    expect(legacy.data.transactions.map((r) => r.txType)).not.toContain(
+      'initial_grant',
+    );
+    expect(Object.keys(legacy.data.filters).sort()).toEqual([
+      'currency',
+      'direction',
+      'txType',
+    ]);
+
+    // New caller (includeInitialGrant=true): includes persisted initial_grant.
+    const all = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { currency: 'KRW', includeInitialGrant: 'true' },
+    );
+    expect(all.data.transactions.map((r) => r.id)).toContain('opening');
+    expect(all.data.transactions.map((r) => r.id)).toContain('wtx-reset');
+    expect(all.data.filters).toMatchObject({
+      currency: 'KRW',
+      includeInitialGrant: true,
+    });
+
+    // Filtering txType=initial_grant returns ONLY initial_grant, never account_reset.
+    const onlyGrant = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { txType: 'initial_grant', includeInitialGrant: 'true' },
+    );
+    expect(onlyGrant.data.transactions.map((r) => r.id)).toEqual(['opening']);
+    expect(onlyGrant.data.transactions[0]).toMatchObject({
+      txType: 'initial_grant',
+      amount: '10000000.00000000',
+      balanceAfter: '10000000.00000000',
+      walletScope: 'securities',
+      currencyCode: 'KRW',
+      direction: 'credit',
+      occurredAt: '2026-09-01T00:00:00.000Z',
+    });
+    expect(onlyGrant.data.pagination.total).toBe(1);
+  });
+
+  it('applies exact KST inclusive date boundaries before count and pagination', async () => {
+    const h = ledgerServices('general');
+    const base = {
+      tradingAccountId: 'ta-1',
+      walletId: 'wallet-0',
+      wallet: { walletScope: 'securities', tradingAccountId: 'ta-1' },
+      currencyCode: 'KRW',
+      direction: 'credit',
+      txType: 'ad_reward',
+      referenceType: 'ad_reward_claim',
+      referenceId: 'claim-b',
+      amount: new Prisma.Decimal('1000.00000000'),
+      balanceAfter: new Prisma.Decimal('10001000.00000000'),
+    };
+    h.rows.length = 0;
+    h.rows.push(
+      // 2026-12-09 23:59:59.999 KST -> outside [2026-12-10, 2026-12-10]
+      {
+        ...base,
+        id: 'before-kst-day',
+        occurredAt: new Date('2026-12-09T14:59:59.999Z'),
+        createdAt: new Date('2026-12-09T14:59:59.999Z'),
+      },
+      // 2026-12-10 00:00:00.000 KST -> inside
+      {
+        ...base,
+        id: 'start-kst-day',
+        occurredAt: new Date('2026-12-09T15:00:00.000Z'),
+        createdAt: new Date('2026-12-09T15:00:00.000Z'),
+      },
+      // 2026-12-10 23:59:59.999 KST -> inside
+      {
+        ...base,
+        id: 'end-kst-day',
+        occurredAt: new Date('2026-12-10T14:59:59.999Z'),
+        createdAt: new Date('2026-12-10T14:59:59.999Z'),
+      },
+      // 2026-12-11 00:00:00.000 KST -> outside
+      {
+        ...base,
+        id: 'next-kst-day',
+        occurredAt: new Date('2026-12-10T15:00:00.000Z'),
+        createdAt: new Date('2026-12-10T15:00:00.000Z'),
+      },
+    );
+
+    const page1 = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      {
+        fromDate: '2026-12-10',
+        toDate: '2026-12-10',
+        includeInitialGrant: 'true',
+        limit: '1',
+        offset: '0',
+      },
+    );
+    expect(page1.data.pagination).toEqual({
+      limit: 1,
+      offset: 0,
+      total: 2,
+      returned: 1,
+      nextOffset: 1,
+    });
+    expect(page1.data.transactions.map((r) => r.id)).toEqual(['end-kst-day']);
+
+    const page2 = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      {
+        fromDate: '2026-12-10',
+        toDate: '2026-12-10',
+        includeInitialGrant: 'true',
+        limit: '1',
+        offset: '1',
+      },
+    );
+    expect(page2.data.pagination).toEqual({
+      limit: 1,
+      offset: 1,
+      total: 2,
+      returned: 1,
+      nextOffset: null,
+    });
+    expect(page2.data.transactions.map((r) => r.id)).toEqual(['start-kst-day']);
+  });
+
+  it('filters all 5 wallet scopes and blocks foreign walletId or conflicting filters', async () => {
+    const h = ledgerServices('general');
+    const spotRow = {
+      id: 'wtx-spot',
+      tradingAccountId: 'ta-1',
+      walletId: 'wallet-2',
+      wallet: { walletScope: 'crypto_spot', tradingAccountId: 'ta-1' },
+      currencyCode: 'USD',
+      direction: 'credit',
+      txType: 'adjustment',
+      referenceType: 'manual_adjustment',
+      referenceId: null,
+      amount: new Prisma.Decimal('50.00000000'),
+      balanceAfter: new Prisma.Decimal('50.00000000'),
+      occurredAt: new Date('2026-09-06T00:00:00.000Z'),
+      createdAt: new Date('2026-09-06T00:00:00.000Z'),
+    };
+    const futuresRow = {
+      ...spotRow,
+      id: 'wtx-futures',
+      walletId: 'wallet-3',
+      wallet: { walletScope: 'crypto_futures', tradingAccountId: 'ta-1' },
+      occurredAt: new Date('2026-09-07T00:00:00.000Z'),
+      createdAt: new Date('2026-09-07T00:00:00.000Z'),
+    };
+    h.rows.push(spotRow, futuresRow);
+
+    const spot = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { walletScope: 'crypto_spot', currency: 'USD', includeInitialGrant: 'true' },
+    );
+    expect(spot.data.transactions.map((r) => r.id)).toEqual(['wtx-spot']);
+
+    const futures = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { walletScope: 'crypto_futures', currency: 'USD', includeInitialGrant: 'true' },
+    );
+    expect(futures.data.transactions.map((r) => r.id)).toEqual(['wtx-futures']);
+
+    // Foreign or unknown walletId is rejected with 400 INVALID_WALLET_ID.
+    h.prisma.cashWallet.findFirst.mockResolvedValueOnce(null);
+    await expectStatusAndCode(
+      h.service.getWalletTransactionsForTradingAccount('user-1', 'ta-1', {
+        walletId: 'foreign-wallet',
+      }),
+      400,
+      'INVALID_WALLET_ID',
+    );
+
+    // Valid owned walletId works and conflicts with mismatched currency/scope are rejected.
+    h.prisma.cashWallet.findFirst.mockResolvedValueOnce({
+      id: 'wallet-2',
+      walletScope: 'crypto_spot',
+      currencyCode: 'USD',
+    });
+    const byId = await h.service.getWalletTransactionsForTradingAccount(
+      'user-1',
+      'ta-1',
+      { walletId: 'wallet-2', includeInitialGrant: 'true' },
+    );
+    expect(byId.data.transactions.map((r) => r.id)).toEqual(['wtx-spot']);
+
+    h.prisma.cashWallet.findFirst.mockResolvedValueOnce({
+      id: 'wallet-2',
+      walletScope: 'crypto_spot',
+      currencyCode: 'USD',
+    });
+    await expectStatusAndCode(
+      h.service.getWalletTransactionsForTradingAccount('user-1', 'ta-1', {
+        walletId: 'wallet-2',
+        walletScope: 'crypto_futures',
+      }),
+      400,
+      'INVALID_WALLET_FILTER',
+    );
+
+    // Rejects invalid filters before DB read.
+    for (const [query, code] of [
+      [{ walletScope: 'crypto_spot', currency: 'KRW' }, 'INVALID_WALLET_FILTER'],
+      [{ walletScope: 'margin' }, 'INVALID_WALLET_SCOPE'],
+      [{ fromDate: '2026-02-30' }, 'INVALID_DATE_RANGE'],
+      [{ fromDate: '2026-12-20', toDate: '2026-12-10' }, 'INVALID_DATE_RANGE'],
+      [{ includeInitialGrant: 'yes' }, 'INVALID_INCLUDE_INITIAL_GRANT'],
+    ] as const) {
+      await expectStatusAndCode(
+        h.service.getWalletTransactionsForTradingAccount('user-1', 'ta-1', query),
+        400,
+        code,
+      );
+    }
+  });
+
+  it('fails closed if a persisted initial_grant row has invalid direction', async () => {
+    const h = ledgerServices('general');
+    h.rows.find((row) => row.id === 'opening')!.direction = 'debit';
+    await expectStatusAndCode(
+      h.service.getWalletTransactionsForTradingAccount('user-1', 'ta-1', {
+        txType: 'initial_grant',
+        includeInitialGrant: 'true',
+      }),
+      500,
+      'TRADING_ACCOUNT_INTEGRITY',
+    );
+  });
 });

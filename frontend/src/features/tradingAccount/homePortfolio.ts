@@ -2,7 +2,10 @@ import Decimal from 'decimal.js';
 import type { PositionItemDto } from '../position/api';
 import type { FuturesPosition } from '../futures/api';
 import type { FxRateDto } from '../wallet/api';
-import type { TradingAccountPortfolioSummaryDto } from './api';
+import type {
+  TradingAccountPortfolioDto,
+  TradingAccountPortfolioSummaryDto,
+} from './api';
 import { futuresHolding, getFuturesPositionDisplay } from '../futures/positionDisplay.ts';
 import { FX_RATE_FALLBACK_INTERVAL_MS } from '../wallet/fxRateUpdates.ts';
 import { isPreviewFxAvailable } from './indicativePreview.ts';
@@ -16,6 +19,54 @@ import { isPreviewFxAvailable } from './indicativePreview.ts';
 const D = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
 const SIGNED_MONEY = /^-?\d+(\.\d+)?$/u;
 const AMOUNT = /^\d+(\.\d+)?$/u;
+
+/**
+ * Display-only total PnL (KRW) aligned with the server's return-rate basis:
+ * - `cumulative_principal` (general/beginner): server's `investmentPnlKrw` verbatim.
+ * - `initial_capital` (active/ended/settled season): exact `totalAssetKrw - initialCapitalKrw`
+ *   using Decimal arithmetic, never reverse-calculated from rounded `returnRate`
+ *   and never defaulted to 0 when unavailable.
+ */
+export function homeTotalPnlKrw(input: {
+  summary: Pick<
+    TradingAccountPortfolioSummaryDto,
+    'totalAssetKrw' | 'returnRateMethod' | 'investmentPnlKrw' | 'initialFundingKrw'
+  > | null;
+  finalResult?: TradingAccountPortfolioDto['finalResult'];
+  settled?: boolean;
+  initialCapitalKrw?: string | null;
+}): string | null {
+  if (input.settled) {
+    const finalResult = input.finalResult;
+    if (!finalResult || finalResult.state === 'unavailable') return null;
+    const total = finalResult.totalAssetKrw;
+    const principal = input.initialCapitalKrw ?? null;
+    if (typeof total !== 'string' || !SIGNED_MONEY.test(total)) return null;
+    if (typeof principal !== 'string' || !AMOUNT.test(principal) || new D(principal).lte(0)) {
+      return null;
+    }
+    return new D(total).sub(principal).toFixed(8);
+  }
+  const summary = input.summary;
+  if (!summary) return null;
+  if (summary.returnRateMethod === 'cumulative_principal') {
+    const pnl = summary.investmentPnlKrw;
+    return typeof pnl === 'string' && SIGNED_MONEY.test(pnl) ? pnl : null;
+  }
+  if (summary.returnRateMethod === 'initial_capital') {
+    const total = summary.totalAssetKrw;
+    const principal =
+      typeof summary.initialFundingKrw === 'string' && AMOUNT.test(summary.initialFundingKrw)
+        ? summary.initialFundingKrw
+        : (input.initialCapitalKrw ?? null);
+    if (typeof total !== 'string' || !SIGNED_MONEY.test(total)) return null;
+    if (typeof principal !== 'string' || !AMOUNT.test(principal) || new D(principal).lte(0)) {
+      return null;
+    }
+    return new D(total).sub(principal).toFixed(8);
+  }
+  return null;
+}
 
 /**
  * Home's 평가 손익: spot unrealized PnL plus futures Mark unrealized PnL. The

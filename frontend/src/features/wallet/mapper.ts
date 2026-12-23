@@ -203,6 +203,77 @@ export function getFxQuoteDisplay(quote: FxQuoteDto) {
   };
 }
 
+export function getFxWalletLabel(
+  scope: WalletScope,
+  currency: WalletCurrency,
+): string {
+  if (scope === 'securities') return currency === 'KRW' ? '증권 KRW' : '증권 USD';
+  if (scope === 'crypto_spot') return '암호화폐 현물';
+  return '암호화폐 선물';
+}
+
+export interface FxReceiptDisplay {
+  executedAt: string;
+  direction: string;
+  sourceAmount: string;
+  netTargetAmount: string;
+  appliedRate: string;
+  fee: string;
+  sourceBalanceLabel: string;
+  sourceBalance: string;
+  destinationBalanceLabel: string;
+  destinationBalance: string;
+}
+
+export function isWalletFxTransferPayload(
+  payload: FxExecuteDto | import('../tradingAccount/api').WalletFxTransferDto,
+): payload is import('../tradingAccount/api').WalletFxTransferDto {
+  return 'commandId' in payload && 'fx' in payload && 'source' in payload && 'destination' in payload;
+}
+
+export function getFxReceiptDisplay(
+  payload: FxExecuteDto | import('../tradingAccount/api').WalletFxTransferDto,
+): FxReceiptDisplay {
+  if (isWalletFxTransferPayload(payload)) {
+    const sourceLabel = getFxWalletLabel(payload.source.walletScope, payload.source.currencyCode);
+    const destLabel = getFxWalletLabel(payload.destination.walletScope, payload.destination.currencyCode);
+    return {
+      executedAt: formatKstDateTime(payload.executedAt),
+      direction: `${sourceLabel} → ${destLabel}`,
+      sourceAmount: `${payload.source.currencyCode} ${formatCurrency(payload.sourceAmount, payload.source.currencyCode)}`,
+      netTargetAmount: `${payload.destination.currencyCode} ${formatCurrency(payload.receivedAmount, payload.destination.currencyCode)}`,
+      appliedRate: formatDisplayDecimal(payload.fx.appliedRate),
+      fee: formatMoney(payload.fx.feeAmount, payload.fx.feeCurrency),
+      sourceBalanceLabel: `${sourceLabel} 잔액`,
+      sourceBalance: formatMoney(payload.source.balanceAfter, payload.source.currencyCode),
+      destinationBalanceLabel: `${destLabel} 잔액`,
+      destinationBalance: formatMoney(payload.destination.balanceAfter, payload.destination.currencyCode),
+    };
+  }
+  const krwBalance = Array.isArray(payload.wallets)
+    ? getKnownWalletBalanceAmount({ wallets: payload.wallets }, 'KRW')
+    : payload.wallets?.KRW;
+  const usdBalance = Array.isArray(payload.wallets)
+    ? getKnownWalletBalanceAmount({ wallets: payload.wallets }, 'USD')
+    : payload.wallets?.USD;
+  const sourceLabel = getFxWalletLabel('securities', payload.fromCurrency);
+  const destLabel = getFxWalletLabel('securities', payload.toCurrency);
+  const sourceRaw = payload.fromCurrency === 'KRW' ? krwBalance : usdBalance;
+  const destRaw = payload.toCurrency === 'KRW' ? krwBalance : usdBalance;
+  return {
+    executedAt: formatKstDateTime(payload.executedAt),
+    direction: `${sourceLabel} → ${destLabel}`,
+    sourceAmount: `${payload.fromCurrency} ${formatCurrency(payload.sourceAmount, payload.fromCurrency)}`,
+    netTargetAmount: `${payload.toCurrency} ${formatCurrency(payload.netTargetAmount, payload.toCurrency)}`,
+    appliedRate: formatDisplayDecimal(payload.appliedRate),
+    fee: formatMoney(payload.feeAmount, payload.feeCurrency),
+    sourceBalanceLabel: `${sourceLabel} 잔액`,
+    sourceBalance: formatMoney(sourceRaw, payload.fromCurrency),
+    destinationBalanceLabel: `${destLabel} 잔액`,
+    destinationBalance: formatMoney(destRaw, payload.toCurrency),
+  };
+}
+
 export function getFxExecuteSuccessDisplay(result: FxExecuteDto) {
   const krwBalance = Array.isArray(result.wallets)
     ? getKnownWalletBalanceAmount({ wallets: result.wallets }, 'KRW')

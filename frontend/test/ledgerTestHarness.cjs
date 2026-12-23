@@ -158,32 +158,38 @@ function load(file, mocks) {
   return module.exports;
 }
 
-/** @param {{ data?: any, currencyCode?: string, mode?: string, source?: string }} options */
-function createLedgerHarness({ data, currencyCode, mode = 'general', source } = {}) {
+/** @param {{ data?: any, currencyCode?: string, mode?: string, source?: string, portfolio?: any, initialCapitalKrw?: string }} options */
+function createLedgerHarness({ data, currencyCode, mode = 'general', source, portfolio, initialCapitalKrw = '10000000' } = {}) {
   const slots = [];
   let index = 0;
   const query = { data: data ? { pages: [data] } : undefined, isLoading: false, isFetching: false, isFetchingNextPage: false, isError: false, error: null, refetch: () => {}, fetchNextPage: () => {} };
-  const account = { selectedAccountId: 'ta-1', selectedAccount: { mode }, isLoading: false, isEmpty: false };
+  const portfolioQuery = { data: portfolio, isLoading: false, isFetching: false, isError: false, error: null, refetch: () => {} };
+  const account = { selectedAccountId: 'ta-1', selectedAccount: { id: 'ta-1', mode, initialCapitalKrw }, isLoading: false, isEmpty: false };
   const api = load(resolve(__dirname, '../src/features/tradingAccount/api.ts'), {
     '../../services/api/client': { apiClient: { get: async (path, config) => {
       result.requests.push({ path, ...config });
       return { data: result.response };
     } } },
   });
-  const result = { query, account, requests: [], response: { success: true, data }, options: null };
+  const result = { query, portfolioQuery, account, requests: [], response: { success: true, data }, options: null, portfolioOptions: null };
   const screen = load(source ?? resolve(__dirname, '../src/screens/home/WalletTransactionsScreen.tsx'), {
-    react: { ...React, useRef: (value) => ({ current: value }), useEffect() {}, useMemo: (fn) => fn(), useState: (initial) => {
+    react: { ...React, useContext: () => undefined, useRef: (value) => ({ current: value }), useEffect() {}, useMemo: (fn) => fn(), useState: (initial) => {
       const slot = index++;
       if (!(slot in slots)) slots[slot] = typeof initial === 'function' ? initial() : initial;
       return [slots[slot], (next) => { slots[slot] = typeof next === 'function' ? next(slots[slot]) : next; }];
     } },
-    'react-native': { RefreshControl: 'RefreshControl', View: 'View', Text: 'Text', SafeAreaView: 'SafeAreaView', FlatList: 'FlatList', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (styles) => styles } },
-    '@tanstack/react-query': { useInfiniteQuery: (options) => { result.options = options; return query; } },
+    'react-native': { RefreshControl: 'RefreshControl', View: 'View', Text: 'Text', SafeAreaView: 'SafeAreaView', FlatList: 'FlatList', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (styles) => styles, hairlineWidth: 1 } },
+    '@tanstack/react-query': {
+      useInfiniteQuery: (options) => { result.options = options; return query; },
+      useQuery: (options) => { result.portfolioOptions = options; return portfolioQuery; },
+    },
+    '../../components/common/InlineBottomSheet': { default: 'InlineBottomSheet', __esModule: true },
+    '../../components/common/ScreenSheetHost': { SheetPortal: ({ children }) => children, useOwnerScreenFocused: () => true },
     '../../features/tradingAccount/api': api,
     '../../features/tradingAccount/TradingAccountContext': { useTradingAccount: () => account },
     '../../features/tradingAccount/accountDisplay': { getAccountDisplay: () => ({ title: '선택 계정', statusLabel: '운영 중' }) },
     '../../components/tradingAccount/AccountSwitcher': { default: 'AccountSwitcher', __esModule: true },
-    ...Object.fromEntries(['FullPageLoading', 'ErrorState', 'EmptyState'].map((name) => ['../../components/states/' + name, { default: name, __esModule: true }])),
+    ...Object.fromEntries(['FullPageLoading', 'ErrorState', 'EmptyState', 'SectionSkeleton'].map((name) => ['../../components/states/' + name, { default: name, __esModule: true }])),
   }).default;
   result.render = () => { index = 0; return screen({ route: { params: { currencyCode } } }); };
   return result;

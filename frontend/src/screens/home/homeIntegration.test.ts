@@ -88,31 +88,41 @@ describe('Home asset hierarchy and real portfolio/ranking/me sources', () => {
       assert.ok(elements(tree, 'InlineEmptyState').some((node) => node.props.title === '수익률을 계산할 수 없습니다.'));
     });
 
-    it(`${mode} Hero names every response method 수익률, independently of account mode`, (t) => {
+    it(`${mode} Hero unifies 총 손익 with return rate across response methods without standalone 수익률`, (t) => {
       const h = createHomeHarness(mode);
       t.after(h.close);
       h.seed(h.account, fixture[mode].data);
       const key = QUERY_KEYS.tradingAccount.portfolio(h.account.id);
       const portfolio = h.client.getQueryData<TradingAccountPortfolioDto>(key);
       assert.ok(portfolio?.summary);
-      for (const [method, expected] of [
-        ['initial_capital', '수익률'],
-        ['cumulative_principal', '수익률'],
+      for (const [method, pnl, totalAsset, expectedValue] of [
+        ['initial_capital', null, '9648000', '-352,000원 (-3.52%)'],
+        ['cumulative_principal', '-352000', '9648000', '-352,000원 (-3.52%)'],
       ] as const) {
         h.client.setQueryData(key, {
           ...portfolio,
-          summary: { ...portfolio.summary, returnRateMethod: method, returnRate: '-3.52' },
+          summary: {
+            ...portfolio.summary,
+            returnRateMethod: method,
+            totalAssetKrw: totalAsset,
+            initialFundingKrw: '10000000',
+            investmentPnlKrw: pnl,
+            returnRate: '-3.52',
+          },
         });
         const hero = elements(h.render().tree, 'View').find(
           (node) => node.props.testID === TEST_IDS.home.summaryCard,
         );
         assert.ok(hero);
-        const metric = elements(hero, 'Text').find(
-          (node) => Array.isArray(node.props.children) && node.props.children[0] === expected,
+        const totalPnlRow = elements(hero, 'View').find(
+          (node) => node.props.testID === 'home-total-pnl',
         );
-        assert.ok(metric, expected);
-        assert.equal(elements(metric, 'Text')[1].props.children, '-3.52%');
-        assert.doesNotMatch(texts(hero), /초기자본 대비|시즌 수익률|시간가중|누적 투자원금/);
+        const totalPnlValue = elements(hero, 'Text').find(
+          (node) => node.props.testID === 'home-total-pnl-value',
+        );
+        assert.equal(totalPnlRow !== undefined, true);
+        assert.equal(totalPnlValue?.props.children, expectedValue);
+        assert.doesNotMatch(texts(hero), /초기자본 대비|시즌 수익률|시간가중|누적 투자원금|수익률/);
       }
     });
   }
@@ -153,9 +163,13 @@ describe('Home keeps exchange entry in Wallet', () => {
 
       h.renderFx();
       const queries = h.fxQueries.filter(
-        (query) => query.queryKey[0] === 'tradingAccount',
+        (query) => query.queryKey[0] === 'tradingAccount' && query.enabled === true,
       );
       assert.equal(queries.length, 2);
+      const disabledScoped = h.fxQueries.filter(
+        (query) => query.queryKey[0] === 'tradingAccount' && query.enabled === false,
+      );
+      assert.ok(disabledScoped.every((query) => query.queryKey.includes(h.account.id)));
       for (const query of queries) {
         assert.equal(query.enabled, true);
         assert.ok(query.queryKey.includes(h.account.id));

@@ -5402,6 +5402,31 @@ describe('AppController (e2e)', () => {
         'txType',
         'INVALID_TX_TYPE',
       ],
+      [
+        '/trading-accounts/account-1/wallet-transactions',
+        'walletScope',
+        'INVALID_WALLET_SCOPE',
+      ],
+      [
+        '/trading-accounts/account-1/wallet-transactions',
+        'walletId',
+        'INVALID_WALLET_ID',
+      ],
+      [
+        '/trading-accounts/account-1/wallet-transactions',
+        'fromDate',
+        'INVALID_DATE_RANGE',
+      ],
+      [
+        '/trading-accounts/account-1/wallet-transactions',
+        'toDate',
+        'INVALID_DATE_RANGE',
+      ],
+      [
+        '/trading-accounts/account-1/wallet-transactions',
+        'includeInitialGrant',
+        'INVALID_INCLUDE_INITIAL_GRANT',
+      ],
       ['/positions', 'includeClosed', 'INVALID_INCLUDE_CLOSED'],
       ['/positions', 'assetType', 'INVALID_ASSET_TYPE'],
       [

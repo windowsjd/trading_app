@@ -41,8 +41,8 @@ function assertCleanRateDisplay(h: any, tree: any, rate = '1350') {
     const row = elements(card, 'View').find((node: any) => flat(node.props.style).flexWrap === 'wrap');
     return { texts: elements(row, 'Text').map((text: any) => textContent(text)), style: flat(row.props.style) };
   };
-  assert.deepEqual(header('fx-wallet-krw').texts, ['KRW Wallet', '사용 가능 1,000,000원']);
-  assert.deepEqual(header('fx-wallet-usd').texts, ['USD Wallet', '사용 가능 $100']);
+  assert.deepEqual(header('fx-wallet-krw').texts, ['증권 KRW', '사용 가능 1,000,000원']);
+  assert.deepEqual(header('fx-wallet-usd').texts, ['증권 USD', '사용 가능 $100']);
   const estimate = elements(tree).find((node: any) => node.props.testID === 'fx-indicative-preview');
   assert.deepEqual(elements(estimate, 'PreviewAmounts')[0].props.rows[0].value, rate);
   const text = textContent(tree);
@@ -190,16 +190,19 @@ describe('FX receipt rows', () => {
           sourceWalletBalanceAfter: '999999', targetWalletBalanceAfter: '888888' },
       });
       const rows = elements(tree).filter((node: any) => typeof node.type === 'function' && node.props.label);
+      const expectedSourceLabel = fromCurrency === 'KRW' ? '증권 KRW 잔액' : '증권 USD 잔액';
+      const expectedDestLabel = toCurrency === 'USD' ? '증권 USD 잔액' : '증권 KRW 잔액';
       assert.deepEqual(rows.map((node: any) => node.props.label), [
-        '환전 방향', '환전 금액', '수령 금액', '적용 환율', '수수료', '실행 시각', 'KRW 지갑 잔액', 'USD 지갑 잔액',
+        '환전 경로', '환전 금액', '수령 금액', '적용 환율', '수수료', '실행 시각', expectedSourceLabel, expectedDestLabel,
       ]);
       const values = Object.fromEntries(rows.map((node: any) => [node.props.label, node.props.value]));
+      assert.equal(values['환전 경로'], fromCurrency === 'KRW' ? '증권 KRW → 증권 USD' : '증권 USD → 증권 KRW');
       assert.equal(values['환전 금액'], fromCurrency === 'KRW' ? 'KRW 100,000' : 'USD 10.5');
       assert.equal(values['수령 금액'], toCurrency === 'USD' ? 'USD 73.82' : 'KRW 14,030');
       assert.equal(values['적용 환율'], '1350');
       assert.equal(values['실행 시각'], '2026-08-25 12:44');
-      assert.equal(values['KRW 지갑 잔액'], '900,000');
-      assert.equal(values['USD 지갑 잔액'], '173.82');
+      assert.equal(values['증권 KRW 잔액'], '900,000원');
+      assert.equal(values['증권 USD 잔액'], '$173.82');
       assert.equal(values['수수료'], toCurrency === 'USD' ? '$14.04' : '14원');
       // Inside the 환전 sheet: no scroll or modal of its own (the sheet's scroll holds it).
       assert.equal(elements(tree, 'ScrollView').length, 0);
@@ -209,4 +212,61 @@ describe('FX receipt rows', () => {
       assert.equal(elements(renderedRow, 'Text')[1].props.numberOfLines, undefined);
     });
   }
+
+  it('renders actual source and destination wallets and post-commit balances for composite FX', () => {
+    const tree = receipt({
+      onDone: () => {},
+      onGoMarket: () => {},
+      payload: {
+        commandId: 'cmd-1',
+        tradingAccountId: 'account-1',
+        quoteId: 'quote-1',
+        executedAt: '2026-08-25T03:44:48.000Z',
+        sourceAmount: '135000.00000000',
+        receivedAmount: '99.90000000',
+        source: {
+          walletId: 'wallet-sec-krw',
+          walletScope: 'securities',
+          currencyCode: 'KRW',
+          balanceAfter: '865000.00000000',
+          availableAfter: '865000.00000000',
+        },
+        destination: {
+          walletId: 'wallet-futures-usd',
+          walletScope: 'crypto_futures',
+          currencyCode: 'USD',
+          balanceAfter: '99.90000000',
+          availableAfter: '99.90000000',
+        },
+        fx: {
+          exchangeId: 'fx-1',
+          executedAt: '2026-08-25T03:44:48.000Z',
+          fromCurrency: 'KRW',
+          toCurrency: 'USD',
+          sourceAmount: '135000.00000000',
+          grossTargetAmount: '100.00000000',
+          feeRate: '0.001000',
+          feeAmount: '0.10000000',
+          feeCurrency: 'USD',
+          appliedRate: '1350.00000000',
+          quoteId: 'quote-1',
+          quotedRate: '1350.00000000',
+          executeRate: '1350.00000000',
+          rateChangeBps: '0',
+          idempotencyKey: 'key-1',
+          netTargetAmount: '99.90000000',
+          sourceWalletBalanceAfter: '865000.00000000',
+          targetWalletBalanceAfter: '0.00000000',
+          rateSource: {},
+        },
+        transferId: 'tr-1',
+      },
+    });
+    const rows = elements(tree).filter((node: any) => typeof node.type === 'function' && node.props.label);
+    const values = Object.fromEntries(rows.map((node: any) => [node.props.label, node.props.value]));
+    assert.equal(values['환전 경로'], '증권 KRW → 암호화폐 선물');
+    assert.equal(values['수령 금액'], 'USD 99.9');
+    assert.equal(values['증권 KRW 잔액'], '865,000원');
+    assert.equal(values['암호화폐 선물 잔액'], '$99.9');
+  });
 });

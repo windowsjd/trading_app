@@ -15,7 +15,7 @@ import {
 import { ScalarQueryPipe } from '../common/scalar-query.pipe';
 import { Request } from 'express';
 import { WalletsService } from './wallets.service';
-import type { WalletTransactionsQuery } from './wallets.service';
+import type { TradingAccountWalletTransactionsQuery } from './wallets.service';
 import {
   TradingAccountWalletFxTransferService,
   type WalletFxTransferQuoteRequest,
@@ -99,11 +99,16 @@ export class TradingAccountWalletsController {
         currency: 'INVALID_CURRENCY',
         direction: 'INVALID_DIRECTION',
         txType: 'INVALID_TX_TYPE',
+        walletScope: 'INVALID_WALLET_SCOPE',
+        walletId: 'INVALID_WALLET_ID',
+        fromDate: 'INVALID_DATE_RANGE',
+        toDate: 'INVALID_DATE_RANGE',
+        includeInitialGrant: 'INVALID_INCLUDE_INITIAL_GRANT',
         limit: 'INVALID_LIMIT',
         offset: 'INVALID_OFFSET',
-      } satisfies Record<keyof WalletTransactionsQuery, string>),
+      } satisfies Record<keyof TradingAccountWalletTransactionsQuery, string>),
     )
-    query: WalletTransactionsQuery,
+    query: TradingAccountWalletTransactionsQuery,
   ) {
     return this.walletsService.getWalletTransactionsForTradingAccount(
       this.extractUserId(request),

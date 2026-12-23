@@ -34,14 +34,46 @@ export default function BottomSheetBackdrop({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        {renderDismissBackdrop({ onPress: onClose, style: styles.backdrop })}
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 8 }, sheetStyle]}>{children}</View>
       </View>
     </Modal>
   );
 }
 
+function renderDismissBackdrop(props: {
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+}) {
+  return (
+    <Pressable
+      testID={props.testID}
+      accessibilityRole={props.accessibilityLabel ? 'button' : undefined}
+      accessibilityLabel={props.accessibilityLabel}
+      style={props.style ?? styles.dismiss}
+      onPress={props.onPress}
+    />
+  );
+}
+
+export function DismissBackdrop(props: {
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+}) {
+  return renderDismissBackdrop(props);
+}
+
 const styles = StyleSheet.create({
+  dismiss: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',

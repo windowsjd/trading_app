@@ -46,7 +46,8 @@ function createTradingUiHarness(screenName) {
   const native = {
     ...Object.fromEntries(['View', 'Text', 'SafeAreaView', 'ScrollView', 'TextInput',
       'Pressable', 'KeyboardAvoidingView'].map(name => [name, name])),
-    StyleSheet: { create: styles => styles, absoluteFillObject: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } },
+    StyleSheet: { create: styles => styles, flatten: style => Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : style, absoluteFillObject: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } },
+    Alert: { alert: (...args) => { h.alerts = h.alerts ?? []; h.alerts.push(args); } },
     Platform: { OS: 'web' },
     useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
     Keyboard: { addListener: () => ({ remove() {} }), dismiss: () => {} },
@@ -143,13 +144,24 @@ function createTradingUiHarness(screenName) {
         if (resource === 'detail') return { ...base, data: { feePolicy: { fxFeeRate: '0.001', tradeFeeRate: '0.001' } } };
         if (resource === 'wallets') {
           const result = { ...base, data: { tradingAccountId: h.account.id, wallets: [
-          { walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '1000000', reservedAmount: '0' }, { walletScope: 'securities', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
-          { walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' }, { walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '0', reservedAmount: '0' },
+          { id: 'wallet-sec-krw', walletScope: 'securities', currencyCode: 'KRW', balanceAmount: '1000000', reservedAmount: '0' },
+          { id: 'wallet-sec-usd', walletScope: 'securities', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+          { id: 'wallet-spot-usd', walletScope: 'crypto_spot', currencyCode: 'USD', balanceAmount: '100', reservedAmount: '0' },
+          { id: 'wallet-futures-usd', walletScope: 'crypto_futures', currencyCode: 'USD', balanceAmount: '0', reservedAmount: '0' },
         ] }, ...h.walletQuery };
           result.refetch = async () => h.walletRefetch ? h.walletRefetch() : result;
           return result;
         }
-        if (resource === 'quests' && options.enabled === false) return base;
+        if (resource === 'futures' && options.queryKey[3] === 'collateral') {
+          const result = { ...base, data: h.futuresCollateral ?? {
+            tradingAccountId: h.account.id,
+            evaluatedAt: now,
+            collateral: { walletId: 'wallet-futures-usd', currencyCode: 'USD', freeCollateral: '0.00000000' },
+          }, ...h.futuresCollateralQuery };
+          result.refetch = async () => h.futuresCollateralRefetch ? h.futuresCollateralRefetch() : result;
+          return result;
+        }
+        if (resource === 'quests') return { ...base, ...h.questsQuery };
         throw new Error(`Unexpected query: ${options.queryKey}`);
       },
       useMutation: config => ({ isPending: false, reset: () => {}, mutate: variables => {

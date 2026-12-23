@@ -23,7 +23,7 @@ export default function WalletStack({ guest = false }: { guest?: boolean } = {})
   return (
     <Stack.Navigator id="WalletStack" UNSTABLE_router={questNavigationRouter} screenOptions={stackTransition(reducedMotion, Platform.OS)} screenLayout={stackScreenLayout}>
       <Stack.Screen name="Wallet" component={guest ? GuestWalletScreen : WalletScreen} options={{ title: '지갑', headerTitle: mainTabHeaderTitle('wallet') }} />
-      {guest ? null : <Stack.Screen name="WalletTransactions" component={WalletTransactionsScreen} options={{ title: '지갑 원장' }} />}
+      {guest ? null : <Stack.Screen name="WalletTransactions" component={WalletTransactionsScreen} options={{ title: '자금 내역' }} />}
     </Stack.Navigator>
   );
 }

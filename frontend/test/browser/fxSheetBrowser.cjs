@@ -80,7 +80,7 @@ async function run() {
       });
       assert.ok(layout.tops.every((top, index) => top !== null && (index === 0 || top > layout.tops[index - 1])), `${context}: order ${layout.tops}`);
       assert.deepEqual(layout.arrows.map(arrow => [arrow.text, arrow.checked, arrow.label]),
-        [['', 'true', 'KRW에서 USD로 환전'], ['', 'false', 'USD에서 KRW로 환전']], `${context}: arrows`);
+        [['', 'true', '증권 KRW에서 증권 USD로 환전'], ['', 'false', '증권 USD에서 증권 KRW로 환전']], `${context}: arrows`);
       assert.ok(layout.arrows.every(arrow => arrow.width >= 44 && arrow.height >= 44), `${context}: 44 dp arrows`);
       assert.notEqual(layout.arrows[0].background, layout.arrows[1].background, `${context}: selected fill`);
       assert.notEqual(layout.arrows[0].border, layout.arrows[1].border, `${context}: selected outline`);
@@ -115,7 +115,7 @@ async function run() {
       // More than the USD wallet can pay: the existing insufficient notice, no command.
       assert.equal(await page.getByText('잔액이 부족합니다.', { exact: true }).filter({ visible: true }).count(), 1, `${context}: insufficient`);
       assert.equal(await id('wallet-fx-execute-submit').getAttribute('aria-disabled'), 'true');
-      assert.equal(await id('wallet-fx-krw-amount-input').getAttribute('aria-label'), 'KRW 받을 금액 (예상)');
+      assert.equal(await id('wallet-fx-krw-amount-input').getAttribute('aria-label'), '증권 KRW 받을 금액 (예상)');
       await page.screenshot({ path: path.join(out, `${context.replaceAll('/', '-')}-switched.png`), fullPage: true });
       results.push({ context, order: 'KRW/arrows/USD/ratio/estimate/CTA', paid });
       await page.close();
