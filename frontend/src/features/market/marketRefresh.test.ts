@@ -176,6 +176,7 @@ it('Market consumes repeated Home category intents and preserves subsequent manu
     '@react-navigation/native': { useIsFocused: () => true },
     './FuturesMarketList': { FuturesMarketControls: 'FuturesMarketControls', FuturesMarketRows: 'FuturesMarketRows', useFuturesMarket: () => ({}), __esModule: true },
     '@tanstack/react-query': {
+      useQueryClient: () => ({}),
       useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
       useInfiniteQuery: options => {
         categories.push(options.queryKey[2]);

@@ -69,7 +69,7 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   const clipped = await id('quest-guide-card').evaluate(el=>{const r=el.getBoundingClientRect();return r.left<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight || el.scrollHeight>el.clientHeight+2;});
   assert.equal(clipped,false,'guide card remains inside the viewport');
   await page.screenshot({path:path.join(out,`${key}-submit.png`)});
-  await id('order-execute-submit').click();
+  await id('order-execute-submit').click(); await id('order-confirm-submit').click();
   if(key==='limitBuy')await id('quest-limit-cancel').click();
   await next();await finish(key);
  };
@@ -87,7 +87,7 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
  await next();await id('tp-sl-submit').click();await finish('protection');
  // 매도하기 on the detail, then holdings below the sell form, then the form steps.
  await start('marketSell');await id('asset-detail-open-sell-order').click();await next();await marketDefault();await next();
- await id('order-quantity-input').fill('1');await next();await next();await id('order-execute-submit').click();await finish('marketSell');
+ await id('order-quantity-input').fill('1');await next();await next();await id('order-execute-submit').click(); await id('order-confirm-submit').click();await finish('marketSell');
  await buy('limitBuy','BTC');
  for(const key of ['krStock','usStock','futuresLong','futuresShort'])assert.notEqual(await id(`quest-card-${key}-start`).getAttribute('aria-disabled'),'true');
  await buy('usStock','US');await buy('krStock','KR');
@@ -106,7 +106,7 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   await id('futures-leverage-select').click();await id('futures-leverage-option-2').waitFor();await page.waitForTimeout(450);
   await page.screenshot({path:path.join(out,`${key}-leverage-spotlight.png`)});await id('futures-leverage-option-2').click(); await id('futures-leverage-apply').click();
   await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-leverage-sheet"]'));
-  await next();await id('futures-amount').fill('102');await id('futures-submit').click();
+  await next();await id('futures-amount').fill('102');await id('futures-submit').click(); await id('order-confirm-submit').click();
   // 포지션 종료 on the card opens its sheet at 100% (the guide steps aside there); its confirm closes the lifetime.
   await page.getByRole('button',{name:'포지션 종료',exact:true}).filter({visible:true}).first().click();
   await id('futures-close-submit').waitFor();await page.waitForTimeout(450);

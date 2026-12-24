@@ -284,7 +284,7 @@ async function runConfig(name, browser, base) {
     if (key === 'limitBuy') await id('order-limit-price-input').fill('90');
     await id('order-quantity-input').fill(asset === 'BTC' ? '100' : '1'); await settle(); await shot(`${key}-input`);
     await next(); await settle(); await shot(`${key}-preview`); await next(); await settle(); await shot(`${key}-submit`);
-    await id('order-execute-submit').click();
+    await id('order-execute-submit').click(); await id('order-confirm-submit').click();
     if (key === 'limitBuy') { await settle(); await shot(`${key}-review`); await id('quest-limit-cancel').click(); }
     else { await settle(); await shot(`${key}-holdings`); }
     await next(); await finish(key); done.push(key);
@@ -302,7 +302,7 @@ async function runConfig(name, browser, base) {
   // 매도 금액 (USD) since 2026-11-10.
   await id('order-quantity-input').fill('50'); await settle(); await shot('marketSell-input');
   await next(); await settle(); await shot('marketSell-preview'); await next(); await settle(); await shot('marketSell-submit');
-  await id('order-execute-submit').click(); await finish('marketSell'); done.push('marketSell');
+  await id('order-execute-submit').click(); await id('order-confirm-submit').click(); await finish('marketSell'); done.push('marketSell');
   await buy('limitBuy', 'BTC');
   await buy('usStock', 'US'); await buy('krStock', 'KR');
   for (const [key, direction] of [['futuresShort', '숏(Short)'], ['futuresLong', '롱(Long)']]) {
@@ -313,7 +313,7 @@ async function runConfig(name, browser, base) {
     await id('futures-leverage-option-2').click(); await id('futures-leverage-apply').click(); await page.waitForFunction(() => !document.querySelector('[data-testid="futures-leverage-sheet"]'));
     await next(); await settle(); await shot(`${key}-submit-empty`);
     await id('futures-amount').fill('102'); await settle(); await shot(`${key}-submit`);
-    await showControl('futures-submit'); await id('futures-submit').click();
+    await showControl('futures-submit'); await id('futures-submit').click(); await id('order-confirm-submit').click();
     await settle(900); await shot(`${key}-position`);
     // The position card can be taller than the screen: press as a keyboard user would (the guide card may sit over it).
     const close = page.getByRole('button', { name: '포지션 종료', exact: true }).filter({ visible: true }).first();

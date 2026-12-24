@@ -248,6 +248,7 @@ export type AssetWhereInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanListRelationFilter
   communityPosts?: Prisma.CommunityPostListRelationFilter
   priceSnapshotRetentionState?: Prisma.XOR<Prisma.AssetPriceSnapshotRetentionStateNullableScalarRelationFilter, Prisma.AssetPriceSnapshotRetentionStateWhereInput> | null
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }
 
 export type AssetOrderByWithRelationInput = {
@@ -280,6 +281,7 @@ export type AssetOrderByWithRelationInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanOrderByRelationAggregateInput
   communityPosts?: Prisma.CommunityPostOrderByRelationAggregateInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateOrderByWithRelationInput
+  marketFavorites?: Prisma.MarketFavoriteOrderByRelationAggregateInput
 }
 
 export type AssetWhereUniqueInput = Prisma.AtLeast<{
@@ -316,6 +318,7 @@ export type AssetWhereUniqueInput = Prisma.AtLeast<{
   entryTpSlPlans?: Prisma.EntryTpSlPlanListRelationFilter
   communityPosts?: Prisma.CommunityPostListRelationFilter
   priceSnapshotRetentionState?: Prisma.XOR<Prisma.AssetPriceSnapshotRetentionStateNullableScalarRelationFilter, Prisma.AssetPriceSnapshotRetentionStateWhereInput> | null
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }, "id" | "market_symbol">
 
 export type AssetOrderByWithAggregationInput = {
@@ -382,6 +385,7 @@ export type AssetCreateInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateInput = {
@@ -414,6 +418,7 @@ export type AssetUncheckedCreateInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUpdateInput = {
@@ -446,6 +451,7 @@ export type AssetUpdateInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateInput = {
@@ -478,6 +484,7 @@ export type AssetUncheckedUpdateInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateManyInput = {
@@ -520,6 +527,11 @@ export type AssetUncheckedUpdateManyInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type AssetNullableScalarRelationFilter = {
+  is?: Prisma.AssetWhereInput | null
+  isNot?: Prisma.AssetWhereInput | null
 }
 
 export type AssetMarketSymbolCompoundUniqueInput = {
@@ -574,9 +586,20 @@ export type AssetScalarRelationFilter = {
   isNot?: Prisma.AssetWhereInput
 }
 
-export type AssetNullableScalarRelationFilter = {
-  is?: Prisma.AssetWhereInput | null
-  isNot?: Prisma.AssetWhereInput | null
+export type AssetCreateNestedOneWithoutMarketFavoritesInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutMarketFavoritesInput, Prisma.AssetUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutMarketFavoritesInput
+  connect?: Prisma.AssetWhereUniqueInput
+}
+
+export type AssetUpdateOneWithoutMarketFavoritesNestedInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutMarketFavoritesInput, Prisma.AssetUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutMarketFavoritesInput
+  upsert?: Prisma.AssetUpsertWithoutMarketFavoritesInput
+  disconnect?: Prisma.AssetWhereInput | boolean
+  delete?: Prisma.AssetWhereInput | boolean
+  connect?: Prisma.AssetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutMarketFavoritesInput, Prisma.AssetUpdateWithoutMarketFavoritesInput>, Prisma.AssetUncheckedUpdateWithoutMarketFavoritesInput>
 }
 
 export type EnumCurrencyCodeFieldUpdateOperationsInput = {
@@ -843,6 +866,150 @@ export type AssetUpdateOneWithoutCommunityPostsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutCommunityPostsInput, Prisma.AssetUpdateWithoutCommunityPostsInput>, Prisma.AssetUncheckedUpdateWithoutCommunityPostsInput>
 }
 
+export type AssetCreateWithoutMarketFavoritesInput = {
+  id?: string
+  symbol: string
+  name: string
+  market: string
+  currencyCode: $Enums.CurrencyCode
+  priceCurrency?: $Enums.CurrencyCode
+  settlementCurrency?: $Enums.CurrencyCode
+  assetType: $Enums.AssetType
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  priceSnapshots?: Prisma.AssetPriceSnapshotCreateNestedManyWithoutAssetInput
+  orderbookSnapshots?: Prisma.AssetOrderbookSnapshotCreateNestedManyWithoutAssetInput
+  cryptoOrderBookSnapshots?: Prisma.CryptoSpotOrderBookSnapshotCreateNestedManyWithoutAssetInput
+  marketCandles?: Prisma.MarketCandleCreateNestedManyWithoutAssetInput
+  marketCandleSyncStates?: Prisma.MarketCandleSyncStateCreateNestedManyWithoutAssetInput
+  positions?: Prisma.PositionCreateNestedManyWithoutAssetInput
+  orders?: Prisma.OrderCreateNestedManyWithoutAssetInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutAssetInput
+  limitOrderCandleEvidence?: Prisma.LimitOrderCandleEvidenceCreateNestedManyWithoutAssetInput
+  futuresInstruments?: Prisma.FuturesInstrumentCreateNestedManyWithoutUnderlyingAssetInput
+  protectionGroups?: Prisma.ProtectionGroupCreateNestedManyWithoutAssetInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderCreateNestedManyWithoutAssetInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderCreateNestedManyWithoutAssetInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutAssetInput
+  sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceCreateNestedManyWithoutAssetInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
+  priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+}
+
+export type AssetUncheckedCreateWithoutMarketFavoritesInput = {
+  id?: string
+  symbol: string
+  name: string
+  market: string
+  currencyCode: $Enums.CurrencyCode
+  priceCurrency?: $Enums.CurrencyCode
+  settlementCurrency?: $Enums.CurrencyCode
+  assetType: $Enums.AssetType
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  priceSnapshots?: Prisma.AssetPriceSnapshotUncheckedCreateNestedManyWithoutAssetInput
+  orderbookSnapshots?: Prisma.AssetOrderbookSnapshotUncheckedCreateNestedManyWithoutAssetInput
+  cryptoOrderBookSnapshots?: Prisma.CryptoSpotOrderBookSnapshotUncheckedCreateNestedManyWithoutAssetInput
+  marketCandles?: Prisma.MarketCandleUncheckedCreateNestedManyWithoutAssetInput
+  marketCandleSyncStates?: Prisma.MarketCandleSyncStateUncheckedCreateNestedManyWithoutAssetInput
+  positions?: Prisma.PositionUncheckedCreateNestedManyWithoutAssetInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutAssetInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutAssetInput
+  limitOrderCandleEvidence?: Prisma.LimitOrderCandleEvidenceUncheckedCreateNestedManyWithoutAssetInput
+  futuresInstruments?: Prisma.FuturesInstrumentUncheckedCreateNestedManyWithoutUnderlyingAssetInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedCreateNestedManyWithoutAssetInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedCreateNestedManyWithoutAssetInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedCreateNestedManyWithoutAssetInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutAssetInput
+  sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedCreateNestedManyWithoutAssetInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
+  priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+}
+
+export type AssetCreateOrConnectWithoutMarketFavoritesInput = {
+  where: Prisma.AssetWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssetCreateWithoutMarketFavoritesInput, Prisma.AssetUncheckedCreateWithoutMarketFavoritesInput>
+}
+
+export type AssetUpsertWithoutMarketFavoritesInput = {
+  update: Prisma.XOR<Prisma.AssetUpdateWithoutMarketFavoritesInput, Prisma.AssetUncheckedUpdateWithoutMarketFavoritesInput>
+  create: Prisma.XOR<Prisma.AssetCreateWithoutMarketFavoritesInput, Prisma.AssetUncheckedCreateWithoutMarketFavoritesInput>
+  where?: Prisma.AssetWhereInput
+}
+
+export type AssetUpdateToOneWithWhereWithoutMarketFavoritesInput = {
+  where?: Prisma.AssetWhereInput
+  data: Prisma.XOR<Prisma.AssetUpdateWithoutMarketFavoritesInput, Prisma.AssetUncheckedUpdateWithoutMarketFavoritesInput>
+}
+
+export type AssetUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  market?: Prisma.StringFieldUpdateOperationsInput | string
+  currencyCode?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  priceCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  settlementCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  assetType?: Prisma.EnumAssetTypeFieldUpdateOperationsInput | $Enums.AssetType
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  priceSnapshots?: Prisma.AssetPriceSnapshotUpdateManyWithoutAssetNestedInput
+  orderbookSnapshots?: Prisma.AssetOrderbookSnapshotUpdateManyWithoutAssetNestedInput
+  cryptoOrderBookSnapshots?: Prisma.CryptoSpotOrderBookSnapshotUpdateManyWithoutAssetNestedInput
+  marketCandles?: Prisma.MarketCandleUpdateManyWithoutAssetNestedInput
+  marketCandleSyncStates?: Prisma.MarketCandleSyncStateUpdateManyWithoutAssetNestedInput
+  positions?: Prisma.PositionUpdateManyWithoutAssetNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutAssetNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutAssetNestedInput
+  limitOrderCandleEvidence?: Prisma.LimitOrderCandleEvidenceUpdateManyWithoutAssetNestedInput
+  futuresInstruments?: Prisma.FuturesInstrumentUpdateManyWithoutUnderlyingAssetNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUpdateManyWithoutAssetNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUpdateManyWithoutAssetNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUpdateManyWithoutAssetNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutAssetNestedInput
+  sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUpdateManyWithoutAssetNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
+  priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+}
+
+export type AssetUncheckedUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  market?: Prisma.StringFieldUpdateOperationsInput | string
+  currencyCode?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  priceCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  settlementCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  assetType?: Prisma.EnumAssetTypeFieldUpdateOperationsInput | $Enums.AssetType
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  priceSnapshots?: Prisma.AssetPriceSnapshotUncheckedUpdateManyWithoutAssetNestedInput
+  orderbookSnapshots?: Prisma.AssetOrderbookSnapshotUncheckedUpdateManyWithoutAssetNestedInput
+  cryptoOrderBookSnapshots?: Prisma.CryptoSpotOrderBookSnapshotUncheckedUpdateManyWithoutAssetNestedInput
+  marketCandles?: Prisma.MarketCandleUncheckedUpdateManyWithoutAssetNestedInput
+  marketCandleSyncStates?: Prisma.MarketCandleSyncStateUncheckedUpdateManyWithoutAssetNestedInput
+  positions?: Prisma.PositionUncheckedUpdateManyWithoutAssetNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutAssetNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutAssetNestedInput
+  limitOrderCandleEvidence?: Prisma.LimitOrderCandleEvidenceUncheckedUpdateManyWithoutAssetNestedInput
+  futuresInstruments?: Prisma.FuturesInstrumentUncheckedUpdateManyWithoutUnderlyingAssetNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedUpdateManyWithoutAssetNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedUpdateManyWithoutAssetNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedUpdateManyWithoutAssetNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutAssetNestedInput
+  sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedUpdateManyWithoutAssetNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
+  priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+}
+
 export type AssetCreateWithoutPriceSnapshotsInput = {
   id?: string
   symbol: string
@@ -872,6 +1039,7 @@ export type AssetCreateWithoutPriceSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutPriceSnapshotsInput = {
@@ -903,6 +1071,7 @@ export type AssetUncheckedCreateWithoutPriceSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutPriceSnapshotsInput = {
@@ -950,6 +1119,7 @@ export type AssetUpdateWithoutPriceSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutPriceSnapshotsInput = {
@@ -981,6 +1151,7 @@ export type AssetUncheckedUpdateWithoutPriceSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutPriceSnapshotRetentionStateInput = {
@@ -1012,6 +1183,7 @@ export type AssetCreateWithoutPriceSnapshotRetentionStateInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceCreateNestedManyWithoutAssetInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutPriceSnapshotRetentionStateInput = {
@@ -1043,6 +1215,7 @@ export type AssetUncheckedCreateWithoutPriceSnapshotRetentionStateInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedCreateNestedManyWithoutAssetInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutPriceSnapshotRetentionStateInput = {
@@ -1090,6 +1263,7 @@ export type AssetUpdateWithoutPriceSnapshotRetentionStateInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUpdateManyWithoutAssetNestedInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutPriceSnapshotRetentionStateInput = {
@@ -1121,6 +1295,7 @@ export type AssetUncheckedUpdateWithoutPriceSnapshotRetentionStateInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedUpdateManyWithoutAssetNestedInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutOrderbookSnapshotsInput = {
@@ -1152,6 +1327,7 @@ export type AssetCreateWithoutOrderbookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutOrderbookSnapshotsInput = {
@@ -1183,6 +1359,7 @@ export type AssetUncheckedCreateWithoutOrderbookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutOrderbookSnapshotsInput = {
@@ -1230,6 +1407,7 @@ export type AssetUpdateWithoutOrderbookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutOrderbookSnapshotsInput = {
@@ -1261,6 +1439,7 @@ export type AssetUncheckedUpdateWithoutOrderbookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutCryptoOrderBookSnapshotsInput = {
@@ -1292,6 +1471,7 @@ export type AssetCreateWithoutCryptoOrderBookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutCryptoOrderBookSnapshotsInput = {
@@ -1323,6 +1503,7 @@ export type AssetUncheckedCreateWithoutCryptoOrderBookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutCryptoOrderBookSnapshotsInput = {
@@ -1370,6 +1551,7 @@ export type AssetUpdateWithoutCryptoOrderBookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutCryptoOrderBookSnapshotsInput = {
@@ -1401,6 +1583,7 @@ export type AssetUncheckedUpdateWithoutCryptoOrderBookSnapshotsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutMarketCandlesInput = {
@@ -1432,6 +1615,7 @@ export type AssetCreateWithoutMarketCandlesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutMarketCandlesInput = {
@@ -1463,6 +1647,7 @@ export type AssetUncheckedCreateWithoutMarketCandlesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutMarketCandlesInput = {
@@ -1510,6 +1695,7 @@ export type AssetUpdateWithoutMarketCandlesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutMarketCandlesInput = {
@@ -1541,6 +1727,7 @@ export type AssetUncheckedUpdateWithoutMarketCandlesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutMarketCandleSyncStatesInput = {
@@ -1572,6 +1759,7 @@ export type AssetCreateWithoutMarketCandleSyncStatesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutMarketCandleSyncStatesInput = {
@@ -1603,6 +1791,7 @@ export type AssetUncheckedCreateWithoutMarketCandleSyncStatesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutMarketCandleSyncStatesInput = {
@@ -1650,6 +1839,7 @@ export type AssetUpdateWithoutMarketCandleSyncStatesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutMarketCandleSyncStatesInput = {
@@ -1681,6 +1871,7 @@ export type AssetUncheckedUpdateWithoutMarketCandleSyncStatesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutFuturesInstrumentsInput = {
@@ -1712,6 +1903,7 @@ export type AssetCreateWithoutFuturesInstrumentsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutFuturesInstrumentsInput = {
@@ -1743,6 +1935,7 @@ export type AssetUncheckedCreateWithoutFuturesInstrumentsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutFuturesInstrumentsInput = {
@@ -1790,6 +1983,7 @@ export type AssetUpdateWithoutFuturesInstrumentsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutFuturesInstrumentsInput = {
@@ -1821,6 +2015,7 @@ export type AssetUncheckedUpdateWithoutFuturesInstrumentsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutProtectionGroupsInput = {
@@ -1852,6 +2047,7 @@ export type AssetCreateWithoutProtectionGroupsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutProtectionGroupsInput = {
@@ -1883,6 +2079,7 @@ export type AssetUncheckedCreateWithoutProtectionGroupsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutProtectionGroupsInput = {
@@ -1930,6 +2127,7 @@ export type AssetUpdateWithoutProtectionGroupsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutProtectionGroupsInput = {
@@ -1961,6 +2159,7 @@ export type AssetUncheckedUpdateWithoutProtectionGroupsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutPositionsInput = {
@@ -1992,6 +2191,7 @@ export type AssetCreateWithoutPositionsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutPositionsInput = {
@@ -2023,6 +2223,7 @@ export type AssetUncheckedCreateWithoutPositionsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutPositionsInput = {
@@ -2070,6 +2271,7 @@ export type AssetUpdateWithoutPositionsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutPositionsInput = {
@@ -2101,6 +2303,7 @@ export type AssetUncheckedUpdateWithoutPositionsInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutOrdersInput = {
@@ -2132,6 +2335,7 @@ export type AssetCreateWithoutOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutOrdersInput = {
@@ -2163,6 +2367,7 @@ export type AssetUncheckedCreateWithoutOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutOrdersInput = {
@@ -2210,6 +2415,7 @@ export type AssetUpdateWithoutOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutOrdersInput = {
@@ -2241,6 +2447,7 @@ export type AssetUncheckedUpdateWithoutOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutConditionalBuyOrdersInput = {
@@ -2272,6 +2479,7 @@ export type AssetCreateWithoutConditionalBuyOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutConditionalBuyOrdersInput = {
@@ -2303,6 +2511,7 @@ export type AssetUncheckedCreateWithoutConditionalBuyOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutConditionalBuyOrdersInput = {
@@ -2350,6 +2559,7 @@ export type AssetUpdateWithoutConditionalBuyOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutConditionalBuyOrdersInput = {
@@ -2381,6 +2591,7 @@ export type AssetUncheckedUpdateWithoutConditionalBuyOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutConditionalSellOrdersInput = {
@@ -2412,6 +2623,7 @@ export type AssetCreateWithoutConditionalSellOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutConditionalSellOrdersInput = {
@@ -2443,6 +2655,7 @@ export type AssetUncheckedCreateWithoutConditionalSellOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutConditionalSellOrdersInput = {
@@ -2490,6 +2703,7 @@ export type AssetUpdateWithoutConditionalSellOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutConditionalSellOrdersInput = {
@@ -2521,6 +2735,7 @@ export type AssetUncheckedUpdateWithoutConditionalSellOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutEntryTpSlPlansInput = {
@@ -2552,6 +2767,7 @@ export type AssetCreateWithoutEntryTpSlPlansInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutEntryTpSlPlansInput = {
@@ -2583,6 +2799,7 @@ export type AssetUncheckedCreateWithoutEntryTpSlPlansInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutEntryTpSlPlansInput = {
@@ -2630,6 +2847,7 @@ export type AssetUpdateWithoutEntryTpSlPlansInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutEntryTpSlPlansInput = {
@@ -2661,6 +2879,7 @@ export type AssetUncheckedUpdateWithoutEntryTpSlPlansInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutLimitOnCloseOrdersInput = {
@@ -2692,6 +2911,7 @@ export type AssetCreateWithoutLimitOnCloseOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutLimitOnCloseOrdersInput = {
@@ -2723,6 +2943,7 @@ export type AssetUncheckedCreateWithoutLimitOnCloseOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutLimitOnCloseOrdersInput = {
@@ -2770,6 +2991,7 @@ export type AssetUpdateWithoutLimitOnCloseOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutLimitOnCloseOrdersInput = {
@@ -2801,6 +3023,7 @@ export type AssetUncheckedUpdateWithoutLimitOnCloseOrdersInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutSessionCloseEvidencesInput = {
@@ -2832,6 +3055,7 @@ export type AssetCreateWithoutSessionCloseEvidencesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutSessionCloseEvidencesInput = {
@@ -2863,6 +3087,7 @@ export type AssetUncheckedCreateWithoutSessionCloseEvidencesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutSessionCloseEvidencesInput = {
@@ -2910,6 +3135,7 @@ export type AssetUpdateWithoutSessionCloseEvidencesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutSessionCloseEvidencesInput = {
@@ -2941,6 +3167,7 @@ export type AssetUncheckedUpdateWithoutSessionCloseEvidencesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutQuotesInput = {
@@ -2972,6 +3199,7 @@ export type AssetCreateWithoutQuotesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutQuotesInput = {
@@ -3003,6 +3231,7 @@ export type AssetUncheckedCreateWithoutQuotesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutQuotesInput = {
@@ -3050,6 +3279,7 @@ export type AssetUpdateWithoutQuotesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutQuotesInput = {
@@ -3081,6 +3311,7 @@ export type AssetUncheckedUpdateWithoutQuotesInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutLimitOrderCandleEvidenceInput = {
@@ -3112,6 +3343,7 @@ export type AssetCreateWithoutLimitOrderCandleEvidenceInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutLimitOrderCandleEvidenceInput = {
@@ -3143,6 +3375,7 @@ export type AssetUncheckedCreateWithoutLimitOrderCandleEvidenceInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutLimitOrderCandleEvidenceInput = {
@@ -3190,6 +3423,7 @@ export type AssetUpdateWithoutLimitOrderCandleEvidenceInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutLimitOrderCandleEvidenceInput = {
@@ -3221,6 +3455,7 @@ export type AssetUncheckedUpdateWithoutLimitOrderCandleEvidenceInput = {
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutCommunityPostsInput = {
@@ -3252,6 +3487,7 @@ export type AssetCreateWithoutCommunityPostsInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceCreateNestedManyWithoutAssetInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutCommunityPostsInput = {
@@ -3283,6 +3519,7 @@ export type AssetUncheckedCreateWithoutCommunityPostsInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedCreateNestedManyWithoutAssetInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutAssetInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedCreateNestedOneWithoutAssetInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutCommunityPostsInput = {
@@ -3330,6 +3567,7 @@ export type AssetUpdateWithoutCommunityPostsInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUpdateManyWithoutAssetNestedInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutCommunityPostsInput = {
@@ -3361,6 +3599,7 @@ export type AssetUncheckedUpdateWithoutCommunityPostsInput = {
   sessionCloseEvidences?: Prisma.SessionClosePriceEvidenceUncheckedUpdateManyWithoutAssetNestedInput
   entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutAssetNestedInput
   priceSnapshotRetentionState?: Prisma.AssetPriceSnapshotRetentionStateUncheckedUpdateOneWithoutAssetNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutAssetNestedInput
 }
 
 
@@ -3386,6 +3625,7 @@ export type AssetCountOutputType = {
   sessionCloseEvidences: number
   entryTpSlPlans: number
   communityPosts: number
+  marketFavorites: number
 }
 
 export type AssetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3406,6 +3646,7 @@ export type AssetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   sessionCloseEvidences?: boolean | AssetCountOutputTypeCountSessionCloseEvidencesArgs
   entryTpSlPlans?: boolean | AssetCountOutputTypeCountEntryTpSlPlansArgs
   communityPosts?: boolean | AssetCountOutputTypeCountCommunityPostsArgs
+  marketFavorites?: boolean | AssetCountOutputTypeCountMarketFavoritesArgs
 }
 
 /**
@@ -3537,6 +3778,13 @@ export type AssetCountOutputTypeCountCommunityPostsArgs<ExtArgs extends runtime.
   where?: Prisma.CommunityPostWhereInput
 }
 
+/**
+ * AssetCountOutputType without action
+ */
+export type AssetCountOutputTypeCountMarketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MarketFavoriteWhereInput
+}
+
 
 export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3568,6 +3816,7 @@ export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   entryTpSlPlans?: boolean | Prisma.Asset$entryTpSlPlansArgs<ExtArgs>
   communityPosts?: boolean | Prisma.Asset$communityPostsArgs<ExtArgs>
   priceSnapshotRetentionState?: boolean | Prisma.Asset$priceSnapshotRetentionStateArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.Asset$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["asset"]>
 
@@ -3633,6 +3882,7 @@ export type AssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   entryTpSlPlans?: boolean | Prisma.Asset$entryTpSlPlansArgs<ExtArgs>
   communityPosts?: boolean | Prisma.Asset$communityPostsArgs<ExtArgs>
   priceSnapshotRetentionState?: boolean | Prisma.Asset$priceSnapshotRetentionStateArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.Asset$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AssetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3659,6 +3909,7 @@ export type $AssetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     entryTpSlPlans: Prisma.$EntryTpSlPlanPayload<ExtArgs>[]
     communityPosts: Prisma.$CommunityPostPayload<ExtArgs>[]
     priceSnapshotRetentionState: Prisma.$AssetPriceSnapshotRetentionStatePayload<ExtArgs> | null
+    marketFavorites: Prisma.$MarketFavoritePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4084,6 +4335,7 @@ export interface Prisma__AssetClient<T, Null = never, ExtArgs extends runtime.Ty
   entryTpSlPlans<T extends Prisma.Asset$entryTpSlPlansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$entryTpSlPlansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntryTpSlPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   communityPosts<T extends Prisma.Asset$communityPostsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$communityPostsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommunityPostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceSnapshotRetentionState<T extends Prisma.Asset$priceSnapshotRetentionStateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$priceSnapshotRetentionStateArgs<ExtArgs>>): Prisma.Prisma__AssetPriceSnapshotRetentionStateClient<runtime.Types.Result.GetResult<Prisma.$AssetPriceSnapshotRetentionStatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  marketFavorites<T extends Prisma.Asset$marketFavoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$marketFavoritesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MarketFavoritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4941,6 +5193,30 @@ export type Asset$priceSnapshotRetentionStateArgs<ExtArgs extends runtime.Types.
    */
   include?: Prisma.AssetPriceSnapshotRetentionStateInclude<ExtArgs> | null
   where?: Prisma.AssetPriceSnapshotRetentionStateWhereInput
+}
+
+/**
+ * Asset.marketFavorites
+ */
+export type Asset$marketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MarketFavorite
+   */
+  select?: Prisma.MarketFavoriteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MarketFavorite
+   */
+  omit?: Prisma.MarketFavoriteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MarketFavoriteInclude<ExtArgs> | null
+  where?: Prisma.MarketFavoriteWhereInput
+  orderBy?: Prisma.MarketFavoriteOrderByWithRelationInput | Prisma.MarketFavoriteOrderByWithRelationInput[]
+  cursor?: Prisma.MarketFavoriteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MarketFavoriteScalarFieldEnum | Prisma.MarketFavoriteScalarFieldEnum[]
 }
 
 /**

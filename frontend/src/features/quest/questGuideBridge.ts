@@ -145,6 +145,8 @@ export type TradeGuideFacts = { [S in TradeGuideScreen]: {
   transferFunding?: boolean;
   /** The form's 이체 / 환전 sheet is open over it. */
   fundingOpen?: boolean;
+  /** The 주문 확인 sheet is open over the order or futures form. */
+  confirmOpen?: boolean;
   /** A futures position's 포지션 종료 or 손절가/익절가 sheet is open over the screen. */
   positionSheetOpen?: boolean;
   /** The order screen's open top tab (주문 'order', 보유 'holdings', 포지션 'positions', 대기 'pending'). */

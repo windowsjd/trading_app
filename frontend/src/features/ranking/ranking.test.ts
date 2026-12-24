@@ -463,7 +463,7 @@ function prepareAccountScreens(h: ReturnType<typeof createHarness>) {
     season: { seasonId: 'season-1', seasonName: 'Season 1', seasonStatus: 'active', participantStatus: 'active' },
   };
   h.mockLocal('features/tradingAccount/TradingAccountContext', { useTradingAccount: () => ({ selectedAccount: account, isLoading: false }) });
-  h.mockLocal('components/tradingAccount/AccountSwitcher', { __esModule: true, default: ({ children, homeVisual, homeVisualCaption }: any) => React.createElement(React.Fragment, null, children, homeVisual, homeVisualCaption), HomeAccountNotices: () => null });
+  h.mockLocal('components/tradingAccount/AccountSwitcher', { __esModule: true, default: ({ children, homeVisual, homeVisualCaption, trigger }: any) => React.createElement(React.Fragment, null, children, homeVisual, homeVisualCaption, trigger?.(() => {})), HomeAccountNotices: () => null });
   // Home's header controls and HOT community card (their own tests).
   h.mockLocal('screens/home/HomeHeader', { __esModule: true, HomeHeaderTitle: 'HomeHeaderTitle', HomeHeaderActions: 'HomeHeaderActions' });
   h.mockLocal('screens/home/HomeCommunityTicker', { __esModule: true, default: 'HomeCommunityTicker', useHomeCommunityHot: () => ({ query: { isLoading: false }, refreshQuery: { isFetching: false, refetch: async () => {}, enabled: false } }) });
@@ -483,78 +483,63 @@ function prepareAccountScreens(h: ReturnType<typeof createHarness>) {
 }
 
 describe('other ranking consumers', () => {
-  for (const screen of ['my/MyScreen', 'home/HomeScreen']) {
-    it(`${screen} preserves available/final/absent rank or tier display and selected season requests`, async () => {
-      const h = createHarness();
-      const account = prepareAccountScreens(h);
-      const props = { account };
-      // Home's account box no longer repeats the rank (the Ranking tab shows it).
-      assert.equal(/#2/.test(h.render(screen, props)), !screen.startsWith('home/'));
-      // MY's 현재 티어 names the tier as every other screen does (2026-11-06): the
-      // API code (master) is never shown; an unknown code is the plain '-'.
-      const myTier = (html: string) => /data-testid="my-quick-tier-value"[^>]*>([^<]*)</.exec(html)?.[1] ?? null;
-      const shows = (name: string) => {
-        const html = h.render(screen, props);
-        assert.equal(html.includes(name), true, name);
-        if (!screen.startsWith('my/')) return;
-        assert.equal(myTier(html), name);
-        assert.equal(/master|silver|diamond/.test(html), false, 'no API tier code');
-      };
-      shows('Silver');
-      h.page.myRanking = { ...availableRankings.myRanking, provisionalTier: 'master', finalTier: null };
-      shows('Whale');
-      if (screen.startsWith('my/')) {
-        h.page.myRanking = { ...availableRankings.myRanking, provisionalTier: 'grandmaster', finalTier: null };
-        assert.equal(myTier(h.render(screen, props)), '-');
-      }
-      account.season.seasonStatus = 'settled';
-      h.page.myRanking = { ...availableRankings.myRanking, provisionalTier: null, finalTier: 'diamond' };
-      shows('Diamond');
-      const options = h.queryOptions.filter((q) => q.queryKey[0] === 'ranking').at(-1);
-      assert.equal(options.enabled, true);
-      await options.queryFn();
-      const params = new URL(h.requests.at(-1)!, 'https://fixture.invalid').searchParams;
-      assert.equal(params.get('seasonId'), 'season-1');
-      assert.equal(params.get('rankType'), 'final');
-      assert.equal(params.get('scope'), 'all');
-      assert.equal(params.get('limit'), '1');
-      for (const state of [notJoined, unavailable]) {
-        h.page.myRanking = state;
-        const html = h.render(screen, props);
-        assert.doesNotMatch(html, /#2|silver|diamond/i);
-        if (screen.startsWith('my/')) assert.equal(myTier(html), '-');
-      }
-    });
-
-    it(`${screen} still surfaces ranking integrity errors`, () => {
-      const h = createHarness();
-      const account = prepareAccountScreens(h);
-      h.queries.set('ranking', { ...h.ready(undefined), isError: true, error: apiError('SEASON_RANKING_SCOPE_MISMATCH') });
-      assert.match(h.render(screen, { account }), /데이터를 안전하게 표시할 수 없습니다/);
-    });
-
-    it(`${screen} does not crash on an ordinary ranking request failure`, () => {
-      const h = createHarness();
-      const account = prepareAccountScreens(h);
-      h.queries.set('ranking', { ...h.ready(undefined), isError: true, error: apiError() });
-      const html = h.render(screen, { account });
-      assert.doesNotMatch(html, /#2|silver/);
-      if (screen.startsWith('home/')) assert.match(html, /랭킹 정보를 불러오지 못했습니다/);
-      else assert.match(html, /현재 순위/);
-    });
-  }
-
-  it('MyScreen keeps ranking disabled for a general account', () => {
+  const screen = 'home/HomeScreen';
+  it('Home preserves available/final/absent tier display and selected season requests', async () => {
     const h = createHarness();
     const account = prepareAccountScreens(h);
-    account.mode = 'general';
-    const html = h.render('my/MyScreen');
-    assert.match(html, /투자 모드/);
-    assert.match(html, /일반모드/);
-    assert.match(html, /시즌 미참여/);
-    assert.doesNotMatch(html, /현재 티어|#2/);
-    const options = h.queryOptions.find((q) => q.queryKey[0] === 'ranking');
-    assert.equal(options.enabled, false);
+    const props = { account };
+    // Home's account box no longer repeats the rank (the Ranking tab shows it).
+    assert.equal(/#2/.test(h.render(screen, props)), false);
+    const shows = (name: string) => assert.equal(h.render(screen, props).includes(name), true, name);
+    shows('Silver');
+    h.page.myRanking = { ...availableRankings.myRanking, provisionalTier: 'master', finalTier: null };
+    shows('Whale');
+    account.season.seasonStatus = 'settled';
+    h.page.myRanking = { ...availableRankings.myRanking, provisionalTier: null, finalTier: 'diamond' };
+    shows('Diamond');
+    const options = h.queryOptions.filter((q) => q.queryKey[0] === 'ranking').at(-1);
+    assert.equal(options.enabled, true);
+    await options.queryFn();
+    const params = new URL(h.requests.at(-1)!, 'https://fixture.invalid').searchParams;
+    assert.equal(params.get('seasonId'), 'season-1');
+    assert.equal(params.get('rankType'), 'final');
+    assert.equal(params.get('scope'), 'all');
+    assert.equal(params.get('limit'), '1');
+    for (const state of [notJoined, unavailable]) {
+      h.page.myRanking = state;
+      assert.doesNotMatch(h.render(screen, props), /#2|silver|diamond/i);
+    }
+  });
+
+  it('Home still surfaces ranking integrity errors', () => {
+    const h = createHarness();
+    const account = prepareAccountScreens(h);
+    h.queries.set('ranking', { ...h.ready(undefined), isError: true, error: apiError('SEASON_RANKING_SCOPE_MISMATCH') });
+    assert.match(h.render(screen, { account }), /데이터를 안전하게 표시할 수 없습니다/);
+  });
+
+  it('Home does not crash on an ordinary ranking request failure', () => {
+    const h = createHarness();
+    const account = prepareAccountScreens(h);
+    h.queries.set('ranking', { ...h.ready(undefined), isError: true, error: apiError() });
+    const html = h.render(screen, { account });
+    assert.doesNotMatch(html, /#2|silver/);
+    assert.match(html, /랭킹 정보를 불러오지 못했습니다/);
+  });
+
+  // 2026-12-24: MY's first box is the account's mode in every mode; tier and rank are Home's and 랭킹's.
+  it('MY names the selected mode in every mode and reads no ranking', () => {
+    const h = createHarness();
+    const account = prepareAccountScreens(h);
+    const mode = (html: string) => /data-testid="my-quick-mode-value"[^>]*>([^<]*)</.exec(html)?.[1];
+    for (const [value, label] of [['season', '시즌모드'], ['general', '일반모드'], ['beginner', '초보모드']] as const) {
+      account.mode = value;
+      const html = h.render('my/MyScreen');
+      assert.equal(mode(html), label);
+      assert.equal(html.includes('투자 모드') && html.includes('계정변경 ›'), true);
+      assert.doesNotMatch(html, /현재 티어|현재 순위|시즌 미참여|#2|Silver/);
+    }
+    assert.equal(h.queryOptions.some((q) => q.queryKey[0] === 'ranking'), false);
   });
 });
 

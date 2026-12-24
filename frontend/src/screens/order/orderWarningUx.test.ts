@@ -37,7 +37,7 @@ describe('order screen warning meaning', () => {
     assert.match(panelText(h), /displayedPriceAvailabletrue/);
     assert.match(panelText(h), /previewPriceAvailablefalse/);
     assert.doesNotMatch(panelText(h), /Backend Exception|Request ID/);
-    await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+    await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
     assert.equal(h.requests[0].url.endsWith('/quote'), true);
   });
 
@@ -74,7 +74,7 @@ describe('order screen warning meaning', () => {
       assert.doesNotMatch(panelText(h), /정규장 외 지정가는|정규장 외에는 시장가|현재 화면 시세가 없어|현재 화면 시세가 오래되어/);
       assert.equal(h.orderType(), '지정가');
       assert.equal(h.node(TEST_IDS.order.executeSubmit).props.state, 'enabled');
-      await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+      await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
       assert.equal(h.requests[0].body.orderType, 'limit');
       assert.equal(h.success().payload.execution.state, 'submitted');
     });

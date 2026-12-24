@@ -134,6 +134,9 @@ export type MyStackParamList = {
   AdminNotices: undefined;
   /** 관리자 전용 콘솔 › 공지 작성 (미리보기, 초안 저장, 게시하기). */
   AdminNoticeEditor: undefined;
+  /** 관리자 전용 콘솔 › 신고내역 관리: filed community reports, read only. */
+  AdminReports: undefined;
+  AdminReport: { reportId: string };
 };
 
 /** 투자모드: guest browsing's introduction of the three investment modes. */

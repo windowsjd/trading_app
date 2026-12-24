@@ -159,7 +159,7 @@ async function run() {
       await page.getByTestId('sell-condition-quantity-notice').waitFor();
       await page.getByTestId('sell-condition-form').scrollIntoViewIfNeeded();
       await shot('krx-sell-condition');
-      await page.getByTestId('sell-intent-submit').click();
+      await page.getByTestId('sell-intent-submit').click(); await page.getByTestId('order-confirm-submit').click();
       await page.getByTestId('sell-intent-registered').waitFor();
       await page.getByTestId('sell-intent-registered').scrollIntoViewIfNeeded();
       const registered = await page.getByTestId('sell-intent-registered').innerText();
@@ -213,7 +213,7 @@ async function run() {
       await page.getByTestId('loc-order-notice').scrollIntoViewIfNeeded();
       await shot('krx-loc-sell');
       await page.getByTestId('order-execute-submit').scrollIntoViewIfNeeded();
-      await page.getByTestId('order-execute-submit').click();
+      await page.getByTestId('order-execute-submit').click(); await page.getByTestId('order-confirm-submit').click();
       await page.getByTestId('loc-quantity-adjusted').waitFor();
       const success = await page.getByTestId('loc-success-message').innerText();
       assert.ok(success.includes('지정가격 이상이면'), `LOC SELL success copy (${tag})`);

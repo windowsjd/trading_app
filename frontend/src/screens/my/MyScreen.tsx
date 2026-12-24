@@ -14,6 +14,7 @@ import ProfileAvatar from '../../components/common/ProfileAvatar';
 import ActionPressable from '../../components/common/ActionPressable';
 import RowChevron from '../../components/common/RowChevron';
 import LogoutButton from '../../components/common/LogoutButton';
+import AccountSwitcher from '../../components/tradingAccount/AccountSwitcher';
 import MyProfileEditor from './MyProfileEditor';
 import { useQuery } from '@tanstack/react-query';
 
@@ -24,8 +25,6 @@ import { TEST_IDS } from '../../constants/testIds';
 import { getMe, type MeDto } from '../../features/me/api';
 import { isAdminRole } from '../../features/admin/adminRole';
 import { useLogout } from '../../features/auth/useLogout';
-import { getRankings, getRankingTier } from '../../features/ranking/api';
-import { getHomeTierName } from '../home/tierPresentation';
 import { getMySeasonRecords } from '../../features/record/api';
 import { useMySeasonBadges } from './useMySeasonBadges';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
@@ -40,40 +39,19 @@ import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
 
 type Props = MyScreenProps;
 
+const MODE_LABEL = { beginner: '초보모드', season: '시즌모드', general: '일반모드' } as const;
+
 /**
- * Account-scoped profile, current-season tier/rank, participated season count,
- * and earned badge count shared by the unified MY hub (`OverallScreen`) and
- * the compatibility `My` route (`MyScreen`).
+ * Profile, the selected account's mode, participated season count, and earned
+ * badge count shared by the unified MY hub (`OverallScreen`) and the
+ * compatibility `My` route (`MyScreen`). Tier and rank are Home's and 랭킹's.
  */
 export function useMyProfileSummary() {
   const { selectedAccount, isLoading: accountsLoading } = useTradingAccount();
-  const seasonId = selectedAccount?.season?.seasonId ?? null;
-  const showsSeasonUi = selectedAccount?.mode === 'season' && !!seasonId;
-  const rankType =
-    selectedAccount?.season?.seasonStatus === 'settled' ? 'final' : 'daily';
 
   const meQuery = useQuery({
     queryKey: QUERY_KEYS.me,
     queryFn: getMe,
-  });
-
-  const rankingQuery = useQuery({
-    queryKey: QUERY_KEYS.ranking.list({
-      scope: 'all',
-      seasonId,
-      rankType,
-      limit: 1,
-      offset: 0,
-    }),
-    queryFn: () =>
-      getRankings({
-        scope: 'all',
-        seasonId,
-        rankType,
-        limit: 1,
-        offset: 0,
-      }),
-    enabled: !accountsLoading && showsSeasonUi,
   });
 
   const recordsQuery = useQuery({
@@ -88,16 +66,9 @@ export function useMyProfileSummary() {
     meQuery,
     recordsQuery,
     badgesQuery,
-    { ...rankingQuery, enabled: !accountsLoading && showsSeasonUi },
   ]);
 
   const integrityFailure = findAccountIntegrityFailure([
-    {
-      section: '순위',
-      isError: rankingQuery.isError,
-      error: rankingQuery.error,
-      retry: () => void rankingQuery.refetch(),
-    },
     {
       section: '시즌 기록',
       isError: recordsQuery.isError,
@@ -112,36 +83,19 @@ export function useMyProfileSummary() {
     },
   ]);
 
-  const myRanking =
-    rankingQuery.data?.myRanking.state === 'available'
-      ? rankingQuery.data.myRanking
-      : null;
-  const ranking = showsSeasonUi
-    ? {
-        rank: myRanking ? String(myRanking.rank) : '-',
-        tier: getHomeTierName(getRankingTier(myRanking, rankType)) ?? '-',
-      }
-    : null;
   const seasonCount = recordsQuery.data?.pagination.total ?? null;
-  const modeLabel =
-    selectedAccount?.mode === 'beginner'
-      ? '초보모드'
-      : selectedAccount?.mode === 'season'
-        ? '시즌모드'
-        : '일반모드';
+  // No account chosen is no mode, never a stand-in one.
+  const modeLabel = selectedAccount ? MODE_LABEL[selectedAccount.mode] : null;
 
   return {
     accountsLoading,
-    showsSeasonUi,
     modeLabel,
     meQuery,
-    rankingQuery,
     recordsQuery,
     badgesQuery,
     refresh,
     integrityFailure,
     me: meQuery.data ?? null,
-    ranking,
     seasonCount,
     badgeCount,
   };
@@ -149,24 +103,34 @@ export function useMyProfileSummary() {
 
 type MyProfileOverviewProps = {
   me: MeDto;
-  ranking: { rank: string; tier: string } | null;
-  modeLabel: string;
+  /** null: no account is selected. */
+  modeLabel: string | null;
   seasonCount: number | null;
   badgeCount: number | null;
-  showsSeasonUi: boolean;
-  rankingError?: unknown;
-  onOpenRecords?: () => void;
+  onOpenRecords: () => void;
   onOpenBadges: () => void;
 };
 
+/** One of the three boxes: what it is, its value, and where its press goes (one › for all three). */
+function renderQuickCard({ testID, valueTestID, label, value, action, accessibilityLabel, onPress }: {
+  testID: string; valueTestID: string; label: string; value: string; action: string; accessibilityLabel: string;
+  onPress: (() => void) | undefined;
+}) {
+  return (
+    <ActionPressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      disabled={!onPress} style={styles.quickCard} onPress={onPress}>
+      <Text style={styles.quickLabel}>{label}</Text>
+      <Text testID={valueTestID} style={styles.quickValue}>{value}</Text>
+      <Text testID={`${testID}-action`} style={styles.quickSub}>{`${action} ›`}</Text>
+    </ActionPressable>
+  );
+}
+
 function renderMyProfileOverview({
   me,
-  ranking,
   modeLabel,
   seasonCount,
   badgeCount,
-  showsSeasonUi,
-  rankingError,
   onOpenRecords,
   onOpenBadges,
 }: MyProfileOverviewProps) {
@@ -182,60 +146,31 @@ function renderMyProfileOverview({
       {/* Photo and nickname editing under the avatar and nickname they change. */}
       <MyProfileEditor key={me.id} me={me} />
       <View testID="my-quick-cards" style={styles.quickCards}>
-        <View testID="my-quick-tier" style={styles.quickCard}>
-          <Text style={styles.quickLabel}>{ranking ? '현재 티어' : '투자 모드'}</Text>
-          <Text testID="my-quick-tier-value" style={styles.quickValue}>
-            {ranking ? ranking.tier : modeLabel}
-          </Text>
-          <Text testID="my-quick-tier-sub" style={styles.quickSub}>
-            {ranking ? (ranking.rank === '-' ? '현재 순위 -' : `현재 순위 #${ranking.rank}`) : '시즌 미참여'}
-          </Text>
-        </View>
-        {onOpenRecords ? (
-          <ActionPressable
-            testID="my-quick-seasons"
-            accessibilityRole="button"
-            accessibilityLabel={seasonCount === null ? '참여 시즌 수, 전적 보기' : `참여 시즌 수 ${seasonCount}개, 전적 보기`}
-            style={styles.quickCard}
-            onPress={onOpenRecords}
-          >
-            <Text style={styles.quickLabel}>참여 시즌 수</Text>
-            <Text testID="my-quick-seasons-value" style={styles.quickValue}>
-              {seasonCount === null ? '-' : `${seasonCount}개`}
-            </Text>
-            <Text style={styles.quickSub}>전적 보기</Text>
-          </ActionPressable>
-        ) : (
-          <View testID="my-quick-seasons" style={styles.quickCard}>
-            <Text style={styles.quickLabel}>참여 시즌 수</Text>
-            <Text testID="my-quick-seasons-value" style={styles.quickValue}>
-              {seasonCount === null ? '-' : `${seasonCount}개`}
-            </Text>
-            <Text style={styles.quickSub}>누적 참여</Text>
-          </View>
-        )}
-        <ActionPressable
-          testID={TEST_IDS.my.badgeMenu}
-          accessibilityRole="button"
-          accessibilityLabel={badgeCount === null ? '내 뱃지' : `내 뱃지 ${badgeCount}개`}
-          style={styles.quickCard}
-          onPress={onOpenBadges}
-        >
-          <Text style={styles.quickLabel}>내 뱃지</Text>
-          <Text testID="my-quick-badges-value" style={styles.quickValue}>
-            {badgeCount === null ? '-' : `${badgeCount}개`}
-          </Text>
-          <Text style={styles.quickSub}>보유 뱃지 ›</Text>
-        </ActionPressable>
+        {/* Home's own account sheet and switching rules, opened from this box. */}
+        <AccountSwitcher trigger={(onPress) => renderQuickCard({
+          testID: 'my-quick-mode', valueTestID: 'my-quick-mode-value', label: '투자 모드', value: modeLabel ?? '-', action: '계정변경',
+          accessibilityLabel: modeLabel ? `투자 모드 ${modeLabel}, 계정변경` : '투자 모드, 계정변경', onPress,
+        })} />
+        {renderQuickCard({
+          testID: 'my-quick-seasons', valueTestID: 'my-quick-seasons-value', label: '참여 시즌 수',
+          value: seasonCount === null ? '-' : `${seasonCount}개`, action: '전적 보기',
+          accessibilityLabel: seasonCount === null ? '참여 시즌 수, 전적 보기' : `참여 시즌 수 ${seasonCount}개, 전적 보기`,
+          onPress: onOpenRecords,
+        })}
+        {renderQuickCard({
+          testID: TEST_IDS.my.badgeMenu, valueTestID: 'my-quick-badges-value', label: '내 뱃지',
+          value: badgeCount === null ? '-' : `${badgeCount}개`, action: '보유 뱃지',
+          accessibilityLabel: badgeCount === null ? '내 뱃지, 보유 뱃지 보기' : `내 뱃지 ${badgeCount}개, 보유 뱃지 보기`,
+          onPress: onOpenBadges,
+        })}
       </View>
-      {showsSeasonUi && rankingError ? <AdminDiagnosticPanel error={rankingError} /> : null}
     </View>
   );
 }
 
 /**
- * Top MY hub identity header + 3-column quick summary cards (tier/mode,
- * participated season count, and 내 뱃지 shortcut).
+ * Top MY hub identity header + 3-column quick summary cards (the selected
+ * account's mode with 계정변경, participated season count, 내 뱃지).
  */
 export function MyProfileOverview(props: MyProfileOverviewProps) {
   return renderMyProfileOverview(props);
@@ -245,16 +180,13 @@ export default function MyScreen({ navigation }: Props) {
   const summary = useMyProfileSummary();
   const {
     accountsLoading,
-    showsSeasonUi,
     modeLabel,
     meQuery,
-    rankingQuery,
     recordsQuery,
     badgesQuery,
     refresh,
     integrityFailure,
     me,
-    ranking,
     seasonCount,
     badgeCount,
   } = summary;
@@ -263,7 +195,6 @@ export default function MyScreen({ navigation }: Props) {
     if (
       accountsLoading ||
       meQuery.isLoading ||
-      (showsSeasonUi && rankingQuery.isLoading) ||
       recordsQuery.isLoading
     ) {
       return 'my_loading';
@@ -274,9 +205,7 @@ export default function MyScreen({ navigation }: Props) {
     return 'my_ready';
   }, [
     accountsLoading,
-    showsSeasonUi,
     meQuery.isLoading,
-    rankingQuery.isLoading,
     recordsQuery.isLoading,
     meQuery.data,
     recordsQuery.data,
@@ -310,13 +239,11 @@ export default function MyScreen({ navigation }: Props) {
         message="잠시 후 다시 시도해주세요."
         onRetry={() => {
           void meQuery.refetch();
-          if (showsSeasonUi) void rankingQuery.refetch();
           void recordsQuery.refetch();
           void badgesQuery.refetch();
         }}
       >
         {meQuery.isError && recordsQuery.isError ? <AdminDiagnosticPanel error={recordsQuery.error} /> : null}
-        {showsSeasonUi && rankingQuery.isError ? <AdminDiagnosticPanel error={rankingQuery.error} /> : null}
       </ErrorState>
     );
   }
@@ -326,12 +253,9 @@ export default function MyScreen({ navigation }: Props) {
       <ScrollView refreshControl={refresh.refreshControl} testID={TEST_IDS.my.screen} contentContainerStyle={styles.content}>
         {renderMyProfileOverview({
           me,
-          ranking,
           modeLabel,
           seasonCount,
           badgeCount,
-          showsSeasonUi,
-          rankingError: rankingQuery.isError ? rankingQuery.error : undefined,
           onOpenRecords: () => navigation.navigate('Record'),
           onOpenBadges: () => navigation.navigate('Badges'),
         })}

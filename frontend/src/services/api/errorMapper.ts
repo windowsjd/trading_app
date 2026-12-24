@@ -684,6 +684,10 @@ export function getErrorMessageFromCode(
       return '삭제되었거나 볼 수 없는 글이에요.';
     case ERROR_CODE.COMMUNITY_COMMENT_NOT_FOUND:
       return '삭제되었거나 볼 수 없는 댓글이에요.';
+    case ERROR_CODE.COMMUNITY_REPORT_NOT_FOUND:
+      return '신고 내역을 찾을 수 없습니다.';
+    case ERROR_CODE.ADMIN_FORBIDDEN:
+      return '관리자만 이용할 수 있습니다.';
     case ERROR_CODE.COMMUNITY_SANCTION_NOT_FOUND:
       return '이용 제한 정보를 찾을 수 없어요.';
     case ERROR_CODE.TARGET_USER_NOT_FOUND:

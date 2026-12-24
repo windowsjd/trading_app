@@ -297,7 +297,7 @@ describe('holdings in Order with real React Query and order invalidation', () =>
               : TEST_IDS.assetDetail.sellButton,
           );
           await h.input(TEST_IDS.order.quantityInput, quantity);
-          await h.press(TEST_IDS.order.executeSubmit);
+          await h.submit(TEST_IDS.order.executeSubmit);
           await h.flush();
           assert.equal(h.success().visible, true);
           await act(async () => h.success().onClose());

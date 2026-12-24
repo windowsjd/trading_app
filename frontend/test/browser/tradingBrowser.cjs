@@ -339,7 +339,7 @@ async function run() {
           await pick(type);
           if (type === 'limit') await id('order-limit-price-input').fill('100');
           await id('order-quantity-input').fill('1');
-          await id('order-execute-submit').click();
+          await id('order-execute-submit').click(); await id('order-confirm-submit').click();
           await page.waitForFunction(
             () => window.fixture.state.requests.length === 2,
           );

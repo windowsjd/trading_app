@@ -544,6 +544,10 @@ export async function purgeDeletionScope(
       Prisma.sql`DELETE FROM important_notice_acknowledgements WHERE user_id = ${user}`,
     ],
     [
+      'market_favorites',
+      Prisma.sql`DELETE FROM market_favorites WHERE user_id = ${user}`,
+    ],
+    [
       'refresh_token_sessions',
       Prisma.sql`DELETE FROM refresh_token_sessions WHERE user_id = ${user}`,
     ],

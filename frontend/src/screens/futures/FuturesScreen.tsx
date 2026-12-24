@@ -21,6 +21,8 @@ import FuturesLeverageSelect, { type FuturesLeverageSheet } from './FuturesLever
 import PendingOrders from '../asset/PendingOrders';
 import OrderSideSegment from '../order/OrderSideSegment';
 import OrderTypeSelect from '../order/OrderTypeSelect';
+import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm, type OrderConfirmRow } from '../order/OrderConfirmSheet';
+import { formatEnteredAmount } from '../order/stockOrderSummary';
 import OrderNumberInput, { orderInputStyle } from '../order/OrderNumberInput';
 import React, { useEffect, useRef, useState } from "react";
 import TpSlSheet, { type TpSlTarget } from "../../features/conditional/tpsl/TpSlSheet";
@@ -554,6 +556,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       });
     },
   });
+  const confirm = useOrderConfirm();
   const pendingResult = !!action.current?.uncertain && current(action.current);
   const retryResult = () => {
     if (!action.current || !pendingResult || submitLock.current) return;
@@ -575,7 +578,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId && p.direction === direction)
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId);
   useTradingGuideFacts({ screen: 'futures', accountId, tab, direction, leverage: Number(guideTerms.leverage), marginMode: guideTerms.marginMode,
-    leverageSheet: leverageSheet ?? undefined, positionSheetOpen: !!closeTarget || !!tpSlTarget,
+    leverageSheet: leverageSheet ?? undefined, positionSheetOpen: !!closeTarget || !!tpSlTarget, confirmOpen: confirm.asked !== null,
     positionId: practicePosition?.id, positionDirection: practicePosition?.direction, pending: mutation.isPending,
     blocked: (guide?.active?.step === 5 ? positions.data?.capabilities.canClose : positions.data?.capabilities.canOpen) !== true }, focused && bound);
   // The stack header and the tab bar are hidden here: every state keeps a way back.
@@ -861,18 +864,25 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       setRatioMessage(null);
     });
   };
-  const submit = () => {
-    if (!entryGate.allowed) { entryGate.guard(() => undefined); return; }
-    if (method !== 'market' || !allowed || inputError || riskBlocked || submitLock.current || !instrument) return;
+  /** The market entry's gates, applied before asking and again right before sending. */
+  const entryReady = () => {
+    if (!entryGate.allowed) { entryGate.guard(() => undefined); return false; }
+    if (method !== 'market' || !allowed || inputError || riskBlocked || submitLock.current || !instrument) return false;
     if (collateralShort) {
       setFailure(null);
       setNotice(null);
       setCollateralAttempted(true);
-      return;
+      return false;
     }
     setCollateralAttempted(false);
-    send();
+    return true;
   };
+  // The confirm sheet's order: the entered amount and terms. The contract
+  // quantity follows Futures Last, as in the form, and is sent as shown.
+  const entrySignature = JSON.stringify([accountId, instrument?.id, position?.id, effectiveOperation, direction, marginMode, leverage, method, amount.trim()]);
+  /** The entry button: asks first; nothing is sent yet. */
+  const requestEntry = () => { if (entryReady()) confirm.ask(entrySignature); };
+  const submit = () => { if (entryReady()) send(); };
   /** The market open or add. */
   const send = (quantity = selectedQuantity) => {
     if (!instrument || submitLock.current) return;
@@ -1051,12 +1061,14 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   // individual liquidation price (its collateral is evaluated together).
   const estimateLines: string[] = [];
   let estimatedMargin: string | null = null;
+  let estimatedFee: string | null = null;
   let estimatedLiquidation: string | null = null;
   if (sizing.state === "ready") {
     estimateLines.push(`예상 수량 ${formatDisplayDecimal(sizing.quantity)} ${baseSymbol}`);
     const estimate = futuresEntryEstimate(amount, Number(selectedLeverage), feeRate);
     if (estimate) {
       estimatedMargin = estimate.margin;
+      estimatedFee = estimate.fee;
       if (estimate.fee !== null) estimateLines.push(`예상 수수료 $${formatUsd(estimate.fee)}`);
     }
     const estimatedLiq = futuresEstimatedLiquidationPrice({
@@ -1104,6 +1116,25 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       : { label: '예상 청산가', testID: 'futures-footer-liquidation', value: estimatedLiquidation ?? '-',
         tone: estimatedLiquidation ? undefined : 'muted' },
   ];
+  // The confirm sheet's lines around each method's own (its type and prices).
+  // A 조건주문's figures are the estimate once it fires (`deferred`).
+  const confirmRows = (own: readonly OrderConfirmRow[], deferred = false): OrderConfirmRow[] => {
+    const expected = deferred ? '발동 시 예상' : '예상';
+    return [
+      { label: '종목', value: instrument ? confirmAssetLabel(instrument.underlying) : '-', testID: 'order-confirm-asset' },
+      { label: '구분', value: `${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]}`, testID: 'order-confirm-side' },
+      ...own,
+      { label: '마진 모드', value: orderMarginMode === 'cross' ? '교차' : '격리' },
+      { label: '레버리지', value: `${selectedLeverage}x`, testID: 'order-confirm-leverage' },
+      { label: '주문 금액', value: formatEnteredAmount(amount, 'USD'), testID: 'order-confirm-amount' },
+      { label: '예상 수량', value: selectedQuantity ? `${formatDisplayDecimal(selectedQuantity)} ${baseSymbol}` : '-', testID: 'order-confirm-quantity' },
+      ...(deferred ? [{ label: '등록 시 예약 담보', value: '없음', testID: 'order-confirm-reserved' }] : []),
+      { label: `${expected} 수수료`, value: estimatedFee === null ? '-' : `$${formatUsd(estimatedFee)}`, testID: 'order-confirm-fee' },
+      // A Cross entry has no liquidation price of its own.
+      ...(estimatedLiquidation ? [{ label: `${expected} 청산가`, value: estimatedLiquidation, testID: 'order-confirm-liquidation' }] : []),
+      { label: `${expected} 증거금`, value: estimatedMargin ? `$${formatUsd(estimatedMargin)}` : '-', testID: 'order-confirm-total', strong: true },
+    ];
+  };
   const stackedControls = width / fontScale < 360;
   // "(Short)" cannot fit half the column at large fonts: the segment shows 롱/숏
   // (the spoken names keep Long/Short). This estimate only decides until the
@@ -1142,7 +1173,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       label={`${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]}`}
       testID="futures-submit"
       style={{ backgroundColor: orderDirection === 'long' ? BUY_COLOR : SELL_COLOR }}
-      onPress={submit}
+      onPress={requestEntry}
       state={
         mutation.isPending
           ? "loading"
@@ -1411,6 +1442,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                                 && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
                               collateralError={collateralShort ? COLLATERAL_SHORT : null}
                               footer={footerFigures}
+                              confirmRows={confirmRows}
                               onBusy={setLimitBusy} />
                           ) : method === 'conditional' ? (
                             <FuturesConditionalEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
@@ -1421,6 +1453,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                                 && !inputError && !pendingResult && !marginLocked && !leverageMutation.isPending
                                 && conditionalGate.state === 'ready' && conditionalGate.enabled}
                               footer={footerFigures}
+                              confirmRows={confirmRows}
                               onBusy={setConditionalBusy} />
                           ) : (
                             <OrderAsidePortal name="footer">
@@ -1528,6 +1561,20 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         </View>
         {tab === 'order' ? <FuturesFooter footerRef={footerRef} compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
       </KeyboardAvoidingView>
+      {method === 'market' ? (
+        <OrderConfirmSheet
+          confirm={confirm}
+          signature={entrySignature}
+          side={orderDirection === 'long' ? 'buy' : 'sell'}
+          title={`${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]} 확인`}
+          rows={confirmRows([{ label: '주문 유형', value: '시장가', testID: 'order-confirm-type' }])}
+          notes={['예상 수량과 금액은 현재 선물 Last로 계산했어요. 실제 체결가격과 증거금은 체결 시점에 정해져요.']}
+          confirmLabel={orderDirection === 'long' ? '롱 확인' : '숏 확인'}
+          blockedReason={allowed && entryGate.allowed && !inputError && !entryProblem ? null
+            : entryProblem ?? inputError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+          onConfirm={submit}
+        />
+      ) : null}
       <TpSlSheet target={focused && tpSlTarget?.accountId === accountId ? tpSlTarget : null} onClose={() => setTpSlTarget(null)} />
       <FuturesCloseSheet
         open={focused && !!closeTarget}

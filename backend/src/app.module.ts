@@ -19,6 +19,7 @@ import { FxModule } from './fx/fx.module';
 import { FuturesModule } from './futures/futures.module';
 import { HomeModule } from './home/home.module';
 import { InquiriesModule } from './inquiries/inquiries.module';
+import { MarketFavoritesModule } from './market-favorites/market-favorites.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OperatorModule } from './operator/operator.module';
 import { OpsModule } from './ops/ops.module';
@@ -56,6 +57,7 @@ import { WalletsModule } from './wallets/wallets.module';
     ConditionalModule,
     HomeModule,
     InquiriesModule,
+    MarketFavoritesModule,
     NotificationsModule,
     AppReleaseModule,
     PendingOrderEventsModule,

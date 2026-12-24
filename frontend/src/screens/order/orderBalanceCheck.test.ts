@@ -18,7 +18,7 @@ describe('spot buy: insufficient balance while typing (server still decides)', (
     await h.input(amount, '100');
     assert.equal(shortage(h)?.props.children, '잔액이 부족합니다.', '100 + 0.1 fee > 100 available');
     assert.equal(h.node(submit).props.state, 'disabled');
-    await h.press(submit);
+    await h.submit(submit);
     assert.equal(h.requests.length, 0, 'no quote or order is sent');
     await h.input(amount, '99');
     assert.equal(shortage(h) === undefined, true, 'correcting the amount clears it');

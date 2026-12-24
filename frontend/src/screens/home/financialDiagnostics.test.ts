@@ -338,12 +338,12 @@ it('Order concurrent generic position and wallet integrity errors select only th
 for (const stage of ['quote', 'create']) for (const role of ['user', 'operator', 'admin']) it(`existing ${stage} mutation wiring preserves ${role} gate and clears after success`, async t => {
   const h = inlineTradingHarness(); h.role = role; const error = failure(`order-${stage}-request`);
   h[stage === 'quote' ? 'quoteFailure' : 'failure'] = error;
-  t.after(h.close); await h.mount(); await h.input(TEST_IDS.order.quantityInput, '1'); await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+  t.after(h.close); await h.mount(); await h.input(TEST_IDS.order.quantityInput, '1'); await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
   assert.ok(h.renderer.root.findAll((node: any) => node.type.name === 'AdminDiagnosticPanel').some((node: any) => node.props.error === error));
   assert.equal(Boolean(h.node('admin-diagnostic-panel')), role === 'admin'); await expandPanels(h);
   assert.doesNotMatch(renderedText(h), forbidden);
   if (role === 'admin') assert.ok(renderedText(h).includes(`order-${stage}-request`));
-  h.quoteFailure = null; h.failure = null; await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+  h.quoteFailure = null; h.failure = null; await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
   assert.equal(h.node('admin-diagnostic-panel') === undefined, true); assert.equal(h.success().visible, true);
 });
 
@@ -412,7 +412,7 @@ for (const kind of ['timeout', 'network', 'contract']) for (const role of ['user
 for (const stage of ['quote', 'execute']) it(`order timeout at ${stage}: client observations never assert server execution failure`, async t => {
   const h = inlineTradingHarness(); h.role = 'admin'; t.after(h.close);
   h[stage === 'quote' ? 'quoteFailure' : 'failure'] = { isAxiosError: true, code: 'ECONNABORTED', message: 'Bearer fake-only-token' };
-  await h.mount(); await h.input(TEST_IDS.order.quantityInput, '100'); await h.press(TEST_IDS.order.executeSubmit); await h.flush(); await expandPanels(h);
+  await h.mount(); await h.input(TEST_IDS.order.quantityInput, '100'); await h.submit(TEST_IDS.order.executeSubmit); await h.flush(); await expandPanels(h);
   const before = h.requests.length;
   assert.equal(before, stage === 'quote' ? 1 : 2);
   assert.match(renderedText(h), /request_transport/); assert.doesNotMatch(renderedText(h), /Backend Exception|fake-only-token/);
@@ -420,7 +420,7 @@ for (const stage of ['quote', 'execute']) it(`order timeout at ${stage}: client 
   if (stage === 'execute') {
     assert.match(renderedText(h), /주문 결과를 확인하지 못했습니다/);
     const key = h.requests[1].body.idempotencyKey;
-    h.failure = null; await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+    h.failure = null; await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
     assert.equal(h.requests.length, before + 1); assert.equal(h.requests[2].body.idempotencyKey, key);
   }
 });
@@ -437,7 +437,7 @@ for (const stage of ['quote', 'execute']) it(`order ${stage} response validation
   const h = inlineTradingHarness(); h.role = 'admin'; t.after(h.close);
   if (stage === 'quote') h.quoteOverride = { quoteId: '' };
   else h.createOverride = { execution: { state: 'unexpected' } };
-  await h.mount(); await h.input(TEST_IDS.order.quantityInput, '100'); await h.press(TEST_IDS.order.executeSubmit); await h.flush(); await expandPanels(h);
+  await h.mount(); await h.input(TEST_IDS.order.quantityInput, '100'); await h.submit(TEST_IDS.order.executeSubmit); await h.flush(); await expandPanels(h);
   assert.match(renderedText(h), /response_validation/);
   assert.match(renderedText(h), stage === 'quote' ? /frontend\/src\/features\/order\/validateOrderQuote\.ts/ : /frontend\/src\/features\/order\/mapper\.ts/);
   assert.match(renderedText(h), stage === 'quote' ? /not_submitted/ : /unknown/);
@@ -445,7 +445,7 @@ for (const stage of ['quote', 'execute']) it(`order ${stage} response validation
   assert.equal(h.requests.length, stage === 'quote' ? 1 : 2);
   if (stage === 'execute') {
     assert.match(renderedText(h), /주문 결과를 확인할 수 없습니다/);
-    await h.press(TEST_IDS.order.executeSubmit); await h.flush();
+    await h.submit(TEST_IDS.order.executeSubmit); await h.flush();
     assert.equal(h.requests.length, 2, 'existing completed-action fence prevents a duplicate command');
   }
 });

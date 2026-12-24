@@ -100,7 +100,7 @@ describe('SELL condition (KRX, crypto)', () => {
       expectText(h, /감시 중에는 수량을 예약하지 않아요/);
       await h.press('sell-condition-trigger-price-info-sheet-close');
       expectNoText(h, /감시 중에는 수량을 예약하지 않아요/);
-      await h.press('sell-intent-submit'); await h.flush();
+      await h.submit('sell-intent-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].url, `/trading-accounts/${accountId}/conditional-sell-orders`);
       const body = h.requests[0].body;
@@ -136,7 +136,7 @@ describe('SELL condition (KRX, crypto)', () => {
     await h.input('sell-condition-quantity', '4.5');
     expectText(h, /보유 수량\(4\)을 넘을 수 없어요/);
     assert.equal(h.node('sell-intent-submit').props.state, 'disabled');
-    await h.press('sell-intent-submit');
+    await h.submit('sell-intent-submit');
     assert.equal(h.requests.length, 0);
   });
 
@@ -150,14 +150,14 @@ describe('SELL condition (KRX, crypto)', () => {
     await h.input('sell-condition-trigger-price', '700');
     await h.input('sell-condition-quantity', '2');
     h.sellFailure = new Error('socket hang up');
-    await h.press('sell-intent-submit'); await h.flush();
+    await h.submit('sell-intent-submit'); await h.flush();
     expectText(h, /등록 결과를 확인하지 못했어요/);
     assert.equal(h.node('sell-intent-submit').props.label, '같은 내용으로 다시 확인');
-    await h.press('sell-intent-submit'); await h.flush();
+    await h.submit('sell-intent-submit'); await h.flush();
     assert.deepEqual(h.requests[1].body, h.requests[0].body);
     await h.input('sell-condition-quantity', '3');
     h.sellFailure = null;
-    await h.press('sell-intent-submit'); await h.flush();
+    await h.submit('sell-intent-submit'); await h.flush();
     assert.notEqual(h.requests[2].body.idempotencyKey, h.requests[0].body.idempotencyKey);
     assert.equal(h.node('sell-intent-registered') !== undefined, true);
   });
@@ -202,11 +202,11 @@ describe('SELL condition (KRX, crypto)', () => {
     expectText(h, /^감시 조건 · 780 USD 이상 도달 시$/m);
     assert.equal(h.node('sell-intent-already-met') !== undefined, true);
     expectText(h, /^현재가가 매도 기준가를 지났어요\. 등록할 때 감시 방향을 다시 확인해요\.$/m);
-    await h.press('sell-intent-submit'); await h.flush();
+    await h.submit('sell-intent-submit'); await h.flush();
     assert.equal(h.requests.length, 0, 'the stale direction is never sent');
     expectText(h, /현재가가 바뀌어 감시 방향이 달라졌어요/);
     expectText(h, /^감시 조건 · 780 USD 이하 도달 시$/m);
-    await h.press('sell-intent-submit'); await h.flush();
+    await h.submit('sell-intent-submit'); await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.requests[0].body.triggerCondition, 'at_or_below');
   });
@@ -544,7 +544,7 @@ describe('KRX LOC SELL and available quantity', () => {
     expectText(h, /매도 가능 수량\(4\)만 접수돼요/);
     h.quoteOverride = { quantity: '4.000000', limitOnClose: preview,
       quantityAdjustment: { reason: 'available_quantity', requestedQuantity: '10.000000', acceptedQuantity: '4.000000', availableQuantity: '4.000000' } };
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     const [quote, create] = h.requests;
     assert.deepEqual({ side: quote.body.side, quantity: quote.body.quantity, limitOnClose: quote.body.limitOnClose }, { side: 'sell', quantity: '10', limitOnClose: true });
     assert.equal(create.body.quantity, '4.000000', 'the server-accepted quantity');

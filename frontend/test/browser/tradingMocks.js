@@ -517,6 +517,7 @@ export const apiClient = {
     }
     if (parts[1] === 'trading-accounts')
       return response({ ...account, feePolicy: { tradeFeeRate: '0.001' } });
+    if (path === '/market-favorites') return response({ assetIds: [], futuresInstrumentIds: [] });
     throw Error('Unexpected fixture read ' + path);
   },
   async post(path, body) {

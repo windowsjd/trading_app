@@ -26,7 +26,7 @@ for (const accountId of ['general', 'season']) {
       assert.match(h.node(input).props.accessibilityLabel, /매수 금액 USD/);
       await h.input(input, '100');
       assert.match(json(h), /매수 원금|예상 수량/);
-      await h.press(submit);
+      await h.submit(submit);
       await h.flush();
       assert.equal(h.requests.length, 2);
       for (const r of h.requests) {
@@ -60,11 +60,11 @@ for (const accountId of ['general', 'season']) {
       await h.input(TEST_IDS.order.limitPriceInput, '70000');
       assert.equal(h.node(submit).props.state, 'disabled');
       assert.match(json(h), /소수점 수량은 시장가만/);
-      await h.press(submit);
+      await h.submit(submit);
       assert.equal(h.requests.length, 0);
       await h.input(input, '1.000000');
       assert.notEqual(h.node(submit).props.state, 'disabled');
-      await h.press(submit);
+      await h.submit(submit);
       await h.flush();
       assert.equal(h.requests[0].body.quantity, '1.000000');
       assert.equal(h.requests[0].body.amount, undefined);
@@ -110,7 +110,7 @@ for (const accountId of ['general', 'season']) {
       assert.equal(h.node(submit).props.state, 'disabled');
       await h.input(input, '1');
       assert.notEqual(h.node(submit).props.state, 'disabled');
-      await h.press(submit);
+      await h.submit(submit);
       await h.flush();
       assert.deepEqual([h.requests[0].body.side, h.requests[0].body.orderType, h.requests[0].body.quantity], ['sell', 'limit', '1']);
       assert.equal(h.success().payload.execution.state, 'submitted', 'registered to wait, not filled');
@@ -136,7 +136,7 @@ for (const failure of ['missing-price', 'stale-price', 'fee']) {
     // A ratio pick cannot size it (no usable price) and says why; typing still quotes.
     if (failure !== 'fee')
       assert.match(h.node('order-ratio-50').props.accessibilityHint ?? '', /현재가가 없어|시세가 오래되어/);
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 2);
     assert.equal(h.requests[0].body.quantity, '2');
@@ -156,7 +156,7 @@ for (const code of [
     await h.mount();
     t.after(h.close);
     await h.input(input, '2');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.success().visible, false);
@@ -190,7 +190,7 @@ test('a quote for another amount cannot create, while a server quantity differin
   await h.mount();
   t.after(h.close);
   await h.input(input, '100');
-  await h.press(submit);
+  await h.submit(submit);
   await h.flush();
   assert.equal(h.requests.length, 1);
   assert.match(json(h), /견적이 일치하지 않습니다/);
@@ -203,7 +203,7 @@ for (const quantity of ['0', '-1', 'NaN', 'Infinity']) {
     await h.mount();
     t.after(h.close);
     await h.input(input, '100');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 1);
     assert.match(json(h), /견적이 일치하지 않습니다/);

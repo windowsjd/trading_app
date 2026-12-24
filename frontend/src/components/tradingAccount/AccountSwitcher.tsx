@@ -91,6 +91,12 @@ type Props = {
    * native header bar (homeSeasonHeaderLayout).
    */
   seasonPeriodCaps?: { title: number; period: number };
+  /**
+   * The caller's own control instead of a trigger drawn here (MY's 투자 모드
+   * box, 2026-12-24). Its press opens this same sheet, reads the account list
+   * again after it failed, and is undefined while the list loads.
+   */
+  trigger?: (onPress: (() => void) | undefined) => React.ReactNode;
 };
 
 /**
@@ -120,6 +126,7 @@ export default function AccountSwitcher({
   titleFontCap = HOME_TITLE_FONT_CAP,
   changeFontCap = HOME_ACCOUNT_CHANGE_FONT_CAP,
   seasonPeriodCaps,
+  trigger,
 }: Props) {
   const {
     historyOnly,
@@ -163,7 +170,84 @@ export default function AccountSwitcher({
   // until the server has actually answered with the created account.
   const startGeneral = useOpenGeneralAccount({ onOpened: switched });
 
+  const sheet = (
+    <BottomSheetBackdrop visible={open} onClose={() => setOpen(false)}>
+      <ScrollView
+        testID={TEST_IDS.tradingAccount.switcherSheet}
+        style={{ maxHeight: accountSheetMaxHeight(height, insets) }}
+      >
+        <Text style={styles.sheetTitle}>투자 계정 선택</Text>
+        <Text style={styles.sheetHelp}>
+          계정마다 지갑, 보유 종목, 주문, 수익률이 완전히 분리되어 있습니다.
+        </Text>
+        {accounts.filter(isSwitchableAccount).map((account) => (
+          <AccountRow
+            key={account.id}
+            account={account}
+            selected={account.id === selectedAccountId}
+            onSelect={() => {
+              if (account.id === selectedAccountId) {
+                setOpen(false);
+                return;
+              }
+              selectAccount(account.id);
+              switched();
+            }}
+          />
+        ))}
+
+        {!accounts.some(account => account.mode === 'beginner') ? (
+          <View style={styles.startBox}>
+            <BeginnerAccountEntry onEntered={switched} />
+          </View>
+        ) : null}
+
+        {seasonJoin.kind === 'available' ? (
+          <View style={[styles.startRow, styles.seasonJoinBox]}>
+            <SeasonTitle style={styles.rowTitle} name={seasonJoin.seasonName} displayBadge={seasonJoin.displayBadge} />
+            <Text style={styles.rowSubtitle}>현재 진행 중인 시즌입니다.</Text>
+            <Text style={styles.rowSubtitle}>아직 참가하지 않았습니다.</Text>
+            <CTAButton
+              testID={TEST_IDS.tradingAccount.switcherSeasonJoin}
+              label="시즌 참가하기"
+              onPress={() => {
+                setOpen(false);
+                rootNavigation.navigate('SeasonJoin');
+              }}
+            />
+          </View>
+        ) : null}
+
+        {/* The same card as 초보모드: title, its sentence, one full-width CTA. */}
+        {!hasGeneralAccount(accounts) ? (
+          <View style={styles.startBox}>
+            <ModeEntryCard
+              testID="general-account-entry"
+              title="일반모드"
+              description={GENERAL_MODE_DESCRIPTION}
+              actionTestID={TEST_IDS.tradingAccount.switcherStartGeneral}
+              actionLabel="일반모드 계정만들기"
+              pending={startGeneral.isPending}
+              onPress={startGeneral.start}
+              error={startGeneral.error}
+              errorTestID={TEST_IDS.tradingAccount.switcherStartGeneralError}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+    </BottomSheetBackdrop>
+  );
+
   if (historyOnly) return <Text>지난 시즌 기록 · {selectedAccount?.season?.seasonName}</Text>;
+
+  if (trigger) {
+    return (
+      <>
+        {trigger(isLoading ? undefined : isError ? () => void refetchAccounts() : () => setOpen(true))}
+        {sheet}
+      </>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -280,72 +364,7 @@ export default function AccountSwitcher({
           </View>
         </ActionPressable>
       )}
-
-      <BottomSheetBackdrop visible={open} onClose={() => setOpen(false)}>
-        <ScrollView
-          testID={TEST_IDS.tradingAccount.switcherSheet}
-          style={{ maxHeight: accountSheetMaxHeight(height, insets) }}
-        >
-          <Text style={styles.sheetTitle}>투자 계정 선택</Text>
-          <Text style={styles.sheetHelp}>
-            계정마다 지갑, 보유 종목, 주문, 수익률이 완전히 분리되어 있습니다.
-          </Text>
-          {accounts.filter(isSwitchableAccount).map((account) => (
-            <AccountRow
-              key={account.id}
-              account={account}
-              selected={account.id === selectedAccountId}
-              onSelect={() => {
-                if (account.id === selectedAccountId) {
-                  setOpen(false);
-                  return;
-                }
-                selectAccount(account.id);
-                switched();
-              }}
-            />
-          ))}
-
-          {!accounts.some(account => account.mode === 'beginner') ? (
-            <View style={styles.startBox}>
-              <BeginnerAccountEntry onEntered={switched} />
-            </View>
-          ) : null}
-
-          {seasonJoin.kind === 'available' ? (
-            <View style={[styles.startRow, styles.seasonJoinBox]}>
-              <SeasonTitle style={styles.rowTitle} name={seasonJoin.seasonName} displayBadge={seasonJoin.displayBadge} />
-              <Text style={styles.rowSubtitle}>현재 진행 중인 시즌입니다.</Text>
-              <Text style={styles.rowSubtitle}>아직 참가하지 않았습니다.</Text>
-              <CTAButton
-                testID={TEST_IDS.tradingAccount.switcherSeasonJoin}
-                label="시즌 참가하기"
-                onPress={() => {
-                  setOpen(false);
-                  rootNavigation.navigate('SeasonJoin');
-                }}
-              />
-            </View>
-          ) : null}
-
-          {/* The same card as 초보모드: title, its sentence, one full-width CTA. */}
-          {!hasGeneralAccount(accounts) ? (
-            <View style={styles.startBox}>
-              <ModeEntryCard
-                testID="general-account-entry"
-                title="일반모드"
-                description={GENERAL_MODE_DESCRIPTION}
-                actionTestID={TEST_IDS.tradingAccount.switcherStartGeneral}
-                actionLabel="일반모드 계정만들기"
-                pending={startGeneral.isPending}
-                onPress={startGeneral.start}
-                error={startGeneral.error}
-                errorTestID={TEST_IDS.tradingAccount.switcherStartGeneralError}
-              />
-            </View>
-          ) : null}
-        </ScrollView>
-      </BottomSheetBackdrop>
+      {sheet}
     </>
   );
 }

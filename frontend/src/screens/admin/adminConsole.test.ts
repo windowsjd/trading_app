@@ -108,14 +108,15 @@ function adminHarness(options: { role?: string; meError?: unknown } = {}) {
 }
 
 describe('관리자 전용 콘솔 (admin only)', () => {
-  it('lists only 공지사항 관리 for an admin and opens it', async (t) => {
+  it('lists 공지사항 관리 and 신고내역 관리 for an admin and opens them', async (t) => {
     const h = adminHarness();
     await h.mount('console'); t.after(h.close);
     assert.equal(h.has('admin-console-screen'), true);
     const buttons = h.renderer.root.findAll((node: any) => node.type === 'Pressable');
-    assert.deepEqual(buttons.map((node: any) => node.props.testID), ['admin-console-notices'], 'nothing unbuilt is offered');
+    assert.deepEqual(buttons.map((node: any) => node.props.testID), ['admin-console-notices', 'admin-console-reports'], 'nothing unbuilt is offered');
     await h.press('admin-console-notices');
-    assert.deepEqual(h.navigations, [['AdminNotices']]);
+    await h.press('admin-console-reports');
+    assert.deepEqual(h.navigations, [['AdminNotices'], ['AdminReports']]);
   });
 
   for (const options of [{ role: 'operator' }, { role: 'user' }, { meError: httpError(500) }]) {

@@ -248,7 +248,7 @@ for (const accountId of ["A", "B"])
           // $127.50 at Futures Last 102 is 1.25 contracts.
           await h.amount("127.5");
           assert.equal(h.node("futures-submit").props.state, "enabled");
-          await h.press("futures-submit");
+          await h.submit("futures-submit");
           assert.equal(h.requests.length, 1);
           const request = h.requests[0];
           assert.equal(
@@ -283,7 +283,7 @@ for (const marginMode of ["isolated", "cross"]) {
     assert.equal(h.leverage(), "37x");
     assert.match(words(h.node("futures-position-add-hint")), /보유 숏 포지션에 추가/);
     await h.amount("51");
-    await h.press("futures-submit");
+    await h.submit("futures-submit");
     assert.deepEqual(
       [h.requests[0].body.operation, h.requests[0].body.positionId, h.requests[0].body.direction, h.requests[0].body.leverage, h.requests[0].body.marginMode],
       ["increase", "A:position", "short", 37, marginMode],
@@ -335,8 +335,8 @@ test("uncertain execution retries its committed idempotency key; duplicate click
   await h.amount("102");
   h.failure = new Error("network");
   h.gate = deferred();
-  await h.press("futures-submit");
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
+  await h.submit("futures-submit");
   assert.equal(h.requests.length, 1);
   h.gate.resolve();
   await h.flush();
@@ -352,7 +352,7 @@ test("route-bound account and scope epoch suppress a late A mutation after A→B
   t.after(h.close);
   await h.amount("102");
   h.gate = deferred();
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
   h.accountId = "B";
   await h.update();
   assert.match(h.text(), /선택한 계정이 변경/);
@@ -373,7 +373,7 @@ test("logout/login generation suppresses old success and cache invalidation", as
   t.after(h.close);
   await h.amount("102");
   h.gate = deferred();
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
   h.session++;
   h.gate.resolve();
   await h.flush();
@@ -395,7 +395,7 @@ test("uncertain open replays the original command after poll shows a position an
   t.after(h.close);
   await h.amount("102");
   h.failure = new Error("lost response");
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
   h.options.position = true;
   h.options.mode = "DISABLED";
   await h.client.invalidateQueries();
@@ -413,11 +413,11 @@ test("opening with no free collateral is refused on press; reduce and unknown co
   t.after(h.close);
   await h.amount("102");
   assert.equal(h.node("futures-submit").props.state, "enabled");
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
   assert.equal(h.requests.length, 0);
   assert.equal(h.node("futures-order-notice")?.props.children, "사용 가능한 담보가 부족합니다. 주문 금액이나 레버리지를 조정해주세요.");
   assert.equal(h.node("futures-submit").props.state, "enabled");
-  await h.press("futures-submit");
+  await h.submit("futures-submit");
   assert.equal(h.requests.length, 0, "the server is never asked for a certain rejection");
   const unknown = futuresHarness({ freeCollateral: null });
   await unknown.start();

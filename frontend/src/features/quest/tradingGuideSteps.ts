@@ -26,7 +26,7 @@ const amount: TradingGuideStep = { screen: 'order', target: 'order-input', targe
   body: '사용 가능한 잔액 안에서 실습할 금액이나 수량을 입력하거나 아래 비율로 정해 주세요. 수수료도 필요해요.',
   pendingHint: '금액이나 수량을 입력하면 다음을 누를 수 있어요.', next: true };
 const preview: TradingGuideStep = { screen: 'order', target: 'order-preview', title: '금액과 수수료 확인', body: '예상 금액과 거래 수수료를 확인해 주세요. 시장가의 최종 가격과 수수료는 실행 시 확정돼요.', next: true };
-const submit: TradingGuideStep = { screen: 'order', target: 'order-submit', title: '주문 실행', body: '화면의 주문 버튼으로 실행해 주세요. 실패하거나 시세를 확인할 수 없으면 화면 안내에 따라 다시 확인해 주세요.' };
+const submit: TradingGuideStep = { screen: 'order', target: 'order-submit', title: '주문 실행', body: '화면의 주문 버튼을 누르고, 열린 확인 화면에서 내용을 본 뒤 확인을 눌러 실행해 주세요. 실패하거나 시세를 확인할 수 없으면 화면 안내에 따라 다시 확인해 주세요.' };
 // Holdings (and their 익절/손절 설정) are on the order screen's 보유 tab
 // (2026-12-24), the current asset pinned at its top, for stocks and crypto alike.
 const holdings: TradingGuideStep = { screen: 'order', target: 'asset-holdings', title: '보유종목과 수익률', body: '보유 탭 맨 위의 현재 종목에서 보유수량과 수익률을 확인해 주세요. 수익률은 가격과 수수료에 따라 음수일 수도 있어요. 표시를 확인한 뒤 다음을 눌러 주세요.', next: true };
@@ -39,7 +39,7 @@ const futures = (short: boolean): TradingGuideStep[] => [
   { screen: 'futures', target: 'futures-direction', title: short ? 'Short · 숏' : 'Long · 롱', body: short ? '숏은 가격이 하락하면 이익, 상승하면 손실이 발생해요. Short를 선택해 주세요.' : '롱은 가격이 상승하면 이익, 하락하면 손실이 발생해요. Long을 선택해 주세요.', next: true },
   { screen: 'futures', target: 'futures-margin', title: '레버리지와 격리마진', body: '증거금·레버리지 버튼(예: 격리 · 1x)을 눌러 정해요. 낮은 레버리지(예: 2배)와 Isolated 격리마진을 권장해요. 적은 증거금으로 큰 포지션을 만들 수 있지만 손실과 청산 위험도 커져요.', next: true },
   { screen: 'futures', target: 'futures-submit', targets: ['futures-submit', 'futures-amount', 'futures-ratio'], title: '포지션 진입',
-    body: '주문 금액을 입력하거나 비율로 정하고 수량·증거금·수수료를 확인한 뒤 진입해 주세요. 이 실습은 1배보다 높은 레버리지로 진입해야 해요.' },
+    body: '주문 금액을 입력하거나 비율로 정하고 수량·증거금·수수료를 확인한 뒤 진입 버튼을 누르고, 열린 확인 화면에서 확인을 눌러 주세요. 이 실습은 1배보다 높은 레버리지로 진입해야 해요.' },
   { screen: 'futures', target: 'futures-position', title: '손익과 청산가격', body: '포지션 탭에서 같은 포지션의 미실현손익과 청산가격을 확인해 주세요. 포지션 종료를 누르고, 열린 화면에서 100%로 포지션 종료를 실행해 주세요. 강제청산은 종료 실습에 포함되지 않아요.' },
 ];
 export const TRADING_GUIDE_STEPS: Record<TradingQuestKey, TradingGuideStep[]> = {

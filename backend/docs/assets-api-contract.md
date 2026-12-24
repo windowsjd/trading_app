@@ -518,6 +518,9 @@ new result with optional `sortRefresh=true` (only valid with sorting, offset 0,
 and no `sortSnapshot`). Ordinary first-page requests with the same public filters
 reuse a result for at most two seconds; this reuse window is separate from the
 ten-minute continuation lifetime. User ID, offset and limit are not result identity.
+`favoritesOnly=true` (2026-12-24, signed-in only) narrows that same shared result to
+the caller's favorites before paging and is not result identity either
+([market favorites](market-favorites-contract.md)).
 Authentication still applies. The existing Redis connection shares snapshots
 across instances when configured; both Redis and the process cache retain at most
 200 results, with oldest-created eviction. Expiry or eviction can require a restart

@@ -70,7 +70,9 @@ it('the logo keeps one 40 dp circle that nothing leaves, beside names that wrap 
   const icon = flatten(r.node('market-logo-btc-image').props.style);
   assert.deepEqual([icon.width, icon.height, r.node('market-logo-btc-image').props.resizeMode], [40, 40, 'contain']);
   // Names take the room beside the circle and wrap (no line limit); the price column wraps below when needed.
-  const identity = r.node('market-name-long').parent;
+  const nameRow = r.node('market-name-long').parent;
+  assert.deepEqual([flatten(nameRow.props.style).minWidth, flatten(r.node('market-name-long').props.style).flexShrink], [0, 1]);
+  const identity = nameRow.parent;
   const leading = identity.parent;
   assert.deepEqual([flatten(identity.props.style).flex, flatten(identity.props.style).minWidth], [1, 0]);
   assert.deepEqual([flatten(leading.props.style).flexDirection, flatten(leading.props.style).minWidth], ['row', 0]);

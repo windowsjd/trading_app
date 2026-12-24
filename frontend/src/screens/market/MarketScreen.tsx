@@ -4,6 +4,8 @@ import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import { FuturesMarketControls, FuturesMarketRows, useFuturesMarket } from './FuturesMarketList';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import MarketSortControl from '../../features/market/MarketSortControl';
+import { FavoritesFilterButton } from '../../features/market/FavoriteStar';
+import { favoriteState, useMarketFavorites } from '../../features/market/useMarketFavorites';
 import { marketSortParams, nextMarketPage, type MarketSort } from '../../features/market/marketSort';
 import { semantic } from '../../theme/tokens';
 import { getHeaderScreenContentStyle, SCREEN_SECTION_GAP } from '../../theme/screenLayout';
@@ -12,6 +14,7 @@ import { getMarketSessionDisplay } from '../../features/market/marketPresentatio
 import { useAdminDiagnostics } from '../../features/auth/useAdminDiagnostics';
 import { GUEST_LIST_REFRESH_MS, guestRefetchInterval, isGuestBrowsing, isGuestSignInRequired, retryGuestRead } from '../../features/auth/guestBrowsing';
 import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
+import GuestSignInSheet from '../../components/guest/GuestSignInSheet';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -20,13 +23,14 @@ import {
   FlatList,
   Keyboard,
   Platform,
+  useWindowDimensions,
 } from '../../theme/native';
 import ActionPressable from '../../components/common/ActionPressable';
 import { filterChip } from '../../theme/controlStyles';
 import { useMarketAssetSearch } from '../../features/market/useMarketAssetSearch';
 import MarketSearchField from './MarketSearchField';
 import SegmentedControl from '../../components/common/SegmentedControl';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 
 import type { MarketScreenProps } from '../../app/navigation/types';
@@ -76,6 +80,9 @@ export default function MarketScreen({ navigation, route }: Props) {
   // request (Home's 마켓으로 이동, a guide) shows that market's list instead.
   const [searchText, setSearchText] = useState('');
   const [searchAll, setSearchAll] = useState(false);
+  // The star filter covers every market, the search and 선물 alike, like the sort.
+  const favorites = useMarketFavorites(focused);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   // Consume each explicit navigation intent. Clearing it also lets a later
   // visit request the same category after the user has changed tabs manually.
   useEffect(() => {
@@ -85,9 +92,11 @@ export default function MarketScreen({ navigation, route }: Props) {
       Keyboard.dismiss();
       setSearchText('');
       setSearchAll(false);
+      setFavoritesOnly(false);
       navigation.setParams({ assetType: undefined });
     }
   }, [route?.params?.assetType, navigation]);
+  const { fontScale } = useWindowDimensions();
   const [sort, setSort] = useState<MarketSort>('turnover_desc');
   const futuresMarket = selectedTab === 'crypto' && cryptoProduct === 'futures';
   const typed = searchText.trim();
@@ -106,6 +115,9 @@ export default function MarketScreen({ navigation, route }: Props) {
   const [futuresRefresh, setFuturesRefresh] = useState(0);
   useTradingGuideFacts({ screen: 'market', accountId: guide?.active?.accountId ?? '', assetType: selectedTab });
   const sortParams = marketSortParams(sort);
+  // Part of the request, not a filter of the loaded rows: the server picks the
+  // favorites out of the whole market, then sorts, pages and counts those.
+  const favoritesParam = favoritesOnly ? { favoritesOnly } : {};
   const refreshSort = useRef(false);
   const wsUrl = useMemo(() => buildWsUrl('/api/v1/ws'), []);
 
@@ -116,6 +128,7 @@ export default function MarketScreen({ navigation, route }: Props) {
       withPrice: true,
       limit: 20,
       offset: 0,
+      ...favoritesParam,
     }),
     queryFn: ({ pageParam }) =>
       getAssets({
@@ -126,6 +139,7 @@ export default function MarketScreen({ navigation, route }: Props) {
         withPrice: true,
         offset: pageParam.offset,
         limit: 20,
+        ...favoritesParam,
       }),
     getNextPageParam: nextMarketPage,
     initialPageParam: { offset: 0 },
@@ -143,6 +157,7 @@ export default function MarketScreen({ navigation, route }: Props) {
     enabled: searching && query.length > 0 && (!guest || focused),
     refetchInterval: guestRefetchInterval(focused, GUEST_LIST_REFRESH_MS),
     keepResultsWhileTyping: true,
+    favoritesOnly,
   });
   const searchQuery = search.searchQuery;
   // Until the text pauses (or while another text's results stand in), the
@@ -154,6 +169,7 @@ export default function MarketScreen({ navigation, route }: Props) {
     [
       ...(searching ? [{ ...searchQuery, enabled: query.length > 0 }] : [marketQuery]),
       { isFetching: false, refetch: heldSpot.refetch, enabled: heldSpot.enabled },
+      { isFetching: false, refetch: favorites.refetch, enabled: !guest },
     ],
     () => {
       if (searching) search.refreshSort.current = true;
@@ -178,8 +194,21 @@ export default function MarketScreen({ navigation, route }: Props) {
   }, [marketQuery.data]);
 
   const searchItems = query ? search.items : [];
-  const rows = searching ? searchItems : items;
-  const assetIds = useMemo(() => rows.map((item) => item.id), [rows]);
+  const listed = searching ? searchItems : items;
+  // Under the filter a star taken off leaves at once; the server's list follows.
+  const favoriteAssetIds = favorites.assetIds;
+  const rows = useMemo(() => (favoritesOnly && favoriteAssetIds ? listed.filter((item) => favoriteAssetIds.has(item.id)) : listed),
+    [favoritesOnly, favoriteAssetIds, listed]);
+  // The market's status is told by its rows; without any favorite in this
+  // market, one of its own rows is read (and subscribed) for it.
+  const statusQuery = useQuery({
+    queryKey: QUERY_KEYS.market.assetPreview({ assetType: selectedTab, ...sortParams, withPrice: true, limit: 1, offset: 0 }),
+    queryFn: () => getAssets({ assetType: selectedTab, ...sortParams, withPrice: true, limit: 1, offset: 0 }),
+    enabled: favoritesOnly && focused && !futuresMarket && !searching && !!marketQuery.data && !items.length,
+  });
+  const statusRows = useMemo(() => (favoritesOnly && !searching && !items.length ? statusQuery.data?.assets ?? [] : []),
+    [favoritesOnly, searching, items.length, statusQuery.data]);
+  const assetIds = useMemo(() => (rows.length ? rows : statusRows).map((item) => item.id), [rows, statusRows]);
   const shownPages = searching ? searchQuery.data?.pages : marketQuery.data?.pages;
   const priceErrorsByAssetId = useMemo(
     () => new Map(
@@ -219,7 +248,18 @@ export default function MarketScreen({ navigation, route }: Props) {
       navigation.navigate('FuturesDetail', accountId ? { accountId, instrumentId } : { instrumentId }),
     [navigation],
   );
-  const futures = useFuturesMarket({ active: futuresMarket, sort, refreshVersion: futuresRefresh, onSelect: openFutures });
+  const futures = useFuturesMarket({ active: futuresMarket, sort, refreshVersion: futuresRefresh, onSelect: openFutures, favorites, favoritesOnly });
+
+  const { refetch: refetchFavorites, askSignIn } = favorites;
+  const toggleFavoritesOnly = useCallback(() => {
+    if (guest) {
+      askSignIn();
+      return;
+    }
+    // Read again with the filtered list, so stars changed on another device match it.
+    if (!favoritesOnly) void refetchFavorites({ cancelRefetch: false });
+    setFavoritesOnly(!favoritesOnly);
+  }, [askSignIn, favoritesOnly, guest, refetchFavorites]);
 
   const viewState = useMemo(() => {
     if (searching) {
@@ -228,18 +268,18 @@ export default function MarketScreen({ navigation, route }: Props) {
       if (searchQuery.isError && !searchQuery.data) {
         return isGuestSignInRequired(searchQuery.error) ? 'search_sign_in' : 'search_error';
       }
-      if (!searchItems.length) return searchPending ? 'search_loading' : 'search_empty';
+      if (!rows.length) return searchPending || searchQuery.hasNextPage ? 'search_loading' : 'search_empty';
       return 'search_ready';
     }
     if (marketQuery.isLoading) return 'market_loading';
     if (marketQuery.isError && !marketQuery.data) return 'market_error';
-    if (!items.length) return 'market_empty';
+    if (!rows.length) return marketQuery.hasNextPage ? 'market_loading' : 'market_empty';
     return 'market_ready';
-  }, [searching, query, searchQuery.isLoading, searchQuery.isError, searchQuery.data, searchQuery.error, searchItems.length, searchPending,
-    marketQuery.isLoading, marketQuery.isError, marketQuery.data, items.length]);
+  }, [searching, query, searchQuery.isLoading, searchQuery.isError, searchQuery.data, searchQuery.error, searchQuery.hasNextPage, searchPending,
+    marketQuery.isLoading, marketQuery.isError, marketQuery.data, marketQuery.hasNextPage, rows.length]);
   const pagedQuery = searching ? searchQuery : marketQuery;
   const scopeLabel = TABS.find((tab) => tab.key === selectedTab)?.label ?? '';
-  const sessionDisplay = getMarketSessionDisplay(selectedTab, items, tickersByAssetId);
+  const sessionDisplay = getMarketSessionDisplay(selectedTab, items.length ? items : statusRows, tickersByAssetId);
 
   // The market/product segments stay mounted while a market loads or fails, so
   // a first visit slides like a cached one. The list shows only the selected
@@ -283,7 +323,8 @@ export default function MarketScreen({ navigation, route }: Props) {
                   { key: 'futures', label: '선물', accessibilityLabel: '암호화폐 선물', testID: 'crypto-product-futures' },
                 ]} />
             ) : null}
-            {futuresMarket ? <FuturesMarketControls market={futures} sort={sort} onSortChange={setSort} /> : <>
+            {futuresMarket ? <FuturesMarketControls market={futures} sort={sort} onSortChange={setSort}
+              favoritesOnly={favoritesOnly} onToggleFavoritesOnly={toggleFavoritesOnly} /> : <>
             <MarketSearchField value={searchText} onChangeText={setSearchText} />
 
             <View style={styles.toolbar}>
@@ -305,12 +346,15 @@ export default function MarketScreen({ navigation, route }: Props) {
               ) : (
                 <Text
                   testID="market-session-summary"
-                  style={[styles.sessionSummary, { color: sessionDisplay.color }]}
+                  style={[styles.sessionSummary, { color: sessionDisplay.color, flexBasis: 72 * fontScale }]}
                 >
                   {sessionDisplay.label}
                 </Text>
               )}
-              <MarketSortControl value={sort} onChange={setSort} />
+              <View style={styles.listControls}>
+                <MarketSortControl value={sort} onChange={setSort} />
+                <FavoritesFilterButton on={favoritesOnly} onPress={toggleFavoritesOnly} />
+              </View>
             </View>
 
             {/* One screen-level notice; rows never repeat a connection error. */}
@@ -350,8 +394,8 @@ export default function MarketScreen({ navigation, route }: Props) {
           />
         ) : viewState === 'search_empty' ? (
           <EmptyState
-            title="검색 결과가 없습니다."
-            message={searchAll ? '다른 종목명 또는 심볼로 다시 검색해주세요.' : '다른 종목명이나 심볼, 또는 전체 시장에서 검색해 보세요.'}
+            title={favoritesOnly ? '즐겨찾기한 종목 중 검색 결과가 없습니다.' : '검색 결과가 없습니다.'}
+            message={favoritesOnly ? '오른쪽 위의 별을 다시 누르면 전체 종목에서 검색합니다.' : searchAll ? '다른 종목명 또는 심볼로 다시 검색해주세요.' : '다른 종목명이나 심볼, 또는 전체 시장에서 검색해 보세요.'}
           />
         ) : viewState === 'market_loading' ? (
           <View testID="market-list-loading" style={styles.listLoading}>
@@ -370,6 +414,11 @@ export default function MarketScreen({ navigation, route }: Props) {
             }}
             diagnosticError={marketQuery.error}
           />
+        ) : favoritesOnly ? (
+          <EmptyState
+            title="즐겨찾기한 종목이 없습니다."
+            message="종목 이름 옆의 별을 누르면 여기에서 모아 볼 수 있습니다."
+          />
         ) : (
           <EmptyState
             title="표시할 종목이 없습니다."
@@ -385,6 +434,8 @@ export default function MarketScreen({ navigation, route }: Props) {
             held={heldSpot.ids.has(item.id)}
             onPress={openAsset}
             last={index === rows.length - 1}
+            favorite={favoriteState(favorites, favoriteAssetIds, item.id)}
+            onToggleFavorite={favorites.toggleAsset}
           />
         )}
         ListFooterComponent={
@@ -401,6 +452,10 @@ export default function MarketScreen({ navigation, route }: Props) {
       />
     </View>
       </View>
+      {guest ? (
+        <GuestSignInSheet visible={favorites.signInAsked} onClose={favorites.closeSignIn} testID="market-favorites-sign-in"
+          message="로그인하면 종목을 즐겨찾기하고 모아 볼 수 있습니다." />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -433,6 +488,8 @@ const styles = StyleSheet.create({
   },
   inlineWarningText: { fontSize: 13, color: semantic.warning },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 8, rowGap: 0 },
+  // Dropdown, arrows, star: one group at the right, on its own line only when large text leaves no room.
+  listControls: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginLeft: 'auto' },
   sessionSummary: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   footerLoader: { paddingVertical: 16 },
   listLoading: { alignItems: 'center', padding: 24, gap: 14 },

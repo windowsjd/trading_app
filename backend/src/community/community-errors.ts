@@ -50,6 +50,7 @@ const ERRORS = {
   COMMUNITY_POST_NOT_FOUND: [404, 'Post not found.'],
   COMMUNITY_COMMENT_NOT_FOUND: [404, 'Comment not found.'],
   COMMUNITY_SANCTION_NOT_FOUND: [404, 'Restriction not found.'],
+  COMMUNITY_REPORT_NOT_FOUND: [404, 'Report not found.'],
   TARGET_USER_NOT_FOUND: [404, 'Target user not found.'],
   COMMUNITY_SELF_REACTION: [409, 'You cannot like your own post or comment.'],
   COMMUNITY_SELF_REPORT: [409, 'You cannot report your own post or comment.'],

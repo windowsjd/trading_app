@@ -25,14 +25,14 @@ type NamedStockType = 'us_stock' | 'domestic_stock';
 
 /** Every listed stock of one type in the search's sort (universes of 100 and 70; pages of 100). */
 async function fetchListedStocks(assetType: NamedStockType, sort: ReturnType<typeof marketSortParams>,
-  sortRefresh: boolean): Promise<ListedStocks> {
+  sortRefresh: boolean, favoritesOnly: boolean): Promise<ListedStocks> {
   const listed: ListedStocks = { assets: [], priceErrors: [] };
   let page: MarketPageParam | undefined = { offset: 0 };
   // Bounded: a runaway pagination can never loop the search.
   for (let index = 0; page && index < 5; index++) {
     const response = await getAssets({
       ...sort, sortSnapshot: page.sortSnapshot, sortRefresh: sortRefresh && index === 0,
-      assetType, withPrice: true, limit: 100, offset: page.offset,
+      assetType, withPrice: true, limit: 100, offset: page.offset, ...(favoritesOnly ? { favoritesOnly } : {}),
     });
     listed.assets.push(...response.assets);
     listed.priceErrors.push(...(response.priceErrors ?? []));
@@ -54,8 +54,11 @@ async function fetchListedStocks(assetType: NamedStockType, sort: ReturnType<typ
  * stocks (삼성전자, 현대차…) also lists those stocks first: the server knows
  * only English names and symbols, so they are taken from the whole US/KRX list
  * by market and symbol (koreanNameSearch).
+ *
+ * `favoritesOnly` asks the server for the member's favorites alone (the whole
+ * US/KRX list above too), so the search, sort and pages count only those.
  */
-export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetchInterval, keepResultsWhileTyping = false }: {
+export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetchInterval, keepResultsWhileTyping = false, favoritesOnly = false }: {
   scope: MarketSearchScope;
   searchText: string;
   sort: MarketSort;
@@ -63,9 +66,12 @@ export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetch
   /** Guest browsing's re-read of the focused search (no realtime socket). */
   refetchInterval?: false | ((query: { state: { error: unknown } }) => number | false);
   keepResultsWhileTyping?: boolean;
+  favoritesOnly?: boolean;
 }) {
   const queryClient = useQueryClient();
   const sortParams = marketSortParams(sort);
+  const favorites = favoritesOnly ? { favoritesOnly } : {};
+  const searchScope = `${scope}:${sortParams.sortBy}:${sortParams.sortOrder}:${favoritesOnly ? 'favorites' : 'all'}`;
   const refreshSort = useRef(false);
   const trimmedSearchText = searchText.trim();
   const assetType = scope === 'all' ? undefined : scope;
@@ -85,6 +91,7 @@ export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetch
       withPrice: true,
       limit: 20,
       offset: 0,
+      ...favorites,
     }),
     queryFn: async ({ pageParam }) => {
       const sortRefresh = refreshSort.current && pageParam.offset === 0;
@@ -97,13 +104,14 @@ export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetch
         withPrice: true,
         offset: pageParam.offset,
         limit: 20,
+        ...favorites,
       });
       if (pageParam.offset !== 0 || !koreanMatches.length) return page;
       const types = [...new Set(koreanMatches.map((match): NamedStockType => (match.market === 'KRX' ? 'domestic_stock' : 'us_stock')))];
       const lists = await Promise.all(types.map((type) => queryClient.fetchQuery({
-        queryKey: QUERY_KEYS.market.koreanNameIndex({ ...sortParams, assetType: type }),
+        queryKey: QUERY_KEYS.market.koreanNameIndex({ ...sortParams, assetType: type, ...favorites }),
         // A market not served to a guest adds no Korean-name matches.
-        queryFn: () => fetchListedStocks(type, sortParams, sortRefresh).catch((error: unknown) => {
+        queryFn: () => fetchListedStocks(type, sortParams, sortRefresh, favoritesOnly).catch((error: unknown) => {
           if (isGuestSignInRequired(error)) return { assets: [], priceErrors: [] };
           throw error;
         }),
@@ -117,10 +125,10 @@ export function useMarketAssetSearch({ scope, searchText, sort, enabled, refetch
     getNextPageParam: nextMarketPage,
     initialPageParam: { offset: 0 },
     enabled,
-    meta: { searchScope: `${scope}:${sortParams.sortBy}:${sortParams.sortOrder}`, searchText: trimmedSearchText },
+    meta: { searchScope, searchText: trimmedSearchText },
     ...(keepResultsWhileTyping ? {
       placeholderData: <T,>(previous: T | undefined, previousQuery?: { meta?: Record<string, unknown> }) =>
-        previousQuery?.meta?.searchText && previousQuery.meta.searchScope === `${scope}:${sortParams.sortBy}:${sortParams.sortOrder}`
+        previousQuery?.meta?.searchText && previousQuery.meta.searchScope === searchScope
           ? previous : undefined,
     } : {}),
     ...(isGuestBrowsing() ? { retry: retryGuestRead } : {}),

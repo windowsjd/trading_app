@@ -95,7 +95,7 @@ describe('order screen asset sheet', () => {
     assert.equal(h.node(submit).props.label, '매도');
     await h.selectOrderType('market');
     await h.input(qty, '0.5');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.match(h.requests[0].url, /\/trading-accounts\/general\//);
     assert.equal(h.requests[0].body.assetId, 'btc');
     assert.equal(h.requests[0].body.side, 'sell');
@@ -109,7 +109,7 @@ describe('order screen asset sheet', () => {
       .findAll((node: any) => typeof node.type === 'function' && typeof node.props.onReturnToAsset === 'function')
       .at(-1).props.onReturnToAsset();
     await h.input(qty, '1');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     await act(async () => h.success().onClose());
     assert.equal(h.success().visible, false);
     assert.deepEqual(h.navigation, [], 'the result closes over the same order screen');
@@ -120,7 +120,7 @@ describe('order screen asset sheet', () => {
     await h.update();
     await h.selectOrderType('market');
     await h.input(qty, '1');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.equal(h.success().visible, true);
     const moves = h.navigation.length;
     await act(async () => h.success().onClose());
@@ -135,7 +135,7 @@ describe('order screen asset sheet', () => {
     h.quoteGate = deferred();
     await h.mount(); t.after(h.close);
     await h.input(qty, '1');
-    await h.press(submit);
+    await h.submit(submit);
     await h.press('asset-change-pair'); await h.flush();
     await h.press(row('btc'));
     await h.update();

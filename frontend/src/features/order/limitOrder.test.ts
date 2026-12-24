@@ -133,7 +133,7 @@ test('getOrderSuccessDisplay surfaces reservation fields for submitted limit ord
   assert.equal(display.submittedAt, '2026-05-07 09:01');
   // Server-final decimal strings are only formatted, never recomputed.
   assert.equal(display.limitPrice, '50,000원');
-  assert.equal(display.reservedAmount, '150,150');
+  assert.equal(display.reservedAmount, '150,150원');
   assert.equal(display.quantity, '3');
 });
 
@@ -145,7 +145,7 @@ test('getOrderSuccessDisplay never shows execution amounts for an unfilled limit
   assert.equal(display.executedPrice, '-');
   assert.equal(display.executedAt, '-');
   // The reservation IS the order's monetary fact while it is unfilled.
-  assert.equal(display.reservedAmount, '150,150');
+  assert.equal(display.reservedAmount, '150,150원');
   assert.equal(display.reservationFeeRate, '0.001');
 });
 
@@ -197,12 +197,37 @@ test('executed market orders keep their real execution amounts', () => {
   } as CreateOrderDto);
 
   assert.equal(display.isSubmittedLimitOrder, false);
-  assert.equal(display.grossAmount, '150,000');
-  assert.equal(display.feeAmount, '150');
-  assert.equal(display.netAmount, '150,150');
+  assert.equal(display.grossAmount, '150,000원');
+  assert.equal(display.feeAmount, '150원');
+  assert.equal(display.netAmount, '150,150원');
   assert.equal(display.executedPrice, '50,000원');
   assert.equal(display.assetLabel, '삼성전자');
   assert.equal(display.executedAt, '2026-05-07 09:01');
+});
+
+test('success amounts carry the unit of the currency the server answered with', () => {
+  const result = (currencyCode?: string) => getOrderSuccessDisplay({
+    order: { orderId: 'order-3', side: 'sell', quantity: '1.5', asset: { id: 'asset-1', symbol: 'AAPL', name: 'Apple' } },
+    execution: {
+      state: 'executed', currencyCode, executedPrice: '210.55', executePrice: '210.55', quotedPrice: '210.50',
+      grossAmount: '315.825', feeAmount: '0.31', netAmount: '315.515', walletBalanceAfter: '1234.5', priceChangeBps: '2.3',
+    },
+  } as CreateOrderDto);
+
+  const usd = result('USD');
+  assert.deepEqual(
+    [usd.executedPrice, usd.quotedPrice, usd.executePrice, usd.feeAmount, usd.walletBalanceAfter],
+    ['$210.55', '$210.5', '$210.55', '$0.31', '$1,234.5'],
+  );
+  assert.match(usd.grossAmount, /^\$315\.8/u);
+  // Quantity and the price change are no money.
+  assert.equal(usd.quantity, '1.5');
+  assert.equal(usd.priceChangeBps, '2.3');
+
+  // No currency from the server: the plain number, never a guessed unit.
+  const unknown = result();
+  for (const value of [unknown.executedPrice, unknown.grossAmount, unknown.feeAmount, unknown.walletBalanceAfter, unknown.quotedPrice])
+    assert.match(value, /^[0-9,.]+$/u);
 });
 
 test('order asset labels keep non-numeric symbols', () => {
@@ -227,10 +252,10 @@ test('limit quote estimates come from the pinned quote basis and are labeled as 
   } as OrderQuoteDto);
 
   assert.ok(estimate);
-  assert.equal(estimate.estimatedGrossAmount, '150,000');
-  assert.equal(estimate.estimatedFeeAmount, '150');
+  assert.equal(estimate.estimatedGrossAmount, '150,000원');
+  assert.equal(estimate.estimatedFeeAmount, '150원');
   assert.equal(estimate.quotedFeeRate, '0.001');
-  assert.equal(estimate.reservedAmount, '150,150');
+  assert.equal(estimate.reservedAmount, '150,150원');
 });
 
 test('limit quote estimates are absent for a market quote', () => {
@@ -259,11 +284,11 @@ test('submitted limit success retains its quote snapshot until the sheet closes'
   assert.equal(success.data, submittedLimitResult);
   assert.equal(
     getLimitQuoteEstimateDisplay(success.quote)?.estimatedGrossAmount,
-    '150,000',
+    '150,000원',
   );
   assert.equal(
     getLimitQuoteEstimateDisplay(success.quote)?.estimatedFeeAmount,
-    '150',
+    '150원',
   );
 
   assert.deepEqual(clearOrderSuccess(), { data: null, quote: null });
@@ -447,7 +472,7 @@ test('submitted limit sell displays reserved quantity and expected proceeds', ()
     currencyCode: 'KRW',
   });
   assert.ok(estimate);
-  assert.equal(estimate.expectedNetAmount, '119,880');
+  assert.equal(estimate.expectedNetAmount, '119,880원');
   assert.equal(estimate.reservedQuantity, '2');
 });
 

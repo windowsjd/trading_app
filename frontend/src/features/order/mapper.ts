@@ -14,6 +14,7 @@ import {
   formatDisplayDecimal,
   formatKstDateTime,
   formatKrw,
+  formatMoney,
   getAssetNameDisplay,
 } from '../../utils/format.ts';
 import { formatExecutionMoney, getMarketExecutionDisplay } from './marketExecution.ts';
@@ -139,6 +140,8 @@ export function getLimitOrderSuccessMessage(
  * that may be presented as a submitted order's expected cost, and every label
  * rendering them must say 예상/예약 — nothing here is an execution result.
  * Returns null for a market quote, which has no pinned reservation basis.
+ * Every amount carries the quote's own currency unit (원 / $); a quote without
+ * a currency keeps the plain number instead of a guessed unit.
  */
 export function getLimitQuoteEstimateDisplay(
   quote?: Pick<
@@ -167,17 +170,17 @@ export function getLimitQuoteEstimateDisplay(
   }
 
   return {
-    estimatedGrossAmount: formatCurrency(
+    estimatedGrossAmount: formatMoney(
       quote.quotedGrossAmount,
       quote.currencyCode,
     ),
-    estimatedFeeAmount: formatCurrency(
+    estimatedFeeAmount: formatMoney(
       quote.quotedFeeAmount,
       quote.currencyCode,
     ),
     quotedFeeRate: formatDisplayDecimal(quote.quotedFeeRate),
-    reservedAmount: formatCurrency(reserved, quote.currencyCode),
-    expectedNetAmount: formatCurrency(
+    reservedAmount: formatMoney(reserved, quote.currencyCode),
+    expectedNetAmount: formatMoney(
       quote.quotedNetAmount,
       quote.currencyCode,
     ),
@@ -185,6 +188,11 @@ export function getLimitQuoteEstimateDisplay(
   };
 }
 
+/**
+ * The order's result as the success sheet shows it. Amounts and prices carry
+ * the currency the server answered with; quantities, rates and the price change
+ * never do, and a missing currency leaves the plain number (no guessed unit).
+ */
 export function getOrderSuccessDisplay(
   result: CreateOrderDto,
   displayPriceDecimals?: number | null,
@@ -198,7 +206,7 @@ export function getOrderSuccessDisplay(
   // a stale server field or a future screen must not be able to render an
   // unfilled order as if it had executed.
   const isSubmittedLimit = execution.state === 'submitted';
-  const money = order.marketExecution ? formatExecutionMoney : formatCurrency;
+  const money = order.marketExecution ? formatExecutionMoney : formatMoney;
 
   const assetNameDisplay = asset ? getAssetNameDisplay(asset) : null;
 
@@ -257,7 +265,7 @@ export function getOrderSuccessDisplay(
     rateChangeBps: formatDisplayDecimal(execution.rateChangeBps),
     assetPriceSource: formatSourceMetadata(execution.assetPriceSource),
     fxRateSource: formatSourceMetadata(execution.fxRateSource),
-    walletBalanceAfter: formatCurrency(
+    walletBalanceAfter: formatMoney(
       execution.walletBalanceAfter,
       currencyCode,
     ),
@@ -266,7 +274,7 @@ export function getOrderSuccessDisplay(
       currencyCode,
       displayPriceDecimals,
     ),
-    reservedAmount: formatCurrency(
+    reservedAmount: formatMoney(
       execution.reservedAmount ?? order.reservedAmount,
       currencyCode,
     ),

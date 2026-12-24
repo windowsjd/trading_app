@@ -20,7 +20,7 @@ import { useAppearance } from '../../theme/appearance';
 import { semantic } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useReducedMotion';
 import ActionPressable from '../../components/common/ActionPressable';
-import { useOwnerScreenFocused } from '../../components/common/ScreenSheetHost';
+import { ScreenSheetHost, useOwnerScreenFocused } from '../../components/common/ScreenSheetHost';
 import CTAButton from '../../components/common/CTAButton';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
@@ -105,15 +105,18 @@ export default function OrderAssetSheet({ visible, onClose, onSelect }: Props) {
         onClose();
       }}
     >
-      <SheetBody
-        visible={visible}
-        progress={progress}
-        drag={drag}
-        native={native}
-        reduced={reduced}
-        onClose={onClose}
-        onSelect={onSelect}
-      />
+      {/* This window is above the screen's own sheet layer: the sort menu opens in it. */}
+      <ScreenSheetHost>
+        <SheetBody
+          visible={visible}
+          progress={progress}
+          drag={drag}
+          native={native}
+          reduced={reduced}
+          onClose={onClose}
+          onSelect={onSelect}
+        />
+      </ScreenSheetHost>
     </Modal>
   );
 }

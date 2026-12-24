@@ -37,7 +37,7 @@ describe('beginner staged access on a Korean stock (B차)', () => {
       const error = { response: { status: 403, data: { success: false, error: { code: 'BEGINNER_FEATURE_LOCKED' } } } };
       if (phase === 'quote') h.quoteFailure = error;
       else h.failure = error;
-      await h.press(submit); await h.flush();
+      await h.submit(submit); await h.flush();
       assert.equal(h.requests.length, phase === 'quote' ? 1 : 2);
       assert.equal(h.success().visible, false);
       const notices = h.renderer.root.findAll((node: any) => typeof node.type === 'string' && node.props.accessibilityLiveRegion === 'polite');
@@ -83,7 +83,7 @@ describe('beginner staged access on a Korean stock (B차)', () => {
     await done.mount(); t.after(done.close);
     assert.equal(done.node(submit).props.learningHint, ALL);
     await done.input(TEST_IDS.order.quantityInput, '1');
-    await done.press(submit); await done.flush();
+    await done.submit(submit); await done.flush();
     assert.equal(done.requests.length, 0, 'nothing is quoted or sent');
     const all = beginner(10);
     await all.mount(); t.after(all.close);

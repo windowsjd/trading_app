@@ -17,7 +17,7 @@ import {
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { ScalarQueryPipe } from '../common/scalar-query.pipe';
 import type { OperatorRequestContext } from '../operator/operator-account-management.service';
-import { OperatorGuard } from '../operator/operator.guard';
+import { AdminGuard, OperatorGuard } from '../operator/operator.guard';
 import { CommunityModerationService } from './community-moderation.service';
 import { CommunityPhotoUploadInterceptor } from './community-photo-upload.interceptor';
 import type { CommunityUploadedFile } from './community-photo.validation';
@@ -26,6 +26,10 @@ import {
   type CommunityFeedQuery,
   CommunityReadService,
 } from './community-read.service';
+import {
+  CommunityReportReadService,
+  type CommunityReportsQuery,
+} from './community-report-read.service';
 import { CommunityWriteService } from './community-write.service';
 
 const feedPipe = new ScalarQueryPipe({
@@ -39,6 +43,11 @@ const commentsPipe = new ScalarQueryPipe({
   limit: 'INVALID_PAGINATION',
   offset: 'INVALID_PAGINATION',
 } satisfies Record<keyof CommunityCommentsQuery, string>);
+
+const reportsPipe = new ScalarQueryPipe({
+  limit: 'INVALID_PAGINATION',
+  offset: 'INVALID_PAGINATION',
+} satisfies Record<keyof CommunityReportsQuery, string>);
 
 /** Authenticated by the global access-token guard (no guest access);
  * docs/community-api-contract.md §5. */
@@ -158,6 +167,21 @@ export class CommunityController {
   }
 }
 
+function operatorContext(
+  request: AuthenticatedRequest,
+): OperatorRequestContext {
+  const header = (name: string) => {
+    const value = request.headers[name];
+    const first = Array.isArray(value) ? value[0] : value;
+    return typeof first === 'string' && first.trim() ? first.trim() : null;
+  };
+  return {
+    requestId: header('x-request-id'),
+    ipAddress: request.ip ?? null,
+    userAgent: header('user-agent'),
+  };
+}
+
 /** Operator/admin only (current DB role via OperatorGuard); contract §9. */
 @Controller('api/v1/operator/community')
 @UseGuards(OperatorGuard)
@@ -175,7 +199,7 @@ export class OperatorCommunityController {
       request.user,
       postId,
       body,
-      this.context(request),
+      operatorContext(request),
     );
   }
 
@@ -190,7 +214,7 @@ export class OperatorCommunityController {
       request.user,
       commentId,
       body,
-      this.context(request),
+      operatorContext(request),
     );
   }
 
@@ -199,7 +223,7 @@ export class OperatorCommunityController {
     return this.moderation.userSummary(
       request.user,
       userId,
-      this.context(request),
+      operatorContext(request),
     );
   }
 
@@ -214,7 +238,7 @@ export class OperatorCommunityController {
       request.user,
       userId,
       body,
-      this.context(request),
+      operatorContext(request),
     );
   }
 
@@ -227,20 +251,31 @@ export class OperatorCommunityController {
     return this.moderation.revokeSanction(
       request.user,
       sanctionId,
-      this.context(request),
+      operatorContext(request),
     );
   }
+}
 
-  private context(request: AuthenticatedRequest): OperatorRequestContext {
-    const header = (name: string) => {
-      const value = request.headers[name];
-      const first = Array.isArray(value) ? value[0] : value;
-      return typeof first === 'string' && first.trim() ? first.trim() : null;
-    };
-    return {
-      requestId: header('x-request-id'),
-      ipAddress: request.ip ?? null,
-      userAgent: header('user-agent'),
-    };
+/** Administrators only (current DB role via AdminGuard), like the app's admin
+ * console that shows them; contract §9.6. Read-only. */
+@Controller('api/v1/operator/community/reports')
+@UseGuards(AdminGuard)
+export class AdminCommunityReportsController {
+  constructor(private readonly reports: CommunityReportReadService) {}
+
+  @Get()
+  list(
+    @Req() request: AuthenticatedRequest,
+    @Query(reportsPipe) query: CommunityReportsQuery,
+  ) {
+    return this.reports.list(request.user, query, operatorContext(request));
+  }
+
+  @Get(':reportId')
+  get(
+    @Req() request: AuthenticatedRequest,
+    @Param('reportId') reportId: string,
+  ) {
+    return this.reports.get(request.user, reportId, operatorContext(request));
   }
 }

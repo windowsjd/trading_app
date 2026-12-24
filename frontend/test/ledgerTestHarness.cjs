@@ -62,6 +62,13 @@ function load(file, mocks) {
     if (key.endsWith('/conditional/api') || (file.includes('/features/conditional/') && name === './api')) {
       return mocks['../../features/conditional/api'] ?? { getProtections: async id => ({ tradingAccountId: id, capabilities: { enabled: false, canCreateSpot: false, canCreateFutures: false, canUseSpotLimit: false, canCancel: true }, groups: [], pagination: { limit: 30, offset: 0, total: 0, returned: 0, nextOffset: null } }) };
     }
+    // Market favorites transport: a member without favorites unless a test passes its own.
+    if (key.endsWith('/market/favoritesApi') || (file.includes('/features/market/') && name === './favoritesApi')) {
+      return mocks['../../features/market/favoritesApi'] ?? {
+        getMarketFavorites: async () => ({ assetIds: [], futuresInstrumentIds: [] }),
+        setMarketFavorite: async () => { throw new Error('market favorite write not mocked'); },
+      };
+    }
     // Conditional BUY transport: screens that exercise it pass their own mock.
     if (key.endsWith('/conditional/conditionalBuyApi') || (file.includes('/features/conditional/') && name === './conditionalBuyApi')) {
       return mocks['../../features/conditional/conditionalBuyApi'] ?? {

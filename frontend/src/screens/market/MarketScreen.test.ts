@@ -29,7 +29,7 @@ describe('MarketScreen partial-price warning policy', () => {
 
   it('continues to render every API item through the existing price policy', () => {
     // The list shows the market's rows, or the search's while a text is typed.
-    assert.match(marketScreen, /const rows = searching \? searchItems : items;/u);
+    assert.match(marketScreen, /const listed = searching \? searchItems : items;/u);
     assert.match(marketScreen, /data=\{futuresMarket \? \[\] : rows\}/u);
     assert.match(marketScreen, /renderItem=\{\(\{ item, index \}\) =>/u);
     assert.match(marketScreen, /<MarketAssetRow/u);
@@ -105,6 +105,7 @@ describe('MarketScreen market switching', () => {
           items, hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false } };
       } },
       '@tanstack/react-query': {
+        useQueryClient: () => ({}),
         useQuery: () => ({ data: undefined, isLoading: false, isError: false, refetch: async () => {} }),
         useInfiniteQuery: (options: any) => {
           const assetType = options.queryKey[2];

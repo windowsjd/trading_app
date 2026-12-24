@@ -83,7 +83,7 @@ test('50 means $50 of BTC: the quantity is the amount over Futures Last, rounded
   assert.deepEqual(footer(h), ['$9,995', '$5', '해당 없음']);
   await h.choose('격리(Isolated)');
   await h.setLeverage(1);
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0].body.quantity, '0.49019607', 'never 50 BTC');
   assert.equal(h.requests[0].body.operation, 'open');
@@ -130,7 +130,7 @@ test('ratios: 25–100% of what the collateral carries after margin and fee, syn
   assert.equal(h.node('futures-amount').props.value, '4967.54');
   await h.press('futures-ratio-100');
   assert.equal(h.node('futures-amount').props.value, '98465.59');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   // 98465.59 / 102, rounded down.
   assert.equal(h.requests[0].body.quantity, '965.34892156');
   assert.equal(h.requests[0].body.leverage, 10);
@@ -156,7 +156,7 @@ test('an amount above what the collateral carries is refused before the server; 
   await h.amount('9990');
   assert.equal(h.node('futures-collateral-insufficient') === undefined, true);
   assert.equal(h.node('futures-submit').props.state, 'enabled');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(text(h, 'futures-order-notice'), COLLATERAL_SHORT);
   assert.equal(h.requests.length, 0);
   await h.amount('9985');
@@ -166,7 +166,7 @@ test('an amount above what the collateral carries is refused before the server; 
   const small = futuresHarness({ freeCollateral: '70', crossBase: '70', liquidationBuffer: '70' });
   await small.start(); t.after(small.close);
   await small.amount('5100');
-  await small.press('futures-submit');
+  await small.submit('futures-submit');
   assert.equal(text(small, 'futures-order-notice'), COLLATERAL_SHORT);
   assert.equal(small.requests.length, 0);
   await small.amount('50');
@@ -224,7 +224,7 @@ test('increase uses the collateral like an entry; the form follows the held posi
   assert.equal(h.node('futures-amount').props.accessibilityLabel, '추가 금액 (USD)');
   await h.press('futures-ratio-25');
   assert.notEqual(h.node('futures-amount').props.value, '');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.positionId, h.requests[0].body.direction, h.requests[0].body.leverage, h.requests[0].body.marginMode],
     ['increase', 'A:position', 'short', 37, 'cross']);
 });
@@ -239,14 +239,14 @@ test('two-way: with a long held, 숏 opens an independent short and 롱 adds to 
   await h.setLeverage(5);
   await h.amount('102');
   assert.equal(h.node('futures-submit').props.label, '숏(Short) 진입');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.direction, h.requests[0].body.leverage, h.requests[0].body.positionId],
     ['open', 'short', 5, undefined]);
   await h.choose('롱(Long)');
   assert.equal(h.leverage(), '100x', 'back on the long: its own leverage');
   assert.match(text(h, 'futures-position-add-hint'), /보유 롱 포지션에 추가/);
   await h.amount('102');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.deepEqual([h.requests[1].body.operation, h.requests[1].body.direction, h.requests[1].body.positionId, h.requests[1].body.leverage],
     ['increase', 'long', 'A:position', 100]);
 });
@@ -258,7 +258,7 @@ test('a held position\'s margin mode is fixed: another mode is explained and nev
   assert.equal(text(h, 'futures-margin-locked').replace(/\s+/gu, ' '), '보유 롱 포지션은 격리로 고정돼 있어요. 격리로만 추가할 수 있어요.');
   await h.amount('102');
   assert.equal(h.node('futures-submit').props.state, 'disabled');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 0);
   // Its own mode adds again.
   await h.choose('격리(Isolated)');
@@ -415,7 +415,7 @@ test('leverage: unified single sheet with presets and direct 1–100 slider/inpu
   assert.equal(h.node('futures-leverage-input').props.value, '37');
   await h.amount('102');
   await h.press('futures-leverage-apply');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests[0].body.leverage, 37);
 });
 
@@ -441,7 +441,7 @@ test('증거금 모드 is in the 증거금 · 레버리지 sheet; its ⓘ explai
   assert.equal(words(h.node('futures-margin-value')), '교차');
   await h.press('futures-leverage-sheet-close');
   await h.amount('102');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests[0].body.marginMode, 'cross');
 });
 
@@ -451,9 +451,9 @@ test('a clear 409 refusal shows its reason in the form, ends loading and allows 
   await h.amount('102');
   h.gate = deferred();
   h.failure = { response: { status: 409, data: { success: false, error: { code: 'INSUFFICIENT_FUTURES_FREE_COLLATERAL', message: 'Available Futures collateral is insufficient.' } } } };
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.node('futures-submit').props.state, 'loading');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 1, 'one request while in flight');
   h.gate.resolve(); await h.flush(); h.gate = null;
   assert.equal(h.node('futures-submit').props.state, 'enabled', 'the button is usable again');
@@ -467,7 +467,7 @@ test('a clear 409 refusal shows its reason in the form, ends loading and allows 
   await h.amount('51');
   assert.equal(h.node('futures-order-notice') === undefined, true);
   h.failure = null;
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 2);
   assert.equal(h.requests[1].body.quantity, '0.5');
   assert.notEqual(h.requests[1].body.idempotencyKey, h.requests[0].body.idempotencyKey);
@@ -479,7 +479,7 @@ test('a lost response keeps its key for the same-request check, unlike a refusal
   await h.start(); t.after(h.close);
   await h.amount('102');
   h.failure = new Error('network');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(text(h, 'futures-order-notice'), '체결을 확인하지 못했습니다. 같은 요청을 다시 누르면 중복 체결 없이 결과를 확인합니다.');
   assert.equal(h.node('futures-retry') !== undefined, true);
   assert.equal(h.node('futures-amount').props.editable, false, 'the unknown request keeps its inputs');
@@ -504,7 +504,7 @@ test('other refusals say what failed instead of asking for a result check', asyn
     await h.start(); t.after(h.close);
     await h.amount('102');
     h.failure = { response: { status: code === 'FUTURES_VALUE_TOO_SMALL' ? 400 : 409, data: { success: false, error: { code } } } };
-    await h.press('futures-submit');
+    await h.submit('futures-submit');
     assert.equal(text(h, 'futures-order-notice'), message, code);
     assert.equal(h.node('futures-retry') === undefined, true, code);
   }
@@ -528,7 +528,7 @@ test('large fonts in the narrow column: 롱/숏 segment labels keep Long/Short a
   assert.deepEqual(labels(narrow), [['롱(Long)', '롱'], ['숏(Short)', '숏']]);
   await narrow.choose('숏(Short)');
   await narrow.amount('102');
-  await narrow.press('futures-submit');
+  await narrow.submit('futures-submit');
   assert.equal(narrow.requests[0].body.direction, 'short');
   const wide = futuresHarness({ dimensions: { width: 390, height: 844, fontScale: 1 } });
   await wide.start(); t.after(wide.close);
@@ -726,7 +726,7 @@ test('− / + step the USD amount by 10 (the typed cents kept), never to 0 or be
   await h.amount('5');
   assert.equal(h.node('futures-amount-decrease').props.disabled, true, '5 − 10 would not stay above zero');
   await h.press('futures-amount-increase');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests[0].body.quantity, '0.14705882', '15 USD over Futures Last 102');
 });
 

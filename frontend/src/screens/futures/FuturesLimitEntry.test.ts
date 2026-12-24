@@ -31,7 +31,7 @@ for (const direction of ['long', 'short'])
       await h.press('tp-sl-submit');
       await h.press('tp-sl-sheet-close');
       assert.equal(words(h.node('futures-limit-tp-sl-button-summary')).length > 0, true);
-      await h.press('futures-limit-submit');
+      await h.submit('futures-limit-submit');
       assert.equal(h.requests.length, 1);
       assert.equal('attachedProtection' in h.requests[0].body, false, 'no new OCO attachment');
       // The sheet adds the kinds in its own order: 익절 then 손절.
@@ -61,7 +61,7 @@ for (const direction of ['long', 'short'])
     await h.press('tp-sl-submit'); await h.press('tp-sl-sheet-close');
     // The entry moves past the stop-loss: Long 90 → entry 80, Short 110 → entry 120.
     await h.change('futures-limit-price', direction === 'long' ? '80' : '120');
-    await h.press('futures-limit-submit');
+    await h.submit('futures-limit-submit');
     assert.equal(h.requests.length, 0);
     assert.match(words(h.node('futures-limit-notice')), /^익절\/손절 설정을 확인해 주세요\. 손절가는 진입 가격보다/);
   });
@@ -80,7 +80,7 @@ for (const direction of ['long', 'short'])
     await h.change('tp-sl-stop-loss-trigger-price', direction === 'long' ? '1234567890123456.12345677' : '1234567890123456.12345679');
     assert.equal(h.node('tp-sl-submit').props.state, 'enabled');
     await h.press('tp-sl-submit'); await h.press('tp-sl-sheet-close');
-    await h.press('futures-limit-submit'); assert.equal(h.requests.length, 1);
+    await h.submit('futures-limit-submit'); assert.equal(h.requests.length, 1);
     assert.equal(h.requests[0].body.entryTpSl[0].triggerPrice, direction === 'long' ? '1234567890123456.12345677' : '1234567890123456.12345679');
   });
 
@@ -89,7 +89,7 @@ test('a server plan refusal shows its mapped reason and keeps the authoritative 
   await planSheet(h, ['stop_loss'], () => '90');
   await h.press('tp-sl-submit'); await h.press('tp-sl-sheet-close');
   h.failure = { response: { status: 409, data: { success: false, error: { code: 'ENTRY_TP_SL_INVALID_TRIGGER', message: 'raw server text' } } } };
-  await h.press('futures-limit-submit');
+  await h.submit('futures-limit-submit');
   assert.equal(h.requests.length, 1);
   assert.match(h.text(), /익절가·손절가 방향이 주문 가격과 맞지 않습니다/);
   assert.doesNotMatch(h.text(), /raw server text/);
@@ -99,13 +99,15 @@ test('switched-off plans keep the drafts visible and stop a retained submit call
   const h = futuresHarness(); h.entryTpSlCapabilities = OPEN_PLANS; await h.start(); t.after(h.close); await draft(h);
   await planSheet(h, ['stop_loss'], () => '90');
   await h.press('tp-sl-submit'); await h.press('tp-sl-sheet-close');
-  const submit = h.node('futures-limit-submit').props.onPress;
+  await h.press('futures-limit-submit');
+  const submit = h.node('order-confirm-submit').props.onPress;
   h.entryTpSlCapabilities = { ...OPEN_PLANS, futures: { enabled: false, canCreate: false } };
   await h.client.invalidateQueries(); await h.flush();
   assert.equal(h.node('futures-limit-tp-sl-button') !== undefined, true);
   assert.match(h.text(), /현재 손절가\/익절가를 새로 등록할 수 없어요/);
   await submit(); await h.flush();
   assert.equal(h.requests.length, 0);
+  assert.match(h.text(), /현재 손절가\/익절가를 함께 등록할 수 없어요/);
 });
 
 async function draft(h: any) {
@@ -124,7 +126,7 @@ for (const accountId of ['A', 'B'])
           await h.choose(direction === 'long' ? '롱(Long)' : '숏(Short)');
           await h.choose(marginMode === 'cross' ? '교차(Cross)' : '격리(Isolated)');
           await h.setLeverage(leverage);
-          await h.press('futures-limit-submit');
+          await h.submit('futures-limit-submit');
           assert.equal(h.requests.length, 1);
           assert.equal(h.requests[0].path, `/trading-accounts/${accountId}/futures/limit-orders`);
           assert.deepEqual({...h.requests[0].body, idempotencyKey: '<key>'}, {instrumentId:'btc', direction, marginMode, leverage, quantity:'1.25', limitPrice:'100', idempotencyKey:'<key>'});
@@ -136,26 +138,28 @@ for (const accountId of ['A', 'B'])
 for (const mode of ['REDUCE_ONLY', 'DISABLED'])
   test(`${mode} stops new Limit entry after capability refetch`, async t => {
     const h = futuresHarness(); await h.start(); t.after(h.close); await draft(h);
-    const submit = h.node('futures-limit-submit').props.onPress;
+    await h.press('futures-limit-submit');
+    const submit = h.node('order-confirm-submit').props.onPress;
     h.options.mode = mode; await h.client.invalidateQueries(); await h.flush();
     assert.equal(h.node('futures-limit-submit').props.state, 'disabled');
+    assert.equal(h.node('order-confirm-submit').props.state, 'disabled', 'the confirm waits for the same gate');
     await submit(); await h.flush(); assert.equal(h.requests.length, 0);
   });
 
 test('uncertain Limit retry preserves the exact intent and idempotency key', async t => {
   const h = futuresHarness(); await h.start(); t.after(h.close); await draft(h);
   h.gate=deferred(); h.failure=new Error('network');
-  await h.press('futures-limit-submit'); await h.press('futures-limit-submit');
+  await h.submit('futures-limit-submit'); await h.submit('futures-limit-submit');
   assert.equal(h.requests.length,1);
   h.gate.resolve(); await h.flush();
   assert.equal(h.node('futures-limit-price').props.editable,false);
-  h.failure=null; await h.press('futures-limit-submit');
+  h.failure=null; await h.submit('futures-limit-submit');
   assert.deepEqual(h.requests[1],h.requests[0]);
 });
 
 test('a new session clears an uncertain Limit request even for the same selected account', async t => {
   const h=futuresHarness(); await h.start(); t.after(h.close); await draft(h);
-  h.failure=new Error('network'); await h.press('futures-limit-submit');
+  h.failure=new Error('network'); await h.submit('futures-limit-submit');
   assert.equal(h.node('futures-limit-submit').props.label,'동일 진입 요청 확인');
   h.session++; await h.update();
   assert.equal(h.node('futures-limit-submit') === undefined,true);
@@ -168,7 +172,8 @@ test('a new session clears an uncertain Limit request even for the same selected
 for (const boundary of ['account','session'])
   test(`Limit callback cannot cross the ${boundary} boundary`, async t => {
     const h=futuresHarness(); await h.start(); t.after(h.close); await draft(h);
-    const submit=h.node('futures-limit-submit').props.onPress;
+    await h.press('futures-limit-submit');
+    const submit=h.node('order-confirm-submit').props.onPress;
     if (boundary==='account') h.accountId='B'; else h.session++;
     await h.update(); await submit(); await h.flush();
     assert.equal(h.requests.length,0);
@@ -192,7 +197,7 @@ test('one failed positions read while the Limit entry is in flight does not leav
     await h.client.refetchQueries({ predicate: (query: any) => JSON.stringify(query.queryKey).includes('positions') });
   });
   h.gate = deferred();
-  await h.press('futures-limit-submit');
+  await h.submit('futures-limit-submit');
   assert.equal(h.requests.length, 1);
   assert.equal(h.node('order-type-select').props.disabled, true, 'held while the entry is in flight');
   // The 2 s poll fails once: the screen's error replaces the form, then the next poll recovers.

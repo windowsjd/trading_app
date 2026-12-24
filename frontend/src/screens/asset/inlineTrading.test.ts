@@ -51,7 +51,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
           }
           await h.input(qty, '0.125');
           await h.press('asset-krw-toggle');
-          await h.press(submit);
+          await h.submit(submit);
           await h.flush();
           assert.equal(h.requests.length, 2);
           assert.equal(
@@ -107,7 +107,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
       await h.mount();
       t.after(h.close);
       await h.input(qty, '1');
-      await h.press(submit);
+      await h.submit(submit);
       assert.equal(h.requests.length, 1);
       if (change === 'side') await h.press(sell);
       else {
@@ -135,7 +135,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
       t.after(h.close);
       await h.press(sell);
       await h.input(qty, '1');
-      await h.press(submit);
+      await h.submit(submit);
       if (change === 'side') await h.press(TEST_IDS.assetDetail.buyButton);
       else {
         if (change === 'account') {
@@ -163,7 +163,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
       t.after(h.close);
       if (side === 'sell') await h.press(sell);
       await h.input(qty, '1');
-      await h.press(submit);
+      await h.submit(submit);
       h.accountId = 'season';
       h.routeAccountId = 'season';
       await h.update();
@@ -183,7 +183,9 @@ describe('Order screen lifecycle with real React and query mutations', () => {
       t.after(h.close);
       if (side === 'sell') await h.press(sell);
       await h.input(qty, '0.5');
-      const action = h.node(submit).props.onPress;
+      await h.press(submit);
+      assert.equal(h.requests.length, 0, 'the order button only opens the confirm sheet');
+      const action = h.node('order-confirm-submit').props.onPress;
       await act(async () => {
         action();
         action();
@@ -205,11 +207,11 @@ describe('Order screen lifecycle with real React and query mutations', () => {
         t.after(h.close);
         if (side === 'sell') await h.press(sell);
         await h.input(qty, '0.5');
-          await h.press(submit);
+          await h.submit(submit);
         await h.flush();
         assert.equal(h.success().visible, false);
         h.failure = null;
-        await h.press(submit);
+        await h.submit(submit);
         await h.flush();
         assert.equal(
           h.requests.filter((r: any) => r.url.endsWith('/quote')).length,
@@ -229,10 +231,10 @@ describe('Order screen lifecycle with real React and query mutations', () => {
     await h.mount();
     t.after(h.close);
     await h.input(qty, '1');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     h.failure = null;
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 3);
     assert.deepEqual(h.requests[2], h.requests[1]);
@@ -241,10 +243,10 @@ describe('Order screen lifecycle with real React and query mutations', () => {
   it('rejects an expired sell quote before create, then allows an explicit retry', async (t) => {
     const h = inlineTradingHarness(); h.ttl = -1;
     await h.mount(); t.after(h.close);
-    await h.press(sell); await h.input(qty, '1'); await h.press(submit); await h.flush();
+    await h.press(sell); await h.input(qty, '1'); await h.submit(submit); await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.success().visible, false);
-    h.ttl = 60000; await h.press(submit); await h.flush();
+    h.ttl = 60000; await h.submit(submit); await h.flush();
     assert.equal(h.requests.length, 3);
     assert.equal(h.success().visible, true);
   });
@@ -256,7 +258,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
     await h.press('order-type-select');
     const staleLimit = h.node('order-method-limit').props.onPress;
     await h.press('order-method-market');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.equal(h.node(qty).props.editable, false);
     // The 주문방식 field refuses input while the command is in flight.
     assert.equal(h.node(TEST_IDS.order.typeSelect).props.disabled, true);
@@ -306,7 +308,7 @@ describe('Order screen lifecycle with real React and query mutations', () => {
     await h.mount();
     t.after(h.close);
     await h.input(qty, '1');
-    await h.press(submit);
+    await h.submit(submit);
     h.accountId = 'season';
       h.routeAccountId = 'season';
     await h.update();

@@ -341,6 +341,8 @@ function tradingGuideView(session: GuideSession, focused: FocusedGuideScreen, fa
   // The order form's own 이체 / 환전 sheet is the user's: the guide steps aside
   // and comes back to the same step when it closes.
   if (screen === 'order' && form.fundingOpen) return NONE;
+  // So is the 주문 확인 sheet: its own button sends the order, or 취소 returns.
+  if (form.confirmOpen) return NONE;
   // So do a position's own sheets (포지션 종료 closes it there, at 100% unless changed).
   if (screen === 'futures' && form.positionSheetOpen) return NONE;
   const wantedAssetType = session.quest === 'krStock' ? 'domestic_stock' : session.quest === 'usStock' ? 'us_stock' : 'crypto';

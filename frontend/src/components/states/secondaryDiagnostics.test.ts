@@ -108,18 +108,15 @@ for (const role of ['user','operator','admin']) it(`MY nickname mutation: ${role
   assert.equal(h.panels().length, 0);
 });
 
-it('MY with a failing rank read keeps its page through a nickname save (the failed rank is not re-read)', async t => {
+it('MY reads no ranking (its box is the investment mode) and keeps its page through a nickname save', async t => {
   const h = harness('my'); t.after(h.close);
   h.failures['/ranking'] = failure('ranking-request');
   await h.start();
-  const rankReads = () => h.requests.filter((key: string) => key === '/ranking').length;
-  const before = rankReads();
-  assert.ok(before >= 1);
   await h.press(p => p.testID === 'my-nickname-edit');
   act(() => h.renderer.root.findAllByType('TextInput')[0].props.onChangeText('새닉네임'));
   await h.press(p => String(p.testID).includes('save-nickname'));
   assert.ok(h.alerts.some((alert: string[]) => alert[0] === '저장 완료'));
-  assert.equal(rankReads(), before);
+  assert.equal(h.requests.filter((key: string) => key === '/ranking').length, 0);
   assert.equal(h.renderer.root.findAll((n: any) => n.type === 'FullPageLoading').length, 0);
   assert.equal(h.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.testID === 'my-nickname-edit').length, 1);
 });

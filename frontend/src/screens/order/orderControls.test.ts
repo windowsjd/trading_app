@@ -219,7 +219,7 @@ describe('주문방식 field and sheet', () => {
     assert.equal(h.node(TEST_IDS.order.limitPriceInput) === undefined, true);
     assert.equal(h.node('order-method-required') === undefined, true);
     assert.equal(h.node(TEST_IDS.order.executeSubmit).props.state, 'disabled');
-    await h.press(TEST_IDS.order.executeSubmit);
+    await h.submit(TEST_IDS.order.executeSubmit);
     assert.equal(h.requests.length, 0);
     // The old segmented 시장가/지정가 pair is gone.
     assert.equal(h.node(TEST_IDS.order.typeToggleMarket) === undefined, true);

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getSessionGeneration, isCurrentSession } from '../../services/api/sessionOwnership';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
-import { Text, TextInput, View, StyleSheet } from '../../theme/native';
+import { Text, TextInput, View, StyleSheet, useWindowDimensions } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import { getFuturesInstruments, getFuturesMarketInstruments, getFuturesPositions, isAccountFuturesInstruments, type FuturesInstruments, type FuturesMarketInstruments } from '../../features/futures/api';
@@ -13,6 +13,8 @@ import MarketSortControl from '../../features/market/MarketSortControl';
 import MarketAssetRow from '../../features/market/MarketAssetRow';
 import { useHeldFuturesInstrumentIds } from '../../features/market/useHeldAssetIds';
 import type { MarketSort } from '../../features/market/marketSort';
+import { FavoritesFilterButton } from '../../features/market/FavoriteStar';
+import { favoriteState, type MarketFavorites } from '../../features/market/useMarketFavorites';
 import ErrorState from '../../components/states/ErrorState';
 import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
 
@@ -28,7 +30,7 @@ import { GuestSignInPanel } from '../../components/guest/GuestSignIn';
  * Guest browsing (2026-10-30) reads the same contracts as market data (no
  * account), polled the same way; a 401 there is "sign in to see 선물".
  */
-export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }: {
+export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0, favorites, favoritesOnly }: {
   /** 선물 is the shown list: it reads and polls only then. */
   active: boolean;
   /** A guest has no account: null. */
@@ -36,6 +38,9 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
   sort: MarketSort;
   /** Pull-to-refresh count from the market screen: refetch, then re-rank. */
   refreshVersion?: number;
+  /** The member's stars; the filter shows only the starred contracts (every contract is in the one response). */
+  favorites: MarketFavorites;
+  favoritesOnly: boolean;
 }) {
   const guest = isGuestBrowsing();
   const { selectedAccountId, selectedAccount } = useTradingAccount();
@@ -96,11 +101,11 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
     const needle = search.trim().toLowerCase();
     return order.flatMap((id) => {
       const instrument = byId.get(id);
-      return instrument && `${instrument.underlying.name} ${instrument.underlying.symbol}`.toLowerCase().includes(needle)
+      return instrument && (!favoritesOnly || favorites.futuresIds?.has(id)) && `${instrument.underlying.name} ${instrument.underlying.symbol}`.toLowerCase().includes(needle)
         ? [{ id, item: futuresMarketRow(instrument) }]
         : [];
     });
-  }, [data, order, search]);
+  }, [data, order, search, favoritesOnly, favorites.futuresIds]);
   const state = guest && query.isError && isGuestSignInRequired(query.error) ? 'signIn' as const
     : !guest && !boundAccountId ? 'noAccount' as const : query.isError ? 'error' as const : !data ? 'loading' as const : 'ready' as const;
   // A guest's market data carries no capabilities: no trading notice.
@@ -118,24 +123,32 @@ export function useFuturesMarket({ active, onSelect, sort, refreshVersion = 0 }:
     rows,
     heldInstrumentIds: heldFutures.ids,
     press,
+    favorites,
+    favoritesOnly,
   };
 }
 
 export type FuturesMarket = ReturnType<typeof useFuturesMarket>;
 
 /** Search, sort and the trading notice: inside the market screen's open header. */
-export function FuturesMarketControls({ market, sort, onSortChange }: {
+export function FuturesMarketControls({ market, sort, onSortChange, favoritesOnly, onToggleFavoritesOnly }: {
   market: FuturesMarket;
   sort: MarketSort;
   onSortChange: (sort: MarketSort) => void;
+  favoritesOnly: boolean;
+  onToggleFavoritesOnly: () => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   if (market.state !== 'ready') return null;
   return <View testID="futures-list-controls" style={styles.controls}>
     <TextInput accessibilityLabel="선물 상품 검색" placeholder="이름 또는 심볼 검색" placeholderTextColor={semantic.secondary}
       value={market.search} onChangeText={market.setSearch} style={styles.input} />
     <View style={styles.toolbar}>
-      <Text testID="futures-list-summary" style={styles.summary}>USDⓈ-M 무기한 · 24시간 기준</Text>
-      <MarketSortControl value={sort} onChange={onSortChange} />
+      <Text testID="futures-list-summary" style={[styles.summary, { flexBasis: 72 * fontScale }]}>USDⓈ-M 무기한 · 24시간 기준</Text>
+      <View style={styles.listControls}>
+        <MarketSortControl value={sort} onChange={onSortChange} />
+        <FavoritesFilterButton on={favoritesOnly} onPress={onToggleFavoritesOnly} />
+      </View>
     </View>
     {market.tradingMode && market.tradingMode !== 'ENABLED' ? <Text style={styles.hint}>현재 신규 선물 거래가 제한되어 있습니다. 상품과 보유 현황은 확인할 수 있습니다.</Text> : null}
   </View>;
@@ -151,15 +164,26 @@ export function FuturesMarketRows({ market }: { market: FuturesMarket }) {
   return <View testID="futures-market-list">
     {market.rows.map(({ id, item }, index) => (
       <MarketAssetRow key={id} item={item} held={market.heldInstrumentIds.has(id)} onPress={market.press} testID={`futures-market-${id}`} changeTestID={`futures-change-${id}`}
-        last={index === market.rows.length - 1} />
+        last={index === market.rows.length - 1}
+        favorite={favoriteState(market.favorites, market.favorites.futuresIds, id)} onToggleFavorite={market.favorites.toggleFutures} />
     ))}
-    {!market.rows.length ? <Text style={styles.text}>현재 조회 가능한 선물 상품이 없습니다.</Text> : null}
+    {!market.rows.length ? <Text testID="futures-list-empty" style={styles.text}>{emptyText(market)}</Text> : null}
   </View>;
 }
+
+function emptyText({ favorites, favoritesOnly, search }: FuturesMarket) {
+  if (!favoritesOnly) return '현재 조회 가능한 선물 상품이 없습니다.';
+  if (!favorites.futuresIds) {
+    return favorites.isError ? '즐겨찾기를 불러오지 못했습니다. 화면을 당겨 새로고침해 주세요.' : '즐겨찾기를 확인하고 있습니다.';
+  }
+  return search.trim() ? '즐겨찾기한 선물 상품 중 검색 결과가 없습니다.' : '즐겨찾기한 선물 상품이 없습니다. 이름 옆의 별을 누르면 여기에서 모아 볼 수 있습니다.';
+}
+
 const styles = StyleSheet.create({
   // The header's own gap between its controls.
   controls: { gap: 12 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 8, rowGap: 0 },
+  listControls: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginLeft: 'auto' },
   summary: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 12, lineHeight: 18, color: semantic.secondary },
   text: { fontSize: 15, color: semantic.text, flexShrink: 1 },
   hint: { fontSize: 13, color: semantic.secondary, flexShrink: 1 },

@@ -61,7 +61,7 @@ describe('Conditional BUY', () => {
       await h.press('conditional-trigger-price-info');
       assert.match(panelText(h.node('conditional-watch-notice')), /감시 중에는 금액을 예약하지 않아요/);
       await h.press('conditional-trigger-price-info-sheet-close');
-      await h.press('conditional-submit'); await h.flush();
+      await h.submit('conditional-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].url, `/trading-accounts/${accountId}/conditional-buy-orders`);
       const body = h.requests[0].body;
@@ -87,7 +87,7 @@ describe('Conditional BUY', () => {
     await h.input('conditional-trigger-price', '800.5');
     assert.equal(panelText(h.node('conditional-trigger-direction')), '감시 조건 · 800.5 USD 이상 도달 시', 'above 763.79');
     await h.input('conditional-size', '25');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     const body = h.requests[0].body;
     assert.equal(body.amount, '25');
     assert.equal('quantity' in body, false);
@@ -104,20 +104,20 @@ describe('Conditional BUY', () => {
     await h.input('conditional-trigger-price', '700');
     await h.input('conditional-size', '10');
     h.conditionalFailure = new Error('socket hang up');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.match(text(h), /등록 결과를 확인하지 못했어요/);
     assert.equal(h.node('conditional-registered') === undefined, true);
     assert.equal(h.node('conditional-submit').props.label, '같은 내용으로 다시 확인');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 2);
     assert.deepEqual(h.requests[1].body, h.requests[0].body, 'same key, same body: the server replays, never a second watch');
     await h.input('conditional-size', '11');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 3);
     assert.notEqual(h.requests[2].body.idempotencyKey, h.requests[0].body.idempotencyKey, 'an edit is a new intent');
     assert.equal(h.requests[2].body.quantity ?? h.requests[2].body.amount, '11');
     h.conditionalFailure = null;
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.deepEqual(h.requests[3].body, h.requests[2].body);
     assert.equal(h.node('conditional-registered') !== undefined, true);
   });
@@ -141,11 +141,11 @@ describe('Conditional BUY', () => {
         await h.input('conditional-trigger-price', '700');
         await h.input('conditional-size', '10');
         h.conditionalFailure = new Error('socket hang up');
-        await h.press('conditional-submit'); await h.flush();
+        await h.submit('conditional-submit'); await h.flush();
         // Meanwhile the server registered it and the watch moved on.
         h.conditionalFailure = null;
         h.conditionalResult = result;
-        await h.press('conditional-submit'); await h.flush();
+        await h.submit('conditional-submit'); await h.flush();
         assert.deepEqual(h.requests[1].body, h.requests[0].body, 'same key, same body');
         assert.equal(h.requests.length, 2, 'never a second registration');
         const panel = panelText(h.node('conditional-registered'));
@@ -166,7 +166,7 @@ describe('Conditional BUY', () => {
     await h.input('conditional-trigger-price', '700');
     await h.input('conditional-size', '10');
     h.conditionalGate = deferred();
-    await h.press('conditional-submit');
+    await h.submit('conditional-submit');
     h.accountId = 'season';
     h.routeAccountId = 'season';
     h.conditionalList = capabilities()('season');
@@ -187,10 +187,10 @@ describe('Conditional BUY', () => {
     await h.input('conditional-trigger-price', '700');
     await h.input('conditional-size', '10');
     h.conditionalFailure = { response: { status: 409, data: { error: { code: 'CONDITIONAL_BUY_ALREADY_MET' } } } };
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.match(text(h), /이미 감시가격에 도달해 등록하지 않았습니다/);
     h.conditionalFailure = null;
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.notEqual(h.requests[1].body.idempotencyKey, h.requests[0].body.idempotencyKey);
     assert.equal(h.requests[1].body.triggerCondition, 'at_or_below', 'decided again from the current price');
   });
@@ -229,7 +229,7 @@ describe('Conditional BUY', () => {
     assert.equal(h.node('conditional-off-session-notice') === undefined, true);
     assert.equal(h.renderer.root.findAll((n: any) => typeof n.props?.testID === 'string' && n.props.testID.startsWith('conditional-trigger-at_or')).length, 0);
     assert.equal(h.node('conditional-submit').props.state, 'disabled');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 0);
     const reads = h.refetches;
     await h.press('conditional-price-refresh');
@@ -251,11 +251,11 @@ describe('Conditional BUY', () => {
     await h.update(); await h.flush();
     assert.equal(panelText(h.node('conditional-trigger-direction')), '감시 조건 · 780 USD 이상 도달 시', 'kept, not flipped');
     assert.equal(h.node('conditional-already-met') !== undefined, true, 'the crossing is shown');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 0, 'the stale direction is never sent');
     assert.match(panelText(h.node('conditional-direction-changed')), /현재가가 바뀌어 감시 방향이 달라졌어요/);
     assert.equal(panelText(h.node('conditional-trigger-direction')), '감시 조건 · 780 USD 이하 도달 시', 're-decided from the latest price');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.requests[0].body.triggerCondition, 'at_or_below');
     assert.equal(h.requests[0].body.triggerPrice, '780');
@@ -315,7 +315,7 @@ describe('KRX LOC BUY', () => {
     assert.equal(h.node(submit).props.state, 'disabled');
     assert.match(text(h), /정수 수량/);
     await h.input(qty, '2');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.equal(h.requests.length, 2);
     for (const request of h.requests) {
       assert.equal(request.body.limitOnClose, true);
@@ -341,7 +341,7 @@ describe('KRX LOC BUY', () => {
     assert.equal(h.node('order-tp-sl-button') !== undefined, true, 'an ordinary limit BUY offers 손절가/익절가');
     await h.input(limitPrice, '70000');
     await h.input(qty, '2');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     for (const request of h.requests) assert.equal('limitOnClose' in request.body, false);
   });
 
@@ -352,7 +352,7 @@ describe('KRX LOC BUY', () => {
     await h.mount();
     await h.input(limitPrice, '70000');
     await h.input(qty, '2');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.equal(h.requests.length, 1, 'quote only');
     assert.match(text(h), /입력한 주문과 견적이 일치하지 않습니다/);
   });
@@ -398,7 +398,7 @@ describe('fill hand-off from the order form', () => {
       execution: { state: 'executed' } };
     await h.mount(); t.after(h.close);
     await h.input(qty, '10');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     assert.equal(h.success().visible, true);
     assert.deepEqual(events, []);
   });
@@ -411,7 +411,7 @@ describe('fill hand-off from the order form', () => {
       execution: { state: 'executed' } };
     await h.mount(); t.after(h.close);
     await h.input(qty, '10');
-    await h.press(submit); await h.flush();
+    await h.submit(submit); await h.flush();
     h.assetId = 'btc';
     await h.update();
     await act(async () => h.createGate.resolve()); await h.flush();

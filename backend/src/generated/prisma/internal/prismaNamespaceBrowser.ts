@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  MarketFavorite: 'MarketFavorite',
   Inquiry: 'Inquiry',
   InquiryAnswer: 'InquiryAnswer',
   Friendship: 'Friendship',
@@ -183,6 +184,17 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const MarketFavoriteScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  assetId: 'assetId',
+  futuresInstrumentId: 'futuresInstrumentId',
+  createdAt: 'createdAt'
+} as const
+
+export type MarketFavoriteScalarFieldEnum = (typeof MarketFavoriteScalarFieldEnum)[keyof typeof MarketFavoriteScalarFieldEnum]
 
 
 export const InquiryScalarFieldEnum = {

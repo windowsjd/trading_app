@@ -108,7 +108,7 @@ describe('SELL limit (stocks)', () => {
       assert.equal(h.node(submit).props.state, 'disabled');
       await h.input(qty, '6');
       assert.equal(h.node(submit).props.state, 'enabled');
-      await h.press(submit); await h.flush();
+      await h.submit(submit); await h.flush();
       assert.deepEqual(h.requests.map((request: any) => request.url),
         [`/trading-accounts/${accountId}/orders/quote`, `/trading-accounts/${accountId}/orders`]);
       for (const request of h.requests)

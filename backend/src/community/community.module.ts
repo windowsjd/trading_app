@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ProfileImageStorageService } from '../auth/profile-image-storage.service';
 import { OperatorAuditService } from '../operator/operator-audit.service';
-import { OperatorGuard } from '../operator/operator.guard';
+import { AdminGuard, OperatorGuard } from '../operator/operator.guard';
 import { OpsJobLockService } from '../ops/ops-job-lock.service';
 import { OpsJobRunService } from '../ops/ops-job-run.service';
 import {
+  AdminCommunityReportsController,
   CommunityController,
   OperatorCommunityController,
 } from './community.controller';
@@ -12,6 +13,7 @@ import { CommunityModerationService } from './community-moderation.service';
 import { CommunityPhotoCleanupService } from './community-photo-cleanup.service';
 import { CommunityPhotoCleanupWorker } from './community-photo-cleanup.worker';
 import { CommunityReadService } from './community-read.service';
+import { CommunityReportReadService } from './community-report-read.service';
 import { CommunityTierReader } from './community-tier.reader';
 import { CommunityWriteService } from './community-write.service';
 
@@ -23,9 +25,14 @@ import { CommunityWriteService } from './community-write.service';
  * functions from the Auth module; nothing here imports AuthModule.
  */
 @Module({
-  controllers: [CommunityController, OperatorCommunityController],
+  controllers: [
+    CommunityController,
+    OperatorCommunityController,
+    AdminCommunityReportsController,
+  ],
   providers: [
     CommunityReadService,
+    CommunityReportReadService,
     CommunityWriteService,
     CommunityModerationService,
     CommunityTierReader,
@@ -34,6 +41,7 @@ import { CommunityWriteService } from './community-write.service';
     ProfileImageStorageService,
     OperatorAuditService,
     OperatorGuard,
+    AdminGuard,
     // Lease and run records of the cleanup worker (same as AuthModule).
     OpsJobLockService,
     OpsJobRunService,

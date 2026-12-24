@@ -65,6 +65,7 @@ export const apiClient = {
     const url = new URL(path, 'https://fixture.invalid');
     const offset = Number(url.searchParams.get('offset') ?? 0);
     const limit = Number(url.searchParams.get('limit') ?? 20);
+    if (url.pathname === '/market-favorites') return response({ assetIds: [], futuresInstrumentIds: [] });
     if (url.pathname === '/assets') {
       transport.requests.push(path);
       if (params.has('cryptoContract') && url.searchParams.get('assetType') === 'crypto') {

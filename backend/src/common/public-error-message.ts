@@ -3,6 +3,8 @@
  * approve arbitrary exception/Provider/DB prose for users or operators.
  */
 const PUBLIC_MESSAGES = new Set<string>([
+  // Market favorites filter (2026-12-24, docs/market-favorites-contract.md).
+  'favoritesOnly must be true or false.',
   // Community (2026-11-07, docs/community-api-contract.md §14).
   'Category must be all, free, theory or hot.',
   'Sort must be latest or likes.',
@@ -21,6 +23,7 @@ const PUBLIC_MESSAGES = new Set<string>([
   'Post not found.',
   'Comment not found.',
   'Restriction not found.',
+  'Report not found.',
   'Target user not found.',
   'You cannot like your own post or comment.',
   'You cannot report your own post or comment.',

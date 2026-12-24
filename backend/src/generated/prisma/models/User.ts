@@ -356,6 +356,7 @@ export type UserWhereInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupListRelationFilter
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementListRelationFilter
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -413,6 +414,7 @@ export type UserOrderByWithRelationInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupOrderByRelationAggregateInput
   adRewardSessions?: Prisma.AdRewardSessionOrderByRelationAggregateInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementOrderByRelationAggregateInput
+  marketFavorites?: Prisma.MarketFavoriteOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -473,6 +475,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupListRelationFilter
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementListRelationFilter
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }, "id" | "email" | "nickname">
 
 export type UserOrderByWithAggregationInput = {
@@ -580,6 +583,7 @@ export type UserCreateInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -637,6 +641,7 @@ export type UserUncheckedCreateInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -694,6 +699,7 @@ export type UserUpdateInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -751,6 +757,7 @@ export type UserUncheckedUpdateInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -931,6 +938,20 @@ export type EnumUserRoleFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type UserCreateNestedOneWithoutMarketFavoritesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMarketFavoritesInput, Prisma.UserUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMarketFavoritesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutMarketFavoritesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMarketFavoritesInput, Prisma.UserUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMarketFavoritesInput
+  upsert?: Prisma.UserUpsertWithoutMarketFavoritesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMarketFavoritesInput, Prisma.UserUpdateWithoutMarketFavoritesInput>, Prisma.UserUncheckedUpdateWithoutMarketFavoritesInput>
 }
 
 export type UserCreateNestedOneWithoutInquiriesInput = {
@@ -1453,6 +1474,250 @@ export type UserUpdateOneWithoutCommunityPhotoCleanupsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommunityPhotoCleanupsInput, Prisma.UserUpdateWithoutCommunityPhotoCleanupsInput>, Prisma.UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput>
 }
 
+export type UserCreateWithoutMarketFavoritesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutMarketFavoritesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutMarketFavoritesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutMarketFavoritesInput, Prisma.UserUncheckedCreateWithoutMarketFavoritesInput>
+}
+
+export type UserUpsertWithoutMarketFavoritesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutMarketFavoritesInput, Prisma.UserUncheckedUpdateWithoutMarketFavoritesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutMarketFavoritesInput, Prisma.UserUncheckedCreateWithoutMarketFavoritesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutMarketFavoritesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutMarketFavoritesInput, Prisma.UserUncheckedUpdateWithoutMarketFavoritesInput>
+}
+
+export type UserUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutInquiriesInput = {
   id?: string
   email: string
@@ -1507,6 +1772,7 @@ export type UserCreateWithoutInquiriesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInquiriesInput = {
@@ -1563,6 +1829,7 @@ export type UserUncheckedCreateWithoutInquiriesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInquiriesInput = {
@@ -1635,6 +1902,7 @@ export type UserUpdateWithoutInquiriesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInquiriesInput = {
@@ -1691,6 +1959,7 @@ export type UserUncheckedUpdateWithoutInquiriesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInquiryAnswersInput = {
@@ -1747,6 +2016,7 @@ export type UserCreateWithoutInquiryAnswersInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInquiryAnswersInput = {
@@ -1803,6 +2073,7 @@ export type UserUncheckedCreateWithoutInquiryAnswersInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInquiryAnswersInput = {
@@ -1875,6 +2146,7 @@ export type UserUpdateWithoutInquiryAnswersInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInquiryAnswersInput = {
@@ -1931,6 +2203,7 @@ export type UserUncheckedUpdateWithoutInquiryAnswersInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFriendshipsLowInput = {
@@ -1987,6 +2260,7 @@ export type UserCreateWithoutFriendshipsLowInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsLowInput = {
@@ -2043,6 +2317,7 @@ export type UserUncheckedCreateWithoutFriendshipsLowInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsLowInput = {
@@ -2104,6 +2379,7 @@ export type UserCreateWithoutFriendshipsHighInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsHighInput = {
@@ -2160,6 +2436,7 @@ export type UserUncheckedCreateWithoutFriendshipsHighInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsHighInput = {
@@ -2232,6 +2509,7 @@ export type UserUpdateWithoutFriendshipsLowInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsLowInput = {
@@ -2288,6 +2566,7 @@ export type UserUncheckedUpdateWithoutFriendshipsLowInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutFriendshipsHighInput = {
@@ -2355,6 +2634,7 @@ export type UserUpdateWithoutFriendshipsHighInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsHighInput = {
@@ -2411,6 +2691,7 @@ export type UserUncheckedUpdateWithoutFriendshipsHighInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOperatorAuditLogsInput = {
@@ -2467,6 +2748,7 @@ export type UserCreateWithoutOperatorAuditLogsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOperatorAuditLogsInput = {
@@ -2523,6 +2805,7 @@ export type UserUncheckedCreateWithoutOperatorAuditLogsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOperatorAuditLogsInput = {
@@ -2595,6 +2878,7 @@ export type UserUpdateWithoutOperatorAuditLogsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOperatorAuditLogsInput = {
@@ -2651,6 +2935,7 @@ export type UserUncheckedUpdateWithoutOperatorAuditLogsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRefreshTokenSessionsInput = {
@@ -2707,6 +2992,7 @@ export type UserCreateWithoutRefreshTokenSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokenSessionsInput = {
@@ -2763,6 +3049,7 @@ export type UserUncheckedCreateWithoutRefreshTokenSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokenSessionsInput = {
@@ -2835,6 +3122,7 @@ export type UserUpdateWithoutRefreshTokenSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokenSessionsInput = {
@@ -2891,6 +3179,7 @@ export type UserUncheckedUpdateWithoutRefreshTokenSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTradingAccountsInput = {
@@ -2947,6 +3236,7 @@ export type UserCreateWithoutTradingAccountsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTradingAccountsInput = {
@@ -3003,6 +3293,7 @@ export type UserUncheckedCreateWithoutTradingAccountsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTradingAccountsInput = {
@@ -3075,6 +3366,7 @@ export type UserUpdateWithoutTradingAccountsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTradingAccountsInput = {
@@ -3131,6 +3423,7 @@ export type UserUncheckedUpdateWithoutTradingAccountsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSeasonParticipantsInput = {
@@ -3187,6 +3480,7 @@ export type UserCreateWithoutSeasonParticipantsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSeasonParticipantsInput = {
@@ -3243,6 +3537,7 @@ export type UserUncheckedCreateWithoutSeasonParticipantsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSeasonParticipantsInput = {
@@ -3315,6 +3610,7 @@ export type UserUpdateWithoutSeasonParticipantsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSeasonParticipantsInput = {
@@ -3371,6 +3667,7 @@ export type UserUncheckedUpdateWithoutSeasonParticipantsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserBadgesInput = {
@@ -3427,6 +3724,7 @@ export type UserCreateWithoutUserBadgesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserBadgesInput = {
@@ -3483,6 +3781,7 @@ export type UserUncheckedCreateWithoutUserBadgesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserBadgesInput = {
@@ -3555,6 +3854,7 @@ export type UserUpdateWithoutUserBadgesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserBadgesInput = {
@@ -3611,6 +3911,7 @@ export type UserUncheckedUpdateWithoutUserBadgesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSeasonRewardsInput = {
@@ -3667,6 +3968,7 @@ export type UserCreateWithoutSeasonRewardsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSeasonRewardsInput = {
@@ -3723,6 +4025,7 @@ export type UserUncheckedCreateWithoutSeasonRewardsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSeasonRewardsInput = {
@@ -3795,6 +4098,7 @@ export type UserUpdateWithoutSeasonRewardsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSeasonRewardsInput = {
@@ -3851,6 +4155,7 @@ export type UserUncheckedUpdateWithoutSeasonRewardsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRewardFulfillmentTargetsInput = {
@@ -3907,6 +4212,7 @@ export type UserCreateWithoutRewardFulfillmentTargetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentTargetsInput = {
@@ -3963,6 +4269,7 @@ export type UserUncheckedCreateWithoutRewardFulfillmentTargetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentTargetsInput = {
@@ -4024,6 +4331,7 @@ export type UserCreateWithoutRewardFulfillmentsRequestedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsRequestedInput = {
@@ -4080,6 +4388,7 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsRequestedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsRequestedInput = {
@@ -4141,6 +4450,7 @@ export type UserCreateWithoutRewardFulfillmentsProcessedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsProcessedInput = {
@@ -4197,6 +4507,7 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsProcessedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsProcessedInput = {
@@ -4258,6 +4569,7 @@ export type UserCreateWithoutRewardFulfillmentsCanceledInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsCanceledInput = {
@@ -4314,6 +4626,7 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsCanceledInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsCanceledInput = {
@@ -4386,6 +4699,7 @@ export type UserUpdateWithoutRewardFulfillmentTargetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentTargetsInput = {
@@ -4442,6 +4756,7 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentTargetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsRequestedInput = {
@@ -4509,6 +4824,7 @@ export type UserUpdateWithoutRewardFulfillmentsRequestedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsRequestedInput = {
@@ -4565,6 +4881,7 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsRequestedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsProcessedInput = {
@@ -4632,6 +4949,7 @@ export type UserUpdateWithoutRewardFulfillmentsProcessedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsProcessedInput = {
@@ -4688,6 +5006,7 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsProcessedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsCanceledInput = {
@@ -4755,6 +5074,7 @@ export type UserUpdateWithoutRewardFulfillmentsCanceledInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsCanceledInput = {
@@ -4811,6 +5131,7 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsCanceledInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAdRewardClaimsInput = {
@@ -4867,6 +5188,7 @@ export type UserCreateWithoutAdRewardClaimsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAdRewardClaimsInput = {
@@ -4923,6 +5245,7 @@ export type UserUncheckedCreateWithoutAdRewardClaimsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAdRewardClaimsInput = {
@@ -4995,6 +5318,7 @@ export type UserUpdateWithoutAdRewardClaimsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAdRewardClaimsInput = {
@@ -5051,6 +5375,7 @@ export type UserUncheckedUpdateWithoutAdRewardClaimsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAdRewardSessionsInput = {
@@ -5107,6 +5432,7 @@ export type UserCreateWithoutAdRewardSessionsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAdRewardSessionsInput = {
@@ -5163,6 +5489,7 @@ export type UserUncheckedCreateWithoutAdRewardSessionsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAdRewardSessionsInput = {
@@ -5235,6 +5562,7 @@ export type UserUpdateWithoutAdRewardSessionsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAdRewardSessionsInput = {
@@ -5291,6 +5619,7 @@ export type UserUncheckedUpdateWithoutAdRewardSessionsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGeneralAccountResetsInput = {
@@ -5347,6 +5676,7 @@ export type UserCreateWithoutGeneralAccountResetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGeneralAccountResetsInput = {
@@ -5403,6 +5733,7 @@ export type UserUncheckedCreateWithoutGeneralAccountResetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGeneralAccountResetsInput = {
@@ -5475,6 +5806,7 @@ export type UserUpdateWithoutGeneralAccountResetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGeneralAccountResetsInput = {
@@ -5531,6 +5863,7 @@ export type UserUncheckedUpdateWithoutGeneralAccountResetsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutQuotesInput = {
@@ -5587,6 +5920,7 @@ export type UserCreateWithoutQuotesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutQuotesInput = {
@@ -5643,6 +5977,7 @@ export type UserUncheckedCreateWithoutQuotesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutQuotesInput = {
@@ -5715,6 +6050,7 @@ export type UserUpdateWithoutQuotesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuotesInput = {
@@ -5771,6 +6107,7 @@ export type UserUncheckedUpdateWithoutQuotesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFxExecuteRequestsInput = {
@@ -5827,6 +6164,7 @@ export type UserCreateWithoutFxExecuteRequestsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFxExecuteRequestsInput = {
@@ -5883,6 +6221,7 @@ export type UserUncheckedCreateWithoutFxExecuteRequestsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFxExecuteRequestsInput = {
@@ -5955,6 +6294,7 @@ export type UserUpdateWithoutFxExecuteRequestsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFxExecuteRequestsInput = {
@@ -6011,6 +6351,7 @@ export type UserUncheckedUpdateWithoutFxExecuteRequestsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPushDevicesInput = {
@@ -6067,6 +6408,7 @@ export type UserCreateWithoutPushDevicesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPushDevicesInput = {
@@ -6123,6 +6465,7 @@ export type UserUncheckedCreateWithoutPushDevicesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPushDevicesInput = {
@@ -6195,6 +6538,7 @@ export type UserUpdateWithoutPushDevicesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushDevicesInput = {
@@ -6251,6 +6595,7 @@ export type UserUncheckedUpdateWithoutPushDevicesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationPreferenceInput = {
@@ -6307,6 +6652,7 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
@@ -6363,6 +6709,7 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationPreferenceInput = {
@@ -6435,6 +6782,7 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
@@ -6491,6 +6839,7 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPushNotificationsInput = {
@@ -6547,6 +6896,7 @@ export type UserCreateWithoutPushNotificationsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPushNotificationsInput = {
@@ -6603,6 +6953,7 @@ export type UserUncheckedCreateWithoutPushNotificationsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPushNotificationsInput = {
@@ -6675,6 +7026,7 @@ export type UserUpdateWithoutPushNotificationsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushNotificationsInput = {
@@ -6731,6 +7083,7 @@ export type UserUncheckedUpdateWithoutPushNotificationsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutImportantNoticeAcknowledgementsInput = {
@@ -6787,6 +7140,7 @@ export type UserCreateWithoutImportantNoticeAcknowledgementsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutImportantNoticeAcknowledgementsInput = {
@@ -6843,6 +7197,7 @@ export type UserUncheckedCreateWithoutImportantNoticeAcknowledgementsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutImportantNoticeAcknowledgementsInput = {
@@ -6915,6 +7270,7 @@ export type UserUpdateWithoutImportantNoticeAcknowledgementsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutImportantNoticeAcknowledgementsInput = {
@@ -6971,6 +7327,7 @@ export type UserUncheckedUpdateWithoutImportantNoticeAcknowledgementsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityPostsInput = {
@@ -7027,6 +7384,7 @@ export type UserCreateWithoutCommunityPostsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostsInput = {
@@ -7083,6 +7441,7 @@ export type UserUncheckedCreateWithoutCommunityPostsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostsInput = {
@@ -7144,6 +7503,7 @@ export type UserCreateWithoutCommunityPostsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostsRemovedInput = {
@@ -7200,6 +7560,7 @@ export type UserUncheckedCreateWithoutCommunityPostsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostsRemovedInput = {
@@ -7272,6 +7633,7 @@ export type UserUpdateWithoutCommunityPostsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostsInput = {
@@ -7328,6 +7690,7 @@ export type UserUncheckedUpdateWithoutCommunityPostsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutCommunityPostsRemovedInput = {
@@ -7395,6 +7758,7 @@ export type UserUpdateWithoutCommunityPostsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostsRemovedInput = {
@@ -7451,6 +7815,7 @@ export type UserUncheckedUpdateWithoutCommunityPostsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityCommentsInput = {
@@ -7507,6 +7872,7 @@ export type UserCreateWithoutCommunityCommentsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentsInput = {
@@ -7563,6 +7929,7 @@ export type UserUncheckedCreateWithoutCommunityCommentsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentsInput = {
@@ -7624,6 +7991,7 @@ export type UserCreateWithoutCommunityCommentsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentsRemovedInput = {
@@ -7680,6 +8048,7 @@ export type UserUncheckedCreateWithoutCommunityCommentsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentsRemovedInput = {
@@ -7752,6 +8121,7 @@ export type UserUpdateWithoutCommunityCommentsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentsInput = {
@@ -7808,6 +8178,7 @@ export type UserUncheckedUpdateWithoutCommunityCommentsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutCommunityCommentsRemovedInput = {
@@ -7875,6 +8246,7 @@ export type UserUpdateWithoutCommunityCommentsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentsRemovedInput = {
@@ -7931,6 +8303,7 @@ export type UserUncheckedUpdateWithoutCommunityCommentsRemovedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityPostLikesInput = {
@@ -7987,6 +8360,7 @@ export type UserCreateWithoutCommunityPostLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostLikesInput = {
@@ -8043,6 +8417,7 @@ export type UserUncheckedCreateWithoutCommunityPostLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostLikesInput = {
@@ -8115,6 +8490,7 @@ export type UserUpdateWithoutCommunityPostLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostLikesInput = {
@@ -8171,6 +8547,7 @@ export type UserUncheckedUpdateWithoutCommunityPostLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityCommentLikesInput = {
@@ -8227,6 +8604,7 @@ export type UserCreateWithoutCommunityCommentLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentLikesInput = {
@@ -8283,6 +8661,7 @@ export type UserUncheckedCreateWithoutCommunityCommentLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentLikesInput = {
@@ -8355,6 +8734,7 @@ export type UserUpdateWithoutCommunityCommentLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentLikesInput = {
@@ -8411,6 +8791,7 @@ export type UserUncheckedUpdateWithoutCommunityCommentLikesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityPostAliasesInput = {
@@ -8467,6 +8848,7 @@ export type UserCreateWithoutCommunityPostAliasesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostAliasesInput = {
@@ -8523,6 +8905,7 @@ export type UserUncheckedCreateWithoutCommunityPostAliasesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostAliasesInput = {
@@ -8595,6 +8978,7 @@ export type UserUpdateWithoutCommunityPostAliasesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostAliasesInput = {
@@ -8651,6 +9035,7 @@ export type UserUncheckedUpdateWithoutCommunityPostAliasesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityReportsInput = {
@@ -8707,6 +9092,7 @@ export type UserCreateWithoutCommunityReportsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityReportsInput = {
@@ -8763,6 +9149,7 @@ export type UserUncheckedCreateWithoutCommunityReportsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityReportsInput = {
@@ -8835,6 +9222,7 @@ export type UserUpdateWithoutCommunityReportsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityReportsInput = {
@@ -8891,6 +9279,7 @@ export type UserUncheckedUpdateWithoutCommunityReportsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunitySanctionsInput = {
@@ -8947,6 +9336,7 @@ export type UserCreateWithoutCommunitySanctionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsInput = {
@@ -9003,6 +9393,7 @@ export type UserUncheckedCreateWithoutCommunitySanctionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsInput = {
@@ -9064,6 +9455,7 @@ export type UserCreateWithoutCommunitySanctionsCreatedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsCreatedInput = {
@@ -9120,6 +9512,7 @@ export type UserUncheckedCreateWithoutCommunitySanctionsCreatedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsCreatedInput = {
@@ -9181,6 +9574,7 @@ export type UserCreateWithoutCommunitySanctionsRevokedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsRevokedInput = {
@@ -9237,6 +9631,7 @@ export type UserUncheckedCreateWithoutCommunitySanctionsRevokedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsRevokedInput = {
@@ -9309,6 +9704,7 @@ export type UserUpdateWithoutCommunitySanctionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsInput = {
@@ -9365,6 +9761,7 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutCommunitySanctionsCreatedInput = {
@@ -9432,6 +9829,7 @@ export type UserUpdateWithoutCommunitySanctionsCreatedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsCreatedInput = {
@@ -9488,6 +9886,7 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsCreatedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutCommunitySanctionsRevokedInput = {
@@ -9555,6 +9954,7 @@ export type UserUpdateWithoutCommunitySanctionsRevokedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsRevokedInput = {
@@ -9611,6 +10011,7 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsRevokedInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityRuleConsentInput = {
@@ -9667,6 +10068,7 @@ export type UserCreateWithoutCommunityRuleConsentInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityRuleConsentInput = {
@@ -9723,6 +10125,7 @@ export type UserUncheckedCreateWithoutCommunityRuleConsentInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityRuleConsentInput = {
@@ -9795,6 +10198,7 @@ export type UserUpdateWithoutCommunityRuleConsentInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityRuleConsentInput = {
@@ -9851,6 +10255,7 @@ export type UserUncheckedUpdateWithoutCommunityRuleConsentInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommunityPhotoCleanupsInput = {
@@ -9907,6 +10312,7 @@ export type UserCreateWithoutCommunityPhotoCleanupsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPhotoCleanupsInput = {
@@ -9963,6 +10369,7 @@ export type UserUncheckedCreateWithoutCommunityPhotoCleanupsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPhotoCleanupsInput = {
@@ -10035,6 +10442,7 @@ export type UserUpdateWithoutCommunityPhotoCleanupsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput = {
@@ -10091,6 +10499,7 @@ export type UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput = {
   communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -10133,6 +10542,7 @@ export type UserCountOutputType = {
   communityPhotoCleanups: number
   adRewardSessions: number
   importantNoticeAcknowledgements: number
+  marketFavorites: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -10170,6 +10580,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   communityPhotoCleanups?: boolean | UserCountOutputTypeCountCommunityPhotoCleanupsArgs
   adRewardSessions?: boolean | UserCountOutputTypeCountAdRewardSessionsArgs
   importantNoticeAcknowledgements?: boolean | UserCountOutputTypeCountImportantNoticeAcknowledgementsArgs
+  marketFavorites?: boolean | UserCountOutputTypeCountMarketFavoritesArgs
 }
 
 /**
@@ -10420,6 +10831,13 @@ export type UserCountOutputTypeCountImportantNoticeAcknowledgementsArgs<ExtArgs 
   where?: Prisma.ImportantNoticeAcknowledgementWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountMarketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MarketFavoriteWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -10476,6 +10894,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   communityPhotoCleanups?: boolean | Prisma.User$communityPhotoCleanupsArgs<ExtArgs>
   adRewardSessions?: boolean | Prisma.User$adRewardSessionsArgs<ExtArgs>
   importantNoticeAcknowledgements?: boolean | Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.User$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -10580,6 +10999,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   communityPhotoCleanups?: boolean | Prisma.User$communityPhotoCleanupsArgs<ExtArgs>
   adRewardSessions?: boolean | Prisma.User$adRewardSessionsArgs<ExtArgs>
   importantNoticeAcknowledgements?: boolean | Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.User$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -10624,6 +11044,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     communityPhotoCleanups: Prisma.$CommunityPhotoCleanupPayload<ExtArgs>[]
     adRewardSessions: Prisma.$AdRewardSessionPayload<ExtArgs>[]
     importantNoticeAcknowledgements: Prisma.$ImportantNoticeAcknowledgementPayload<ExtArgs>[]
+    marketFavorites: Prisma.$MarketFavoritePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -11092,6 +11513,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   communityPhotoCleanups<T extends Prisma.User$communityPhotoCleanupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$communityPhotoCleanupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommunityPhotoCleanupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   adRewardSessions<T extends Prisma.User$adRewardSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$adRewardSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdRewardSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   importantNoticeAcknowledgements<T extends Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ImportantNoticeAcknowledgementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  marketFavorites<T extends Prisma.User$marketFavoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$marketFavoritesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MarketFavoritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -12383,6 +12805,30 @@ export type User$importantNoticeAcknowledgementsArgs<ExtArgs extends runtime.Typ
   take?: number
   skip?: number
   distinct?: Prisma.ImportantNoticeAcknowledgementScalarFieldEnum | Prisma.ImportantNoticeAcknowledgementScalarFieldEnum[]
+}
+
+/**
+ * User.marketFavorites
+ */
+export type User$marketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MarketFavorite
+   */
+  select?: Prisma.MarketFavoriteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MarketFavorite
+   */
+  omit?: Prisma.MarketFavoriteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MarketFavoriteInclude<ExtArgs> | null
+  where?: Prisma.MarketFavoriteWhereInput
+  orderBy?: Prisma.MarketFavoriteOrderByWithRelationInput | Prisma.MarketFavoriteOrderByWithRelationInput[]
+  cursor?: Prisma.MarketFavoriteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MarketFavoriteScalarFieldEnum | Prisma.MarketFavoriteScalarFieldEnum[]
 }
 
 /**

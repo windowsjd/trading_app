@@ -25,6 +25,8 @@ import { createIdempotencyKey } from '../../utils/idempotency';
 import { formatAssetPrice } from '../../utils/format';
 import { OrderAsidePortal, useOrderPriceTarget } from '../order/OrderAside';
 import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
+import OrderConfirmSheet, { useOrderConfirm, type OrderConfirmRow } from '../order/OrderConfirmSheet';
+import { formatEnteredAmount } from '../order/stockOrderSummary';
 import TriggerDirectionChoice from '../order/TriggerDirectionChoice';
 import TriggerPriceLabel from '../order/TriggerPriceLabel';
 import { FUTURES_TRIGGER_PRICE_HELP } from '../../features/conditional/triggerPriceHelp';
@@ -155,12 +157,14 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
  * With `footer` (the futures screen) the main button sits in the sticky
  * footer under those figures; the summary and notices stay in the form.
  */
-export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, onBusy, footer }: {
+export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, onBusy, footer, confirmRows = (own) => [...own] }: {
   accountId: string; instrumentId: string; direction: Direction; marginMode: MarginMode; leverage: string; quantity: string;
   draft: FuturesConditionalDraft; onDraftChange: (update: (draft: FuturesConditionalDraft) => FuturesConditionalDraft) => void;
   lastPrice: string | null; displayDecimals: number | null; allowed: boolean;
   onBusy: (busy: boolean) => void;
   footer?: readonly FooterFigure[];
+  /** The screen's confirm sheet lines around this form's own (`deferred`: figures once it fires). */
+  confirmRows?: (own: readonly OrderConfirmRow[], deferred?: boolean) => OrderConfirmRow[];
 }) {
   const learning = useLearningAccess(accountId).gate('allTrading');
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
@@ -189,20 +193,34 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
   const current = () => alive.current && selected.current === accountId && isCurrentSession(session);
   const price = (value: string) => formatAssetPrice(value, 'USD', displayDecimals);
   const side = direction === 'long' ? '롱(Long)' : '숏(Short)';
+  const confirm = useOrderConfirm();
+  // Everything the confirm sheet shows and the registration sends.
+  const signature = JSON.stringify([accountId, instrumentId, direction, marginMode, leverage, quantity, draft]);
+  /** The form's own gates, applied before asking and again right before sending. */
+  const readyToSend = () => {
+    if (locked.current || !current() || (!uncertain && !permission.current)) return false;
+    // Never send a direction the latest Futures Last no longer supports.
+    if (!uncertain && (!condition || !isTriggerDirectionValid(condition, draft.triggerPrice, lastPrice))) {
+      const next = resolveTriggerDirection(draft.triggerPrice, lastPrice);
+      const triggerPrice = draft.triggerPrice;
+      onDraftChange((previous) => previous.triggerPrice === triggerPrice
+        ? { ...previous, triggerCondition: next.state === 'ready' ? next.condition : null } : previous);
+      setMessage(null); setFailure(null);
+      setDirectionNotice({ triggerPrice, text: next.state === 'ready'
+        ? triggerDirectionChangedText(LAST) : getTriggerDirectionText(next, triggerPrice, 'USD', LAST) ?? triggerDirectionChangedText(LAST) });
+      return false;
+    }
+    return true;
+  };
+  /** The register button: asks first. A result still unknown is re-checked as the same request. */
+  const requestSubmit = () => {
+    if (!readyToSend()) return;
+    if (uncertain) void submit();
+    else confirm.ask(signature);
+  };
   const submit = async () => {
-    if (locked.current || !current() || (!uncertain && !permission.current)) return;
-    if (!uncertain) {
-      // Never send a direction the latest Futures Last no longer supports.
-      if (!condition || !isTriggerDirectionValid(condition, draft.triggerPrice, lastPrice)) {
-        const next = resolveTriggerDirection(draft.triggerPrice, lastPrice);
-        const triggerPrice = draft.triggerPrice;
-        onDraftChange((previous) => previous.triggerPrice === triggerPrice
-          ? { ...previous, triggerCondition: next.state === 'ready' ? next.condition : null } : previous);
-        setMessage(null); setFailure(null);
-        setDirectionNotice({ triggerPrice, text: next.state === 'ready'
-          ? triggerDirectionChangedText(LAST) : getTriggerDirectionText(next, triggerPrice, 'USD', LAST) ?? triggerDirectionChangedText(LAST) });
-        return;
-      }
+    if (!readyToSend()) return;
+    if (!uncertain && condition) {
       request.current = {
         instrumentId, direction, marginMode, leverage: Number(leverage), quantity,
         triggerCondition: condition, triggerPrice: draft.triggerPrice, executionType: draft.executionType,
@@ -242,7 +260,7 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
     : `${side} 시장가 진입을 시도합니다.`;
   const cta = <CTAButton testID="futures-conditional-submit" label={uncertain ? '동일 조건주문 요청 확인' : `${side} 조건주문 등록`}
     style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())}
+    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(requestSubmit)}
     state={busy ? 'loading' : uncertain || ready ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-conditional-entry">
     <Text style={styles.summary} testID="futures-conditional-summary">
@@ -261,6 +279,21 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
       </Text>
     ) : null}
     {footer ? <OrderAsidePortal name="footer"><FooterFigures figures={footer} />{cta}</OrderAsidePortal> : cta}
+    <OrderConfirmSheet
+      confirm={confirm}
+      signature={signature}
+      side={direction === 'long' ? 'buy' : 'sell'}
+      title={`${side} 조건주문 확인`}
+      rows={confirmRows([
+        { label: '주문 유형', value: `조건주문 · 발동 시 ${limit ? '지정가' : '시장가'}`, testID: 'order-confirm-type' },
+        { label: '감시가격', value: `${formatEnteredAmount(draft.triggerPrice, 'USD')}${condition ? ` ${TRIGGER_DIRECTION_LABEL[condition]}` : ''}`, testID: 'order-confirm-price' },
+        ...(limit ? [{ label: '발동 시 지정가', value: formatEnteredAmount(draft.limitPrice, 'USD') }] : []),
+      ], true)}
+      notes={['감시 중에는 담보를 예약하지 않아요. 증거금과 수수료는 발동할 때 다시 확인하며, 등록은 체결이 아니에요.']}
+      confirmLabel="조건주문 등록 확인"
+      blockedReason={ready && !learning.locked ? null : '지금은 등록할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+      onConfirm={() => void submit()}
+    />
     {message ? failure ? <ErrorNotice error={failure} message={message} /> : <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text> : null}
   </View>;
 }

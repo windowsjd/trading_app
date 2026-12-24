@@ -21,11 +21,11 @@ test('after QUEST 06 a Futures practice opens above 1x only; 1x explains why and
   await h.start(); t.after(h.close);
   await h.amount('50');
   assert.equal(hint(h), LEVERAGE, 'the screen default is 1x');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.deepEqual([h.requests.length, h.alerts.map((alert: unknown[]) => alert[1])], [0, [LEVERAGE]]);
   await h.setLeverage(2);
   assert.equal(hint(h), null);
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 1);
   assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.leverage], ['open', 2]);
 });
@@ -66,7 +66,7 @@ for (const method of ['market', 'limit', 'conditional'] as const) {
     h.questProgress = questProgress(9);
     h.failure = { response: { status: 403, data: { success: false, error: { code: 'BEGINNER_FEATURE_LOCKED' } } } };
     const submit = method === 'market' ? 'futures-submit' : `futures-${method}-submit`;
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 1);
     assert.match(h.text(), /학습을 더 진행하면 이용할 수 있는 기능입니다/);

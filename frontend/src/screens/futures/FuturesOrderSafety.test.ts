@@ -22,7 +22,7 @@ for (const method of ['market', 'limit']) for (const free of ['0', '70'])
     await h.amount('100');
     assert.equal(h.node(submit).props.state, 'enabled');
     assert.equal(h.node(notice) === undefined, true, 'the error appears on attempt');
-    await h.press(submit); await h.press(submit);
+    await h.submit(submit); await h.submit(submit);
     assert.equal(h.requests.length, 0);
     assert.equal(text(h, notice), COLLATERAL_SHORT);
     // The refusal reads in the form; the one main button stays in the sticky footer (2026-12-24).
@@ -33,28 +33,28 @@ for (const method of ['market', 'limit']) for (const free of ['0', '70'])
     if (free === '70') {
       await h.setLeverage(2);
       assert.equal(h.node(notice) === undefined, true, 'leverage clears the refusal');
-      await h.press(submit);
+      await h.submit(submit);
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].body.leverage, 2);
     } else {
       h.options.freeCollateral = h.options.crossBase = h.options.liquidationBuffer = '200';
       await refresh(h);
       assert.equal(h.node(notice) === undefined, true, 'a recovered balance invalidates the local refusal');
-      await h.amount('50'); await h.press(submit);
+      await h.amount('50'); await h.submit(submit);
       assert.equal(h.requests.length, 1);
     }
   });
 
 test('increase refuses a known shortage; Mark risk takes precedence over zero collateral', async t => {
   const h = futuresHarness({ position: true, leverage: 10, freeCollateral: '0' });
-  await h.start(); t.after(h.close); await h.amount('102'); await h.press('futures-submit');
+  await h.start(); t.after(h.close); await h.amount('102'); await h.submit('futures-submit');
   assert.equal(text(h, 'futures-order-notice'), COLLATERAL_SHORT);
   assert.equal(h.requests.length, 0);
   const unsafe = futuresHarness({ freeCollateral: '0' });
   await unsafe.start(); t.after(unsafe.close); await unsafe.setLeverage(100); await unsafe.amount('102');
   assert.equal(unsafe.node('futures-submit').props.state, 'disabled');
   assert.equal(text(unsafe, 'futures-collateral-insufficient'), MAINTENANCE_SHORT);
-  await unsafe.press('futures-submit');
+  await unsafe.submit('futures-submit');
   assert.equal(unsafe.requests.length, 0);
   assert.equal(unsafe.node('futures-order-notice') === undefined, true);
 });
@@ -67,7 +67,7 @@ for (const method of ['market', 'limit'])
     const submit = method === 'market' ? 'futures-submit' : 'futures-limit-submit';
     const notice = method === 'market' ? 'futures-order-notice' : 'futures-limit-notice';
     h.gate = deferred(); h.failure = refused();
-    await h.press(submit); await h.press(submit);
+    await h.submit(submit); await h.submit(submit);
     assert.equal(h.requests.length, 1);
     assert.equal(h.node(submit).props.state, 'loading');
     h.gate.resolve(); await h.flush(); h.gate = null;
@@ -75,7 +75,7 @@ for (const method of ['market', 'limit'])
     assert.equal(h.node(submit).props.state, 'enabled');
     assert.equal(h.node('futures-amount').props.editable, true);
     await h.flush(); assert.equal(h.requests.length, 1, 'no automatic resubmission');
-    h.failure = null; await h.press(submit);
+    h.failure = null; await h.submit(submit);
     assert.equal(h.requests.length, 2);
     assert.notEqual(h.requests[0].body.idempotencyKey, h.requests[1].body.idempotencyKey, 'clear refusal permits a new intent even without edits');
   });
@@ -84,7 +84,7 @@ for (const [code, reason] of [['FUTURES_MARK_STALE', /평가 기준가를 확인
   test(`limit: a ${code} refusal keeps its exact reason`, async t => {
     const h = futuresHarness(); await h.start(); t.after(h.close);
     await h.selectMethod('limit'); await h.change('futures-limit-price', '100'); await h.amount('51');
-    h.failure = refused(code); await h.press('futures-limit-submit');
+    h.failure = refused(code); await h.submit('futures-limit-submit');
     assert.match(text(h, 'futures-limit-notice'), reason);
     await h.amount('50');
     assert.equal(h.node('futures-limit-notice') === undefined, true);
@@ -107,7 +107,7 @@ for (const method of ['market', 'limit'])
       if (markMissing) assert.equal(text(h, 'futures-ratio-reason'), '가격을 확인하는 중입니다.');
       assert.equal(h.node('futures-amount').props.value, '51', 'manual amount is preserved');
       if (disabled) {
-        await h.press(method === 'market' ? 'futures-submit' : 'futures-limit-submit');
+        await h.submit(method === 'market' ? 'futures-submit' : 'futures-limit-submit');
         assert.equal(h.requests.length, 0);
         // A press on a disabled chip neither picks it nor rewrites the typed amount.
         await h.press('futures-ratio-50');
@@ -152,7 +152,7 @@ test('position and contract changes during Mark recovery use the selected positi
   assert.equal(h.node('futures-amount').props.value, '');
   assert.equal(ratiosOff(h), true);
   h.options.missingMark = false; await refresh(h);
-  await h.amount('51'); await h.press('futures-submit');
+  await h.amount('51'); await h.submit('futures-submit');
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0].body.instrumentId, 'hype');
   assert.equal(h.requests[0].body.operation, 'open');
@@ -183,7 +183,7 @@ for (const execution of ['market', 'limit'])
     if (execution === 'limit') { await h.press('futures-conditional-execution-limit'); await h.change('futures-conditional-limit-price', '100'); }
     await h.amount('100000');
     assert.equal(h.node('futures-conditional-submit').props.state, 'enabled');
-    await h.press('futures-conditional-submit');
+    await h.submit('futures-conditional-submit');
     assert.equal(h.requests.length, 1);
     assert.equal(h.requests[0].path, '/trading-accounts/A/futures/conditional-entries');
     assert.equal(h.requests[0].body.executionType, execution);
@@ -196,7 +196,7 @@ for (const mode of ['REDUCE_ONLY', 'DISABLED']) for (const method of ['market', 
     await h.amount('51');
     const submit = method === 'market' ? 'futures-submit' : 'futures-limit-submit';
     assert.equal(h.node(submit).props.state, 'disabled');
-    await h.press(submit);
+    await h.submit(submit);
     assert.equal(h.requests.length, 0);
     assert.equal(h.node(method === 'market' ? 'futures-order-notice' : 'futures-limit-notice') === undefined, true);
   });
@@ -206,7 +206,7 @@ test('limit amount edits clear a refusal even when contract rounding leaves the 
   const h = futuresHarness({ freeCollateral: '70', crossBase: '70', liquidationBuffer: '70' });
   await h.start(); t.after(h.close); await h.selectMethod('limit');
   await h.change('futures-limit-price', '1000000000'); await h.amount('100.01');
-  await h.press('futures-limit-submit');
+  await h.submit('futures-limit-submit');
   assert.equal(text(h, 'futures-limit-notice'), COLLATERAL_SHORT);
   await h.amount('100.02');
   assert.equal(h.node('futures-limit-notice') === undefined, true);
@@ -218,10 +218,10 @@ for (const method of ['market', 'limit'])
     const h = futuresHarness(); await h.start(); t.after(h.close);
     if (method === 'limit') { await h.selectMethod('limit'); await h.change('futures-limit-price', '100'); }
     await h.amount('51'); h.failure = new Error('lost response');
-    await h.press(method === 'market' ? 'futures-submit' : 'futures-limit-submit');
+    await h.submit(method === 'market' ? 'futures-submit' : 'futures-limit-submit');
     h.options.missingMark = true; h.options.freeCollateral = '0'; await refresh(h);
     h.failure = null;
-    await h.press(method === 'market' ? 'futures-retry' : 'futures-limit-submit');
+    await h.submit(method === 'market' ? 'futures-retry' : 'futures-limit-submit');
     assert.equal(h.requests.length, 2);
     assert.deepEqual(h.requests[1], h.requests[0], 'reconfirm the original request and key');
   });

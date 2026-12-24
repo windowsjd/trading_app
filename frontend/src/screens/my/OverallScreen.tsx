@@ -99,12 +99,9 @@ export default function OverallScreen({
       {profile.me ? (
         <MyProfileOverview
           me={profile.me}
-          ranking={profile.ranking}
           modeLabel={profile.modeLabel}
           seasonCount={profile.seasonCount}
           badgeCount={profile.badgeCount}
-          showsSeasonUi={profile.showsSeasonUi}
-          rankingError={profile.rankingQuery.isError ? profile.rankingQuery.error : undefined}
           onOpenRecords={() => navigation.navigate('Record')}
           onOpenBadges={() => navigation.navigate('Badges')}
         />
@@ -117,7 +114,6 @@ export default function OverallScreen({
             void profile.meQuery.refetch();
             void profile.recordsQuery.refetch();
             void profile.badgesQuery.refetch();
-            if (profile.showsSeasonUi) void profile.rankingQuery.refetch();
           }}
         />
       ) : (

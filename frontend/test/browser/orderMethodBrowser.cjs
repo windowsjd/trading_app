@@ -175,7 +175,7 @@ async function run() {
         '감시가격은 자동으로 매수·매도 주문을 시작하는 기준가격입니다.',
         '시세가 설정한 방향에 따라 감시가격 이상 또는 이하에 도달하면 선택한 방식(시장가·지정가)으로 주문을 접수합니다.',
       ], '0.81234567', 'crypto-conditional-price-info');
-      await page.getByTestId('conditional-submit').click();
+      await page.getByTestId('conditional-submit').click(); await page.getByTestId('order-confirm-submit').click();
       await page.getByTestId('conditional-registered').waitFor();
       await page.getByTestId('conditional-registered').scrollIntoViewIfNeeded();
       await shot('crypto-conditional-registered');
@@ -188,7 +188,7 @@ async function run() {
         await page.getByTestId('conditional-execution-limit').click();
         await page.getByTestId('conditional-limit-price').fill('0.80123456');
         await page.getByTestId('conditional-size').fill('1234567.12345678');
-        await page.getByTestId('conditional-submit').click();
+        await page.getByTestId('conditional-submit').click(); await page.getByTestId('order-confirm-submit').click();
         await page.getByTestId('conditional-registered').waitFor();
         const text = await page.getByTestId('conditional-registered').innerText();
         assert.ok(text.includes(title) && !text.includes('감시 중입니다'), `${result} replay copy (${tag})`);
@@ -274,7 +274,7 @@ async function run() {
       assert.ok(Number(await page.getByTestId('conditional-size').inputValue()) >= 1, `limit ratio sizes the watch (${tag})`);
       await page.getByTestId('conditional-ratio').scrollIntoViewIfNeeded();
       await shot('krx-closed-conditional-ratio');
-      await page.getByTestId('conditional-submit').click();
+      await page.getByTestId('conditional-submit').click(); await page.getByTestId('order-confirm-submit').click();
       await page.getByTestId('conditional-registered').waitFor();
       assert.ok((await page.getByTestId('conditional-registered-title').innerText()).includes('다음 정규장부터 감시합니다'), `off-session result (${tag})`);
       await page.getByTestId('conditional-registered').scrollIntoViewIfNeeded();

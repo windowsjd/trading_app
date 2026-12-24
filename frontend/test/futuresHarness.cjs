@@ -193,6 +193,8 @@ function futuresHarness(options = {}) {
     './WalletTransferSheet': { default: 'WalletTransferPanel', __esModule: true },
     './WalletFxSheet': { default: 'WalletFxPanel', __esModule: true },
   };
+  // The member's stars (선물 list): a test's own favorites server.
+  if (options.favoritesApi) mocks['../../features/market/favoritesApi'] = options.favoritesApi;
   // One footer/price-fill store for the screen and the entry forms it draws
   // (each load is its own module: separate copies would never meet).
   mocks['../order/OrderAside'] = load(resolve(__dirname, '../src/screens/order/OrderAside.tsx'), mocks);
@@ -208,10 +210,14 @@ function futuresHarness(options = {}) {
     detail: '../src/screens/futures/FuturesDetailScreen.tsx' }[options.screen] ?? '../src/screens/futures/FuturesScreen.tsx';
   const loaded = load(resolve(__dirname, screenFile), mocks);
   // MarketScreen's composition: the controls (header card), then the rows.
+  const { useMarketFavorites } = options.screen === 'market' ? load(resolve(__dirname, '../src/features/market/useMarketFavorites.tsx'), mocks) : {};
   const screen = options.screen === 'market' ? (props) => {
-    const market = loaded.useFuturesMarket({ ...props, active: true });
+    const favorites = useMarketFavorites(true);
+    const [favoritesOnly, setFavoritesOnly] = React.useState(false);
+    const market = loaded.useFuturesMarket({ ...props, active: true, favorites, favoritesOnly });
     return React.createElement(React.Fragment, null,
-      React.createElement(loaded.FuturesMarketControls, { market, sort: props.sort, onSortChange: props.onSortChange }),
+      React.createElement(loaded.FuturesMarketControls, { market, sort: props.sort, onSortChange: props.onSortChange,
+        favoritesOnly, onToggleFavoritesOnly: () => setFavoritesOnly((on) => !on) }),
       React.createElement(loaded.FuturesMarketRows, { market }));
   } : loaded.default;
   // The market list's sort/refresh are owned by MarketScreen; tests drive them.
@@ -233,6 +239,9 @@ function futuresHarness(options = {}) {
   h.change = async (id, value) => { await act(async () => h.node(id).props.onChangeText(value)); };
   h.input = async (label, value) => { await act(async () => h.renderer.root.findAll(n => n.type === 'TextInput' && n.props.accessibilityLabel === label)[0].props.onChangeText(value)); };
   h.press = async id => { await act(async () => h.node(id).props.onPress()); await h.flush(); };
+  // An entry button and its 주문 확인 sheet: the user confirms what it shows.
+  // A re-check of an unknown result asks nothing (same request, same key).
+  h.submit = async id => { await h.press(id); if (h.node('order-confirm-submit')) await h.press('order-confirm-submit'); };
   h.choose = async label => {
     // 증거금 모드 is switched in the 증거금 · 레버리지 sheet (2026-12-24): open it, pick, close it.
     const sheet = MARGIN_LABELS.has(label) && !h.node('futures-margin-block');

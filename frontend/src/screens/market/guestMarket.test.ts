@@ -43,6 +43,7 @@ describe('Market list in guest browsing', () => {
         items: [], hasPriceErrors: false, trimmedSearchText: options.searchText.trim(), refreshSort: { current: false },
       }) },
       '@tanstack/react-query': {
+        useQueryClient: () => ({}),
         useQuery: () => ({ data: undefined, isLoading: false, isError: false }),
         useInfiniteQuery: (options: any) => {
           h.queries.push(options);
@@ -163,10 +164,11 @@ describe('Futures market list in guest browsing', () => {
     // The list's query options, as passed (its poll).
     const observe = client.getQueryCache().subscribe((event: any) => { if (event?.query?.options) h.options = event.query.options; });
     function Probe() {
-      const market = module.useFuturesMarket({ active: true, sort: 'turnover_desc', onSelect: (...args: unknown[]) => h.selected.push(args) });
+      const favorites = { guest: guestState.isGuestBrowsing(), assetIds: null, futuresIds: null, isError: false, toggleFutures() {} };
+      const market = module.useFuturesMarket({ active: true, sort: 'turnover_desc', favorites, favoritesOnly: false, onSelect: (...args: unknown[]) => h.selected.push(args) });
       h.market = market;
       return React.createElement(React.Fragment, null,
-        React.createElement(module.FuturesMarketControls, { market, sort: 'turnover_desc', onSortChange() {} }),
+        React.createElement(module.FuturesMarketControls, { market, sort: 'turnover_desc', onSortChange() {}, favoritesOnly: false, onToggleFavoritesOnly() {} }),
         React.createElement(module.FuturesMarketRows, { market }));
     }
     h.renderer = h.render(React.createElement(QueryClientProvider, { client }, React.createElement(Probe)));

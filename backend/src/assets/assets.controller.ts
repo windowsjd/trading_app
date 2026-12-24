@@ -43,6 +43,7 @@ export class AssetsController {
         sortOrder: 'INVALID_ASSET_SORT',
         sortSnapshot: 'INVALID_SORT_SNAPSHOT',
         sortRefresh: 'INVALID_ASSET_SORT',
+        favoritesOnly: 'INVALID_FAVORITES_ONLY',
       } satisfies Record<keyof AssetsQuery, string>),
     )
     query: AssetsQuery,

@@ -1,6 +1,10 @@
 // A key identifies the cached shape, not just the endpoint. Resources used by
 // both query hooks have explicit infinite factories; their resource/account
 // prefixes stay intact for existing mutation invalidation and session teardown.
+/** The last part of a market list's key that holds only the member's favorites. */
+const FAVORITES_ONLY = 'favorites-only';
+export const isFavoritesOnlyKey = (key: readonly unknown[]) => key[0] === 'market' && key.at(-1) === FAVORITES_ONLY;
+
 export const QUERY_KEYS = {
   me: ['me'] as const,
   inquiries: {
@@ -112,10 +116,20 @@ export const QUERY_KEYS = {
       ['wallet', 'fx-history', cursor ?? null] as const,
   },
 
+  /** 관리자 전용 콘솔 › 신고내역 관리, per administrator; `all` clears every one when the role is gone. */
+  adminReports: {
+    all: ['admin', 'reports'] as const,
+    list: (userId: string) => ['admin', 'reports', userId, 'list'] as const,
+    detail: (userId: string, reportId: string) => ['admin', 'reports', userId, 'detail', reportId] as const,
+  },
+
   market: {
+    /** The signed-in member's stars: no account in the key, cleared with the session. */
+    favorites: () => ['market', 'favorites'] as const,
     /** All listed US stocks in one sort: the Korean-name search's source (useMarketAssetSearch). */
-    koreanNameIndex: (params: { assetType: 'us_stock' | 'domestic_stock'; sortBy: 'turnover' | 'changeRate'; sortOrder: 'asc' | 'desc' }) =>
-      ['market', 'korean-name-index', params.assetType, params.sortBy, params.sortOrder] as const,
+    koreanNameIndex: (params: { assetType: 'us_stock' | 'domestic_stock'; sortBy: 'turnover' | 'changeRate'; sortOrder: 'asc' | 'desc'; favoritesOnly?: boolean }) =>
+      ['market', 'korean-name-index', params.assetType, params.sortBy, params.sortOrder,
+        ...(params.favoritesOnly ? [FAVORITES_ONLY] : [])] as const,
     assetPreview: (params: {
       assetType: string;
       sortBy: 'turnover' | 'changeRate';
@@ -134,6 +148,7 @@ export const QUERY_KEYS = {
       withPrice?: boolean;
       limit?: number;
       offset?: number;
+      favoritesOnly?: boolean;
     }) =>
       [
         'market',
@@ -146,6 +161,7 @@ export const QUERY_KEYS = {
         params.limit ?? null,
         params.offset ?? 0,
         ...(params.sortBy ? [params.sortBy, params.sortOrder ?? 'desc'] : []),
+        ...(params.favoritesOnly ? [FAVORITES_ONLY] : []),
       ] as const,
   },
 

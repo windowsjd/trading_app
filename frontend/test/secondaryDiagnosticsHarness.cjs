@@ -55,6 +55,8 @@ function secondaryDiagnosticsHarness(screen, role = 'admin') {
     '../../components/charts': { LineChart: 'LineChart', DonutChart: 'DonutChart' },
     '../../components/common/CTAButton': { default: 'CTAButton', __esModule: true },
     '../../components/tradingAccount/AccountSetupPanel': { default: 'AccountSetupPanel', __esModule: true },
+    // MY's 투자 모드 box opens the shared account sheet (its own tests).
+    '../../components/tradingAccount/AccountSwitcher': { default: 'AccountSwitcher', __esModule: true },
     // Settings' push switches have their own diagnostics/tests (NotificationSettingsSection.test.ts).
     '../../features/notifications/NotificationSettingsSection': { default: 'NotificationSettingsSection', __esModule: true },
     // The device's 광고 성과 측정 card has its own tests (features/adMeasurement).

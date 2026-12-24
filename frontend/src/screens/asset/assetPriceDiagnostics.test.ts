@@ -91,7 +91,7 @@ describe('asset detail HTTP 200 price diagnostics', () => {
     await h.mount();
     t.after(h.close);
     await h.input(TEST_IDS.order.quantityInput, '1');
-    await h.press(TEST_IDS.order.executeSubmit);
+    await h.submit(TEST_IDS.order.executeSubmit);
     await h.flush();
     assert.ok(h.node('admin-diagnostic-toggle'));
     assert.equal(h.node('admin-diagnostic-content') === undefined, true);

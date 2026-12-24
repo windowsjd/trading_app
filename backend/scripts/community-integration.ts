@@ -19,8 +19,9 @@ import {
 import { databaseNow } from '../src/auth/profile-image-cleanup.service';
 import { ProfileImageStorageService } from '../src/auth/profile-image-storage.service';
 import { OperatorAuditService } from '../src/operator/operator-audit.service';
-import { OperatorGuard } from '../src/operator/operator.guard';
+import { AdminGuard, OperatorGuard } from '../src/operator/operator.guard';
 import {
+  AdminCommunityReportsController,
   CommunityController,
   OperatorCommunityController,
 } from '../src/community/community.controller';
@@ -28,6 +29,7 @@ import { prepareCommunityAccountDeletion } from '../src/community/community-acco
 import { CommunityModerationService } from '../src/community/community-moderation.service';
 import { CommunityPhotoCleanupService } from '../src/community/community-photo-cleanup.service';
 import { CommunityReadService } from '../src/community/community-read.service';
+import { CommunityReportReadService } from '../src/community/community-report-read.service';
 import { deleteCommunityRetentionBatch } from '../src/community/community-retention';
 import {
   applyCommunitySanctionCarryover,
@@ -140,6 +142,11 @@ async function run() {
     [CommunityModerationService],
     OperatorCommunityController,
   );
+  Reflect.defineMetadata(
+    'design:paramtypes',
+    [CommunityReportReadService],
+    AdminCommunityReportsController,
+  );
   const tiers = new CommunityTierReader();
   const audit = new OperatorAuditService(db);
   const cleanups = new CommunityPhotoCleanupService(db, storage as never);
@@ -152,13 +159,22 @@ async function run() {
   );
   const moderation = new CommunityModerationService(db, audit, cleanups, tiers);
   const app = await Test.createTestingModule({
-    controllers: [CommunityController, OperatorCommunityController],
+    controllers: [
+      CommunityController,
+      OperatorCommunityController,
+      AdminCommunityReportsController,
+    ],
     providers: [
       { provide: CommunityReadService, useValue: reads },
       { provide: CommunityWriteService, useValue: writes },
       { provide: CommunityModerationService, useValue: moderation },
+      {
+        provide: CommunityReportReadService,
+        useValue: new CommunityReportReadService(db, audit, storage as never),
+      },
       { provide: ProfileImageStorageService, useValue: storage },
       OperatorGuard,
+      AdminGuard,
     ],
   }).compile();
   const http = app.createNestApplication();
@@ -544,6 +560,134 @@ async function run() {
   r = await get(`/community/posts/${publicPost.id}`, OP);
   check(r.body.data.post.reportCount === 1, 'operators see the report count');
 
+  // --- Administrator's report list and detail (read-only, contract §9.6) ----
+  const reports = '/operator/community/reports';
+  r = await post('/community/reports', C, {
+    targetType: 'post',
+    targetId: publicPost.id,
+    reason: 'OTHER',
+    note: '같은 글을 여러 번 올립니다',
+  });
+  check(r.status === 201, 'a second member reports the same post');
+  r = await post('/community/reports', D, {
+    targetType: 'comment',
+    targetId: rootForReplies.id,
+    reason: 'ABUSE',
+  });
+  check(r.status === 201, 'a report of an anonymous comment');
+  type ReportRow = {
+    id: string;
+    targetType: string;
+    targetId: string;
+    targetState: string;
+    targetReportCount: number;
+    excerpt: string | null;
+    reason: { code: string; label: string };
+    note: string | null;
+    createdAt: string;
+  };
+  const mine = (rows: ReportRow[]) =>
+    rows.filter((row) =>
+      [publicPost.id, rootForReplies.id].includes(row.targetId),
+    );
+  for (const [who, code] of [
+    [B, 'ADMIN_FORBIDDEN'],
+    [OP, 'ADMIN_FORBIDDEN'],
+  ] as const) {
+    r = await get(reports, who);
+    check(
+      r.status === 403 && r.body.error.code === code && !r.body.data,
+      `the report list is for administrators only (${who})`,
+    );
+  }
+  r = await request(server).get(api(reports));
+  check(r.status === 401, 'no token: no report list');
+  r = await get(`${reports}?limit=50`, ADMIN);
+  check(r.status === 200, 'an administrator reads the reports');
+  const listed = mine(r.body.data.reports);
+  check(
+    listed.length === 3 &&
+      listed[0].targetType === 'comment' &&
+      listed[0].targetReportCount === 1 &&
+      listed[0].reason.label === '욕설·비방' &&
+      listed[0].note === null &&
+      listed.slice(1).every((row) => row.targetId === publicPost.id) &&
+      listed[1].note === '같은 글을 여러 번 올립니다' &&
+      listed[1].reason.code === 'OTHER' &&
+      listed[2].reason.label === '광고·리딩방' &&
+      listed.slice(1).every((row) => row.targetReportCount === 2) &&
+      listed.every((row) => row.targetState === 'active') &&
+      publicPost.body.startsWith(listed[1].excerpt),
+    'newest first: kind, excerpt, reason, note, state and count per target',
+  );
+  const everyone = [A, B, C, D, E, OP, ADMIN].flatMap(secrets);
+  check(
+    !everyone.some((secret) => JSON.stringify(r.body).includes(secret)) &&
+      !/email|userId|nickname/i.test(JSON.stringify(r.body)),
+    'neither the reporter nor the author is in the list',
+  );
+  const total = r.body.data.pagination.total;
+  const walked: string[] = [];
+  for (let offset = 0; offset !== null; ) {
+    r = await get(`${reports}?limit=2&offset=${offset}`, ADMIN);
+    walked.push(...r.body.data.reports.map((row: ReportRow) => row.id));
+    offset = r.body.data.pagination.nextOffset;
+  }
+  check(
+    walked.length === total && new Set(walked).size === total,
+    'pages cover every report once',
+  );
+  r = await get(`${reports}?limit=51`, ADMIN);
+  check(
+    r.status === 400 && r.body.error.code === 'INVALID_PAGINATION',
+    'the page size is bounded',
+  );
+  const postReport = `${reports}/${listed[2].id}`;
+  const commentReport = `${reports}/${listed[0].id}`;
+  r = await get(postReport, ADMIN);
+  check(
+    r.status === 200 &&
+      r.body.data.report.reason.code === 'AD_SPAM' &&
+      r.body.data.report.targetReportCount === 2 &&
+      r.body.data.post.body === publicPost.body &&
+      r.body.data.post.state === 'active' &&
+      r.body.data.post.photos.length === 2 &&
+      r.body.data.comment === null &&
+      r.body.data.otherReports.length === 1 &&
+      r.body.data.otherReports[0].note === '같은 글을 여러 번 올립니다',
+    'the detail has the post, its photos and the other reports',
+  );
+  r = await get(commentReport, ADMIN);
+  check(
+    r.body.data.comment.id === rootForReplies.id &&
+      r.body.data.comment.body === rootForReplies.body &&
+      r.body.data.post.id === anonPost.id &&
+      r.body.data.post.body === anonPost.body &&
+      r.body.data.otherReports.length === 0 &&
+      !everyone.some((secret) => JSON.stringify(r.body).includes(secret)),
+    'a comment report also has its original post, with no identity',
+  );
+  for (const who of [B, OP]) {
+    r = await get(postReport, who);
+    check(r.status === 403 && !r.body.data, `the detail too (${who})`);
+  }
+  r = await get(`${reports}/${randomUUID()}`, ADMIN);
+  check(
+    r.status === 404 && r.body.error.code === 'COMMUNITY_REPORT_NOT_FOUND',
+    'an unknown report',
+  );
+  // A demoted administrator's still-valid token reads nothing.
+  await db.user.update({
+    where: { id: userIds[ADMIN] },
+    data: { role: 'user' },
+  });
+  r = await get(postReport, ADMIN);
+  check(r.status === 403 && !r.body.data, 'the current role decides');
+  await db.user.update({
+    where: { id: userIds[ADMIN] },
+    data: { role: 'admin' },
+  });
+
   // --- Rate limit, duplicates ---------------------------------------------
   for (let index = 0; index < 5; index++) {
     r = await write(E, { body: `도배 확인 ${index} ${tag}` });
@@ -614,6 +758,14 @@ async function run() {
   );
   r = await get(`/community/posts/${publicPost.id}`, B);
   check(r.status === 404, 'hidden posts are 404 for members');
+  r = await get(postReport, ADMIN);
+  check(
+    r.body.data.report.targetState === 'hidden' &&
+      r.body.data.post.state === 'hidden' &&
+      r.body.data.post.body === publicPost.body &&
+      r.body.data.post.photos.length === 2,
+    'a hidden post stays readable from its report',
+  );
   r = await write(A, { body: '제한 중 글쓰기' });
   check(
     r.status === 403 &&
@@ -678,6 +830,15 @@ async function run() {
   );
   r = await get(`/community/posts/${publicPost.id}`, OP);
   check(r.status === 404, 'removed posts are hidden for everyone');
+  r = await get(postReport, ADMIN);
+  check(
+    r.body.data.report.targetState === 'deleted' &&
+      r.body.data.post.body === publicPost.body &&
+      r.body.data.post.photoCount === 2 &&
+      r.body.data.post.photos.length === 0 &&
+      r.body.data.report.targetReportCount === 2,
+    'a removed post keeps its text; its deleted photo files are not offered',
+  );
   const stored = await db.communityPost.findUniqueOrThrow({
     where: { id: publicPost.id },
   });
@@ -691,6 +852,18 @@ async function run() {
       r.body.data.comment.deleted === true &&
       r.body.data.comment.body === null,
     'own comment deleted',
+  );
+  r = await get(commentReport, ADMIN);
+  check(
+    r.body.data.report.targetState === 'deleted' &&
+      r.body.data.comment.body === rootForReplies.body &&
+      r.body.data.post.state === 'active',
+    'a deleted comment keeps its text; the post has its own state',
+  );
+  r = await get(`${reports}?limit=50`, ADMIN);
+  check(
+    mine(r.body.data.reports).every((row) => row.targetState === 'deleted'),
+    'the list shows the current state',
   );
   r = await get(`/community/posts/${anonPost.id}/comments`, D);
   check(
@@ -717,6 +890,15 @@ async function run() {
       audits.some((row) => row.action === action && row.result === 'success'),
     ) && audits.every((row) => !JSON.stringify(row).includes('시초가')),
     'operator writes are audited without any text',
+  );
+  const reportReads = await db.operatorAuditLog.findMany({
+    where: { actorUserId: userIds[ADMIN] },
+  });
+  check(
+    ['operator.community.reports.list', 'operator.community.report.get'].every(
+      (action) => reportReads.some((row) => row.action === action),
+    ) && !JSON.stringify(reportReads).includes('같은 글을'),
+    'report reads are audited without any text',
   );
 
   // --- Account deletion: posts go, comments stay as 탈퇴계정, carryover ------

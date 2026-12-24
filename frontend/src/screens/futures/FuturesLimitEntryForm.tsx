@@ -21,6 +21,8 @@ import { createIdempotencyKey } from '../../utils/idempotency';
 import { invalidateAfterOrderCreate } from '../../features/tradingAccount/invalidation';
 import { OrderAsidePortal } from '../order/OrderAside';
 import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
+import OrderConfirmSheet, { useOrderConfirm, type OrderConfirmRow } from '../order/OrderConfirmSheet';
+import { formatEnteredAmount } from '../order/stockOrderSummary';
 
 /**
  * 지정가 진입 (Futures Limit Entry v1): the screen owns direction, margin mode,
@@ -31,11 +33,13 @@ import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
  * intent. With `footer` (the futures screen) the main button sits in the
  * sticky footer under those figures; the notices stay in the form.
  */
-export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, onBusy, footer }: {
+export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, onBusy, footer, confirmRows = (own) => [...own] }: {
   accountId: string; instrumentId: string; unit: string; direction: Direction; marginMode: MarginMode;
   leverage: string; quantity: string; amount: string; limitPrice: string; allowed: boolean; collateralError: string | null;
   onBusy: (busy: boolean) => void;
   footer?: readonly FooterFigure[];
+  /** The screen's confirm sheet lines around this form's own. */
+  confirmRows?: (own: readonly OrderConfirmRow[]) => OrderConfirmRow[];
 }) {
   const learning = useLearningAccess(accountId).gate('allTrading');
   const [collateralAttempted, setCollateralAttempted] = useState(false);
@@ -73,16 +77,31 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
     }
   }, [amount, quantity, leverage, limitPrice, direction, marginMode, drafts]);
   const shownMessage = collateralAttempted ? collateralError : message;
+  const confirm = useOrderConfirm();
+  // Everything the confirm sheet shows and the entry sends.
+  const signature = JSON.stringify([accountId, instrumentId, direction, marginMode, leverage, amount, quantity, limitPrice, drafts]);
+  /** The form's own gates, applied before asking and again right before sending. */
+  const readyToSend = () => {
+    if (locked.current || !current() || (!uncertain && (!permission.current.allowed || !validPrice))) return false;
+    if (uncertain) return true;
+    if (permission.current.collateralError) {
+      setFailure(null); setMessage(null); setCollateralAttempted(true); return false;
+    }
+    setCollateralAttempted(false);
+    const error = drafts.length ? getDraftTpSlError(drafts, direction, limitPrice) : null;
+    if (error) { setFailure(null); setMessage(`익절/손절 설정을 확인해 주세요. ${error}`); return false; }
+    if (drafts.length && !permission.current.canAttach) { setMessage('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return false; }
+    return true;
+  };
+  /** The entry button: asks first. A result still unknown is re-checked as the same request. */
+  const requestSubmit = () => {
+    if (!readyToSend()) return;
+    if (uncertain) void submit();
+    else confirm.ask(signature);
+  };
   const submit = async () => {
-    if (locked.current || !current() || (!uncertain && (!permission.current.allowed || !validPrice))) return;
+    if (!readyToSend()) return;
     if (!uncertain) {
-      if (permission.current.collateralError) {
-        setFailure(null); setMessage(null); setCollateralAttempted(true); return;
-      }
-      setCollateralAttempted(false);
-      const error = drafts.length ? getDraftTpSlError(drafts, direction, limitPrice) : null;
-      if (error) { setFailure(null); setMessage(`익절/손절 설정을 확인해 주세요. ${error}`); return; }
-      if (drafts.length && !permission.current.canAttach) { setMessage('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return; }
       request.current = { instrumentId, direction, marginMode, leverage: Number(leverage), quantity, limitPrice, idempotencyKey: createIdempotencyKey('futures-entry'),
         ...(drafts.length ? { entryTpSl: drafts } : {}) };
     }
@@ -109,7 +128,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
   const validLimit = /^\d{1,16}(\.\d{1,8})?$/.test(limitPrice.trim()) && Number(limitPrice) > 0;
   const cta = <CTAButton testID="futures-limit-submit" label={uncertain ? '동일 진입 요청 확인' : `${direction === 'long' ? '롱(Long)' : '숏(Short)'} 지정가 진입`}
     style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />;
+    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(requestSubmit)} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-limit-entry">
     <Text style={styles.hint}>접수 시 초기 증거금과 예상 수수료를 예약해요.</Text>
     {planCapability?.enabled || drafts.length ? (
@@ -134,6 +153,21 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       </View>
     ) : null}
     {footer ? <OrderAsidePortal name="footer"><FooterFigures figures={footer} />{cta}</OrderAsidePortal> : cta}
+    <OrderConfirmSheet
+      confirm={confirm}
+      signature={signature}
+      side={direction === 'long' ? 'buy' : 'sell'}
+      title={`${direction === 'long' ? '롱(Long)' : '숏(Short)'} 지정가 진입 확인`}
+      rows={confirmRows([
+        { label: '주문 유형', value: '지정가', testID: 'order-confirm-type' },
+        { label: '진입 지정가', value: formatEnteredAmount(limitPrice, 'USD'), testID: 'order-confirm-price' },
+        ...(drafts.length ? [{ label: '익절/손절', value: tpSlCountSummary(drafts) ?? '-' }] : []),
+      ])}
+      notes={['접수할 때 증거금과 예상 수수료를 예약해요. 접수는 체결이 아니며, 가격이 지정가에 도달하면 체결돼요.']}
+      confirmLabel={direction === 'long' ? '롱 확인' : '숏 확인'}
+      blockedReason={allowed && validPrice && !learning.locked && !collateralError ? null : collateralError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+      onConfirm={() => void submit()}
+    />
     {shownMessage ? failure ? <ErrorNotice testID="futures-limit-notice" error={failure} message={shownMessage} style={styles.text} /> : <Text testID="futures-limit-notice" style={styles.text} accessibilityLiveRegion="polite">{shownMessage}</Text> : null}
   </View>;
 }

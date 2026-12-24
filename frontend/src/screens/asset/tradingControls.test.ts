@@ -20,7 +20,7 @@ for (const side of ['buy', 'sell']) {
     assert.equal(h.node(submit).props.label, '매수');
     await h.input(qty, '1');
     h.failure = new Error('response lost');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     await h.selectOrderType('limit');
     assert.equal(h.orderType(), '지정가');
@@ -28,7 +28,7 @@ for (const side of ['buy', 'sell']) {
     assert.equal(h.node(qty).props.value, '');
     await h.input(qty, '1');
     await h.input(TEST_IDS.order.limitPriceInput, '100');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests[2].body.orderType, 'limit');
     assert.equal(h.requests[3].body.limitPrice, '100');
@@ -36,7 +36,7 @@ for (const side of ['buy', 'sell']) {
     assert.equal(h.node(TEST_IDS.order.limitPriceInput) === undefined, true);
     await h.input(qty, '1');
     h.failure = null;
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests[4].body.orderType, undefined);
     assert.equal(h.requests[5].body.limitPrice, undefined);
@@ -62,12 +62,12 @@ for (const side of ['buy', 'sell']) {
     t.after(h.close);
     if (side === 'sell') await h.press(TEST_IDS.assetDetail.sellButton);
     await h.input(qty, '1');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.success().visible, false);
     h.quoteFailure = null;
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 3);
   });
@@ -158,7 +158,7 @@ for (const [quantity, percent] of [['1', 25], ['4', 100]] as const)
     t.after(h.close);
     await h.press(TEST_IDS.assetDetail.sellButton);
     await h.press(`order-ratio-${percent}`);
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests[0].body.quantity, quantity);
     assert.equal(h.requests[0].body.amount === undefined, true);
@@ -187,7 +187,7 @@ for (const [entry, mismatch] of [
     await h.press(TEST_IDS.assetDetail.sellButton);
     if (entry === 'amount') await h.input(qty, '1');
     else await h.press('order-ratio-25');
-    await h.press(submit);
+    await h.submit(submit);
     await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.success().visible, false);
@@ -199,10 +199,10 @@ test('sell uncertain create preserves quote and idempotency key across an explic
   t.after(h.close);
   await h.press(TEST_IDS.assetDetail.sellButton);
   await h.input(qty, '1');
-  await h.press(submit);
+  await h.submit(submit);
   await h.flush();
   h.failure = null;
-  await h.press(submit);
+  await h.submit(submit);
   await h.flush();
   assert.equal(h.requests.length, 3);
   assert.deepEqual(h.requests[1], h.requests[2]);
@@ -237,7 +237,13 @@ test('double click during sell quote and unmount never start create', async (t) 
   await h.mount();
   await h.press(TEST_IDS.assetDetail.sellButton);
   await h.input(qty, '1');
-  const press = h.node(submit).props.onPress;
+  const ask = h.node(submit).props.onPress;
+  await act(async () => {
+    ask();
+    ask();
+  });
+  assert.equal(h.requests.length, 0, 'the order button only opens the confirm sheet');
+  const press = h.node('order-confirm-submit').props.onPress;
   await act(async () => {
     press();
     press();
@@ -261,6 +267,6 @@ test('sell unavailable position section explains ratio failure and blocks create
   assert.equal(h.node(qty).props.value, '');
   await h.input(qty, '1');
   assert.equal(h.node(submit).props.state, 'disabled');
-  await h.press(submit);
+  await h.submit(submit);
   assert.equal(h.requests.length, 0);
 });

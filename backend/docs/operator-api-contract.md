@@ -866,6 +866,12 @@ commit together; replays and failures are audited best effort; no body or note
 text is ever audited. Operators also receive `adminAuthor`/`reportCount` in the
 member community reads. Contract: [community](community-api-contract.md) §8–§9.
 
+Report reads (2026-12-24, **admin only**: `AdminGuard`, an operator gets 403
+`ADMIN_FORBIDDEN`): `GET reports` (newest first, paged) and
+`GET reports/:reportId` (the reported post or comment with its stored text and
+state, the note, the other reports of the same target). Read-only; never the
+reporter's or the author's identity. Community contract §9.6.
+
 ## Not Implemented In This MVP
 
 - HTTP batch execution API.

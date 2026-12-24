@@ -101,7 +101,7 @@ export async function transactionNow(tx: Pick<Tx, '$queryRaw'>): Promise<Date> {
   return new Date(Number(row.epochMs));
 }
 
-function pageNumber(
+export function pageNumber(
   value: string | undefined,
   fallback: number,
   min: number,

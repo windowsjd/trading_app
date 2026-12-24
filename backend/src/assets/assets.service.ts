@@ -94,6 +94,7 @@ export type AssetsQuery = {
   sortOrder?: string;
   sortSnapshot?: string;
   sortRefresh?: string;
+  favoritesOnly?: string;
 };
 
 type ParsedAssetsQuery = {
@@ -111,6 +112,7 @@ type ParsedAssetsQuery = {
   sortOrder: 'asc' | 'desc';
   sortSnapshot?: string;
   sortRefresh: boolean;
+  favoritesOnly: boolean;
 };
 
 type AssetRecord = {
@@ -405,8 +407,15 @@ export class AssetsService {
     const parsedQuery = guestTypes
       ? this.guestAssetsQuery(this.parseQuery(query), guestTypes)
       : this.parseQuery(query);
-    if (parsedQuery.sortBy) return this.getSortedAssets(parsedQuery);
-    const where = this.buildAssetWhere(parsedQuery);
+    const favoriteIds = parsedQuery.favoritesOnly
+      ? await this.memberFavoriteAssetIds(userId)
+      : null;
+    if (parsedQuery.sortBy)
+      return this.getSortedAssets(parsedQuery, favoriteIds);
+    const where = {
+      ...this.buildAssetWhere(parsedQuery),
+      ...(favoriteIds ? { id: { in: [...favoriteIds] } } : {}),
+    };
     const [total, assets] = await Promise.all([
       this.prisma.asset.count({ where }),
       this.prisma.asset.findMany({
@@ -442,8 +451,33 @@ export class AssetsService {
     };
   }
 
+  /** The caller's starred stocks and Spot assets (docs/market-favorites-contract.md). */
+  private async memberFavoriteAssetIds(
+    userId: string | undefined,
+  ): Promise<ReadonlySet<string>> {
+    // A guest has no stars: the existing sign-in 401, never an empty list.
+    if (!userId) {
+      this.throwApiError(
+        HttpStatus.UNAUTHORIZED,
+        'UNAUTHORIZED',
+        'Unauthorized',
+      );
+    }
+    const rows = await this.prisma.marketFavorite.findMany({
+      where: { userId, assetId: { not: null } },
+      select: { assetId: true },
+    });
+    return new Set(rows.flatMap((row) => row.assetId ?? []));
+  }
+
+  /**
+   * `favoriteIds` narrows the shared public snapshot for this response only,
+   * before it is paged: every favorite is reachable in the same sorted order,
+   * and neither the snapshot nor its key ever holds a member's data.
+   */
   private async getSortedAssets(
     query: ParsedAssetsQuery,
+    favoriteIds: ReadonlySet<string> | null,
   ): Promise<AssetsListResponse> {
     const key = JSON.stringify(this.formatFilters(query));
     this.pruneSortedSnapshots();
@@ -485,21 +519,17 @@ export class AssetsService {
       }
       snapshot = await pending;
     }
-    const assets = snapshot.assets.slice(
-      query.offset,
-      query.offset + query.limit,
-    );
+    const matched = favoriteIds
+      ? snapshot.assets.filter((asset) => favoriteIds.has(asset.id))
+      : snapshot.assets;
+    const assets = matched.slice(query.offset, query.offset + query.limit);
     return {
       success: true,
       data: {
         state: 'available',
         filters: this.formatFilters(query),
         sortSnapshot: snapshot.token,
-        pagination: this.pagination(
-          query,
-          snapshot.assets.length,
-          assets.length,
-        ),
+        pagination: this.pagination(query, matched.length, assets.length),
         assets,
         priceErrors: await this.presentSortedPriceErrors(snapshot, assets),
       },
@@ -1808,6 +1838,12 @@ export class AssetsService {
       ),
       limit: this.parseLimit(query.limit),
       offset: this.parseOffset(query.offset),
+      favoritesOnly: this.parseBoolean(
+        query.favoritesOnly,
+        false,
+        'INVALID_FAVORITES_ONLY',
+        'favoritesOnly',
+      ),
     };
   }
 

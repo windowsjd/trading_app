@@ -26,7 +26,7 @@ for(const account of ['general','season'])test(`${account} BUY Limit sends 손�
  assert.equal(h.node('order-tp-sl-button').props.label,'익절/손절 설정');
  await addPlans(h);
  assert.equal([h.node('order-tp-sl-button-summary')?.props.children].flat().join(''),'익절 1건 · 손절 1건');
- await h.press(TEST_IDS.order.executeSubmit);await h.flush();assert.equal(h.requests.length,2);
+ await h.submit(TEST_IDS.order.executeSubmit);await h.flush();assert.equal(h.requests.length,2);
  assert.equal('entryTpSl' in h.requests[0].body,false,'the quote never carries plans');
  assert.equal('attachedProtection' in h.requests[1].body,false,'no new OCO attachment');
  assert.deepEqual(h.requests[1].body.entryTpSl,[{kind:'take_profit',triggerPrice:'800',ratio:30},{kind:'stop_loss',triggerPrice:'600',ratio:100}]);
@@ -59,7 +59,8 @@ for(const phase of ['before-submit','quote-pending']) test(`switched-off plans b
  const h=inlineTradingHarness();h.entryTpSlList=plans('general');h.reduced=true;
  await h.mount();t.after(h.close);await h.selectOrderType('limit');await h.input(TEST_IDS.order.limitPriceInput,'700');await h.input(TEST_IDS.order.quantityInput,'100');
  await addPlans(h);
- const submit=h.node(TEST_IDS.order.executeSubmit).props.onPress;
+ await h.press(TEST_IDS.order.executeSubmit);assert.equal(h.requests.filter((r:any)=>!r.url.includes('tp-sl')).length,0,'asking sends nothing');
+ const submit=h.node('order-confirm-submit').props.onPress;
  if(phase==='quote-pending'){h.quoteGate=deferred();await act(async()=>submit());}
  h.entryTpSlList=plans('general',false);await h.update();
  assert.equal(h.node('order-tp-sl-button')!==undefined,true,'the drafts stay visible');

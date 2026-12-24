@@ -649,6 +649,7 @@ async function ownedRowCounts(ids: {
     'push_notifications',
     'notification_preferences',
     'important_notice_acknowledgements',
+    'market_favorites',
     'refresh_token_sessions',
     // Community: nothing keeps the member's id (comments elsewhere are
     // unlinked and shown as 탈퇴계정, leases moved to the receipt).
@@ -1207,6 +1208,16 @@ async function fullMember() {
   await db.importantNoticeAcknowledgement.create({
     data: { userId: u.userId, noticeId: popupNotice.id },
   });
+  // Starred market products (2026-12-24) are the member's own rows.
+  await db.marketFavorite.createMany({
+    data: [
+      { userId: u.userId, assetId: s.instruments[0].asset.id },
+      {
+        userId: u.userId,
+        futuresInstrumentId: s.instruments[0].instrument.id,
+      },
+    ],
+  });
   // Community (docs/community-api-contract.md §12): u's anonymous post with
   // a photo and other members' comment/like/report/number on it; u's
   // anonymous comment on w's post with w's reply under it; u's like, report,
@@ -1370,7 +1381,10 @@ async function fullMember() {
   });
   assert.equal(keptComment.userId, null);
   assert.equal(keptComment.body, '탈퇴계정으로 남을 댓글');
-  assert.equal(await db.communityComment.count({ where: { id: wReply.id } }), 1);
+  assert.equal(
+    await db.communityComment.count({ where: { id: wReply.id } }),
+    1,
+  );
   assert.equal(
     await db.communityCommentLike.count({ where: { commentId: uComment.id } }),
     1,

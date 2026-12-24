@@ -18,6 +18,7 @@ import type { AssetPriceErrorDto, MarketAssetItemDto } from './api';
 import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
 import { mergeMarketAssetTicker } from './mergeMarketAssetTicker';
 import AssetLogo from './AssetLogo';
+import { FavoriteStarButton } from './FavoriteStar';
 
 type Props = {
   /** REST baseline row — never rebuilt when some other asset ticks. */
@@ -35,6 +36,10 @@ type Props = {
   held?: boolean;
   /** The list's last row: no hairline under it. */
   last?: boolean;
+  /** Draws the member's star beside the name; without it (the asset picker) there is none. */
+  onToggleFavorite?: (assetId: string) => void;
+  /** null: not known yet. */
+  favorite?: boolean | null;
 };
 
 /**
@@ -56,6 +61,8 @@ function MarketAssetRowComponent({
   changeTestID,
   held = false,
   last = false,
+  onToggleFavorite,
+  favorite = false,
 }: Props) {
   const displayItem = useMemo(
     () => mergeMarketAssetTicker(item, ticker ?? undefined),
@@ -83,12 +90,25 @@ function MarketAssetRowComponent({
         accessibilityRole="button"
         style={[styles.itemRow, last && styles.last]}
         onPress={() => onPress(item.id)}
+        // VoiceOver reads the row as one element: the star is also its action.
+        {...(onToggleFavorite ? {
+          accessibilityActions: [{ name: 'favorite', label: favorite ? '즐겨찾기 해제' : '즐겨찾기 추가' }],
+          onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
+            if (event.nativeEvent.actionName === 'favorite') onToggleFavorite(item.id);
+          },
+        } : {})}
       >
         <View style={styles.leading}>
           <AssetLogo testID={`market-logo-${item.id}`} assetType={displayItem.assetType} market={displayItem.market}
             symbol={displayItem.symbol} name={nameDisplay.primary} />
           <View style={styles.identity}>
-            <Text testID={`market-name-${item.id}`} style={styles.itemSymbol}>{nameDisplay.primary}</Text>
+            <View style={styles.nameRow}>
+              <Text testID={`market-name-${item.id}`} style={styles.itemSymbol}>{nameDisplay.primary}</Text>
+              {onToggleFavorite ? (
+                <FavoriteStarButton testID={`market-favorite-${item.id}`} name={nameDisplay.primary} on={favorite}
+                  onPress={() => onToggleFavorite(item.id)} />
+              ) : null}
+            </View>
             {secondLine || held ? (
               <View style={styles.metaRow}>
                 {secondLine ? (
@@ -142,14 +162,19 @@ export const MarketAssetRow = React.memo(
     previous.testID === next.testID &&
     previous.changeTestID === next.changeTestID &&
     (previous.held ?? false) === (next.held ?? false) &&
-    (previous.last ?? false) === (next.last ?? false),
+    (previous.last ?? false) === (next.last ?? false) &&
+    previous.onToggleFavorite === next.onToggleFavorite &&
+    previous.favorite === next.favorite,
 );
 
 const styles = StyleSheet.create({
   // The logo's fixed circle and the names; below this width the price column
   // wraps under them (the names alone kept 110 before the logo's 40 + 10).
-  leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 },
+  // Spare width goes to the names, which share theirs with the star.
+  leading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 8, flexShrink: 1, flexBasis: 160, minWidth: 0 },
   identity: { flex: 1, minWidth: 0, gap: 2 },
+  // The star follows the name (above the line under it, which its touch area overlaps).
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 0, zIndex: 1 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
   heldBadge: {
     backgroundColor: semantic.secondaryActionSurface,
@@ -171,7 +196,7 @@ const styles = StyleSheet.create({
     borderBottomColor: semantic.border,
   },
   last: { borderBottomWidth: 0 },
-  itemSymbol: { fontSize: 16, fontWeight: '700' },
+  itemSymbol: { flexShrink: 1, fontSize: 16, fontWeight: '700' },
   itemPrice: { maxWidth: '100%', textAlign: 'right', fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Figures keep one column width as they tick.
   figure: { fontVariant: ['tabular-nums'] },

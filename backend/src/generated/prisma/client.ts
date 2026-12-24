@@ -45,6 +45,14 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model MarketFavorite
+ * A product the member starred in the market (docs/market-favorites-contract.md):
+ * exactly one of assetId (stock or Spot) and futuresInstrumentId (SQL CHECK),
+ * so Spot BTC and the BTC contract are separate stars. The member's, never a
+ * trading account's. Display only: nothing financial reads it.
+ */
+export type MarketFavorite = Prisma.MarketFavoriteModel
+/**
  * Model Inquiry
  * A user's support inquiry. Not financial: no account, order or ledger link.
  * (userId, clientRequestId) makes a resubmitted form return the same row.

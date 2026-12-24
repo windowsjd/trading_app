@@ -37,7 +37,7 @@ for (const accountId of ['A', 'B'])
             execution === 'limit'
               ? `${direction === 'long' ? '$111로 롱(Long)' : '$89로 숏(Short)'} 지정가 주문을 접수합니다.`
               : `${direction === 'long' ? '롱(Long)' : '숏(Short)'} 시장가 진입을 시도합니다.`}`);
-          await h.press('futures-conditional-submit');
+          await h.submit('futures-conditional-submit');
           assert.equal(h.requests.length, 1);
           assert.equal(h.requests[0].path, `/trading-accounts/${accountId}/futures/conditional-entries`);
           assert.deepEqual({ ...h.requests[0].body, idempotencyKey: '<key>' }, {
@@ -114,7 +114,7 @@ test('without a fresh Futures Last no direction is decided and nothing registers
   await h.change('futures-conditional-trigger-price', '110');
   assert.equal(children(h.node('futures-conditional-trigger-direction')), '선물 Last를 확인할 수 없어 감시 방향을 정할 수 없어요.');
   assert.equal(h.node('futures-conditional-submit').props.state, 'disabled');
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.equal(h.requests.length, 0);
 });
 
@@ -130,11 +130,11 @@ test('a Last move never flips the decided direction silently; sending re-decides
   await h.flush();
   assert.equal(children(h.node('futures-conditional-trigger-direction')), '감시 조건 · 선물 Last 105 USD 이상 도달 시', 'kept, not flipped');
   assert.equal(h.node('futures-conditional-already-met') !== undefined, true, 'the crossing is shown');
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.equal(h.requests.length, 0, 'the stale direction is never sent');
   assert.match(children(h.node('futures-conditional-direction-changed')), /선물 Last가 바뀌어 감시 방향이 달라졌어요/);
   assert.equal(children(h.node('futures-conditional-trigger-direction')), '감시 조건 · 선물 Last 105 USD 이하 도달 시', 're-decided from the latest Last');
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0].body.triggerCondition, 'at_or_below');
   assert.equal(h.requests[0].body.triggerPrice, '105');
@@ -156,16 +156,16 @@ test('server refusals map to their reasons; a lost response replays the same key
   const h = futuresHarness(); await h.start(); t.after(h.close);
   await conditional(h, 'long', 'isolated', 'market');
   h.failure = { response: { status: 409, data: { success: false, error: { code: 'FUTURES_CONDITIONAL_ENTRY_ALREADY_MET', message: 'met' } } } };
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.match(h.text(), /이미 감시가격을 지나 접수하지 않았습니다/);
   assert.equal(h.requests[0].body.triggerCondition, 'at_or_above');
   h.failure = new Error('network');
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.equal(h.node('futures-conditional-submit').props.label, '동일 조건주문 요청 확인');
   // The uncertain request holds the contract and method.
   assert.equal(h.node('futures-instrument-select').props.disabled, true);
   h.failure = null;
-  await h.press('futures-conditional-submit');
+  await h.submit('futures-conditional-submit');
   assert.equal(h.requests.length, 3);
   assert.equal(h.requests[2].body.idempotencyKey, h.requests[1].body.idempotencyKey);
   assert.notEqual(h.requests[1].body.idempotencyKey, h.requests[0].body.idempotencyKey);

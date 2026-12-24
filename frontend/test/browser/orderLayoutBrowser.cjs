@@ -140,7 +140,7 @@ async function run() {
     await page.getByTestId('order-type-select').click();
     await page.getByTestId('order-method-market').click();
     await page.getByTestId('order-quantity-input').fill('1');
-    await page.getByTestId('order-execute-submit').click();
+    await page.getByTestId('order-execute-submit').click(); await page.getByTestId('order-confirm-submit').click();
     await page.waitForTimeout(500);
     assert.equal((await page.evaluate(() => window.fixture.state.requests)).length, 2, 'quote and create remain connected');
     await page.setViewportSize({ width: 320, height: 844 });

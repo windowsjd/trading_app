@@ -23,6 +23,8 @@ import MembershipDeletionScreen from '../../screens/my/MembershipDeletionScreen'
 import AdminConsoleScreen from '../../screens/admin/AdminConsoleScreen';
 import AdminNoticesScreen from '../../screens/admin/AdminNoticesScreen';
 import AdminNoticeEditorScreen from '../../screens/admin/AdminNoticeEditorScreen';
+import AdminReportsScreen from '../../screens/admin/AdminReportsScreen';
+import AdminReportScreen from '../../screens/admin/AdminReportScreen';
 
 const Stack = createNativeStackNavigator<MyStackParamList>();
 
@@ -88,6 +90,8 @@ export default function MyStack() {
       <Stack.Screen name="AdminConsole" component={AdminConsoleScreen} options={{ title: '관리자 전용 콘솔' }} />
       <Stack.Screen name="AdminNotices" component={AdminNoticesScreen} options={{ title: '공지사항 관리' }} />
       <Stack.Screen name="AdminNoticeEditor" component={AdminNoticeEditorScreen} options={{ title: '공지 작성' }} />
+      <Stack.Screen name="AdminReports" component={AdminReportsScreen} options={{ title: '신고내역 관리' }} />
+      <Stack.Screen name="AdminReport" component={AdminReportScreen} options={{ title: '신고 상세' }} />
     </Stack.Navigator>
   );
 }

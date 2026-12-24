@@ -80,6 +80,8 @@ export interface GetAssetsParams {
   search?: string;
   includeInactive?: boolean;
   withPrice?: boolean;
+  /** Only the signed-in member's favorites, picked by the server before it pages them. */
+  favoritesOnly?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -117,6 +119,7 @@ export async function getAssets(params: GetAssetsParams) {
   if (params.withPrice !== undefined) {
     searchParams.set('withPrice', String(params.withPrice));
   }
+  if (params.favoritesOnly) searchParams.set('favoritesOnly', 'true');
   searchParams.set('limit', String(limit));
   searchParams.set('offset', String(offset));
 

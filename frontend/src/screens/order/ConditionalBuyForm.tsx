@@ -53,6 +53,8 @@ import TriggerDirectionChoice from './TriggerDirectionChoice';
 import TriggerPriceLabel from './TriggerPriceLabel';
 import { OrderAsidePortal, useOrderPriceTarget } from './OrderAside';
 import { FooterFigures } from './TradingFrame';
+import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm } from './OrderConfirmSheet';
+import { formatEnteredAmount } from './stockOrderSummary';
 
 type LearningGate = { allowed: boolean; locked: boolean; message: string | null; guard: (work: () => void) => void };
 
@@ -95,7 +97,7 @@ export default function ConditionalBuyForm({
   onRefreshPrice,
 }: {
   accountId: string;
-  asset: { assetType?: string | null; settlementCurrency?: string | null; symbol?: string | null; id: string };
+  asset: { assetType?: string | null; settlementCurrency?: string | null; symbol?: string | null; name?: string | null; market?: string | null; id: string };
   capabilities: ConditionalBuyCapabilitiesDto | null;
   /** Account/asset gates the order form already resolved. */
   blockedReason: string | null;
@@ -155,6 +157,7 @@ export default function ConditionalBuyForm({
   }, []);
   const isCurrent = (request: Request) => scopeRef.current.mounted && request.epoch === scopeRef.current.epoch;
 
+  const confirm = useOrderConfirm();
   const mutation = useMutation({
     mutationFn: (request: Request) => createConditionalBuyOrder(request.accountId, request.body),
     retry: false,
@@ -257,20 +260,33 @@ export default function ConditionalBuyForm({
   // ordered, filled or ended since): the server's state decides the copy.
   const result = registered ? getConditionalBuyResultNotice(registered) : null;
 
-  const submit = () => {
+  // Everything the confirm sheet shows and the registration sends.
+  const signature = JSON.stringify([accountId, asset.id, condition, triggerPrice.trim(), executionType, limitPrice.trim(), size.trim()]);
+  /** The form's own gates, applied before asking and again right before sending. */
+  const readyToSend = () => {
     if (!learning.allowed && !actionRef.current) {
       learning.guard(() => undefined);
-      return;
+      return false;
     }
-    if (!canSubmit || !condition) return;
+    if (!canSubmit || !condition) return false;
     setError(null);
     // Never send an automatic direction the latest price no longer supports;
     // a chosen one (market closed) is sent as chosen.
     if (!actionRef.current && directionMode.mode === 'auto') {
       const changed = trigger.recheck(currentPrice);
-      if (changed) { setDirectionNotice(changed); return; }
+      if (changed) { setDirectionNotice(changed); return false; }
     }
     setDirectionNotice(null);
+    return true;
+  };
+  /** The register button: asks first. A result still unknown is re-checked as the same request. */
+  const requestSubmit = () => {
+    if (!readyToSend()) return;
+    if (actionRef.current) submit();
+    else confirm.ask(signature);
+  };
+  const submit = () => {
+    if (!readyToSend() || !condition) return;
     actionRef.current ??= {
       accountId,
       epoch: scopeRef.current.epoch,
@@ -477,9 +493,30 @@ export default function ConditionalBuyForm({
           style={{ backgroundColor: BUY_COLOR }}
           state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
           learningHint={learning.locked ? learning.message : null}
-          onPress={submit}
+          onPress={requestSubmit}
         />
       </OrderAsidePortal>
+      <OrderConfirmSheet
+        confirm={confirm}
+        signature={signature}
+        side="buy"
+        title="조건주문 매수 확인"
+        rows={[
+          { label: '종목', value: confirmAssetLabel(asset), testID: 'order-confirm-asset' },
+          { label: '구분', value: '매수' },
+          { label: '주문 유형', value: `조건주문 · 발동 시 ${EXECUTION_TYPE_LABEL[executionType]}`, testID: 'order-confirm-type' },
+          { label: '감시가격', value: `${formatEnteredAmount(triggerPrice, currency)}${condition ? ` ${TRIGGER_CONDITION_LABEL[condition]}` : ''}`, testID: 'order-confirm-price' },
+          executionType === 'limit' && { label: '발동 시 지정가격', value: formatEnteredAmount(limitPrice, currency) },
+          crypto ? { label: '매수 금액', value: formatEnteredAmount(size, currency), testID: 'order-confirm-amount' }
+            : { label: '수량', value: `${formatEnteredAmount(size, null)}주`, testID: 'order-confirm-quantity' },
+          { label: '등록 시 예약금액', value: '없음', testID: 'order-confirm-reserved' },
+          { label: '발동 시 예상 주문금액', value: expectedText, testID: 'order-confirm-total', strong: true },
+        ]}
+        notes={[BUY_EXPECTED_NOTICE[crypto ? 'crypto' : executionType], '예상 금액은 수수료 제외 금액이에요.', BUY_WATCH_NOTICE, manual && OFF_SESSION_REGISTRATION_NOTICE]}
+        confirmLabel="조건주문 등록 확인"
+        blockedReason={canSubmit && learning.allowed ? null : blockedReason ?? createBlocked ?? draftError ?? '지금은 등록할 수 없어요.'}
+        onConfirm={submit}
+      />
     </View>
   );
 }

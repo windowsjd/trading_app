@@ -144,3 +144,20 @@ Android native verification is still NOT_RUN (no device or emulator here).
 
 Checks: unit/harness tests (`orderBookPriceFill`, `orderStepper`, `holdingsOrder`, `stockOrderCard`, `accountHoldings`, `quantityRatio`, `FuturesScreen`, `FuturesOrderForm` …). The RN-Web render check (464 screens: 320/360/390/430 × light/dark × 1x/2x, stock KRX/long/US, crypto/long, futures open/isolated/cross, all three tabs, book folded) was a scratch script. The older `test/browser/stockOrderBrowser.cjs`, `futuresOrderLayoutBrowser.cjs` and related scripts still assume the previous layout and need updating. Devices (iOS/Android) are not verified.
 
+## 2026-12-25 — 주문 확인 시트와 완료 시트의 통화 단위
+
+**Why.** 주문 버튼 한 번으로 바로 주문이 나가면 방향·수량을 잘못 넣은 것을 되돌릴 수 없다. 그래서 주문 버튼은 "물어보기"만 하고, 기존 제출 함수는 확인 버튼이 부른다. 제출 경로(견적 → 실행, 요청 잠금, 멱등성 키, 불확실 응답 재확인, 재견적)는 그대로 두었고 별도 주문 처리 계층은 만들지 않았다.
+
+**One sheet, six forms.** `OrderConfirmSheet`(+ `useOrderConfirm`)를 시장가·지정가·LOC(`OrderPanel`), 조건 매수(`ConditionalBuyForm`), 조건 매도(`SellIntentForm`), 선물 시장가(`FuturesScreen`)·지정가(`FuturesLimitEntryForm`)·조건(`FuturesConditionalEntryForm`)이 함께 쓴다. 포지션 종료와 익절/손절 설정은 이미 자체 확인 단계가 있어 제외했다.
+
+- 주문 버튼(`request…`) → 폼의 기존 검사(`…Ready`) → `confirm.ask(signature)`. 이때까지 견적·주문·예약 요청은 없다. 확인 버튼 → 같은 검사를 다시 하고 기존 제출 함수.
+- `signature`는 계정·종목·방향·주문 유형·수량/금액·가격·레버리지·증거금 모드·익절/손절 초안을 담은 문자열이다. 시트는 지금 폼의 signature가 물어본 것과 같을 때만 열려 있다. 달라지거나 화면을 떠나거나 폼이 언마운트되면 닫히고, 새 주문은 다시 묻는다.
+- 시트의 줄은 전송할 값과 같은 렌더에서 읽는다. 시세가 움직이면 예상 금액도 따라 바뀐다. 선물의 예상 수량은 Last를 따라 바뀌며 보이는 값이 전송된다. 확인할 수 없게 되면(잔액 부족, 장 마감, 시세 만료) 이유를 보여 주고 확인 버튼을 막는다.
+- 확인은 한 번만 통한다. 첫 탭이 시트를 닫힌 것으로 표시하므로 닫히는 동안의 두 번째 탭은 아무것도 보내지 않는다.
+- 결과가 불확실한 요청(응답 없음, 5xx, 계약 불일치)을 다시 누르면 시트 없이 같은 요청을 같은 견적·멱등성 키로 재확인한다. 새 주문으로 묻지 않는다.
+- 문구: 시장가는 "현재 화면 시세로 계산한 예상"이며 체결로 표현하지 않는다. 지정가·LOC는 "등록/접수는 체결이 아니다"와 예약을, 조건주문은 발동 시 예상과 "등록 시 예약 없음"을 나눠 적는다. 교차 증거금 진입에는 청산가 줄이 없다.
+- 학습 가이드는 시트가 열려 있는 동안(`confirmOpen`) 카드를 비켜 준다.
+
+**Success sheet.** `mapper.ts`의 가격·금액은 `formatMoney`로 서버 응답의 통화에 따라 `원`/`$`를 붙인다. 응답에 통화가 없으면 단위를 추정하지 않고 숫자만 쓴다. 수량·수익률·가격 변동에는 붙이지 않고, 자릿수 정책은 그대로다. `홈으로 가기`의 모서리(12)는 이 시트의 스타일로만 바꿨고 공용 `CTAButton`은 그대로다.
+
+Checks: `orderConfirm.test.ts`, `limitOrder.test.ts`와 기존 주문·선물 테스트(하네스의 `submit()`이 주문 버튼과 확인을 차례로 누른다).

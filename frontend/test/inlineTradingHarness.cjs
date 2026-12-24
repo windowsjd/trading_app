@@ -721,6 +721,12 @@ function inlineTradingHarness() {
     if ((id === 'asset-detail-buy-button' || id === 'asset-detail-sell-button') && h.method && h.node('order-type-select') && !h.orderMethodChosen())
       await h.selectOrderType(h.method);
   };
+  // An order button and its 주문 확인 sheet: the user confirms what it shows.
+  // A re-check of an unknown result asks nothing (same request, same key).
+  h.submit = async (id) => {
+    await h.press(id);
+    if (h.node('order-confirm-submit')) await h.press('order-confirm-submit');
+  };
   h.orderMethodChosen = () => h.orderType() === METHOD_LABEL[h.method];
   // A replaced form (asset/account/session/return): 시장가 and no draft.
   h.freshForm = () => h.orderType() === METHOD_LABEL.market

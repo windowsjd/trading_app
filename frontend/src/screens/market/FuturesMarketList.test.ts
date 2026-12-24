@@ -51,6 +51,7 @@ test('the futures list uses the Spot sort control and ranks by 24h statistics', 
   assert.equal(textOf(h.node('futures-change-eth')), '-3.50%');
   assert.equal(textOf(h.node('futures-change-sol')), '-');
 
+  await h.press('market-sort-dropdown');
   await h.press('market-sort-changeRate');
   assert.equal(h.sort, 'change_desc');
   await h.update();

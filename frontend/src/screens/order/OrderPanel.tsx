@@ -21,6 +21,7 @@ import { getAccountEntryTpSlPlans, type EntryTpSlDraftDto } from '../../features
 import { tpSlCountSummary } from '../../features/conditional/tpSlModel';
 import {
   DEFAULT_ORDER_METHOD,
+  ORDER_METHOD_LABEL,
   getConditionalBuyGate,
   getConditionalSellGate,
   getLimitOnCloseGate,
@@ -131,6 +132,7 @@ import { formatCurrency, formatDisplayDecimal, formatKstDateTime } from '../../u
 
 import SectionSkeleton from '../../components/states/SectionSkeleton';
 import CTAButton from '../../components/common/CTAButton';
+import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm, type OrderConfirmRow } from './OrderConfirmSheet';
 import OrderSuccessBottomSheet from './OrderSuccessBottomSheet';
 import OrderRatioControls from './OrderRatioControls';
 import OrderStepperField from './OrderStepperField';
@@ -394,6 +396,10 @@ export function OrderForm({
     OrderRequest,
     OrderQuoteDto
   > | null>(null);
+  // The action whose result is unknown: pressed again, it is re-checked as the
+  // same request (its exact quote and key), never confirmed as a new order.
+  const uncertainActionRef = useRef<QuotedAction<OrderRequest, OrderQuoteDto> | null>(null);
+  const confirm = useOrderConfirm();
   const submitLockRef = useRef(false);
   const tpSlPermission = useRef(false);
   const quoteRevisionRef = useRef(0);
@@ -518,6 +524,7 @@ export function OrderForm({
       const contractFailure = error instanceof OrderQuoteValidationError || isTradingAccountScopeMismatchError(error);
       const executeAttempted = !!action.quote;
       const uncertain = executeAttempted && (contractFailure || !getApiErrorInfo(error).hasResponse || (getApiErrorInfo(error).status ?? 0) >= 500);
+      if (uncertain) uncertainActionRef.current = action;
       setDiagnosticRuntime(requestFailureFacts(error, {
         endpoint: executeAttempted ? 'POST /api/v1/trading-accounts/:accountId/orders' : 'POST /api/v1/trading-accounts/:accountId/orders/quote',
         operation: executeAttempted ? 'order_create' : 'order_quote', contractFailure,
@@ -1052,7 +1059,7 @@ export function OrderForm({
   const inputShortReason = buyInsufficientReason ?? sellInputBlockedReason;
   useTradingGuideFacts({ screen: 'order', accountId, assetId, assetType: asset?.assetType, side, orderType: orderMethod, methodSheetOpen, amountValid: !inputInvalidReason && !inputShortReason, canExecute, pending: orderPending,
     blocked: !!(accountBlockedReason ?? assetHardBlockedReason ?? sellPositionBlockedReason),
-    insufficientBalance: inputShortReason ?? undefined, transferFunding: !!transferAction && !orderPending, fundingOpen: !!funding, tab: guideTab }, enabled);
+    insufficientBalance: inputShortReason ?? undefined, transferFunding: !!transferAction && !orderPending, fundingOpen: !!funding, confirmOpen: confirm.asked !== null, tab: guideTab }, enabled);
   const inputErrorMessage =
     fieldError ?? (orderInput.trim() ? inputInvalidReason : null);
 
@@ -1167,25 +1174,41 @@ export function OrderForm({
     },
   } : null);
 
-  const submitOrder = () => {
-    if (!tradeGate.allowed && !orderActionRef.current) { tradeGate.guard(() => undefined); return; }
+  // Everything the confirm sheet shows and the order sends: any change of it
+  // closes an open sheet (OrderConfirmSheet), and so does leaving the screen.
+  const confirmSignature = JSON.stringify([accountId, selectedAccountId, assetId, side, orderMethod,
+    orderInput.trim(), sellRatioQuantity, orderType === 'limit' ? limitPrice.trim() : null, tpSlDrafts]);
+  const submitPlans = side === 'buy' && orderMethod === 'limit' ? tpSlDrafts : [];
+  /** The form's own gates, applied before asking and again right before sending. */
+  const orderReady = () => {
+    if (!tradeGate.allowed && !orderActionRef.current) { tradeGate.guard(() => undefined); return false; }
     if (
       accountChangedAway ||
       submitLockRef.current ||
       orderPending ||
       !canExecute
     )
-      return;
+      return false;
     setFieldError(null);
     setDomainError(null);
     setDiagnosticError(null);
     setDiagnosticRuntime(null);
+    if (orderActionRef.current || !submitPlans.length) return true;
+    if (!tpSlPermission.current) { setFieldError('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return false; }
+    const plansError = getDraftTpSlError(submitPlans, 'long', limitPrice.trim());
+    if (plansError) { setFieldError(`익절/손절 설정을 확인해 주세요. ${plansError}`); return false; }
+    return true;
+  };
+  /** The order button: asks first; nothing is quoted, reserved or ordered yet. */
+  const requestOrder = () => {
+    if (!orderReady()) return;
+    if (orderActionRef.current && orderActionRef.current === uncertainActionRef.current) submitOrder();
+    else confirm.ask(confirmSignature);
+  };
+  const submitOrder = () => {
+    if (!orderReady()) return;
     // An uncertain create response retains this exact quote/key for a user
     // retry. It never silently obtains a second executable order.
-    const plans = side === 'buy' && orderMethod === 'limit' ? tpSlDrafts : [];
-    if (!orderActionRef.current && plans.length && !tpSlPermission.current) { setFieldError('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return; }
-    const plansError = !orderActionRef.current && plans.length ? getDraftTpSlError(plans, 'long', limitPrice.trim()) : null;
-    if (plansError) { setFieldError(`익절/손절 설정을 확인해 주세요. ${plansError}`); return; }
     orderActionRef.current ??= {
       request: {
         accountId,
@@ -1193,7 +1216,7 @@ export function OrderForm({
         epoch: scopeRef.current.epoch,
         revision: quoteRevisionRef.current,
         seasonUi: capabilities?.isSeason ?? false,
-        ...(plans.length ? { entryTpSl: plans } : {}),
+        ...(submitPlans.length ? { entryTpSl: submitPlans } : {}),
         payload: {
           assetId,
           side,
@@ -1275,6 +1298,9 @@ export function OrderForm({
   const methodUnavailableReason = selectedMethodOption?.availability.state === 'unavailable'
     ? selectedMethodOption.availability.reason
     : !methodReady ? '이 주문방식은 지금 이용할 수 없어요.' : null;
+  // LOC SELL: the server accepts what other orders have not reserved.
+  const locSellAdjusted = limitOnClose && side === 'sell' && positionAvailable !== null && Number(orderInput) > Number(positionAvailable)
+    && Number(orderInput) <= Number(positionQuantity) && Number(positionAvailable) >= 1;
   const locPreview = limitOnClose ? quotedPreview?.limitOnClose ?? null : null;
   const sellSettingBlockedReason = accountBlockedReason ?? assetHardBlockedReason ?? methodUnavailableReason
     ?? (positionQuery.isLoading ? '보유 수량을 확인하는 중입니다.'
@@ -1368,6 +1394,48 @@ export function OrderForm({
     label: totalLabel, testID: 'order-footer-total', value: footerTotal,
     tone: footerTotal === '-' ? 'muted' : undefined,
   };
+  // The confirm sheet's lines: the same input, preview and labels as the form.
+  const confirmCurrency = asset.settlementCurrency;
+  const confirmUnit = stockLayout ? '주' : ` ${quantityUnitLabel}`;
+  const confirmSellQuantity = isAmountSell && sellRatioQuantity !== null;
+  const confirmRows: OrderConfirmRow[] = [
+    { label: '종목', value: confirmAssetLabel(asset), testID: 'order-confirm-asset' },
+    { label: '구분', value: side === 'buy' ? '매수' : '매도' },
+    { label: '주문 유형', value: ORDER_METHOD_LABEL[orderMethod], testID: 'order-confirm-type' },
+    ...(orderType === 'limit'
+      ? [{ label: limitOnClose ? 'LOC 지정가격' : '지정가', value: formatEnteredAmount(limitPrice.trim(), confirmCurrency), testID: 'order-confirm-price' }] : []),
+    ...(isAmountBuy || (isAmountSell && !confirmSellQuantity)
+      ? [
+          { label: isAmountBuy ? '매수 금액' : '매도 금액', value: formatEnteredAmount(orderInput.trim(), confirmCurrency), testID: 'order-confirm-amount' },
+          ...(estimatedQuantity && Number(estimatedQuantity) > 0
+            ? [{ label: '예상 수량', value: `약 ${formatDisplayDecimal(estimatedQuantity)}${confirmUnit}` }] : []),
+        ]
+      : [{ label: '수량', value: `${confirmSellQuantity ? formatDisplayDecimal(sellRatioQuantity) : formatEnteredAmount(orderInput.trim(), null)}${confirmUnit}`, testID: 'order-confirm-quantity' }]),
+    ...(submitPlans.length ? [{ label: '익절/손절', value: tpSlCountSummary(submitPlans) ?? '-' }] : []),
+    // An amount BUY's principal is its 매수 금액 above.
+    ...(isAmountBuy ? [] : [{ label: side === 'sell' ? '예상 매도대금' : '예상 주문금액',
+      value: footerPreview ? formatPreviewMoney(footerPreview.grossAmount, confirmCurrency) : '-', testID: 'order-confirm-gross' }]),
+    { label: '예상 수수료', value: footerPreview ? formatPreviewMoney(footerPreview.feeAmount, confirmCurrency) : '-', testID: 'order-confirm-fee' },
+    { label: totalLabel, value: footerTotal, testID: 'order-confirm-total', strong: true },
+  ];
+  // What pressing 확인 does: a market order is sent now at a price still to be
+  // set, a limit or LOC order is only registered. Estimates, never a fill.
+  const confirmNotes = [
+    orderMethod === 'market'
+      ? footerPreview ? '예상 금액은 현재 화면 시세로 계산했어요. 실제 체결가격과 금액은 체결 시점에 정해져요.'
+        // An order this session does not take says why below (sessionNotice).
+        : stockMarketClosed ? null : previewNotice
+      : limitOnClose
+        ? side === 'buy'
+          ? '접수할 때 예약금액을 예약해요. 접수는 체결이 아니며, 정규장 확정 종가가 지정가격 이하일 때만 그 종가로 체결돼요.'
+          : '접수할 때 매도 수량을 예약해요. 접수는 체결이 아니며, 정규장 확정 종가가 지정가격 이상일 때만 그 종가로 체결돼요.'
+        : side === 'buy'
+          ? '등록할 때 예약금액을 예약해요. 등록은 체결이 아니며, 가격이 지정가 이하가 되면 체결돼요.'
+          : '등록할 때 매도 수량을 예약해요. 등록은 체결이 아니며, 가격이 지정가 이상이 되면 체결돼요.',
+    locSellAdjusted
+      ? `다른 주문이 예약한 수량을 제외한 매도 가능 수량(${formatDisplayDecimal(positionAvailable)}주)만 접수돼요.` : null,
+    sessionNotice,
+  ];
   const summaryHint = stockMarketClosed && orderMethod !== 'limit' ? null
     : orderType === 'limit' && (!limitPrice.trim() || !orderInput.trim()) ? '가격과 수량을 입력하면 예상 금액을 보여 드려요.'
       : !orderInput.trim() ? '수량을 입력하면 예상 금액을 보여 드려요.' : null;
@@ -1476,8 +1544,7 @@ export function OrderForm({
               ? '접수할 때 지정가 × 수량 + 수수료를 예약해요. 기한까지 체결되지 않으면 예약금이 해제돼요.'
               : '접수할 때 매도 수량만큼 보유 수량을 예약해요. 기한까지 체결되지 않으면 예약 수량이 해제돼요.'}
           </Text>
-          {side === 'sell' && positionAvailable !== null && Number(orderInput) > Number(positionAvailable)
-            && Number(orderInput) <= Number(positionQuantity) && Number(positionAvailable) >= 1 ? (
+          {locSellAdjusted ? (
             <Text testID="loc-sell-adjust-notice" style={styles.warningText}>
               다른 주문이 예약한 수량({formatDisplayDecimal(positionReserved)})을 제외한 매도 가능 수량({formatDisplayDecimal(positionAvailable)})만 접수돼요.
             </Text>
@@ -1728,10 +1795,24 @@ export function OrderForm({
               style={side === 'buy' ? styles.buyActive : styles.sellActive}
               state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
               learningHint={tradeGate.locked ? tradeGate.message : null}
-              onPress={submitOrder}
+              onPress={requestOrder}
             />
           </QuestTarget>
         </OrderAsidePortal>
+      ) : null}
+      {!automationForm ? (
+        <OrderConfirmSheet
+          confirm={confirm}
+          signature={confirmSignature}
+          side={side}
+          title={`${side === 'buy' ? '매수' : '매도'} 주문 확인`}
+          rows={confirmRows}
+          notes={confirmNotes}
+          confirmLabel={side === 'buy' ? '매수 확인' : '매도 확인'}
+          blockedReason={canExecute && tradeGate.allowed ? null
+            : visibleBlockedReason ?? methodUnavailableReason ?? buyInsufficientReason ?? inputInvalidReason ?? '지금은 주문할 수 없어요. 주문 화면을 확인해 주세요.'}
+          onConfirm={submitOrder}
+        />
       ) : null}
       {/* 주문으로 돌아가기 is onClose: this form stays, already reset for the next order. */}
       <OrderSuccessBottomSheet

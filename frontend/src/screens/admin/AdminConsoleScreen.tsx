@@ -15,8 +15,8 @@ type Props = NativeStackScreenProps<MyStackParamList, 'AdminConsole'>;
 
 /**
  * 관리자 전용 콘솔 (2026-11-13): shown to an admin only (MY › 관리자 전용
- * 콘솔). It lists what is actually built — today only 공지사항 관리; nothing
- * else is shown as if it worked. The server still checks the role on every
+ * 콘솔). It lists what is actually built — 공지사항 관리 and 신고내역 관리;
+ * nothing else is shown as if it worked. The server still checks the role on every
  * request, so reaching this screen grants nothing by itself.
  */
 export default function AdminConsoleScreen({ navigation }: Props) {
@@ -33,11 +33,16 @@ export default function AdminConsoleScreen({ navigation }: Props) {
   }
   return (
     <ScrollView testID="admin-console-screen" style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.caption}>관리자 계정에만 보이는 화면입니다. 지금은 공지사항 관리를 이용할 수 있습니다.</Text>
+      <Text style={styles.caption}>관리자 계정에만 보이는 화면입니다.</Text>
       <ActionPressable testID="admin-console-notices" accessibilityRole="button" accessibilityLabel="공지사항 관리"
         onPress={() => navigation.navigate('AdminNotices')} style={styles.menu}>
         <Text style={styles.menuTitle}>공지사항 관리</Text>
         <Text style={styles.caption}>공지 작성·미리보기·게시·철회, 게시 상태 확인</Text>
+      </ActionPressable>
+      <ActionPressable testID="admin-console-reports" accessibilityRole="button" accessibilityLabel="신고내역 관리"
+        onPress={() => navigation.navigate('AdminReports')} style={styles.menu}>
+        <Text style={styles.menuTitle}>신고내역 관리</Text>
+        <Text style={styles.caption}>커뮤니티 게시글·댓글의 신고 사유와 내용 조회</Text>
       </ActionPressable>
     </ScrollView>
   );

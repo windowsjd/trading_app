@@ -143,7 +143,7 @@ test('six-decimal flooring preserves the selected ratio; rejected tiny quantity 
   assert.equal(h.node(qty).props.value, '3.00');
   assert.match(json(h), /매도 수량 0\.000003 BNB/);
   assert.deepEqual(selected(h), [50]);
-  await h.press(TEST_IDS.order.executeSubmit);
+  await h.submit(TEST_IDS.order.executeSubmit);
   await h.flush();
   assert.equal(h.requests[0].body.quantity, '0.000003');
   assert.equal(h.requests[0].body.amount === undefined, true);
@@ -181,7 +181,7 @@ test('crypto SELL by amount: a ratio keeps its exact quantity; the price moves o
   // Typing replaces the ratio: the amount is sent as typed, never a quantity.
   await h.input(qty, '150');
   assert.match(json(h), /예상 매도 수량 약 0\.75 BNB/);
-  await h.press(TEST_IDS.order.executeSubmit);
+  await h.submit(TEST_IDS.order.executeSubmit);
   await h.flush();
   assert.equal(h.requests[0].body.amount, '150');
   assert.equal(h.requests[0].body.quantity === undefined, true);
@@ -303,7 +303,7 @@ test('quote/create pending protects every quantity input, then success resets pe
   t.after(h.close);
   await h.press('order-ratio-50');
   const value = h.node(qty).props.value;
-  await h.press(TEST_IDS.order.executeSubmit);
+  await h.submit(TEST_IDS.order.executeSubmit);
   await h.flush();
   for (const phase of ['quote', 'create']) {
     assert.equal(h.node(qty).props.editable, false);

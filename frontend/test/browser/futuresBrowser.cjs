@@ -50,7 +50,7 @@ async function main() {
       assert.equal(await page.evaluate(()=>window.futuresFixture.requests.length),0);
       await page.getByTestId('futures-leverage-apply').click();
         await page.getByTestId('futures-leverage-sheet').waitFor({state:'detached'});
-        await page.getByTestId('futures-submit').click();await page.getByText(/체결 완료/).waitFor();
+        await page.getByTestId('futures-submit').click(); await page.getByTestId('order-confirm-submit').click();await page.getByText(/체결 완료/).waitFor();
         const requests=await page.evaluate(()=>window.futuresFixture.requests);assert.equal(requests.length,1);assert.equal(requests[0].body.quantity,'0.25');assert.equal(requests[0].body.leverage,100);
       }
       const label=`${width}-${theme}-${fontScale}-${kind}`; results.push(label);
@@ -72,7 +72,7 @@ async function main() {
     assert.ok(await page.getByTestId('futures-amount').isVisible());
     await page.getByTestId('futures-submit').scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(out,'320-keyboard-resize.png')});
-    await page.getByTestId('futures-submit').click(); await page.getByText(/체결 완료/).waitFor();
+    await page.getByTestId('futures-submit').click(); await page.getByTestId('order-confirm-submit').click(); await page.getByText(/체결 완료/).waitFor();
     await page.setViewportSize({width:1280,height:900}); await page.goto(`${base}/?kind=cross`); await page.getByTestId('futures-screen').waitFor();
     await page.screenshot({path:path.join(out,'1280-cross.png')});
     await page.goto(`${base}/?kind=isolated`); await page.getByTestId('futures-screen').waitFor();await page.evaluate(()=>window.switchFuturesAccount('B'));await page.getByText('선택한 계정이 변경되었습니다.',{exact:true}).waitFor();

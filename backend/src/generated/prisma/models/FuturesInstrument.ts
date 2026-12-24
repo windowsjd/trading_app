@@ -224,6 +224,7 @@ export type FuturesInstrumentWhereInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingListRelationFilter
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotListRelationFilter
   leverageChanges?: Prisma.FuturesLeverageChangeListRelationFilter
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }
 
 export type FuturesInstrumentOrderByWithRelationInput = {
@@ -250,6 +251,7 @@ export type FuturesInstrumentOrderByWithRelationInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingOrderByRelationAggregateInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotOrderByRelationAggregateInput
   leverageChanges?: Prisma.FuturesLeverageChangeOrderByRelationAggregateInput
+  marketFavorites?: Prisma.MarketFavoriteOrderByRelationAggregateInput
 }
 
 export type FuturesInstrumentWhereUniqueInput = Prisma.AtLeast<{
@@ -280,6 +282,7 @@ export type FuturesInstrumentWhereUniqueInput = Prisma.AtLeast<{
   tpSlSettings?: Prisma.FuturesTpSlSettingListRelationFilter
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotListRelationFilter
   leverageChanges?: Prisma.FuturesLeverageChangeListRelationFilter
+  marketFavorites?: Prisma.MarketFavoriteListRelationFilter
 }, "id" | "underlyingAssetId_productType_settlementCurrency">
 
 export type FuturesInstrumentOrderByWithAggregationInput = {
@@ -335,6 +338,7 @@ export type FuturesInstrumentCreateInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateInput = {
@@ -360,6 +364,7 @@ export type FuturesInstrumentUncheckedCreateInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUpdateInput = {
@@ -385,6 +390,7 @@ export type FuturesInstrumentUpdateInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateInput = {
@@ -410,6 +416,7 @@ export type FuturesInstrumentUncheckedUpdateInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateManyInput = {
@@ -445,6 +452,11 @@ export type FuturesInstrumentUncheckedUpdateManyInput = {
   markVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type FuturesInstrumentNullableScalarRelationFilter = {
+  is?: Prisma.FuturesInstrumentWhereInput | null
+  isNot?: Prisma.FuturesInstrumentWhereInput | null
 }
 
 export type FuturesInstrumentListRelationFilter = {
@@ -500,6 +512,22 @@ export type FuturesInstrumentMinOrderByAggregateInput = {
 export type FuturesInstrumentScalarRelationFilter = {
   is?: Prisma.FuturesInstrumentWhereInput
   isNot?: Prisma.FuturesInstrumentWhereInput
+}
+
+export type FuturesInstrumentCreateNestedOneWithoutMarketFavoritesInput = {
+  create?: Prisma.XOR<Prisma.FuturesInstrumentCreateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.FuturesInstrumentCreateOrConnectWithoutMarketFavoritesInput
+  connect?: Prisma.FuturesInstrumentWhereUniqueInput
+}
+
+export type FuturesInstrumentUpdateOneWithoutMarketFavoritesNestedInput = {
+  create?: Prisma.XOR<Prisma.FuturesInstrumentCreateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedCreateWithoutMarketFavoritesInput>
+  connectOrCreate?: Prisma.FuturesInstrumentCreateOrConnectWithoutMarketFavoritesInput
+  upsert?: Prisma.FuturesInstrumentUpsertWithoutMarketFavoritesInput
+  disconnect?: Prisma.FuturesInstrumentWhereInput | boolean
+  delete?: Prisma.FuturesInstrumentWhereInput | boolean
+  connect?: Prisma.FuturesInstrumentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.FuturesInstrumentUpdateToOneWithWhereWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUpdateWithoutMarketFavoritesInput>, Prisma.FuturesInstrumentUncheckedUpdateWithoutMarketFavoritesInput>
 }
 
 export type FuturesInstrumentCreateNestedManyWithoutUnderlyingAssetInput = {
@@ -730,6 +758,122 @@ export type FuturesInstrumentUpdateOneRequiredWithoutSeasonClosesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.FuturesInstrumentUpdateToOneWithWhereWithoutSeasonClosesInput, Prisma.FuturesInstrumentUpdateWithoutSeasonClosesInput>, Prisma.FuturesInstrumentUncheckedUpdateWithoutSeasonClosesInput>
 }
 
+export type FuturesInstrumentCreateWithoutMarketFavoritesInput = {
+  id?: string
+  productType?: $Enums.FuturesProductType
+  settlementCurrency?: $Enums.CurrencyCode
+  isActive?: boolean
+  markContractJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  markVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  underlyingAsset: Prisma.AssetCreateNestedOneWithoutFuturesInstrumentsInput
+  positions?: Prisma.FuturesPositionCreateNestedManyWithoutInstrumentInput
+  executions?: Prisma.FuturesExecutionCreateNestedManyWithoutInstrumentInput
+  marks?: Prisma.FuturesMarkSnapshotCreateNestedManyWithoutInstrumentInput
+  lastPrices?: Prisma.FuturesLastPriceSnapshotCreateNestedManyWithoutInstrumentInput
+  liquidationCloses?: Prisma.FuturesLiquidationCloseCreateNestedManyWithoutInstrumentInput
+  seasonPrices?: Prisma.FuturesSeasonPriceCreateNestedManyWithoutInstrumentInput
+  seasonCloses?: Prisma.FuturesSeasonCloseCreateNestedManyWithoutInstrumentInput
+  limitOrders?: Prisma.FuturesLimitOrderCreateNestedManyWithoutInstrumentInput
+  conditionalEntries?: Prisma.FuturesConditionalEntryCreateNestedManyWithoutInstrumentInput
+  marketCandles?: Prisma.FuturesMarketCandleCreateNestedManyWithoutFuturesInstrumentInput
+  tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
+  orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
+  leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+}
+
+export type FuturesInstrumentUncheckedCreateWithoutMarketFavoritesInput = {
+  id?: string
+  underlyingAssetId: string
+  productType?: $Enums.FuturesProductType
+  settlementCurrency?: $Enums.CurrencyCode
+  isActive?: boolean
+  markContractJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  markVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  positions?: Prisma.FuturesPositionUncheckedCreateNestedManyWithoutInstrumentInput
+  executions?: Prisma.FuturesExecutionUncheckedCreateNestedManyWithoutInstrumentInput
+  marks?: Prisma.FuturesMarkSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
+  lastPrices?: Prisma.FuturesLastPriceSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
+  liquidationCloses?: Prisma.FuturesLiquidationCloseUncheckedCreateNestedManyWithoutInstrumentInput
+  seasonPrices?: Prisma.FuturesSeasonPriceUncheckedCreateNestedManyWithoutInstrumentInput
+  seasonCloses?: Prisma.FuturesSeasonCloseUncheckedCreateNestedManyWithoutInstrumentInput
+  limitOrders?: Prisma.FuturesLimitOrderUncheckedCreateNestedManyWithoutInstrumentInput
+  conditionalEntries?: Prisma.FuturesConditionalEntryUncheckedCreateNestedManyWithoutInstrumentInput
+  marketCandles?: Prisma.FuturesMarketCandleUncheckedCreateNestedManyWithoutFuturesInstrumentInput
+  tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
+  orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
+  leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+}
+
+export type FuturesInstrumentCreateOrConnectWithoutMarketFavoritesInput = {
+  where: Prisma.FuturesInstrumentWhereUniqueInput
+  create: Prisma.XOR<Prisma.FuturesInstrumentCreateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedCreateWithoutMarketFavoritesInput>
+}
+
+export type FuturesInstrumentUpsertWithoutMarketFavoritesInput = {
+  update: Prisma.XOR<Prisma.FuturesInstrumentUpdateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedUpdateWithoutMarketFavoritesInput>
+  create: Prisma.XOR<Prisma.FuturesInstrumentCreateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedCreateWithoutMarketFavoritesInput>
+  where?: Prisma.FuturesInstrumentWhereInput
+}
+
+export type FuturesInstrumentUpdateToOneWithWhereWithoutMarketFavoritesInput = {
+  where?: Prisma.FuturesInstrumentWhereInput
+  data: Prisma.XOR<Prisma.FuturesInstrumentUpdateWithoutMarketFavoritesInput, Prisma.FuturesInstrumentUncheckedUpdateWithoutMarketFavoritesInput>
+}
+
+export type FuturesInstrumentUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productType?: Prisma.EnumFuturesProductTypeFieldUpdateOperationsInput | $Enums.FuturesProductType
+  settlementCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  markContractJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  markVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  underlyingAsset?: Prisma.AssetUpdateOneRequiredWithoutFuturesInstrumentsNestedInput
+  positions?: Prisma.FuturesPositionUpdateManyWithoutInstrumentNestedInput
+  executions?: Prisma.FuturesExecutionUpdateManyWithoutInstrumentNestedInput
+  marks?: Prisma.FuturesMarkSnapshotUpdateManyWithoutInstrumentNestedInput
+  lastPrices?: Prisma.FuturesLastPriceSnapshotUpdateManyWithoutInstrumentNestedInput
+  liquidationCloses?: Prisma.FuturesLiquidationCloseUpdateManyWithoutInstrumentNestedInput
+  seasonPrices?: Prisma.FuturesSeasonPriceUpdateManyWithoutInstrumentNestedInput
+  seasonCloses?: Prisma.FuturesSeasonCloseUpdateManyWithoutInstrumentNestedInput
+  limitOrders?: Prisma.FuturesLimitOrderUpdateManyWithoutInstrumentNestedInput
+  conditionalEntries?: Prisma.FuturesConditionalEntryUpdateManyWithoutInstrumentNestedInput
+  marketCandles?: Prisma.FuturesMarketCandleUpdateManyWithoutFuturesInstrumentNestedInput
+  tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
+  orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
+  leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+}
+
+export type FuturesInstrumentUncheckedUpdateWithoutMarketFavoritesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  underlyingAssetId?: Prisma.StringFieldUpdateOperationsInput | string
+  productType?: Prisma.EnumFuturesProductTypeFieldUpdateOperationsInput | $Enums.FuturesProductType
+  settlementCurrency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  markContractJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  markVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  positions?: Prisma.FuturesPositionUncheckedUpdateManyWithoutInstrumentNestedInput
+  executions?: Prisma.FuturesExecutionUncheckedUpdateManyWithoutInstrumentNestedInput
+  marks?: Prisma.FuturesMarkSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
+  lastPrices?: Prisma.FuturesLastPriceSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
+  liquidationCloses?: Prisma.FuturesLiquidationCloseUncheckedUpdateManyWithoutInstrumentNestedInput
+  seasonPrices?: Prisma.FuturesSeasonPriceUncheckedUpdateManyWithoutInstrumentNestedInput
+  seasonCloses?: Prisma.FuturesSeasonCloseUncheckedUpdateManyWithoutInstrumentNestedInput
+  limitOrders?: Prisma.FuturesLimitOrderUncheckedUpdateManyWithoutInstrumentNestedInput
+  conditionalEntries?: Prisma.FuturesConditionalEntryUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketCandles?: Prisma.FuturesMarketCandleUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
+  tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
+  orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
+  leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+}
+
 export type FuturesInstrumentCreateWithoutUnderlyingAssetInput = {
   id?: string
   productType?: $Enums.FuturesProductType
@@ -752,6 +896,7 @@ export type FuturesInstrumentCreateWithoutUnderlyingAssetInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutUnderlyingAssetInput = {
@@ -776,6 +921,7 @@ export type FuturesInstrumentUncheckedCreateWithoutUnderlyingAssetInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutUnderlyingAssetInput = {
@@ -841,6 +987,7 @@ export type FuturesInstrumentCreateWithoutMarketCandlesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutMarketCandlesInput = {
@@ -865,6 +1012,7 @@ export type FuturesInstrumentUncheckedCreateWithoutMarketCandlesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutMarketCandlesInput = {
@@ -905,6 +1053,7 @@ export type FuturesInstrumentUpdateWithoutMarketCandlesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutMarketCandlesInput = {
@@ -929,6 +1078,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutMarketCandlesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutPositionsInput = {
@@ -953,6 +1103,7 @@ export type FuturesInstrumentCreateWithoutPositionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutPositionsInput = {
@@ -977,6 +1128,7 @@ export type FuturesInstrumentUncheckedCreateWithoutPositionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutPositionsInput = {
@@ -1017,6 +1169,7 @@ export type FuturesInstrumentUpdateWithoutPositionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutPositionsInput = {
@@ -1041,6 +1194,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutPositionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutExecutionsInput = {
@@ -1065,6 +1219,7 @@ export type FuturesInstrumentCreateWithoutExecutionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutExecutionsInput = {
@@ -1089,6 +1244,7 @@ export type FuturesInstrumentUncheckedCreateWithoutExecutionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutExecutionsInput = {
@@ -1129,6 +1285,7 @@ export type FuturesInstrumentUpdateWithoutExecutionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutExecutionsInput = {
@@ -1153,6 +1310,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutExecutionsInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutLeverageChangesInput = {
@@ -1177,6 +1335,7 @@ export type FuturesInstrumentCreateWithoutLeverageChangesInput = {
   marketCandles?: Prisma.FuturesMarketCandleCreateNestedManyWithoutFuturesInstrumentInput
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutLeverageChangesInput = {
@@ -1201,6 +1360,7 @@ export type FuturesInstrumentUncheckedCreateWithoutLeverageChangesInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedCreateNestedManyWithoutFuturesInstrumentInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutLeverageChangesInput = {
@@ -1241,6 +1401,7 @@ export type FuturesInstrumentUpdateWithoutLeverageChangesInput = {
   marketCandles?: Prisma.FuturesMarketCandleUpdateManyWithoutFuturesInstrumentNestedInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutLeverageChangesInput = {
@@ -1265,6 +1426,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutLeverageChangesInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutLimitOrdersInput = {
@@ -1289,6 +1451,7 @@ export type FuturesInstrumentCreateWithoutLimitOrdersInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutLimitOrdersInput = {
@@ -1313,6 +1476,7 @@ export type FuturesInstrumentUncheckedCreateWithoutLimitOrdersInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutLimitOrdersInput = {
@@ -1353,6 +1517,7 @@ export type FuturesInstrumentUpdateWithoutLimitOrdersInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutLimitOrdersInput = {
@@ -1377,6 +1542,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutLimitOrdersInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutConditionalEntriesInput = {
@@ -1401,6 +1567,7 @@ export type FuturesInstrumentCreateWithoutConditionalEntriesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutConditionalEntriesInput = {
@@ -1425,6 +1592,7 @@ export type FuturesInstrumentUncheckedCreateWithoutConditionalEntriesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutConditionalEntriesInput = {
@@ -1465,6 +1633,7 @@ export type FuturesInstrumentUpdateWithoutConditionalEntriesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutConditionalEntriesInput = {
@@ -1489,6 +1658,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutConditionalEntriesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutTpSlSettingsInput = {
@@ -1513,6 +1683,7 @@ export type FuturesInstrumentCreateWithoutTpSlSettingsInput = {
   marketCandles?: Prisma.FuturesMarketCandleCreateNestedManyWithoutFuturesInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutTpSlSettingsInput = {
@@ -1537,6 +1708,7 @@ export type FuturesInstrumentUncheckedCreateWithoutTpSlSettingsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedCreateNestedManyWithoutFuturesInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutTpSlSettingsInput = {
@@ -1577,6 +1749,7 @@ export type FuturesInstrumentUpdateWithoutTpSlSettingsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUpdateManyWithoutFuturesInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutTpSlSettingsInput = {
@@ -1601,6 +1774,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutTpSlSettingsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutLastPricesInput = {
@@ -1625,6 +1799,7 @@ export type FuturesInstrumentCreateWithoutLastPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutLastPricesInput = {
@@ -1649,6 +1824,7 @@ export type FuturesInstrumentUncheckedCreateWithoutLastPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutLastPricesInput = {
@@ -1689,6 +1865,7 @@ export type FuturesInstrumentUpdateWithoutLastPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutLastPricesInput = {
@@ -1713,6 +1890,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutLastPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutMarksInput = {
@@ -1737,6 +1915,7 @@ export type FuturesInstrumentCreateWithoutMarksInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutMarksInput = {
@@ -1761,6 +1940,7 @@ export type FuturesInstrumentUncheckedCreateWithoutMarksInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutMarksInput = {
@@ -1801,6 +1981,7 @@ export type FuturesInstrumentUpdateWithoutMarksInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutMarksInput = {
@@ -1825,6 +2006,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutMarksInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutOrderBookSnapshotsInput = {
@@ -1849,6 +2031,7 @@ export type FuturesInstrumentCreateWithoutOrderBookSnapshotsInput = {
   marketCandles?: Prisma.FuturesMarketCandleCreateNestedManyWithoutFuturesInstrumentInput
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutOrderBookSnapshotsInput = {
@@ -1873,6 +2056,7 @@ export type FuturesInstrumentUncheckedCreateWithoutOrderBookSnapshotsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedCreateNestedManyWithoutFuturesInstrumentInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutOrderBookSnapshotsInput = {
@@ -1913,6 +2097,7 @@ export type FuturesInstrumentUpdateWithoutOrderBookSnapshotsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUpdateManyWithoutFuturesInstrumentNestedInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutOrderBookSnapshotsInput = {
@@ -1937,6 +2122,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutOrderBookSnapshotsInput = {
   marketCandles?: Prisma.FuturesMarketCandleUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutLiquidationClosesInput = {
@@ -1961,6 +2147,7 @@ export type FuturesInstrumentCreateWithoutLiquidationClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutLiquidationClosesInput = {
@@ -1985,6 +2172,7 @@ export type FuturesInstrumentUncheckedCreateWithoutLiquidationClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutLiquidationClosesInput = {
@@ -2025,6 +2213,7 @@ export type FuturesInstrumentUpdateWithoutLiquidationClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutLiquidationClosesInput = {
@@ -2049,6 +2238,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutLiquidationClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutSeasonPricesInput = {
@@ -2073,6 +2263,7 @@ export type FuturesInstrumentCreateWithoutSeasonPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutSeasonPricesInput = {
@@ -2097,6 +2288,7 @@ export type FuturesInstrumentUncheckedCreateWithoutSeasonPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutSeasonPricesInput = {
@@ -2137,6 +2329,7 @@ export type FuturesInstrumentUpdateWithoutSeasonPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutSeasonPricesInput = {
@@ -2161,6 +2354,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutSeasonPricesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateWithoutSeasonClosesInput = {
@@ -2185,6 +2379,7 @@ export type FuturesInstrumentCreateWithoutSeasonClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentUncheckedCreateWithoutSeasonClosesInput = {
@@ -2209,6 +2404,7 @@ export type FuturesInstrumentUncheckedCreateWithoutSeasonClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutInstrumentInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedCreateNestedManyWithoutInstrumentInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutInstrumentInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutFuturesInstrumentInput
 }
 
 export type FuturesInstrumentCreateOrConnectWithoutSeasonClosesInput = {
@@ -2249,6 +2445,7 @@ export type FuturesInstrumentUpdateWithoutSeasonClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutSeasonClosesInput = {
@@ -2273,6 +2470,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutSeasonClosesInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentCreateManyUnderlyingAssetInput = {
@@ -2308,6 +2506,7 @@ export type FuturesInstrumentUpdateWithoutUnderlyingAssetInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateWithoutUnderlyingAssetInput = {
@@ -2332,6 +2531,7 @@ export type FuturesInstrumentUncheckedUpdateWithoutUnderlyingAssetInput = {
   tpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutInstrumentNestedInput
   orderBookSnapshots?: Prisma.FuturesOrderBookSnapshotUncheckedUpdateManyWithoutInstrumentNestedInput
   leverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutInstrumentNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutFuturesInstrumentNestedInput
 }
 
 export type FuturesInstrumentUncheckedUpdateManyWithoutUnderlyingAssetInput = {
@@ -2364,6 +2564,7 @@ export type FuturesInstrumentCountOutputType = {
   tpSlSettings: number
   orderBookSnapshots: number
   leverageChanges: number
+  marketFavorites: number
 }
 
 export type FuturesInstrumentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2380,6 +2581,7 @@ export type FuturesInstrumentCountOutputTypeSelect<ExtArgs extends runtime.Types
   tpSlSettings?: boolean | FuturesInstrumentCountOutputTypeCountTpSlSettingsArgs
   orderBookSnapshots?: boolean | FuturesInstrumentCountOutputTypeCountOrderBookSnapshotsArgs
   leverageChanges?: boolean | FuturesInstrumentCountOutputTypeCountLeverageChangesArgs
+  marketFavorites?: boolean | FuturesInstrumentCountOutputTypeCountMarketFavoritesArgs
 }
 
 /**
@@ -2483,6 +2685,13 @@ export type FuturesInstrumentCountOutputTypeCountLeverageChangesArgs<ExtArgs ext
   where?: Prisma.FuturesLeverageChangeWhereInput
 }
 
+/**
+ * FuturesInstrumentCountOutputType without action
+ */
+export type FuturesInstrumentCountOutputTypeCountMarketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MarketFavoriteWhereInput
+}
+
 
 export type FuturesInstrumentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2508,6 +2717,7 @@ export type FuturesInstrumentSelect<ExtArgs extends runtime.Types.Extensions.Int
   tpSlSettings?: boolean | Prisma.FuturesInstrument$tpSlSettingsArgs<ExtArgs>
   orderBookSnapshots?: boolean | Prisma.FuturesInstrument$orderBookSnapshotsArgs<ExtArgs>
   leverageChanges?: boolean | Prisma.FuturesInstrument$leverageChangesArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.FuturesInstrument$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.FuturesInstrumentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["futuresInstrument"]>
 
@@ -2565,6 +2775,7 @@ export type FuturesInstrumentInclude<ExtArgs extends runtime.Types.Extensions.In
   tpSlSettings?: boolean | Prisma.FuturesInstrument$tpSlSettingsArgs<ExtArgs>
   orderBookSnapshots?: boolean | Prisma.FuturesInstrument$orderBookSnapshotsArgs<ExtArgs>
   leverageChanges?: boolean | Prisma.FuturesInstrument$leverageChangesArgs<ExtArgs>
+  marketFavorites?: boolean | Prisma.FuturesInstrument$marketFavoritesArgs<ExtArgs>
   _count?: boolean | Prisma.FuturesInstrumentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FuturesInstrumentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2591,6 +2802,7 @@ export type $FuturesInstrumentPayload<ExtArgs extends runtime.Types.Extensions.I
     tpSlSettings: Prisma.$FuturesTpSlSettingPayload<ExtArgs>[]
     orderBookSnapshots: Prisma.$FuturesOrderBookSnapshotPayload<ExtArgs>[]
     leverageChanges: Prisma.$FuturesLeverageChangePayload<ExtArgs>[]
+    marketFavorites: Prisma.$MarketFavoritePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3013,6 +3225,7 @@ export interface Prisma__FuturesInstrumentClient<T, Null = never, ExtArgs extend
   tpSlSettings<T extends Prisma.FuturesInstrument$tpSlSettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FuturesInstrument$tpSlSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FuturesTpSlSettingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orderBookSnapshots<T extends Prisma.FuturesInstrument$orderBookSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FuturesInstrument$orderBookSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FuturesOrderBookSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   leverageChanges<T extends Prisma.FuturesInstrument$leverageChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FuturesInstrument$leverageChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FuturesLeverageChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  marketFavorites<T extends Prisma.FuturesInstrument$marketFavoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FuturesInstrument$marketFavoritesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MarketFavoritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3761,6 +3974,30 @@ export type FuturesInstrument$leverageChangesArgs<ExtArgs extends runtime.Types.
   take?: number
   skip?: number
   distinct?: Prisma.FuturesLeverageChangeScalarFieldEnum | Prisma.FuturesLeverageChangeScalarFieldEnum[]
+}
+
+/**
+ * FuturesInstrument.marketFavorites
+ */
+export type FuturesInstrument$marketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MarketFavorite
+   */
+  select?: Prisma.MarketFavoriteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MarketFavorite
+   */
+  omit?: Prisma.MarketFavoriteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MarketFavoriteInclude<ExtArgs> | null
+  where?: Prisma.MarketFavoriteWhereInput
+  orderBy?: Prisma.MarketFavoriteOrderByWithRelationInput | Prisma.MarketFavoriteOrderByWithRelationInput[]
+  cursor?: Prisma.MarketFavoriteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MarketFavoriteScalarFieldEnum | Prisma.MarketFavoriteScalarFieldEnum[]
 }
 
 /**

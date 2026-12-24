@@ -224,6 +224,8 @@ async function main() {
       await id(submitId).scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
       const b = await box(submitId);
       await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(70); await page.mouse.up();
+      // The local refusal shows before anything is asked; the server's comes after 주문 확인.
+      if (kind !== 'local') await id('order-confirm-submit').click();
       await id(noticeId).waitFor();
       assert.equal(await id(noticeId).textContent(), '사용 가능한 담보가 부족합니다. 주문 금액이나 레버리지를 조정해주세요.');
       const submitBox = await box(submitId), noticeBox = await box(noticeId);
@@ -265,7 +267,7 @@ async function main() {
     }
     // A lost response asks for the same-request check instead.
     await open('kind=open&execute=network', 'light');
-    await id('futures-amount').fill('51'); await id('futures-submit').click(); await id('futures-retry').waitFor();
+    await id('futures-amount').fill('51'); await id('futures-submit').click(); await id('order-confirm-submit').click(); await id('futures-retry').waitFor();
     assert.match(await id('futures-order-notice').textContent(), /체결을 확인하지 못했습니다/);
     // Record the fonts that actually painted the Korean error, so a headless
     // environment with missing Hangul glyphs cannot masquerade as a font check.

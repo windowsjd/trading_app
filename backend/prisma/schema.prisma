@@ -430,8 +430,28 @@ model User {
   communityPhotoCleanups      CommunityPhotoCleanup[]
   adRewardSessions            AdRewardSession[]
   importantNoticeAcknowledgements ImportantNoticeAcknowledgement[]
+  marketFavorites             MarketFavorite[]
 
   @@map("users")
+}
+
+/// A product the member starred in the market (docs/market-favorites-contract.md):
+/// exactly one of assetId (stock or Spot) and futuresInstrumentId (SQL CHECK),
+/// so Spot BTC and the BTC contract are separate stars. The member's, never a
+/// trading account's. Display only: nothing financial reads it.
+model MarketFavorite {
+  id                  String             @id @default(uuid(7))
+  userId              String             @map("user_id")
+  assetId             String?            @map("asset_id")
+  futuresInstrumentId String?            @map("futures_instrument_id")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset               Asset?             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  futuresInstrument   FuturesInstrument? @relation(fields: [futuresInstrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, assetId])
+  @@unique([userId, futuresInstrumentId])
+  @@map("market_favorites")
 }
 
 enum InquiryCategory {
@@ -854,6 +874,7 @@ model Asset {
   entryTpSlPlans           EntryTpSlPlan[]
   communityPosts           CommunityPost[]
   priceSnapshotRetentionState AssetPriceSnapshotRetentionState?
+  marketFavorites          MarketFavorite[]
 
   @@unique([market, symbol])
   @@index([assetType, market])
@@ -1120,6 +1141,7 @@ model FuturesInstrument {
   tpSlSettings       FuturesTpSlSetting[]
   orderBookSnapshots FuturesOrderBookSnapshot[]
   leverageChanges    FuturesLeverageChange[]
+  marketFavorites    MarketFavorite[]
 
   @@unique([underlyingAssetId, productType, settlementCurrency])
   @@map("futures_instruments")

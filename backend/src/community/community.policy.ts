@@ -23,6 +23,14 @@ export const COMMUNITY_COMMENT_PAGE = {
   defaultLimit: 50,
   maxLimit: 100,
 } as const;
+/** The administrator's report list (contract §9.6). */
+export const COMMUNITY_REPORT_PAGE = {
+  defaultLimit: 20,
+  maxLimit: 50,
+} as const;
+export const COMMUNITY_REPORT_EXCERPT_MAX = 100;
+/** Newest other reports of the same target in a report's detail. */
+export const COMMUNITY_REPORT_OTHERS_MAX = 50;
 export const COMMUNITY_MAX_OFFSET = 10_000;
 
 /** DB-count rate limits (best effort under concurrency, like inquiries). */

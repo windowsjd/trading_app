@@ -10,7 +10,7 @@
 - 모든 라우트는 전역 access-token guard 뒤에 있다. 게스트(토큰 없음)는 401 `UNAUTHORIZED`, 정지·운영자 삭제 회원은 403 `USER_NOT_ACTIVE`. `@Public`·`@OptionalAuth` 라우트는 만들지 않는다(`route-access.spec.ts` 불변).
 - 운영자 = 현재 DB role이 `operator` 또는 `admin`인 회원이다(`OperatorGuard`, JWT의 role은 믿지 않음). 사용자 API가 주는 운영자 전용 필드(§3.5)도 같은 현재 role로 판단한다.
 - 글·댓글은 수정할 수 없다. 삭제만 있으며 삭제는 soft delete다(본문 보존, 모두에게 숨김).
-- 범위 밖: 푸시 알림, 글·댓글 수정, 검색, 회원 간 차단, 북마크, 조회수, 신고 목록 화면·API, 기존 회원 약관 재동의 게이트, 앱 전체 정지(`users.status`) 로직 변경, 이미지 CDN, 자동 이미지·문장 검수(링크 차단 외).
+- 범위 밖: 푸시 알림, 글·댓글 수정, 검색, 회원 간 차단, 북마크, 조회수, 신고 처리 상태·검토 워크플로(신고는 조회만, §9.6), 기존 회원 약관 재동의 게이트, 앱 전체 정지(`users.status`) 로직 변경, 이미지 CDN, 자동 이미지·문장 검수(링크 차단 외).
 
 ## 2. 데이터 모델
 
@@ -202,7 +202,7 @@ DB에는 항상 작성자 `user_id`를 저장한다. 그러나 **회원에게 �
 
 - `reason`은 §8 코드, `note`는 선택(trim 후 1–200자, 빈 문자열은 없음으로 본다; 회원 신고는 `OTHER`도 메모 선택).
 - 같은 회원이 같은 대상을 다시 신고하면 처음 신고를 `replayed: true`로 돌려준다(사유는 처음 것). 본인 글·댓글은 409 `COMMUNITY_SELF_REPORT`, 보이지 않는 대상은 404.
-- 응답 `report = { targetType, targetId, reason, createdAt }`. 누적 수는 운영자 응답의 `reportCount`로만 보인다. 신고 목록 API는 없다.
+- 응답 `report = { targetType, targetId, reason, createdAt }`. 누적 수는 운영자 응답의 `reportCount`와 관리자 신고 조회(§9.6)로만 보인다.
 
 ### 5.9 이용규칙 동의
 
@@ -348,8 +348,42 @@ DB에는 항상 작성자 `user_id`를 저장한다. 그러나 **회원에게 �
 | `operator.community.sanction.create` / `.failed` | `user` | `{ sanctionId, reason, duration, hideContent, hiddenPosts, hiddenComments }` |
 | `operator.community.sanction.revoke` / `.replay` / `.failed` | `community_sanction` | `{ userId, wasActive, restoredPosts, restoredComments }` |
 | `operator.community.user.get` | `user` | — (읽기, best effort) |
+| `operator.community.reports.list` / `operator.community.report.get` | `community_report` | `{ limit, offset, resultCount }` / — (읽기, best effort) |
 
 사용자 API 응답에 붙는 `adminAuthor`·`reportCount` 열람은 개별 감사하지 않는다(§16 결정 8).
+
+### 9.6 신고 조회 (2026-12-24, `AdminGuard`: **admin만**)
+
+앱 관리자 콘솔의 "신고내역 관리"가 쓰는 읽기 전용 API다. 콘솔이 관리자 전용이므로 서버도 §9의 다른 라우트와 달리 `operator`를 허용하지 않는다(403 `ADMIN_FORBIDDEN`; 요청마다 현재 DB role로 판단하므로 권한이 바뀌면 바로 막힌다). 신고·대상·제재를 바꾸지 않으며 처리 상태도 없다.
+
+| 메서드 | 경로 | 요청 | 성공 `data` |
+| --- | --- | --- | --- |
+| GET | `/operator/community/reports` | `limit` 1–50(20), `offset` 0–10000 | `{ reports, pagination }`, 최신 신고 순(`created_at`, `id` 내림차순) |
+| GET | `/operator/community/reports/:reportId` | — | 아래 상세. 없으면 404 `COMMUNITY_REPORT_NOT_FOUND` |
+
+```jsonc
+// 목록 항목
+{
+  "id": "…", "targetType": "post", "targetId": "…",      // post | comment
+  "targetState": "active",                                 // active 정상 | deleted 삭제 | hidden 숨김(삭제가 우선)
+  "targetReportCount": 3,                                  // 그 대상의 누적 신고 수(지금 보관 중인 신고 행)
+  "excerpt": "본문 앞 100자…",                             // 글에는 제목이 없다(§2): 본문 일부. 파기된 댓글이면 null
+  "reason": { "code": "AD_SPAM", "label": "광고·리딩방" }, // §8의 단일 목록
+  "note": "신고자가 쓴 상세 내용",                         // 없으면 null
+  "createdAt": "…"
+}
+// 상세
+{
+  "report": { /* 목록 항목과 같고 excerpt만 없음 */ },
+  "post": { "id": "…", "category": "free", "body": "…", "createdAt": "…", "state": "active",
+            "photoCount": 2, "photos": [{ "url": "…", "width": 1280, "height": 960 }] },
+  "comment": { "id": "…", "body": "…", "createdAt": "…", "state": "deleted" },  // 글 신고면 null. post는 그 댓글의 원문 글
+  "otherReports": [{ "id": "…", "reason": { … }, "note": null, "createdAt": "…" }]  // 같은 대상의 다른 신고, 최신 50건까지
+}
+```
+
+- 삭제(soft delete)·숨김 대상도 보관 중인 본문을 그대로 준다. 이미 없는 것은 만들지 않는다: 보존기간이 지나 본문이 파기된 댓글은 `body: null`(그 신고 행도 함께 파기됨, §13), 삭제된 글의 사진은 객체가 이미 지워졌으므로 `photos: []`이고 `photoCount`만 남는다.
+- **신고자와 작성자는 어떤 형태로도 주지 않는다**(닉네임·이메일·회원 id 없음). 익명 정책(§3)과 신고 접수·중복 방지(§5.8)는 그대로다.
 
 ## 10. 사진
 
@@ -459,10 +493,12 @@ DB에는 항상 작성자 `user_id`를 저장한다. 그러나 **회원에게 �
 | 403 | `COMMUNITY_RULES_NOT_ACCEPTED` | 동의 전 쓰기 |
 | 403 | `COMMUNITY_RESTRICTED` | 이용 제한 중 쓰기, `details: { reason, until }` |
 | 403 | `OPERATOR_FORBIDDEN` | 운영자 API를 일반 회원이 호출 |
+| 403 | `ADMIN_FORBIDDEN` | 신고 조회(§9.6)를 관리자가 아닌 회원(operator 포함)이 호출 |
 | 403 | `COMMUNITY_SANCTION_TARGET_FORBIDDEN` | operator·admin·자기 자신 제재 |
 | 404 | `COMMUNITY_POST_NOT_FOUND` | 글 없음·삭제·숨김, 남의 글 삭제 |
 | 404 | `COMMUNITY_COMMENT_NOT_FOUND` | 댓글 없음·삭제·숨김·글이 안 보임, 부모 댓글 없음 |
 | 404 | `COMMUNITY_SANCTION_NOT_FOUND` | 해제할 제재 없음 |
+| 404 | `COMMUNITY_REPORT_NOT_FOUND` | 신고 조회 대상 없음 |
 | 404 | `TARGET_USER_NOT_FOUND` | 운영자 계정 조회·제재 대상 없음 |
 | 409 | `COMMUNITY_SELF_REACTION` | 본인 글·댓글 좋아요 |
 | 409 | `COMMUNITY_SELF_REPORT` | 본인 글·댓글 신고 |
@@ -475,10 +511,10 @@ DB에는 항상 작성자 `user_id`를 저장한다. 그러나 **회원에게 �
 
 ## 15. 구현과 검증
 
-- 코드(`src/community/`): `community.controller.ts`(사용자·운영자 컨트롤러), `community-read.service.ts`(bootstrap·피드·HOT·상세·댓글), `community-write.service.ts`(글·사진·좋아요·댓글·신고·동의), `community-moderation.service.ts`(삭제·계정 조회·제재·해제·감사), `community-views.ts`(작성자 표시의 유일한 결정 지점), `community-tier.reader.ts`, `community.policy.ts`(한도·링크 도메인·규칙 버전·사유 표·보존기간), `community-hot.policy.ts`, `community-text.ts`, `community-photo.validation.ts`·`community-photo-upload.interceptor.ts`·`community-photo-cleanup.service.ts`·`.worker.ts`, 탈퇴·가입·보존기간용 순수 함수(`community-account-deletion.ts`, `community-sanction-carryover.ts`, `community-retention.ts`).
+- 코드(`src/community/`): `community.controller.ts`(사용자·운영자 컨트롤러), `community-read.service.ts`(bootstrap·피드·HOT·상세·댓글), `community-write.service.ts`(글·사진·좋아요·댓글·신고·동의), `community-moderation.service.ts`(삭제·계정 조회·제재·해제·감사), `community-report-read.service.ts`(관리자 신고 조회, §9.6), `community-views.ts`(작성자 표시의 유일한 결정 지점), `community-tier.reader.ts`, `community.policy.ts`(한도·링크 도메인·규칙 버전·사유 표·보존기간), `community-hot.policy.ts`, `community-text.ts`, `community-photo.validation.ts`·`community-photo-upload.interceptor.ts`·`community-photo-cleanup.service.ts`·`.worker.ts`, 탈퇴·가입·보존기간용 순수 함수(`community-account-deletion.ts`, `community-sanction-carryover.ts`, `community-retention.ts`).
 - 기존 코드 변경: 탈퇴(`account-deletion.purge.ts` 잠금·DELETE·운영 흔적, `account-deletion.service.ts` 준비 단계·즉시 사진 삭제, `profile-image-cleanup.service.ts` 영수증 판정), 가입(`auth.service.ts` 승계), 보존기간(`data-retention-cleanup.service.ts`), JPEG 파서 일반화(`profile-image.validation.ts`, 프로필 규칙 불변), 업로드 Cache-Control 인자(`profile-image-storage.service.ts`), `createApiError`의 선택 `details`, 공개 오류 문구, `OpsJobName` 플래그 표(`ops-config.ts`), `AppModule`.
 - jest 단위(`src/community/*.spec.ts`): 작성자 표시와 **익명 응답 직렬화 JSON에 userId·닉네임·프로필 URL 없음**, 탈퇴계정 표시, HOT 점수·창·임계값, 링크 차단(NFKC·폭 없는 공백 포함), 본문 규칙, 사진 검증(비JPEG·2 MiB 초과·5장·1600px 초과·EXIF 제거), 동의·이용 제한 403(만료 시각), rate limit·중복, 멱등 재전송·충돌·경합, 본인 반응·신고 409, 익명 번호(max+1·재사용·글쓴이), 운영 사유 규칙, 제재 대상 403·중복 409·숨김·해제 복구·재전송, 운영자 API의 `OperatorGuard`. 탈퇴 purge 스키마 검사(`account-deletion.purge.spec.ts`), 가입 승계(`auth.service.spec.ts`), 보존 배치(`data-retention-cleanup.service.spec.ts`)도 갱신.
-- PostgreSQL 통합(`scripts/community-integration.ts`, CI 플래그 `COMMUNITY_DB_INTEGRATION`, core-account job): 실제 HTTP + guard로 게스트 401, 동의, 사진 lease·업로드·재전송, 링크·5장·비JPEG, **동시 익명 댓글의 번호 1..N 고유**, 글쓴이 강제 익명, 답글 1단계, 회원 응답 JSON의 익명 신원 부재·운영자 필드, 좋아요·HOT·정렬, 신고, rate limit·중복, 제재(운영자 전용·대상 403·숨김·403·해제 복구), 운영자 삭제·사진 즉시 삭제·감사, 탈퇴(글 삭제·댓글 탈퇴계정·숨김 댓글 전환·승계·영수증 완료), 재가입 승계, 보존기간 파기, 금융 행 불변. `scripts/account-deletion-integration.ts`와 `scripts/data-retention-integration.ts`에도 커뮤니티를 더했다.
+- PostgreSQL 통합(`scripts/community-integration.ts`, CI 플래그 `COMMUNITY_DB_INTEGRATION`, core-account job): 실제 HTTP + guard로 게스트 401, 동의, 사진 lease·업로드·재전송, 링크·5장·비JPEG, **동시 익명 댓글의 번호 1..N 고유**, 글쓴이 강제 익명, 답글 1단계, 회원 응답 JSON의 익명 신원 부재·운영자 필드, 좋아요·HOT·정렬, 신고, 관리자 신고 조회(admin만·강등 즉시 차단·정상/숨김/삭제·누적 수·페이지·신원 부재), rate limit·중복, 제재(운영자 전용·대상 403·숨김·403·해제 복구), 운영자 삭제·사진 즉시 삭제·감사, 탈퇴(글 삭제·댓글 탈퇴계정·숨김 댓글 전환·승계·영수증 완료), 재가입 승계, 보존기간 파기, 금융 행 불변. `scripts/account-deletion-integration.ts`와 `scripts/data-retention-integration.ts`에도 커뮤니티를 더했다.
 - 게이트([release-verification](release-verification.md)·`ci.yml` 그대로): `prisma validate`/`generate`(+ `src/generated/prisma`), `migrate deploy`, `migrate diff --exit-code`, `typecheck`, `build`, `test`, `lint:accounts:check`, `lint:candles:check`.
 
 ## 16. 결정 (2026-11-07, 사용자)

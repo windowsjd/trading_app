@@ -86,7 +86,7 @@ describe('Conditional BUY: direction by market state', () => {
       assert.equal(panelText(h.node('conditional-trigger-direction')), '감시 조건 · 72000 KRW 이하 도달 시');
       assert.equal(exists(h, 'conditional-already-met'), false, 'no price comparison while closed');
       assert.equal(h.node('conditional-submit').props.state, 'enabled');
-      await h.press('conditional-submit'); await h.flush();
+      await h.submit('conditional-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       const body = h.requests[0].body;
       assert.deepEqual([body.triggerCondition, body.triggerPrice, body.executionType, body.quantity],
@@ -108,7 +108,7 @@ describe('Conditional BUY: direction by market state', () => {
     await h.input('conditional-trigger-price', '72000');
     await h.input('conditional-size', '3');
     assert.equal(h.node('conditional-submit').props.state, 'disabled');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 0);
   });
 
@@ -160,7 +160,7 @@ describe('Conditional BUY: direction by market state', () => {
     await h.update(); await h.flush();
     assert.equal(directionChips(h, 'conditional-trigger'), 0);
     assert.equal(panelText(h.node('conditional-trigger-direction')), '감시 조건 · 72000 KRW 이상 도달 시');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 1);
     assert.equal(h.requests[0].body.triggerCondition, 'at_or_above', 'decided from the session price, not the earlier choice');
   });
@@ -179,7 +179,7 @@ describe('Conditional BUY: direction by market state', () => {
       await h.input('conditional-trigger-price', '72000');
       await h.input('conditional-size', '3');
       const reads = h.refetches;
-      await h.press('conditional-submit'); await h.flush();
+      await h.submit('conditional-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       assert.equal(has(h, new RegExp(copy.replace(/[.]/gu, '\\.'))), true);
       assert.equal(has(h, /주식은 정규장 중에 등록해주세요/), false, 'never the old in-session-only rule');
@@ -329,7 +329,7 @@ describe('SELL condition: direction by market state and holding ratio', () => {
       await h.press('sell-trigger-at_or_below');
       assert.equal(panelText(h.node('sell-trigger-direction')), '감시 조건 · 65000 KRW 이하 도달 시');
       assert.match(await infoNotice(h, 'sell-condition-trigger-price', 'sell-watch-notice'), /감시 중에는 수량을 예약하지 않아요/);
-      await h.press('sell-intent-submit'); await h.flush();
+      await h.submit('sell-intent-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       const body = h.requests[0].body;
       assert.deepEqual([body.kind, body.triggerCondition, body.triggerPrice, body.quantity], ['condition', 'at_or_below', '65000', '5']);
@@ -412,7 +412,7 @@ describe('Conditional footers: 발동 시 예상 금액 and 매도 가능', () =
     // Display only: typing sent nothing, and the registration body is as before.
     assert.equal(h.requests.length, 0);
     await h.input('conditional-size', '3');
-    await h.press('conditional-submit'); await h.flush();
+    await h.submit('conditional-submit'); await h.flush();
     assert.equal(h.requests.length, 1);
     assert.deepEqual(Object.keys(h.requests[0].body).sort(),
       ['assetId', 'executionType', 'idempotencyKey', 'limitPrice', 'quantity', 'triggerCondition', 'triggerPrice']);

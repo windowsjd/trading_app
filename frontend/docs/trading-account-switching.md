@@ -65,7 +65,7 @@ plus one AsyncStorage entry.
 | `features/auth/entry.ts` / `useEnterApp.ts`                                  | app entry decided by owned accounts (작업 11)                      |
 | `components/tradingAccount/AccountSetupPanel.tsx`                            | the no-account landing; opens a general account (작업 11)          |
 | `features/tradingAccount/legacyFinancialCalls.test.ts`                       | the guard that keeps legacy implicit-account calls out (작업 11)   |
-| `components/tradingAccount/AccountSwitcher.tsx`                              | switcher UI + first-time 일반 투자 start (작업 13)                 |
+| `components/tradingAccount/AccountSwitcher.tsx`                              | switcher UI + first-time 일반 투자 start (작업 13); `trigger` draws another opener for the same sheet (MY 투자 모드 box, 2026-12-25) |
 | `screens/entry/ModeSelectionScreen.tsx`                                      | the 일반/시즌 choice every fresh login answers (작업 13)           |
 | `features/tradingAccount/modeSelection.ts`                                   | pure view-model of what mode selection may offer (작업 13)         |
 | `features/tradingAccount/useOpenGeneralAccount.ts` / `generalAccountOpen.ts` | the ONE general-open flow all three entry points share (작업 13)   |

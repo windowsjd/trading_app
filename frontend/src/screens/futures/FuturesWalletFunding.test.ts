@@ -74,7 +74,7 @@ test('an amount beyond the free collateral offers the same route under the colla
   await h.start(); t.after(h.close);
   assert.equal(notice(h), null);
   await h.amount('5000');
-  await h.press('futures-submit');
+  await h.submit('futures-submit');
   assert.equal(h.requests.length, 0);
   assert.deepEqual(actions(h, 'futures-funding-actions'), ['transfer']);
   await h.press('futures-funding-actions-transfer');

@@ -55,7 +55,6 @@ function createRecordCacheHarness(total = 23) {
       return { id: 'user-a', nickname: '사용자 A', email: 'a@example.test', ...(h.role ? { role: h.role } : {}) };
     } },
     '../../features/season/api': { getCurrentSeason: async () => null },
-    '../../features/ranking/api': { getRankings: async () => ({}), getRankingTier: () => '-' },
     '../../features/auth/useLogout': { useLogout: () => () => {} },
     '../../features/tradingAccount/TradingAccountContext': { useTradingAccount: () => ({
       selectedAccount: { id: 'account-a', mode: 'general' }, isLoading: false,
@@ -65,6 +64,8 @@ function createRecordCacheHarness(total = 23) {
       '../../components/states/' + n, { default: n, __esModule: true },
     ])),
     '../../components/common/CTAButton': { default: 'CTAButton', __esModule: true },
+    // MY's 투자 모드 box opens the shared account sheet (its own tests).
+    '../../components/tradingAccount/AccountSwitcher': { default: 'AccountSwitcher', __esModule: true },
     // MY's photo/nickname editor (picker, mutations) has its own tests.
     './MyProfileEditor': { default: 'MyProfileEditor', __esModule: true },
   };

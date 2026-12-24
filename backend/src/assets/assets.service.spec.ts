@@ -2256,6 +2256,70 @@ describe('AssetsService', () => {
         expectNoAssetWrites(h.prisma);
       },
     );
+    it('filters favorites from the shared snapshot before paging, without rebuilding or keying it by member', async () => {
+      const h = sortedSetup();
+      const favorites: Record<string, string[]> = {
+        ada: ['a2', 'a5', 'a0', 'a6'],
+        bob: [],
+      };
+      const findMany = jest.fn(
+        async ({ where }: { where: { userId: string } }) =>
+          favorites[where.userId].map((assetId) => ({ assetId })),
+      );
+      (h.prisma as unknown as Record<string, unknown>).marketFavorite = {
+        findMany,
+      };
+      const query = { sortBy: 'changeRate', limit: '3' };
+      const all = (await h.service.getAssets('ada', query)).data;
+      expect(findMany).not.toHaveBeenCalled();
+
+      const first = (
+        await h.service.getAssets('ada', { ...query, favoritesOnly: 'true' })
+      ).data;
+      expect(first.sortSnapshot).toBe(all.sortSnapshot);
+      expect(first.assets.map((a) => a.id)).toEqual(['a5', 'a6', 'a0']);
+      expect(first.pagination).toMatchObject({ total: 4, nextOffset: 3 });
+      const rest = (
+        await h.service.getAssets('ada', {
+          ...query,
+          favoritesOnly: 'true',
+          offset: '3',
+          sortSnapshot: first.sortSnapshot,
+        })
+      ).data;
+      expect(rest.assets.map((a) => a.id)).toEqual(['a2']);
+      expect(rest.pagination.nextOffset).toBeNull();
+
+      const other = (
+        await h.service.getAssets('bob', { ...query, favoritesOnly: 'true' })
+      ).data;
+      expect(other.assets).toEqual([]);
+      expect(other.pagination.total).toBe(0);
+      expect(
+        (await h.service.getAssets('bob', query)).data.pagination.total,
+      ).toBe(7);
+      // One shared public build for all of it.
+      expect(h.prisma.asset.findMany).toHaveBeenCalledTimes(1);
+      expectNoAssetWrites(h.prisma);
+    });
+    it('refuses the favorites filter to a guest instead of showing an empty list', async () => {
+      const previous = process.env.GUEST_MARKET_DATA_ASSET_TYPES;
+      process.env.GUEST_MARKET_DATA_ASSET_TYPES = 'domestic_stock';
+      try {
+        const h = sortedSetup();
+        await expect(
+          h.service.getAssets(undefined, {
+            sortBy: 'turnover',
+            favoritesOnly: 'true',
+          }),
+        ).rejects.toMatchObject({ status: 401 });
+        expect(h.prisma.asset.findMany).not.toHaveBeenCalled();
+      } finally {
+        if (previous === undefined)
+          delete process.env.GUEST_MARKET_DATA_ASSET_TYPES;
+        else process.env.GUEST_MARKET_DATA_ASSET_TYPES = previous;
+      }
+    });
     it('keys an anonymous all-type list apart from a signed-in one and never re-sorts on its request', async () => {
       const previous = process.env.GUEST_MARKET_DATA_ASSET_TYPES;
       process.env.GUEST_MARKET_DATA_ASSET_TYPES = 'domestic_stock';

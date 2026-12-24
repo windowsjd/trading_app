@@ -370,7 +370,7 @@ export function OrderSuccessSheet({
               style={styles.flex}
             />
           )}
-          <CTAButton label="홈으로 가기" onPress={onGoHome} style={styles.flex} />
+          <CTAButton label="홈으로 가기" onPress={onGoHome} style={styles.home} />
         </View>
       </View>
     </BottomSheetBackdrop>
@@ -462,4 +462,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   flex: { flex: 1 },
+  // The corners of the neutral 주문으로 돌아가기 beside it (CTAButton neutral).
+  home: { flex: 1, borderRadius: 12 },
 });
