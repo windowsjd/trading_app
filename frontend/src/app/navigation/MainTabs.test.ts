@@ -160,7 +160,7 @@ describe('mode-aware bottom tabs', () => {
   }
 
   for (const mode of ['general', 'season'] as const) {
-    it(`${mode}: hides the tab bar only for the detail screens (AssetDetail, FuturesDetail) and restores it on Market routes`, () => {
+    it(`${mode}: hides the tab bar for the detail and order screens (AssetDetail, FuturesDetail, Order, Futures) and restores it on Market routes`, () => {
       const tree = renderTabs(mode);
       const screens = elements(tree, 'Screen');
       const market = screens.find((screen: any) => screen.props.name === 'MarketTab');
@@ -171,7 +171,7 @@ describe('mode-aware bottom tabs', () => {
         const route = { name: 'MarketTab', params: name ? { screen: name } : undefined };
         const options = screenOptions(market, route);
         assert.equal(options.title, '마켓');
-        if (name === 'AssetDetail' || name === 'FuturesDetail') {
+        if (name === 'AssetDetail' || name === 'FuturesDetail' || name === 'Order' || name === 'Futures') {
           assert.deepEqual(options.tabBarStyle, { display: 'none' });
         } else {
           assert.equal(options.tabBarStyle, undefined, 'inherits the navigator tab bar style');

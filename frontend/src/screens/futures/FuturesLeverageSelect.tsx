@@ -9,21 +9,30 @@ import ErrorNotice from '../../components/states/ErrorNotice';
 import QuestTarget from '../../features/quest/QuestTarget';
 import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import { FUTURES_LEVERAGE_PRESETS, isFuturesLeverage } from '../../features/futures/orderSizing';
+import type { MarginMode } from '../../features/futures/api';
 import OrderNumberInput, { orderInputStyle } from '../order/OrderNumberInput';
 import QuantityRatioSlider from '../order/QuantityRatioSlider';
+import { orderChipStyle, useOrderTones } from '../order/orderTones';
+import FuturesMarginModeField from './FuturesMarginModeField';
 
 export type FuturesLeverageSheet = 'list' | 'custom' | null;
 
 /**
- * 레버리지 for the entry: a compact chip (`10x ▾`) that opens a single bottom
- * sheet combining quick preset chips and direct 1–100 integer/slider controls.
- * Presets, stepper, input, and slider all edit the same draft; pressing
- * 설정하기 applies immediately (without an extra confirmation modal). Closing
- * without applying keeps the previous leverage.
+ * 증거금 모드 and 레버리지 for the entry in one place (2026-12-24): a compact
+ * trigger (`격리 · 10x ▾`) opens a single bottom sheet with the margin mode
+ * switch (its ⓘ explains 격리/교차) over the quick preset chips and the
+ * direct 1–100 integer/slider controls. The margin mode applies as it is
+ * switched, as before; presets, stepper, input and slider edit one leverage
+ * draft that 설정하기 applies (no extra confirmation). Closing without
+ * applying keeps the previous leverage. A held position's fixed margin mode is
+ * said in the sheet and under the trigger by the screen.
  */
 export default function FuturesLeverageSelect({
   leverage,
   onChange,
+  marginMode,
+  onMarginModeChange,
+  marginNotice = null,
   disabled,
   busy = false,
   blockedReason = null,
@@ -48,33 +57,52 @@ export default function FuturesLeverageSelect({
   onDraftChange?: (draftLeverage: number | null) => void;
   sheet: FuturesLeverageSheet;
   onSheetChange: (sheet: FuturesLeverageSheet) => void;
+  /** The entry's margin mode, switched in the same sheet. */
+  marginMode: MarginMode;
+  onMarginModeChange: (mode: MarginMode) => void;
+  /** Why the chosen mode cannot add to the held position (shown in the sheet). */
+  marginNotice?: string | null;
 }) {
   const open = sheet !== null;
+  const tones = useOrderTones();
+  const modeLabel = marginMode === 'cross' ? '교차' : '격리';
   return (
     <View style={styles.group}>
       <ActionPressable
         testID="futures-leverage-select"
         accessibilityRole="button"
-        accessibilityLabel={`레버리지 ${leverage}배`}
-        accessibilityHint="레버리지 설정 시트를 엽니다"
+        accessibilityLabel={`증거금 ${modeLabel}, 레버리지 ${leverage}배`}
+        accessibilityHint="증거금 모드와 레버리지 설정 시트를 엽니다"
         accessibilityState={{ disabled: disabled || busy, expanded: open }}
         disabled={disabled || busy}
         onPress={() => onSheetChange('list')}
-        style={[styles.field, (disabled || busy) && styles.disabled]}
+        style={[styles.field, orderChipStyle(tones, false), (disabled || busy) && styles.disabled]}
       >
-        <Text testID="futures-leverage-value" style={styles.fieldValue}>{leverage}x</Text>
+        <Text style={styles.fieldValue} numberOfLines={1}>
+          <Text testID="futures-margin-value">{modeLabel}</Text>
+          <Text style={styles.separator}>{' · '}</Text>
+          <Text testID="futures-leverage-value">{leverage}x</Text>
+        </Text>
         <Text style={styles.chevron} accessible={false}>▾</Text>
       </ActionPressable>
       <SheetPortal>
         <InlineBottomSheet
           testID="futures-leverage-sheet"
-          title="레버리지"
+          title="증거금 · 레버리지"
           floating
           visible={open}
           dismissible={!busy}
           onClose={() => { if (!busy) onSheetChange(null); }}
         >
           <ScrollView testID="futures-leverage-list" ref={questGuideTarget('futures-leverage-viewport')} style={styles.scroll} bounces={false}>
+            <View style={styles.marginBlock} testID="futures-margin-block">
+              <Text style={styles.customTitle}>증거금 모드</Text>
+              <FuturesMarginModeField value={marginMode} onChange={onMarginModeChange} disabled={disabled || busy} />
+              {marginNotice ? (
+                <Text testID="futures-margin-sheet-notice" accessibilityLiveRegion="polite" style={styles.error}>{marginNotice}</Text>
+              ) : null}
+            </View>
+            <View style={[styles.divider, styles.blockGap]} />
             {/* Every opening (also one during the closing motion) starts a fresh draft. */}
             <LeverageSheetBody
               key={open ? 'open' : 'closed'}
@@ -137,6 +165,7 @@ function LeverageSheetBody({
 
   return (
     <View style={styles.sheetBody}>
+      <Text style={styles.customTitle}>레버리지</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="레버리지 프리셋" style={styles.presetGrid}>
         {FUTURES_LEVERAGE_PRESETS.map((preset) => {
           const selected = valid && preset === value;
@@ -235,22 +264,22 @@ function StepButton({ testID, label, glyph, disabled, onPress }: {
 
 const styles = StyleSheet.create({
   group: { minWidth: 0 },
+  // The trigger: an order chip (radius 8) like the 주문 유형 field beside it.
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: 4,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.raised,
     minWidth: 0,
   },
   disabled: { opacity: 0.5 },
   fieldValue: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '700', color: semantic.text, fontVariant: ['tabular-nums'] },
+  separator: { fontWeight: '400', color: semantic.muted },
+  marginBlock: { gap: 8, minWidth: 0, paddingBottom: 14 },
+  blockGap: { marginBottom: 14 },
   chevron: { flexShrink: 0, fontSize: 12, lineHeight: 16, fontWeight: '600', color: semantic.secondary },
   sheetBody: { flexShrink: 1, gap: 14, minHeight: 0, paddingBottom: 4 },
   scroll: { flexGrow: 0, flexShrink: 1 },

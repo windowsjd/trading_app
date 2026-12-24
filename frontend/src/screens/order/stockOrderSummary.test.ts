@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { fitFontSize, fitPriceFontSize, formatEnteredAmount, getOrderSummaryBadge } from './stockOrderSummary.ts';
+import { FIT_SLACK, fitFontSize, fitPriceFontSize, fitsOneLine, formatEnteredAmount, getOrderSummaryBadge } from './stockOrderSummary.ts';
 
 describe('stock order card rules', () => {
   it('shows an entered amount exactly: separators, no rounding, trailing zeros dropped', () => {
@@ -40,6 +40,15 @@ describe('stock order card rules', () => {
     assert.equal(fitFontSize('97,456,238,880원', 111, 1, 10, 15), 11);
     assert.equal(fitFontSize('97,456,238,880원', 111, 1.5, 10, 15), 10, 'never below the floor: then it wraps');
     assert.equal(fitFontSize('7,300,074 KRW', 0, 1, 10, 13), 13, 'unmeasured rows keep their size');
+  });
+
+  it('tells whether a figure fits one line at a size (the footer stacks when the floor would not)', () => {
+    // 9.4em × 9 = 84.6 at 1x; × 2 = 169.2 at 2x.
+    assert.equal(fitsOneLine('97,456,238,880원', 145, 1, 9), true);
+    assert.equal(fitsOneLine('97,456,238,880원', 145, 2, 9), false);
+    assert.equal(fitsOneLine('97,456,238,880원', 170, 2, 9), true);
+    assert.equal(fitsOneLine('-', 11, 2, 9), true, '0.6em × 9 × 2 = 10.8');
+    assert.ok(FIT_SLACK > 0.8 && FIT_SLACK < 1, 'a share of the width is kept spare');
   });
 
   it('fits the 시세 price to its column within 16–24 before the font scale', () => {

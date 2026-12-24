@@ -60,6 +60,22 @@ describe('order screen estimated quote (US equities)', () => {
     assert.equal(h.bookOptions.enabled, false);
   });
 
+  it('streams the estimate on 주문 only: off on 보유 and 대기, back on 주문', async (t) => {
+    const h = usHarness();
+    h.estimatedQuoteState = { latestEstimate: estimate, supported: true, statusMessage: null };
+    await h.mount();
+    t.after(h.close);
+    await h.flush();
+    assert.equal(h.estimatedQuoteOptions.enabled, true);
+    for (const tab of ['holdings', 'pending']) {
+      await h.press(`order-tab-${tab}`);
+      assert.equal(h.estimatedQuoteOptions.enabled, false, `no estimate stream on ${tab}`);
+    }
+    await h.press('order-tab-order');
+    assert.equal(h.estimatedQuoteOptions.enabled, true);
+    assert.equal(h.renderer.root.findByType('AssetEstimatedQuoteCard').props.estimate.assetId, 'samsung');
+  });
+
   it('renders nothing for a US equity without an estimate source', async (t) => {
     const h = usHarness();
     h.estimatedQuoteState = { latestEstimate: null, supported: false, statusMessage: null };

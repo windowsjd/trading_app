@@ -527,11 +527,13 @@ function inlineTradingHarness() {
       useAssetTicker: () => ({ latestTicker: h.ticker, connectionState: h.connectionState, isStale: h.tickerStale, showReconnectBanner: h.reconnect, runtime: { assetId: h.assetId, socketStatus: h.connectionState, tickerStale: h.tickerStale } }),
     },
     '../../features/asset/useAssetOrderBook': {
+      // `h.orderBook` (+ `h.orderBookStatus`) serves a book; every call's options are kept in `h.bookRequests`.
       useAssetOrderBook: (options) => {
         h.bookOptions = options;
+        (h.bookRequests ??= []).push(options);
         return {
-          latestOrderBook: null,
-          statusMessage: '호가 정보를 불러오는 중입니다.',
+          latestOrderBook: h.orderBook ?? null,
+          statusMessage: h.orderBook ? h.orderBookStatus ?? null : '호가 정보를 불러오는 중입니다.',
         };
       },
     },
@@ -670,6 +672,14 @@ function inlineTradingHarness() {
   mocks['./AssetChartScreen'] = chartModule;
   h.Detail = load(resolve('src/screens/asset/AssetDetailScreen.tsx'), mocks).default;
   h.Screen = h.OrderScreen;
+  // A pending list of one scope on its own (the futures screen lists `futures`,
+  // the stock / Spot order screen `spot`): `h.Screen = h.pendingList('futures')`.
+  const PendingOrdersList = mocks['./PendingOrders'].default;
+  h.pendingList = (scope) => function ScopedPendingList({ route }) {
+    return React.createElement(PendingOrdersList, {
+      accountId: route.params.accountId, isFocused: true, seasonUi: route.params.accountId === 'season', scope,
+    });
+  };
   const element = () =>
     React.createElement(
       query.QueryClientProvider,

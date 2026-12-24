@@ -8,7 +8,10 @@ const { inlineTradingHarness, deferred } = createRequire(import.meta.url)(
   '../../../test/inlineTradingHarness.cjs',
 );
 const qty = TEST_IDS.order.quantityInput;
+// The order form has no ratio slider (2026-12-24): the size is typed, stepped
+// (−/+ beside the field) or picked (25/50/75/100% chips).
 const slider = 'order-quantity-slider';
+const LIGHT = { accent: '#326FE5', chip: '#F6F8FA', chipSelected: '#EEF4FF' };
 const flatten = (style: any): any =>
   Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style || {};
 const selected = (h: any) =>
@@ -23,7 +26,7 @@ for (const screen of ['inline', 'standalone'])
     for (const side of ['buy', 'sell'])
       for (const type of ['market', 'limit'])
         // A new sell limit is not offered (orderInputPolicy covers that).
-        if (!(side === 'sell' && type === 'limit')) test(`${screen} ${account} ${side} ${type}: presets and slider share quantity policy and selection`, async (t) => {
+        if (!(side === 'sell' && type === 'limit')) test(`${screen} ${account} ${side} ${type}: picks share the quantity policy and selection; typing and −/+ drop the pick`, async (t) => {
           const h = inlineTradingHarness();
           if (screen === 'standalone') h.Screen = h.OrderScreen;
           h.accountId = account;
@@ -50,44 +53,49 @@ for (const screen of ['inline', 'standalone'])
           const valueAt = (percent: number) => side === 'buy'
             ? new Decimal('100.2').mul(percent / 100).div('1.001').toDecimalPlaces(8, Decimal.ROUND_DOWN).toFixed(8)
             : sellQuantityAt(percent).mul('100').toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed(2);
+          assert.equal(h.node(slider) === undefined, true, 'no slider in the order form');
           for (const percent of [25, 50, 75, 100]) {
             await h.press(`order-ratio-${percent}`);
             const expected = valueAt(percent);
             assert.equal(h.node(qty).props.value, expected);
             if (side === 'sell')
               assert.match(json(h), new RegExp(`매도 수량 ${sellQuantityAt(percent).toFixed().replace('.', '\\.')} BNB`));
-            assert.equal(h.node(slider).props.value, percent);
             assert.deepEqual(selected(h), [percent]);
             for (const other of [25, 50, 75, 100]) {
               const button = h.node(`order-ratio-${other}`);
               assert.equal(
                 flatten(button.props.style).backgroundColor,
-                other === percent ? semantic.selected : semantic.raised,
+                other === percent ? LIGHT.chipSelected : LIGHT.chip,
               );
+              assert.equal(flatten(button.props.style).borderRadius, 8);
               const label = button.findByType('Text');
               assert.equal(
                 flatten(label.props.style).color,
-                other === percent ? semantic.onAccent : semantic.text,
+                other === percent ? LIGHT.accent : semantic.text,
               );
             }
-            await h.slide(percent);
+            // The same pick again is the same size (no drift).
+            await h.press(`order-ratio-${percent}`);
             assert.equal(h.node(qty).props.value, expected);
+            assert.deepEqual(selected(h), [percent]);
           }
-          await h.slide(37);
-          assert.equal(h.node(qty).props.value, valueAt(37));
-          assert.equal(h.node(slider).props.value, 37);
-          assert.deepEqual(selected(h), []);
-          await h.slide(50);
-          assert.deepEqual(selected(h), [50]);
+          // A typed size is no pick, wherever it lands.
           await h.input(qty, String(capacity * 0.6));
-          assert.equal(h.node(slider).props.value, 60);
           assert.deepEqual(selected(h), []);
           await h.input(qty, String(capacity * 2));
-          assert.equal(h.node(slider).props.value, 100);
           assert.deepEqual(selected(h), []);
-          await h.slide(0);
+          // −/+ type 10 USD more or less into the field and drop the pick.
+          await h.press('order-ratio-50');
+          const picked = h.node(qty).props.value;
+          await h.press(`${qty}-increase`);
+          assert.equal(new Decimal(h.node(qty).props.value).minus(picked).toString(), '10');
+          assert.deepEqual(selected(h), []);
+          await h.press(`${qty}-decrease`);
+          assert.equal(h.node(qty).props.value, picked);
+          assert.deepEqual(selected(h), []);
+          // Clearing the size: no pick, no CTA, and no premature validation.
+          await h.input(qty, '');
           assert.equal(h.node(qty).props.value, '');
-          assert.equal(h.node(slider).props.value, 0);
           assert.deepEqual(selected(h), []);
           assert.equal(
             h.node(TEST_IDS.order.executeSubmit).props.state,
@@ -97,40 +105,44 @@ for (const screen of ['inline', 'standalone'])
             json(h),
             /0보다 큰 수량|0보다 큰 숫자|수량을 입력해주세요|계산된 수량이 너무 작습니다|계산된 매(수|도) 금액이 너무 작습니다/,
           );
-          await h.slide(-10);
-          assert.equal(h.node(qty).props.value, '');
-          await h.slide(110);
-          assert.equal(h.node(qty).props.value, valueAt(100));
-          await h.slide(NaN);
+          assert.equal(h.node(`${qty}-decrease`).props.disabled, true, 'nothing to step down from');
+          // 100% is never more than the capacity.
+          await h.press('order-ratio-100');
           assert.equal(h.node(qty).props.value, valueAt(100));
           assert.equal(h.requests.length, 0);
         });
 
 test('six-decimal flooring preserves the selected ratio; rejected tiny quantity does not move the controls', async (t) => {
   const h = inlineTradingHarness();
-  h.positions.general = '0.000007';
-  // Crypto SELL is entered by amount: at this price the 0.000007 holding is
-  // worth $7.00, so every step below stays above a cent.
+  h.positions.general = '0.000003';
+  // Crypto SELL is entered by amount: at this price 0.000001 BNB is worth
+  // $1.00, so every kept step below stays above a cent.
   h.assets.bnb.price.currentPrice = '1000000';
   await h.mount();
   t.after(h.close);
   await h.press(TEST_IDS.assetDetail.sellButton);
   await h.press('order-ratio-50');
-  // 50% floors to 0.000003 (not 0.0000035): its $3.00, still selected as 50%.
-  assert.equal(h.node(qty).props.value, '3.00');
-  assert.match(json(h), /매도 수량 0\.000003 BNB/);
-  assert.equal(h.node(slider).props.value, 50);
-  await h.slide(1);
-  assert.equal(h.node(qty).props.value, '3.00');
+  // 50% floors to 0.000001 (not 0.0000015): its $1.00, still selected as 50%.
+  assert.equal(h.node(qty).props.value, '1.00');
+  assert.match(json(h), /매도 수량 0\.000001 BNB/);
+  assert.deepEqual(selected(h), [50]);
+  // 25% floors to nothing: refused, and the 50% stays as it was.
+  await h.press('order-ratio-25');
+  assert.equal(h.node(qty).props.value, '1.00');
   assert.deepEqual(selected(h), [50]);
   assert.match(json(h), /계산된 매도 금액이 너무 작습니다/);
   await h.input(qty, '3');
-  assert.equal(h.node(slider).props.value, 43);
   assert.deepEqual(selected(h), []);
-  await h.slide(0);
+  await h.input(qty, '');
   assert.doesNotMatch(json(h), /계산된 매도 금액이 너무 작습니다/);
-  // The preset sends its exact floored quantity, not an amount.
+  // 0.000007 held: 50% floors 0.0000035 to 0.000003 ($3.00), and the preset
+  // sends that exact floored quantity, not an amount.
+  h.positions.general = '0.000007';
+  await h.update();
   await h.press('order-ratio-50');
+  assert.equal(h.node(qty).props.value, '3.00');
+  assert.match(json(h), /매도 수량 0\.000003 BNB/);
+  assert.deepEqual(selected(h), [50]);
   await h.press(TEST_IDS.order.executeSubmit);
   await h.flush();
   assert.equal(h.requests[0].body.quantity, '0.000003');
@@ -151,12 +163,10 @@ test('crypto SELL by amount: a ratio keeps its exact quantity; the price moves o
   assert.equal(h.node(qty).props.value, '400.00');
   assert.match(json(h), /매도 수량 2 BNB/);
   assert.deepEqual(selected(h), [50]);
-  assert.equal(h.node(slider).props.value, 50);
   // A larger holding: 2 BNB is no longer 50%; it is still what would be sold.
   h.positions.general = '8';
   await h.update();
   assert.deepEqual(selected(h), []);
-  assert.equal(h.node(slider).props.value, 25);
   assert.match(json(h), /매도 수량 2 BNB/);
   // Other orders reserve 7 of the 8: the re-picked 4 BNB is no longer 50% of
   // what is sellable (1) and does not fit; the form says so, never sells less.
@@ -193,22 +203,21 @@ test('manual edits, price, reservations, limit changes and side/account changes 
   };
   await h.update();
   assert.equal(h.node(qty).props.value, '5');
-  assert.equal(h.node(slider).props.value, 100);
   assert.deepEqual(selected(h), []);
   await h.press('order-ratio-50');
   h.usdReserved = '501';
   h.usdAvailable = '501';
   await h.update();
   assert.equal(h.node(qty).props.value, '2.5');
-  assert.equal(h.node(slider).props.value, 100);
   assert.deepEqual(selected(h), []);
   await h.selectOrderType('limit');
-  assert.equal(h.node(slider).props.disabled, true);
+  // No 지정가 yet: a pick cannot size the order and says why (spoken on the chips too).
+  assert.equal(h.node('order-ratio-50').props.accessibilityHint, '지정가를 입력하면 비율 수량을 계산할 수 있습니다.');
   await h.input(TEST_IDS.order.limitPriceInput, '100');
+  assert.equal(h.node('order-ratio-50').props.accessibilityHint, undefined);
   await h.press('order-ratio-100');
   await h.input(TEST_IDS.order.limitPriceInput, '50');
   assert.equal(h.node(qty).props.value, '5');
-  assert.equal(h.node(slider).props.value, 50);
   assert.deepEqual(selected(h), []);
   await h.press('order-ratio-75');
   await h.selectOrderType('market');
@@ -217,24 +226,20 @@ test('manual edits, price, reservations, limit changes and side/account changes 
   for (const value of ['', 'abc', '0', '0.', '-1']) {
     await h.input(qty, value);
     assert.deepEqual(selected(h), []);
-    assert.equal(h.node(slider).props.value, 0);
   }
   await h.press('order-ratio-50');
   await h.press(TEST_IDS.assetDetail.sellButton);
   assert.equal(h.node(qty).props.value, '');
-  assert.equal(h.node(slider).props.value, 0);
   assert.deepEqual(selected(h), []);
   await h.press('order-ratio-50');
   h.positions.general = '8';
   await h.update();
-  assert.equal(h.node(slider).props.value, 25);
   assert.deepEqual(selected(h), []);
   h.accountId = 'season';
   h.routeAccountId = 'season';
   await h.update();
   // Another account's form starts at 시장가 with no draft and no ratio.
   assert.equal(h.freshForm(), true);
-  assert.equal(h.node(slider).props.value, 0);
   assert.deepEqual(selected(h), []);
 });
 
@@ -251,7 +256,7 @@ for (const scenario of [
   'inactive',
   'account',
 ])
-  test(`${scenario}: slider blocks changes and preset retains the existing explanation`, async (t) => {
+  test(`${scenario}: a pick cannot size the order and keeps the existing explanation`, async (t) => {
     const h = inlineTradingHarness();
     if (scenario === 'balance') {
       h.usdBalance = '1000';
@@ -276,13 +281,16 @@ for (const scenario of [
     )
       await h.press(TEST_IDS.assetDetail.sellButton);
     if (scenario === 'limit') await h.selectOrderType('limit');
-    assert.equal(h.node(slider).props.disabled, true);
-    const reason = h.node(slider).props.title;
+    // The reason is spoken on every chip before a press, and shown on one.
+    const reason = h.node('order-ratio-50').props.accessibilityHint;
     assert.ok(reason);
-    await h.slide(50);
-    assert.equal(h.node(qty).props.value, '');
+    for (const percent of [25, 75, 100]) assert.equal(h.node(`order-ratio-${percent}`).props.accessibilityHint, reason);
+    // Shown as text: a host Text whose children read exactly the reason.
+    const shown = () => h.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.type !== 'View'
+      && [n.props.children].flat().join('') === reason).length > 0;
     await h.press('order-ratio-50');
-    assert.ok(json(h).includes(reason));
+    assert.equal(h.node(qty).props.value, '');
+    assert.equal(shown(), true);
     assert.deepEqual(selected(h), []);
     assert.equal(h.requests.length, 0);
   });
@@ -299,10 +307,12 @@ test('quote/create pending protects every quantity input, then success resets pe
   await h.flush();
   for (const phase of ['quote', 'create']) {
     assert.equal(h.node(qty).props.editable, false);
-    assert.equal(h.node(slider).props.disabled, true);
     assert.equal(h.node('order-ratio-50').props.disabled, true);
     assert.equal(flatten(h.node('order-ratio-50').props.style).opacity, 0.4);
-    await h.slide(75);
+    for (const step of ['increase', 'decrease']) {
+      assert.equal(h.node(`${qty}-${step}`).props.disabled, true);
+      await h.press(`${qty}-${step}`);
+    }
     await h.press('order-ratio-75');
     await h.input(qty, '123');
     assert.equal(h.node(qty).props.value, value);
@@ -315,7 +325,6 @@ test('quote/create pending protects every quantity input, then success resets pe
   h.createGate.resolve();
   await h.flush();
   assert.equal(h.node(qty).props.value, '');
-  assert.equal(h.node(slider).props.value, 0);
   assert.deepEqual(selected(h), []);
   assert.equal(h.requests[0].body.amount, value);
   assert.equal(h.requests[1].body.amount, value);
@@ -331,13 +340,13 @@ test('standalone account binding clears inputs when selection changes and cannot
   await h.press('order-ratio-50');
   h.accountId = 'season';
   await h.update();
-  assert.equal(h.node(slider) === undefined, true);
+  assert.equal(h.node(qty) === undefined, true);
+  assert.equal(h.node('order-ratio-50') === undefined, true);
   assert.match(json(h), /선택한 계정이 변경되었습니다/);
   h.accountId = 'general';
   await h.update();
   // Back on the route account: the abandoned draft and ratio are gone; 시장가 again.
   assert.equal(h.freshForm(), true);
-  assert.equal(h.node(slider).props.value, 0);
   assert.deepEqual(selected(h), []);
   assert.equal(h.requests.length, 0);
 });
@@ -412,11 +421,11 @@ for (const scenario of STOCK_BUYS)
     // The live balance check agrees: one share typed is short as well.
     await h.input(qty, '1');
     assert.equal(shortage(h), '잔액이 부족합니다.');
-    await h.slide(0);
+    await h.input(qty, '');
     assert.equal(h.node(qty).props.value, '');
-    assert.equal(ratioMessage(h), null, '0% clears the input and says nothing');
-    await h.slide(60);
-    assert.equal(ratioMessage(h), WHOLE_SHARE, 'the slider explains too');
+    assert.equal(ratioMessage(h), null, 'clearing the input says nothing');
+    await h.press('order-ratio-75');
+    assert.equal(ratioMessage(h), WHOLE_SHARE, 'a pick explains again');
     // A price one share fits under: whole shares again, and the explanation is gone.
     await h.input(TEST_IDS.order.limitPriceInput, at.reachable);
     assert.equal(ratioMessage(h), null, 'a price change clears it');
@@ -452,9 +461,9 @@ for (const scenario of STOCK_BUYS)
       await h.input(qty, '1');
       assert.equal(shortage(h), fits ? null : '잔액이 부족합니다.');
       assert.equal(h.node(TEST_IDS.order.executeSubmit).props.state, fits ? 'enabled' : 'disabled');
-      await h.slide(0);
+      await h.input(qty, '');
       assert.equal(h.node(qty).props.value, '');
-      assert.equal(ratioMessage(h), null, '0% says nothing');
+      assert.equal(ratioMessage(h), null, 'an empty input says nothing');
       assert.equal(h.requests.length, 0);
     });
 
@@ -557,4 +566,37 @@ test('crypto BUY keeps its amount message at market and limit, never the stock w
     assert.equal(h.node(qty).props.value, '0.00000001', method);
   }
   assert.equal(h.requests.length, 0);
+});
+
+test('the four ratio chips stay one row while 100% fits a quarter, else two rows of two (never three and one)', async (t) => {
+  const { act } = createRequire(import.meta.url)('react-test-renderer');
+  const h = inlineTradingHarness();
+  await h.mount();
+  t.after(h.close);
+  // The chips' row: the host node that measures itself, above order-ratio-25.
+  const row = () => {
+    for (let node = h.node('order-ratio-25'); node; node = node.parent)
+      if (typeof node.type === 'string' && node.props.onLayout) return node;
+    throw new Error('the chips row measures itself');
+  };
+  const layout = (width: number) => act(async () => row().props.onLayout({ nativeEvent: { layout: { width } } }));
+  const wraps = () => flatten(row().props.style).flexWrap === 'wrap';
+  const basis = () => [25, 50, 75, 100].map((percent) => flatten(h.node(`order-ratio-${percent}`).props.style).flexBasis ?? null);
+  assert.equal(wraps(), false, 'one row before the first layout');
+  // 320dp beside the book at 1x: a 172 row, 38.5 a chip; "100%" needs 2.4em × 13 + 4 = 35.2.
+  await layout(172);
+  assert.deepEqual([wraps(), basis()], [false, [null, null, null, null]]);
+  // 1.3x: 44.6 no longer fits 38.5, so two rows of two.
+  h.dimensions = { ...h.dimensions, fontScale: 1.3 };
+  await h.update();
+  assert.deepEqual([wraps(), basis()], [true, ['40%', '40%', '40%', '40%']]);
+  // A wider row holds four again at the same scale (360dp: 197 → 44.75 a chip).
+  await layout(197);
+  assert.equal(wraps(), false);
+  // The picks still size the order in the grid.
+  h.dimensions = { ...h.dimensions, fontScale: 2 };
+  await h.update();
+  assert.equal(wraps(), true);
+  await h.press('order-ratio-50');
+  assert.deepEqual(selected(h), [50]);
 });

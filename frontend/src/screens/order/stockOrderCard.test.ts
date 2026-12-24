@@ -5,6 +5,8 @@ import { TEST_IDS } from '../../constants/testIds.ts';
 const require = createRequire(import.meta.url);
 const { inlineTradingHarness } = require('../../../test/inlineTradingHarness.cjs');
 
+const { act } = require('react-test-renderer');
+
 const qty = TEST_IDS.order.quantityInput;
 const limitPrice = TEST_IDS.order.limitPriceInput;
 const sell = TEST_IDS.assetDetail.sellButton;
@@ -43,29 +45,38 @@ function holding(assetId: string, quantity: string, overrides: Record<string, un
   };
 }
 
-describe('stock order card (A-2)', () => {
-  it('keeps the inputs left and draws 시세, 내 보유 and 예상 주문 right; the list below holds only the other holdings', async (t) => {
+describe('stock order screen (2026-12-24: one column, header price, 보유 tab, sticky footer)', () => {
+  it('one column: 시세 in the header, 예상 주문 in the form, the total and button in the footer; 내 보유 on 보유 with the other holdings below', async (t) => {
     const h = inlineTradingHarness();
     stock(h);
     h.holdings = { general: [holding('samsung', '12'), holding('hynix', '3', { name: 'SK Hynix', symbol: '000660' })] };
     await h.mount(); t.after(h.close);
-    await waitFor(h, () => h.node('order-holding-quantity-value') !== undefined);
-    const right = idsWithin(h, 'asset-price-column'), left = idsWithin(h, 'asset-order-column');
-    assert.deepEqual(['asset-current-price', 'order-quote-toggle', 'order-holding-summary', 'order-indicative-preview'].map((id) => right.includes(id)),
-      [true, true, true, true]);
-    assert.deepEqual(['order-indicative-preview', 'order-holding-summary'].map((id) => left.includes(id)), [false, false]);
-    assert.deepEqual([qty, 'order-type-select', 'order-available-helper', TEST_IDS.order.executeSubmit].map((id) => left.includes(id)), [true, true, true, true]);
+    // No book and no second column for a stock: the form takes the width.
+    assert.equal(count(h, 'asset-price-column'), 0);
+    assert.equal(count(h, 'order-quote-toggle'), 0, 'no 시세 fold: the price is the header');
+    const form = idsWithin(h, 'asset-order-column');
+    assert.deepEqual([qty, 'order-type-select', 'order-available-helper', 'order-indicative-preview'].map((id) => form.includes(id)), [true, true, true, true]);
+    // One main button, in the footer only.
+    assert.equal(form.includes(TEST_IDS.order.executeSubmit), false);
+    assert.equal(idsWithin(h, 'order-footer').includes(TEST_IDS.order.executeSubmit), true);
+    assert.equal(count(h, TEST_IDS.order.executeSubmit), 1);
     assert.equal(h.node(`${qty}-unit`).props.children, '주');
     assert.equal(h.node(TEST_IDS.order.executeSubmit).props.label, '매수 주문');
-    // 내 보유 from the account's own holdings read.
+    // The change rate only (no amount or day range exists in the price contract).
+    assert.equal(deepText(h.node('order-change-rate')), '전일대비 ▲ +0.33%');
+    assert.equal(text(h.node('order-price-label')), '현재가 · KRW');
+    // 내 보유 from the account's own holdings read, on 보유.
+    assert.equal(count(h, 'order-holding-summary'), 0, 'not on 주문');
+    await h.press('order-tab-holdings');
+    await waitFor(h, () => h.node('order-holding-quantity-value') !== undefined);
     assert.deepEqual(['order-holding-quantity', 'order-holding-average'].map((id) => value(h, id)), ['12주', '60,000원']);
     assert.equal(text(h.node('order-holding-return')), '+16.67%');
     // The current holding is not listed again below.
     assert.deepEqual([count(h, 'holding-samsung'), count(h, 'holding-hynix'), count(h, 'order-holding-summary')], [0, 1, 1]);
     assert.equal(text(h.node('holdings-count')), '다른 보유 종목 1');
-    assert.equal(h.node('holdings-filter-current') === undefined, true);
-    // The change rate only (no amount or day range exists in the price contract).
-    assert.equal(deepText(h.node('order-change-rate')), '전일대비 ▲ +0.33%');
+    // Off 주문 the footer goes; the header keeps the price.
+    assert.equal(count(h, 'order-footer'), 0);
+    assert.equal(count(h, 'order-price'), 1);
   });
 
   it('예상 주문 follows price, quantity and ratio in the same render', async (t) => {
@@ -92,6 +103,72 @@ describe('stock order card (A-2)', () => {
     assert.equal(value(h, 'order-available-amount'), '1,000,000 KRW');
     await h.press('order-ratio-50');
     assert.deepEqual([h.node(qty).props.value, value(h, 'order-summary-quantity'), value(h, 'order-summary-total')], ['7', '7주', '483,483원']);
+  });
+
+  it('−/+ step the share quantity by one share and the 예상 주문 follows; − never steps to 0', async (t) => {
+    const h = inlineTradingHarness();
+    stock(h);
+    await h.mount(); t.after(h.close);
+    assert.equal(h.node(`${qty}-decrease`).props.disabled, true, 'nothing typed yet');
+    assert.equal(h.node(`${qty}-increase`).props.accessibilityLabel, '주문 수량 1주 늘리기');
+    await h.press(`${qty}-increase`);
+    await h.press(`${qty}-increase`);
+    assert.deepEqual([h.node(qty).props.value, value(h, 'order-summary-quantity'), value(h, 'order-summary-total')], ['2', '2주', '140,140원']);
+    await h.press(`${qty}-decrease`);
+    assert.equal(h.node(qty).props.value, '1');
+    assert.equal(h.node(`${qty}-decrease`).props.disabled, true, '1주 is the least a step leaves');
+    // A typed fraction (KRX market) keeps it: 2.5 + 1 = 3.5.
+    await h.input(qty, '2.5');
+    await h.press(`${qty}-increase`);
+    assert.equal(h.node(qty).props.value, '3.5');
+    assert.equal(h.requests.length, 0);
+  });
+
+  it('footer figures shrink first, then stack as label · value rows rather than break between digits', async (t) => {
+    const h = inlineTradingHarness();
+    stock(h);
+    h.krwBalance = '987654321098';
+    await h.mount(); t.after(h.close);
+    await h.selectOrderType('limit');
+    await h.input(limitPrice, '12720000');
+    await h.input(qty, '7654');
+    const flat = (id: string) => [h.node(id).props.style].flat(Infinity).filter(Boolean).reduce((all: any, one: any) => ({ ...all, ...one }), {});
+    const layout = (id: string, width: number) => act(async () => h.node(id).props.onLayout({ nativeEvent: { layout: { width } } }));
+    assert.equal(value(h, 'order-footer-total'), '97,456,238,880원');
+    // 320dp at 1x: two columns of 138 (121 after the slack); 9.4em fits at 12.
+    await layout('trading-footer-figures', 288);
+    assert.equal(flat('trading-footer-figures').flexDirection, 'row');
+    await layout('order-footer-total', 138);
+    assert.equal(flat('order-footer-total-value').fontSize, 12, 'shrunk to its column');
+    // 2x: even 9 would break the figure in its column, so the figures stack.
+    h.dimensions = { ...h.dimensions, fontScale: 2 };
+    await h.update();
+    await layout('trading-footer-figures', 288);
+    assert.equal(flat('trading-footer-figures').flexDirection, 'column');
+    assert.equal(flat('order-footer-total').flexDirection, 'row', 'label and value share a row');
+    // Across the footer: 253 / (9.4em × 2) = 13.
+    await layout('order-footer-total', 288);
+    assert.equal(flat('order-footer-total-value').fontSize, 13, 'the full width holds it on one line');
+    assert.equal(flat('order-footer-total-value').textAlign, 'right');
+    // The submit and the amount it reads are unchanged by the layout.
+    assert.match(h.node(TEST_IDS.order.executeSubmit).props.accessibilityLabel ?? h.node(TEST_IDS.order.executeSubmit).props.label, /매수 주문/u);
+    assert.equal(h.requests.length, 0);
+  });
+
+  it('with no footer drawn (the order account cannot be bound), the form itself keeps the bottom inset clear', async (t) => {
+    const drawn = inlineTradingHarness();
+    drawn.Screen = drawn.OrderScreen;
+    await drawn.mount(); t.after(drawn.close);
+    await waitFor(drawn, () => drawn.node('order-footer') !== undefined);
+    assert.equal(drawn.node('order-footer-inset-spacer') === undefined, true, 'the footer pads the inset itself');
+    const missing = inlineTradingHarness();
+    missing.Screen = missing.OrderScreen;
+    missing.routeAccountId = 'unknown-account';
+    await missing.mount(); t.after(missing.close);
+    await waitFor(missing, () => missing.node('order-footer-inset-spacer') !== undefined);
+    assert.equal(missing.node('order-footer') === undefined, true);
+    // The harness inset is 34pt at the bottom.
+    assert.equal(missing.node('order-footer-inset-spacer').props.style.height, 34);
   });
 
   it('a closed market: 지정가 waits for the regular session, 시장가 is not accepted', async (t) => {
@@ -167,25 +244,29 @@ describe('stock order card (A-2)', () => {
     assert.equal(count(h, 'order-indicative-preview'), 0);
   });
 
-  it('접기 folds 시세 only; 내 보유 and 예상 주문 stay', async (t) => {
+  it('the header keeps 시세 on every tab; 예상 주문 and the footer belong to 주문', async (t) => {
     const h = inlineTradingHarness();
     stock(h);
     await h.mount(); t.after(h.close);
-    await h.press('order-quote-toggle');
-    assert.deepEqual([count(h, 'asset-current-price'), count(h, 'order-holding-summary'), count(h, 'order-indicative-preview')], [0, 1, 1]);
-    assert.deepEqual([text(h.node('order-quote-toggle').findByType('Text')), h.node('order-quote-toggle').props.accessibilityState.expanded], ['펼치기', false]);
-    await h.press('order-quote-toggle');
-    assert.equal(count(h, 'asset-current-price'), 1);
+    await h.input(qty, '2');
+    assert.deepEqual([count(h, 'order-price'), count(h, 'order-indicative-preview'), count(h, 'order-footer')], [1, 1, 1]);
+    for (const tab of ['holdings', 'pending']) {
+      await h.press(`order-tab-${tab}`);
+      assert.deepEqual([count(h, 'order-price'), count(h, 'order-footer')], [1, 0], tab);
+    }
+    // Back on 주문: the draft and its 예상 주문 are as they were.
+    await h.press('order-tab-order');
+    assert.deepEqual([h.node(qty).props.value, value(h, 'order-summary-quantity'), count(h, 'order-footer')], ['2', '2주', 1]);
   });
 
-  it('folding never hides the trial-price notice the amounts are based on', async (t) => {
+  it('the trial-price notice the amounts are based on stays in the header on every tab', async (t) => {
     const h = inlineTradingHarness();
     stock(h);
     h.assets.samsung.price = { ...h.assets.samsung.price, priceSource: { sourceType: 'provider_api', sourceName: 'tiingo_equity_reference_price' } };
     await h.mount(); t.after(h.close);
     assert.equal(count(h, 'asset-trial-price-notice'), 1);
-    await h.press('order-quote-toggle');
-    assert.deepEqual([count(h, 'asset-current-price'), count(h, 'asset-trial-price-notice')], [0, 1]);
+    await h.press('order-tab-holdings');
+    assert.equal(count(h, 'asset-trial-price-notice'), 1);
   });
 
   it('the submit button reads the expected total (예상 주문 is read after it), and the amounts are the guide\'s target', async (t) => {
@@ -201,16 +282,18 @@ describe('stock order card (A-2)', () => {
     assert.equal(idsWithin(h, 'order-indicative-preview').includes('order-summary-amounts'), true);
   });
 
-  it('a failed holdings read shows its error in 내 보유 without the 손절가/익절가 action', async (t) => {
+  it('a failed holdings read shows its error on 보유 without the 익절/손절 action', async (t) => {
     const h = inlineTradingHarness();
     stock(h);
     h.holdings = { general: [holding('samsung', '12')] };
     await h.mount(); t.after(h.close);
+    await h.press('order-tab-holdings');
     await waitFor(h, () => h.node('holding-samsung-tp-sl') !== undefined);
     h.holdingsError = new Error('holdings unavailable');
     await h.client.refetchQueries({ queryKey: ['tradingAccount'] });
-    await waitFor(h, () => h.node('order-holding-retry') !== undefined);
+    await waitFor(h, () => h.node('holdings-retry') !== undefined);
     assert.equal(h.node('holding-samsung-tp-sl') === undefined, true);
+    assert.equal(count(h, 'order-holding-figures'), 0, 'no stale figures beside the error');
   });
 
   it('a US stock uses the same card in USD', async (t) => {
@@ -224,7 +307,7 @@ describe('stock order card (A-2)', () => {
     await h.input(qty, '2');
     assert.deepEqual(['order-summary-fee', 'order-summary-total', 'order-summary-after'].map((id) => value(h, id)), ['$0.38', '$380.62', '$9,619.38']);
     assert.equal(deepText(h.node('order-change-rate')), '전일대비 ▼ -0.46%');
-    assert.equal(text(h.node('asset-current-price').findAll((n: any) => n.type === 'Text')[0]), '현재가 · USD');
+    assert.equal(text(h.node('order-price-label')), '현재가 · USD');
   });
 
   it('crypto keeps its form beside the order book', async (t) => {
@@ -232,9 +315,10 @@ describe('stock order card (A-2)', () => {
     await h.mount(); t.after(h.close);
     await h.input(qty, '0.5');
     assert.deepEqual(['order-quote-toggle', 'order-holding-summary'].map((id) => count(h, id)), [0, 0]);
+    assert.equal(count(h, 'asset-price-column'), 1, 'the book beside the form');
     assert.equal(idsWithin(h, 'asset-order-column').includes('order-indicative-preview'), true, 'the preview stays under the inputs');
     assert.equal(h.node(TEST_IDS.order.executeSubmit).props.label, '매수');
     assert.equal(h.node(`${qty}-unit`) === undefined, true);
-    assert.equal(h.node('holdings-filter-current') !== undefined, true);
+    assert.equal(h.node('order-tab-holdings') !== undefined, true);
   });
 });

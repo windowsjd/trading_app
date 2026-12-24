@@ -21,6 +21,8 @@ const refused = (code: string) => ({ response: { status: 409, data: { success: f
 async function openSheet(options: Record<string, unknown> = {}, t: any) {
   const h = futuresHarness({ position: true, ...options });
   await h.start(); t.after(h.close);
+  // Positions are on the 포지션 tab (2026-12-24).
+  await h.view('positions');
   await h.press(`${card}-close`);
   assert.equal(sheetOpen(h), true);
   return h;
@@ -113,6 +115,7 @@ test('REDUCE_ONLY closes; DISABLED keeps the card button off', async (t) => {
   assert.equal(reduceOnly.requests[0].body.operation, 'close');
   const disabled = futuresHarness({ position: true, mode: 'DISABLED' });
   await disabled.start(); t.after(disabled.close);
+  await disabled.view('positions');
   assert.equal(disabled.node(`${card}-close`).props.state, 'disabled');
 });
 
@@ -168,6 +171,7 @@ test('a position gone while the sheet is open (closed elsewhere) only says so', 
 test('the beginner guide is told while a position sheet is open (it steps aside there)', async (t) => {
   const h = futuresHarness({ position: true });
   await h.start(); t.after(h.close);
+  await h.view('positions');
   assert.equal(getQuestGuideFacts('futures')?.positionSheetOpen, false);
   await h.press(`${card}-close`);
   assert.equal(getQuestGuideFacts('futures')?.positionSheetOpen, true);

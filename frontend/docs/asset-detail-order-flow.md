@@ -63,6 +63,8 @@ Browser checks: `test/browser/sellOrderBrowser.cjs` (224 screens at
 
 ## 2026-10-17 — 주식 주문 카드 (A-2), Android 키보드
 
+> 2026-12-24: 주식 카드의 두 열 배치·시세 접기·내 보유 위치는 아래 「주문 화면 통합 개편」으로 대체됐다. 키보드·예상 주문 배지 규칙은 그대로다.
+
 **Stock order card.** Domestic and US stocks show one card with two columns
 at every width (no single-column fallback): the inputs on the left
 (매수/매도, 주문방식, 가격, 수량 with 주, 수량 비율 in the side color, 25–100%,
@@ -120,3 +122,25 @@ the bar against the system navigation bar on the device:
   clear, 1 overlap, 2 nothing to compare. Run it in 3-button and gesture mode.
 
 Android native verification is still NOT_RUN (no device or emulator here).
+
+## 2026-12-24 — 주문 화면 통합 개편 (국내·미국 주식, 암호화폐 현물, 선물)
+
+**Frame.** `Order`와 `Futures` route는 하단 탭바를 숨기고(`MainTabs` `FULL_SCREEN_MARKET_ROUTES`) 스택 헤더 없이 `TradingFrame`의 공통 조각을 쓴다: `TradingHeader`(뒤로, 종목명 ▾ = 종목 변경, 현재가·전일대비, 도구: KRW 전환·차트·호가 접기), `TradingTabs`(밑줄 3탭, 배지 없음), `TradingFooter`/`FooterFigures`(주문 탭 전용 고정 하단). 현물과 선물의 주문 로직은 합치지 않았다.
+
+- 탭: 주식·현물 `주문|보유|대기`, 선물 `주문|포지션|대기`. 주문 폼은 탭을 옮겨도 마운트된 채 숨겨지므로 입력이 유지된다. 보유·대기는 처음 열 때 마운트된다. 종목·계정·방향이 바뀌면 화면이 다시 키잉돼 주문 탭으로 돌아온다(기존 초기화 정책).
+- 호가(현물·선물): 왼쪽 38% / 폼 62%. 접기 또는 다른 탭·화면 이탈 시 구독을 끈다(`enabled=false`). 주식에는 호가를 새로 만들지 않았다(단일 열 100%).
+- 호가 행 탭 = 가격 입력 편의만: 지정가 → 지정가, 조건 → 포커스한 칸(기본 감시가격, 발동 시 지정가격), 시장가 → 없음. 원본 가격 문자열(`orderBookInputPrice`)을 그대로 넣고, 다른 종목의 호가는 그리지 않으며, 오래된 호가는 눌리지 않는다.
+- 선물 헤더 가격은 Futures Last, 전일대비는 상세와 같은 `futuresPreviousDayChange`(직전 UTC 1d 종가 기준)다.
+
+**Form.** 방향 버튼 → 주문 유형 드롭다운 순서. 비율 슬라이더는 주문 폼에서 없앴다(레버리지·TP/SL·포지션 종료 시트의 슬라이더는 유지). 직접 입력 + −/+ (`orderStepper`: 주식 1주, USD 금액 10 USD, 수량은 입력한 마지막 소수 자리 1단위; 0 이하로 내려가지 않음) + 25/50/75/100% 칩 한 줄. 칩이 4개 들어가지 않으면(큰 글씨·호가 옆) 2×2로 바뀐다. 비율·수수료 버퍼·예약·반올림·검증 경로는 그대로이며, 비율을 쓸 수 없는 이유는 칩의 접근성 힌트와 누를 때의 안내로 전한다.
+
+- 선물: 증거금 모드와 레버리지를 한 시트(`FuturesLeverageSelect`)에서 바꾸고, 트리거 행은 `[격리 · 25x ▾] [주문 유형 ▾]` 한 줄(좁으면 두 줄)이다.
+- 조건 주문: 이상/이하 도달 2열 칩. 일반 안내(정규장 외 감시, 자금·담보 미예약)는 감시가격/매도 기준가 옆 ⓘ 시트에 두고, 등록할 수 없는 이유 같은 긴급 사유는 본문에 남긴다. 선물 감시가격 ⓘ는 현물 문구 대신 선물 전용 설명(`FUTURES_TRIGGER_PRICE_HELP`)을 쓴다.
+- 고정 하단: 주식·현물은 주문 가능 금액(매도: 매도 가능 수량), 예상 예약금액/예상 수령액/예상 결제금액, 주 버튼. 선물은 가용 증거금, 예상 증거금, 예상 청산가(교차는 `해당 없음`), 주 버튼. 금액은 칸에 맞게 줄어들고, 바닥 크기로도 안 들어가면 라벨·값 행으로 쌓인다(숫자 중간 줄바꿈 없음).
+
+**Tabs.** 보유: 현재 종목 고정(미보유 상태 포함, `익절/손절 설정`) + 다른 보유 종목을 매입금액(평균단가×수량) 내림차순으로(`holdingsOrder`; 통화가 다르면 유효 환율이 있을 때만 섞어 비교). 다른 종목을 누르면 같은 계정으로 그 종목의 주문 탭을 연다. 포지션: 열린 행, 3×2 지표, `익절/손절 설정`·`포지션 종료`, 현재 종목 먼저, 교차 공동 담보 안내 유지. 대기: `PendingOrders scope`로 주식·현물 화면은 주식+현물만, 선물 화면은 선물만 보여 준다(취소 확인·수정·이력 유지).
+
+**Copy.** 주문 화면·보유·포지션의 TP/SL 버튼과 안내는 `익절/손절 설정`(`TP_SL_TITLE`)으로 통일했다. 학습 가이드는 단계가 다른 탭에 있으면 먼저 그 탭을 가리킨다(`guideStepTab`).
+
+Checks: unit/harness tests (`orderBookPriceFill`, `orderStepper`, `holdingsOrder`, `stockOrderCard`, `accountHoldings`, `quantityRatio`, `FuturesScreen`, `FuturesOrderForm` …). The RN-Web render check (464 screens: 320/360/390/430 × light/dark × 1x/2x, stock KRX/long/US, crypto/long, futures open/isolated/cross, all three tabs, book folded) was a scratch script. The older `test/browser/stockOrderBrowser.cjs`, `futuresOrderLayoutBrowser.cjs` and related scripts still assume the previous layout and need updating. Devices (iOS/Android) are not verified.
+

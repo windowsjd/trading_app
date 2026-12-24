@@ -51,10 +51,8 @@ import {
   View,
   Text,
   StyleSheet,
-  useWindowDimensions,
 } from '../../theme/native';
 import { useReducedMotion } from '../../theme/useReducedMotion';
-import ActionPressable from '../../components/common/ActionPressable';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useRootNavigation } from '../../app/navigation/navigationHooks';
@@ -134,8 +132,10 @@ import { formatCurrency, formatDisplayDecimal, formatKstDateTime } from '../../u
 import SectionSkeleton from '../../components/states/SectionSkeleton';
 import CTAButton from '../../components/common/CTAButton';
 import OrderSuccessBottomSheet from './OrderSuccessBottomSheet';
-import QuantityRatioSlider from './QuantityRatioSlider';
-import { OrderAsidePortal } from './OrderAside';
+import OrderRatioControls from './OrderRatioControls';
+import OrderStepperField from './OrderStepperField';
+import { OrderAsidePortal, useOrderPriceTarget } from './OrderAside';
+import { FooterFigures, type FooterFigure } from './TradingFrame';
 import { OrderSummaryCard, SummaryRow, styles as asideStyles } from './StockOrderAside';
 import { formatEnteredAmount, getOrderSummaryBadge } from './stockOrderSummary';
 import { canFillLimitInExtendedHours, getExtendedHoursSessionLabel } from '../../features/asset/extendedHours';
@@ -152,7 +152,8 @@ type Props = {
   onReturnToAsset: () => void;
   onInputFocus?: (input: View | null) => void;
   onInputBlur?: () => void;
-  submitRef?: React.RefObject<View | null>;
+  /** The order screen's open tab, for the beginner guide (it points at 주문 when needed). */
+  guideTab?: string;
   /** Reports user side changes; the panel keeps owning the side. */
   onSideChange?: (side: OrderSide) => void;
 };
@@ -200,7 +201,6 @@ export default function OrderPanel({ onSideChange, ...props }: Props) {
   );
 }
 const BUY_FEE_BUFFER = 0.002;
-const RATIO_BUTTONS = [0.25, 0.5, 0.75, 1] as const;
 const STOCK_LIMIT_WHOLE_SHARE_MESSAGE =
   '지정가 주문은 1주 단위로 가능해요. 현재 주문 가능 금액으로는 1주를 매수할 수 없어요.';
 const STOCK_LIMIT_RATIO_SHARE_MESSAGE =
@@ -303,10 +303,6 @@ function isWalletCurrency(value?: string | null): value is WalletCurrency {
   return value === 'KRW' || value === 'USD';
 }
 
-function getRatioLabel(ratio: (typeof RATIO_BUTTONS)[number]) {
-  return `${Math.round(ratio * 100)}%`;
-}
-
 export function OrderForm({
   assetId,
   accountId,
@@ -316,7 +312,7 @@ export function OrderForm({
   onReturnToAsset,
   onInputFocus,
   onInputBlur,
-  submitRef,
+  guideTab,
 }: Props & { side: 'buy' | 'sell' }) {
   // accountId is immutable for this mounted form, supplied by the route or
   // the keyed inline panel. Selection changes never retarget a pending request.
@@ -353,7 +349,6 @@ export function OrderForm({
   // A crypto SELL ratio pick: the exact sellable share it sells (sent as the
   // quantity), while the amount field shows its estimate. Typing clears it.
   const [sellRatioQuantity, setSellRatioQuantity] = useState<string | null>(null);
-  const { fontScale } = useWindowDimensions();
   // Every new form (asset, side, account, session or a return) starts at 시장가.
   const [orderMethod, setOrderMethod] = useState<OrderMethod>(DEFAULT_ORDER_METHOD);
   const [methodSheetOpen, setMethodSheetOpen] = useState(false);
@@ -1057,7 +1052,7 @@ export function OrderForm({
   const inputShortReason = buyInsufficientReason ?? sellInputBlockedReason;
   useTradingGuideFacts({ screen: 'order', accountId, assetId, assetType: asset?.assetType, side, orderType: orderMethod, methodSheetOpen, amountValid: !inputInvalidReason && !inputShortReason, canExecute, pending: orderPending,
     blocked: !!(accountBlockedReason ?? assetHardBlockedReason ?? sellPositionBlockedReason),
-    insufficientBalance: inputShortReason ?? undefined, transferFunding: !!transferAction && !orderPending, fundingOpen: !!funding }, enabled);
+    insufficientBalance: inputShortReason ?? undefined, transferFunding: !!transferAction && !orderPending, fundingOpen: !!funding, tab: guideTab }, enabled);
   const inputErrorMessage =
     fieldError ?? (orderInput.trim() ? inputInvalidReason : null);
 
@@ -1158,6 +1153,20 @@ export function OrderForm({
     resetOrderActionState();
   };
 
+  // A tapped order-book price types the limit (or LOC) price, as typing it
+  // would: the ratio pick and any quote are dropped; 시장가 takes none.
+  const ordinaryMethod = orderMethod === 'market' || orderMethod === 'limit' || orderMethod === 'loc';
+  useOrderPriceTarget(ordinaryMethod && orderType === 'limit' && !orderPending && accountKnown && !!assetQuery.data?.asset ? {
+    label: limitOnClose ? 'LOC 지정가격' : '지정가',
+    fill: (value) => {
+      if (submitLockRef.current) return;
+      setLimitPrice(value);
+      setChosenRatio(null);
+      setSellRatioQuantity(null);
+      resetOrderActionState();
+    },
+  } : null);
+
   const submitOrder = () => {
     if (!tradeGate.allowed && !orderActionRef.current) { tradeGate.guard(() => undefined); return; }
     if (
@@ -1176,7 +1185,7 @@ export function OrderForm({
     const plans = side === 'buy' && orderMethod === 'limit' ? tpSlDrafts : [];
     if (!orderActionRef.current && plans.length && !tpSlPermission.current) { setFieldError('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return; }
     const plansError = !orderActionRef.current && plans.length ? getDraftTpSlError(plans, 'long', limitPrice.trim()) : null;
-    if (plansError) { setFieldError(`손절가/익절가 설정을 확인해 주세요. ${plansError}`); return; }
+    if (plansError) { setFieldError(`익절/손절 설정을 확인해 주세요. ${plansError}`); return; }
     orderActionRef.current ??= {
       request: {
         accountId,
@@ -1262,7 +1271,7 @@ export function OrderForm({
       });
     });
   };
-  const ordinaryForm = orderMethod === 'market' || orderMethod === 'limit' || orderMethod === 'loc';
+  const ordinaryForm = ordinaryMethod;
   const methodUnavailableReason = selectedMethodOption?.availability.state === 'unavailable'
     ? selectedMethodOption.availability.reason
     : !methodReady ? '이 주문방식은 지금 이용할 수 없어요.' : null;
@@ -1339,6 +1348,23 @@ export function OrderForm({
       ) : null}
     </>
   );
+  // The footer's figures. A stock's total is the card's (주문 불가 shows none);
+  // crypto's the preview's, while the market accepts the method.
+  const footerPreview = stockLayout ? summaryPreview
+    : (stockMarketClosed && orderMethod === 'market') || inputInvalidReason ? null : preview;
+  const footerTotal = footerPreview ? formatPreviewMoney(footerPreview.totalAmount, asset.settlementCurrency) : '-';
+  const quantityUnitLabel = asset.assetType === 'crypto' ? (asset.symbol ?? '').replace(/USDT$/u, '') : '';
+  const sellCapacityText = positionQuery.isLoading || positionUnavailable ? '-'
+    : stockLayout ? `${formatEnteredAmount(sellCapacity, null)}주`
+      : `${formatDisplayDecimal(sellCapacity)} ${quantityUnitLabel}`.trim();
+  const capacityFigure: FooterFigure = side === 'buy'
+    ? { label: '주문 가능', testID: 'order-available-amount',
+      value: `${walletsQuery.isError ? '-' : formatCurrency(buyAvailable, settlementCurrency)} ${settlementCurrency ?? ''}`.trim() }
+    : { label: '매도 가능', testID: 'order-sell-capacity', value: sellCapacityText };
+  const totalFigure: FooterFigure = {
+    label: totalLabel, testID: 'order-footer-total', value: footerTotal,
+    tone: footerTotal === '-' ? 'muted' : undefined,
+  };
   const summaryHint = stockMarketClosed && orderMethod !== 'limit' ? null
     : orderType === 'limit' && (!limitPrice.trim() || !orderInput.trim()) ? '가격과 수량을 입력하면 예상 금액을 보여 드려요.'
       : !orderInput.trim() ? '수량을 입력하면 예상 금액을 보여 드려요.' : null;
@@ -1420,7 +1446,11 @@ export function OrderForm({
         <Text style={styles.label}>
           {isAmountBuy ? `매수 금액 (${asset.settlementCurrency})` : isAmountSell ? `매도 금액 (${asset.settlementCurrency})` : '수량'}
         </Text>
-        <OrderNumberInput
+        {/* − / + step a share (stocks) or 10 USD (a crypto amount); see orderStepper. */}
+        <OrderStepperField
+          unit={isAmountBuy || isAmountSell ? 'usd' : 'share'}
+          subject={isAmountBuy ? '매수 금액' : isAmountSell ? '매도 금액' : '주문 수량'}
+          disabled={pending}
           testID={TEST_IDS.order.quantityInput}
           accessibilityLabel={
             isAmountBuy ? `매수 금액 ${asset.settlementCurrency}` : isAmountSell ? `매도 금액 ${asset.settlementCurrency}` : '주문 수량'
@@ -1431,7 +1461,7 @@ export function OrderForm({
           onChangeText={(value) => resetInput(() => setOrderInput(value))}
           keyboardType="decimal-pad"
           placeholder={isAmountBuy ? '매수 금액 입력' : isAmountSell ? '매도 금액 입력' : '수량 입력'}
-          unit={stockLayout ? '주' : undefined}
+          fieldUnit={stockLayout ? '주' : undefined}
           onFieldFocus={onInputFocus}
           onBlur={onInputBlur}
         />
@@ -1474,92 +1504,43 @@ export function OrderForm({
         <WalletFundingNotice testID="order-wallet-funding" product={fundingProduct}
           message={walletFundingMessage(fundingProduct, fundingState)} onAction={openFunding} disabled={pending} />
       ) : null}
-      {/* The amount's own controls, spotlighted with its input (beginner guide). */}
+      {/* The amount's own picks, spotlighted with its input (beginner guide).
+          A pick the form cannot size now says why (fieldError), as before. */}
       <View ref={questGuideTarget('order-ratio')} collapsable={false} style={styles.ratioControls}>
-      <View style={styles.group}>
-        <View style={styles.ratioLabel}>
-          <Text style={styles.label}>
-            {isAmountBuy ? '매수 금액 비율' : isAmountSell ? '매도 금액 비율' : '수량 비율'}
-          </Text>
-          <Text
-            style={[
-              styles.label,
-              styles.ratioValue,
-              { flexBasis: 36 * fontScale },
-            ]}
-          >
-            {Math.round(displayedRatio * 100)}%
-          </Text>
-        </View>
-        <QuantityRatioSlider
+        <OrderRatioControls
+          variant="order"
+          testID="order-ratio"
+          label={isAmountBuy ? '매수 금액 비율' : isAmountSell ? '매도 금액 비율' : '수량 비율'}
           accessibilityLabel={isAmountBuy ? '매수 금액 비율' : isAmountSell ? '매도 금액 비율' : '주문 수량 비율'}
-          tint={stockLayout ? side === 'buy' ? BUY_COLOR : SELL_COLOR : undefined}
+          pickLabel={isAmountBuy ? '매수 금액' : isAmountSell ? '매도 가능 수량의 금액' : '주문 가능 수량'}
           value={displayedRatio}
-          disabled={pending || !!ratioDisabledReason}
-          disabledReason={ratioDisabledReason ?? undefined}
+          active={activeRatio}
+          disabled={pending}
+          hint={ratioDisabledReason}
           onChange={applyQuantityRatio}
         />
-      </View>
-      <View style={styles.ratios}>
-        {RATIO_BUTTONS.map((ratio) => (
-          <ActionPressable
-            key={ratio}
-            accessibilityRole="button"
-            accessibilityLabel={`${isAmountBuy ? '매수 금액' : isAmountSell ? '매도 가능 수량의 금액' : '주문 가능 수량'} ${getRatioLabel(ratio)}`}
-            aria-pressed={activeRatio === ratio}
-            testID={`order-ratio-${Math.round(ratio * 100)}`}
-            style={[
-              styles.ratioButton,
-              { flexBasis: 34 * fontScale },
-              activeRatio === ratio && styles.ratioSelected,
-              pending && styles.ratioPending,
-            ]}
-            hitSlop={{ top: 6, bottom: 6 }}
-            disabled={pending}
-            accessibilityState={{
-              disabled: pending,
-              selected: activeRatio === ratio,
-            }}
-            onPress={() => applyQuantityRatio(ratio)}
-          >
-            <Text
-              style={[
-                styles.ratioText,
-                activeRatio === ratio && styles.activeText,
-              ]}
-            >
-              {getRatioLabel(ratio)}
-            </Text>
-          </ActionPressable>
-        ))}
-      </View>
       </View>
         </>
       ) : null}
       {!automationForm && stockLayout ? (
         <View style={styles.capacity} testID="order-available-helper">
+          {/* 주문 가능 / 매도 가능 stand in the footer beside the total. */}
           {side === 'buy' ? (
-            <>
-              <SummaryRow testID="order-available-amount" label="주문 가능"
-                value={`${walletsQuery.isError ? '-' : formatCurrency(buyAvailable, settlementCurrency)} ${settlementCurrency ?? ''}`.trim()} />
-              <SummaryRow testID="order-max-quantity" label="최대 수량"
-                value={maxQuantity ? `${formatEnteredAmount(maxQuantity, null)}주` : '-'} />
-            </>
+            <SummaryRow testID="order-max-quantity" label="최대 수량"
+              value={maxQuantity ? `${formatEnteredAmount(maxQuantity, null)}주` : '-'} />
           ) : (
             <>
-              <SummaryRow testID="order-sell-capacity" label="매도 가능"
-                value={positionQuery.isLoading || positionUnavailable ? '-' : `${formatEnteredAmount(sellCapacity, null)}주`} />
+              <SummaryRow testID="order-holding-total" label="보유 수량"
+                value={positionQuery.isLoading || positionUnavailable ? '-' : `${formatEnteredAmount(positionQuantity, null)}주`} />
               {positionReserved !== null && Number(positionReserved) > 0 ? (
                 <SummaryRow testID="order-sell-reserved" label="다른 주문 예약" value={`${formatEnteredAmount(positionReserved, null)}주`} />
               ) : null}
             </>
           )}
         </View>
-      ) : !automationForm ? (
+      ) : !automationForm && side === 'sell' ? (
         <Text style={styles.helper} testID="order-available-helper">
-          {side === 'buy'
-            ? `주문 가능 ${walletsQuery.isError ? '-' : formatCurrency(buyAvailable, settlementCurrency)} ${settlementCurrency ?? ''}`
-            : `${positionAvailable !== null && positionReserved !== null && Number(positionReserved) > 0
+          {`${positionAvailable !== null && positionReserved !== null && Number(positionReserved) > 0
               ? `보유 ${formatDisplayDecimal(positionQuantity)} · 매도 가능 ${formatDisplayDecimal(positionAvailable)} (다른 주문 예약 ${formatDisplayDecimal(positionReserved)})`
               : `보유 ${formatDisplayDecimal(positionQuantity)}`}${sellCapacityAmount ? ` · 약 ${formatPreviewMoney(sellCapacityAmount, asset.settlementCurrency)}` : ''}`}
         </Text>
@@ -1675,7 +1656,6 @@ export function OrderForm({
           onAction={openFunding} disabled={pending} />
       ) : null}
       {ordinaryForm && stockLayout ? (
-        <OrderAsidePortal name="preview">
           <OrderSummaryCard targetRef={questGuideTarget('order-preview')} badge={summaryBadge}
             rows={[
               { label: '주문 가격', value: summaryPrice, testID: 'order-summary-price' },
@@ -1688,7 +1668,6 @@ export function OrderForm({
             {summaryHint ? <Text style={asideStyles.stateText}>{summaryHint}</Text> : null}
             {!preview && !inputInvalidReason && summaryBadge?.tone !== 'error' ? previewProblem : null}
           </OrderSummaryCard>
-        </OrderAsidePortal>
       ) : null}
       {ordinaryForm && !stockLayout && !(stockMarketClosed && orderMethod === 'market') ? (
         <>
@@ -1733,18 +1712,24 @@ export function OrderForm({
           ) : null}
         </>
       ) : null}
-      {!automationForm ? <View ref={submitRef} collapsable={false}><QuestTarget id="order-submit">
-        <CTAButton
-          testID={TEST_IDS.order.executeSubmit}
-          label={stockLayout ? side === 'buy' ? '매수 주문' : '매도 주문' : side === 'buy' ? '매수' : '매도'}
-          // 예상 주문 is in the card's right column, read after this button.
-          accessibilityHint={stockLayout && summaryPreview ? `${totalLabel} ${formatPreviewMoney(summaryPreview.totalAmount, asset.settlementCurrency)}` : undefined}
-          style={side === 'buy' ? styles.buyActive : styles.sellActive}
-          state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
-          learningHint={tradeGate.locked ? tradeGate.message : null}
-          onPress={submitOrder}
-        />
-      </QuestTarget></View> : null}
+      {/* The sticky footer: what the order can use, its expected total and the
+          one main button (the same submit, gates and lock as before). */}
+      {!automationForm ? (
+        <OrderAsidePortal name="footer">
+          <FooterFigures figures={[capacityFigure, totalFigure]} />
+          <QuestTarget id="order-submit">
+            <CTAButton
+              testID={TEST_IDS.order.executeSubmit}
+              label={stockLayout ? side === 'buy' ? '매수 주문' : '매도 주문' : side === 'buy' ? '매수' : '매도'}
+              accessibilityHint={footerTotal !== '-' ? `${totalLabel} ${footerTotal}` : undefined}
+              style={side === 'buy' ? styles.buyActive : styles.sellActive}
+              state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
+              learningHint={tradeGate.locked ? tradeGate.message : null}
+              onPress={submitOrder}
+            />
+          </QuestTarget>
+        </OrderAsidePortal>
+      ) : null}
       {/* 주문으로 돌아가기 is onClose: this form stays, already reset for the next order. */}
       <OrderSuccessBottomSheet
         visible={!!successData}
@@ -1788,12 +1773,11 @@ function Amount({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   panel: { minWidth: 0, gap: 12 },
-  // The slider and the ratio buttons as one guide target, spaced as the panel.
-  ratioControls: { minWidth: 0, gap: 12 },
+  // The ratio picks as one guide target.
+  ratioControls: { minWidth: 0 },
   formFade: { minWidth: 0 },
   buyActive: { backgroundColor: BUY_COLOR },
   sellActive: { backgroundColor: SELL_COLOR },
-  activeText: { color: semantic.onAccent },
   group: { gap: 4, minWidth: 0 },
   label: { fontSize: 12, color: semantic.muted },
   helper: { fontSize: 12, color: semantic.secondary },
@@ -1826,42 +1810,6 @@ const styles = StyleSheet.create({
     color: semantic.text,
     backgroundColor: semantic.input,
   },
-  compactInput: { flexShrink: 1, paddingHorizontal: 4, fontSize: 14, lineHeight: 22 },
-  ratios: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 3,
-    rowGap: 12,
-    paddingVertical: 6,
-  },
-  ratioLabel: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 4,
-    justifyContent: 'space-between',
-  },
-  // Reserve space for 100% so digit changes cannot move the track during a drag.
-  ratioValue: {
-    flexShrink: 1,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'right',
-  },
-  ratioButton: {
-    backgroundColor: semantic.raised,
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    minHeight: 32,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    borderRadius: 6,
-    paddingVertical: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ratioText: { fontSize: 11, fontWeight: '600', color: semantic.text },
-  ratioSelected: { backgroundColor: semantic.selected, borderColor: semantic.selected },
-  ratioPending: { opacity: 0.4 },
   preview: {
     gap: 8,
     borderTopWidth: 1,

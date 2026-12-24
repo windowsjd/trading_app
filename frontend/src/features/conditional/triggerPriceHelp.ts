@@ -25,3 +25,17 @@ export const TRIGGER_PRICE_HELP: Record<'buy' | 'sell', TriggerPriceHelp> = {
     ],
   },
 };
+
+/**
+ * The futures 조건주문's 감시가격 ⓘ (2026-12-24): its own explanation on Futures
+ * Last — an entry, not a 매수·매도, and 이상/이하 decided, never chosen. The
+ * Spot copy above stays the Spot forms' own.
+ */
+export const FUTURES_TRIGGER_PRICE_HELP: TriggerPriceHelp = {
+  term: '감시가격',
+  title: '감시가격이란?',
+  paragraphs: [
+    '감시가격은 자동으로 진입 주문을 시작하는 기준가격입니다.',
+    '선물 Last가 감시가격 이상 또는 이하에 도달하면 선택한 방식(시장가·지정가)으로 주문을 접수합니다. 이상·이하는 현재 선물 Last를 기준으로 자동으로 정해집니다.',
+  ],
+};

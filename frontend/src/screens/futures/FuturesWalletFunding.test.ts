@@ -43,7 +43,8 @@ test('Reduce and Close need no money: the form (Open and Increase) shows the wal
   const h = futuresHarness({ position: true, balanceAmount: '0', freeCollateral: '0' });
   await h.start(); t.after(h.close);
   assert.equal(notice(h), EMPTY, 'Increase (the default with a position)');
-  // A reduce or close is the card's 포지션 종료 sheet: no funding notice in it.
+  // A reduce or close is the card's 포지션 종료 sheet (on the 포지션 tab): no funding notice in it.
+  await h.view('positions');
   await h.press('futures-position-A:position-close');
   const sheet = h.node('futures-close-sheet');
   assert.equal(sheet.findAll((n: any) => typeof n.type === 'string' && /wallet-funding|funding-actions/.test(n.props.testID ?? '')).length, 0);

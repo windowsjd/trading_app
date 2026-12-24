@@ -5,9 +5,9 @@ import CTAButton from '../../../components/common/CTAButton';
 import { TP_SL_TITLE } from '../tpSlModel';
 
 /**
- * The entry point to the 손절가/익절가 sheet on a holding, a pending entry or
- * an entry being created. The label never changes for its target (a Spot
- * holding's reads 익절가/손절가 설정); a short count of what is set
+ * The entry point to the 익절/손절 설정 sheet on a holding, a pending entry or
+ * an entry being created. The label is the same for every target (2026-12-24);
+ * a short count of what is set
  * (`익절 2건 · 손절 1건`) sits beside it. A futures position's card pairs
  * the same label with 포지션 종료 as two equal buttons (FuturesPositionCard).
  */

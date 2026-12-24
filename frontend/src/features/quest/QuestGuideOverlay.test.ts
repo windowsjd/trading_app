@@ -386,6 +386,40 @@ describe('QuestGuideOverlay', () => {
     assert.equal((ring.top as number) + (ring.height as number) <= VIEWPORT.y + VIEWPORT.height, true);
   });
 
+  // The order screens' fixed chrome (2026-12-24): their tabs and sticky footer
+  // sit outside the scrolling viewport and are always on screen.
+  for (const [target, chrome] of [['order-submit', true], ['order-input', false]] as const)
+    it(`${chrome ? 'spotlights a footer target where it is, without a reveal' : 'reveals a form target first'} (${target} below the viewport)`, async t => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const h = harness();
+      h.rects.orderViewport = { x: 0, y: 160, width: 390, height: 560 };
+      h.rects.below = { x: 12, y: 740, width: 366, height: 52 };
+      const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+        const rect = h.rects[key];
+        callback(rect.x, rect.y, rect.width, rect.height);
+      } });
+      h.cleanups.push(bridge.questGuideTarget('order-viewport')(measured('orderViewport')),
+        bridge.questGuideTarget(target)(measured('below')));
+      const reveals: unknown[] = [];
+      bridge.registerQuestGuideReveal('order', (node: unknown) => reveals.push(node));
+      t.after(() => bridge.registerQuestGuideReveal('order', null));
+      await h.render(spotlight('1:order:4:ok', { anchor: `1:order:4:${target}`, screen: 'order', step: 4, targets: [target] }));
+      t.after(h.close);
+      await tick(t);
+      await tick(t);
+      await tick(t);
+      assert.equal(reveals.length, chrome ? 0 : 1);
+      const ring = h.find('quest-guide-ring');
+      // The footer button is ringed whole; a form field still below the
+      // viewport after its reveal is never drawn over the footer.
+      assert.equal(ring !== undefined, chrome);
+      if (chrome) {
+        const style = flat(ring.props.style);
+        const bottom = (style.top as number) + (style.height as number);
+        assert.equal((style.top as number) <= 740 && bottom >= 792, true, `ring ${style.top}..${bottom}`);
+      }
+    });
+
   it('draws nothing for a missing target and nothing at all without a session', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const h = harness();

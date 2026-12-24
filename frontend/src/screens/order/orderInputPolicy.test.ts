@@ -133,8 +133,9 @@ for (const failure of ['missing-price', 'stale-price', 'fee']) {
     t.after(h.close);
     await h.input(input, '2');
     assert.notEqual(h.node(submit).props.state, 'disabled');
+    // A ratio pick cannot size it (no usable price) and says why; typing still quotes.
     if (failure !== 'fee')
-      assert.equal(h.node('order-quantity-slider').props.disabled, true);
+      assert.match(h.node('order-ratio-50').props.accessibilityHint ?? '', /현재가가 없어|시세가 오래되어/);
     await h.press(submit);
     await h.flush();
     assert.equal(h.requests.length, 2);

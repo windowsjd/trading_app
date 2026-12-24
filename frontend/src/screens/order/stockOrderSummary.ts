@@ -35,6 +35,18 @@ export function fitFontSize(text: string, width: number, fontScale = 1, min = 10
   return Math.max(min, Math.min(max, Math.floor(width / (Math.max(figureEms(text), 1) * Math.max(fontScale, 1)))));
 }
 
+/** Whether a figure fits `width` on one line at `size` (before the font scale). */
+export function fitsOneLine(text: string, width: number, fontScale: number, size: number) {
+  return figureEms(text) * size * Math.max(fontScale, 1) <= width;
+}
+
+/**
+ * The estimate takes 0.6em a digit; bold tabular digits run wider (≈0.65em
+ * measured in RN Web), so a caller that must never break between digits fits
+ * against this share of its width.
+ */
+export const FIT_SLACK = 0.88;
+
 /**
  * The 시세 price in a narrow column: as large as the column allows (16–24,
  * before the user's font scale), so long KRW figures stay on one line where

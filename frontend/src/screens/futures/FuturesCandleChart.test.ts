@@ -19,15 +19,17 @@ test("the futures screen's chart button opens the contract's full-screen chart l
   t.after(h.close);
   const button = h.node('futures-open-chart');
   assert.equal(button.props.accessibilityLabel, '전체화면 차트 열기');
-  // No inline chart and no candle read on the order screen itself.
+  // No inline chart on the order screen itself. Its only candle read is the
+  // header's 전일대비 basis (2026-12-24): the detail's two 1d buckets, never a chart window.
+  const onlyDailyBasis = () => (h.candleWindows ?? []).every((window: string) => window === 'btc:1d:1y:2');
   assert.equal(h.node('futures-candle-chart') === undefined, true);
-  assert.equal(h.candleReads === undefined, true);
+  assert.equal(onlyDailyBasis(), true);
   await h.amount('51');
   await h.press('futures-open-chart');
   assert.deepEqual(h.navigation, [['FuturesChart', { accountId: 'A', instrumentId: 'btc', symbol: 'BTCUSDT', displayPriceDecimals: 2 }]]);
   // The form is untouched underneath (the route opens over this screen).
   assert.equal(h.node('futures-amount').props.value, '51');
-  assert.equal(h.candleReads === undefined, true);
+  assert.equal(onlyDailyBasis(), true);
 });
 
 test('draws the contract chart from the account-free market-data route with the fresh Futures Last line', async (t) => {

@@ -7,6 +7,7 @@ const { futuresFixture, futuresCandlesFixture, accounts } = require('./futuresFi
 const { deferred } = require('./walletTransferHarness.cjs');
 const { conditionalFixture } = require('./conditionalFixtures.cjs');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const MARGIN_LABELS = new Set(['격리(Isolated)', '교차(Cross)']);
 function futuresHarness(options = {}) {
   const h = { accountId: options.accountId ?? 'A', routeAccountId: options.accountId ?? 'A', requests: [], reads: [], readConfigs: [], invalidations: [], navigation: [], orderBookRequests: [], alerts: [], options, session: 1,
     // Screen focus (another screen in front when false) and the signed-in role (admin diagnostics).
@@ -192,6 +193,9 @@ function futuresHarness(options = {}) {
     './WalletTransferSheet': { default: 'WalletTransferPanel', __esModule: true },
     './WalletFxSheet': { default: 'WalletFxPanel', __esModule: true },
   };
+  // One footer/price-fill store for the screen and the entry forms it draws
+  // (each load is its own module: separate copies would never meet).
+  mocks['../order/OrderAside'] = load(resolve(__dirname, '../src/screens/order/OrderAside.tsx'), mocks);
   if (options.diagnostics) {
     delete mocks['../../components/states/AdminDiagnosticPanel'];
     delete mocks['./AdminDiagnosticPanel'];
@@ -229,14 +233,21 @@ function futuresHarness(options = {}) {
   h.change = async (id, value) => { await act(async () => h.node(id).props.onChangeText(value)); };
   h.input = async (label, value) => { await act(async () => h.renderer.root.findAll(n => n.type === 'TextInput' && n.props.accessibilityLabel === label)[0].props.onChangeText(value)); };
   h.press = async id => { await act(async () => h.node(id).props.onPress()); await h.flush(); };
-  h.choose = async label => { await act(async () => h.renderer.root.findAll(n => n.type === 'Pressable' && n.props.accessibilityLabel === label)[0].props.onPress()); await h.flush(); };
+  h.choose = async label => {
+    // 증거금 모드 is switched in the 증거금 · 레버리지 sheet (2026-12-24): open it, pick, close it.
+    const sheet = MARGIN_LABELS.has(label) && !h.node('futures-margin-block');
+    if (sheet) await h.press('futures-leverage-select');
+    await act(async () => h.renderer.root.findAll(n => n.type === 'Pressable' && n.props.accessibilityLabel === label)[0].props.onPress());
+    await h.flush();
+    if (sheet && h.node('futures-leverage-sheet-close')) await h.press('futures-leverage-sheet-close');
+  };
   // 주문방식 through the real field and sheet, as the user picks it.
   h.selectMethod = async method => { await h.press('order-type-select'); await h.press(`order-method-${method}`); };
   h.orderType = () => [h.node('order-type-select-value')?.props.children].flat().join('');
   // Another contract through the header's picker sheet.
   h.selectInstrument = async id => { await h.press('futures-instrument-select'); await h.press(`futures-instrument-${id}`); };
-  // The positions / pending / history views under the trade card.
-  h.view = async view => h.press(`futures-view-${view}`);
+  // The 주문 / 포지션 / 대기 tabs under the header ('positions', 'pending', 'order').
+  h.view = async view => h.press(`futures-tab-${view}`);
   // The USD order amount (a notional, never contracts).
   h.amount = async value => h.change('futures-amount', value);
   // Leverage through the unified sheet: pick preset or input, then press 설정하기.

@@ -39,6 +39,21 @@ export function formatOrderBookDecimal(value: string): string {
   return `${grouped}${fraction ? `.${fraction}` : ''}`;
 }
 
+/**
+ * A book price as an order field takes it: the exchange's exact digits with
+ * only the fractional padding dropped (`97000.01000000` → `97000.01`) — no
+ * grouping, rounding or abbreviation. Null for anything that is not a positive
+ * decimal, so an invalid level never fills a field.
+ */
+export function orderBookInputPrice(value: string): string | null {
+  if (!isNonNegativeDecimal(value)) return null;
+  const [integer, fraction = ''] = value.split('.');
+  const whole = integer.replace(/^0+(?=\d)/u, '');
+  const digits = fraction.replace(/0+$/u, '');
+  const price = digits ? `${whole}.${digits}` : whole;
+  return new Decimal(price).gt(0) ? price : null;
+}
+
 const COMPACT_UNITS = [
   { divisor: new Decimal('1000000000000'), suffix: 'T' },
   { divisor: new Decimal('1000000000'), suffix: 'B' },

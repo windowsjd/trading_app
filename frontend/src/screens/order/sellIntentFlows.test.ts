@@ -51,11 +51,15 @@ async function sellWith(h: any, method: string) {
   await h.selectOrderType(method);
   assert.equal(h.orderType(), method === 'conditional' ? '조건주문' : method === 'loc' ? 'LOC 주문' : '시장가');
 }
-/** The holdings under the order form load after the form (a real query read). */
+/**
+ * The holdings are the order screen's 보유 tab (2026-12-24): it opens there,
+ * and its list loads after (a real query read).
+ */
 async function waitForHolding(h: any, assetId = 'bnb') {
+  if (h.node('order-tab-holdings')?.props.accessibilityState.selected === false) await h.press('order-tab-holdings');
   for (let i = 0; i < 20 && h.node(`holding-${assetId}-tp-sl`) === undefined; i += 1) await h.flush();
 }
-/** 손절가/익절가 is set from the holding card under the order form, in its sheet. */
+/** 익절/손절 설정 is set from the holding on 보유, in its sheet. */
 async function openTpSl(h: any, assetId = 'bnb') {
   await waitForHolding(h, assetId);
   await h.press(`holding-${assetId}-tp-sl`);
@@ -90,7 +94,12 @@ describe('SELL condition (KRX, crypto)', () => {
       // 100% of the holding (the ratio picks replaced the old 보유 전량 chip).
       await h.press('sell-condition-ratio-100');
       assert.equal(h.node('sell-condition-quantity').props.value, '10');
+      // The general notes sit in the 매도 기준가 ⓘ sheet (2026-12-24), not in the form.
+      expectNoText(h, /감시 중에는 수량을 예약하지 않아요/);
+      await h.press('sell-condition-trigger-price-info');
       expectText(h, /감시 중에는 수량을 예약하지 않아요/);
+      await h.press('sell-condition-trigger-price-info-sheet-close');
+      expectNoText(h, /감시 중에는 수량을 예약하지 않아요/);
       await h.press('sell-intent-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].url, `/trading-accounts/${accountId}/conditional-sell-orders`);
@@ -224,9 +233,9 @@ describe('익절가/손절가 설정 from the holding card (independent stop-los
     assert.equal(h.node('order-method-protection') === undefined, true);
     await h.press('order-method-market');
     await waitForHolding(h);
-    assert.equal(h.node('holding-bnb-tp-sl').props.label, '익절가/손절가 설정');
+    assert.equal(h.node('holding-bnb-tp-sl').props.label, '익절/손절 설정');
     await openTpSl(h);
-    expectText(h, /^익절가\/손절가 설정$/m);
+    expectText(h, /^익절\/손절 설정$/m);
     expectNoText(h, /발동 시 주문방식|지정가격/);
     const order = h.renderer.root.findAll((n: any) => typeof n.type === 'string' && /^tp-sl-(take-profit|stop-loss)-section$/.test(n.props.testID ?? ''))
       .map((n: any) => n.props.testID);
@@ -290,7 +299,7 @@ describe('익절가/손절가 설정 from the holding card (independent stop-los
     h.sellList = { ...sellList('general'), conditionalOrders: [live('stop_loss', '700', '6'), live('take_profit', '900', '10'), live('stop_loss', '600', '4', 'btc')] };
     await h.mount(); t.after(h.close);
     await waitForHolding(h);
-    assert.equal(h.node('holding-bnb-tp-sl').props.label, '익절가/손절가 설정');
+    assert.equal(h.node('holding-bnb-tp-sl').props.label, '익절/손절 설정');
     assert.equal([h.node('holding-bnb-tp-sl-summary')?.props.children].flat().join(''), '익절 1건 · 손절 1건', 'the card counts this holding only');
     await openTpSl(h);
     assert.equal(h.node('tp-sl-setting-stop_loss-700') !== undefined && h.node('tp-sl-setting-stop_loss-600') === undefined, true);
@@ -524,10 +533,10 @@ describe('KRX LOC SELL and available quantity', () => {
     await h.mount(); t.after(h.close);
     await sellWith(h, 'loc');
     expectText(h, /접수할 때 매도 수량만큼 보유 수량을 예약해요/);
-    // A-2 stock card: 매도 가능 and the other orders' reservation sit beside the
-    // inputs; the holding itself is 내 보유 in the card's right column.
+    // 매도 가능 stands in the footer; the holding and the other orders'
+    // reservation sit under the inputs (2026-12-24).
     await h.flush();
-    assert.deepEqual(['order-sell-capacity-value', 'order-sell-reserved-value', 'order-holding-quantity-value']
+    assert.deepEqual(['order-sell-capacity-value', 'order-sell-reserved-value', 'order-holding-total-value']
       .map((id) => h.node(id)?.props.children), ['4주', '6주', '10주']);
     await h.input(limitPrice, '70000');
     await h.input(qty, '10');

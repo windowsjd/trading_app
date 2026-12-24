@@ -47,6 +47,8 @@ const COMMUNITY_FULL_SCREEN_ROUTES = ['PostDetail', 'PostCompose'];
  * header). The same pair expo-router uses for `href: null`: no button is
  * rendered and the item takes no room.
  */
+/** Market routes drawn without the tab bar: the details and the order screens. */
+const FULL_SCREEN_MARKET_ROUTES = ['AssetDetail', 'FuturesDetail', 'Order', 'Futures'];
 const HIDDEN_TAB = { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } };
 
 export default function MainTabs(props: MainTabsScreenProps) {
@@ -135,8 +137,9 @@ export default function MainTabs(props: MainTabsScreenProps) {
         options={({ route }) => ({
           title: '마켓',
           tabBarAccessibilityLabel: position('마켓', 2),
-          // A detail (spot or futures) owns the bottom safe area and its persistent order actions.
-          ...(['AssetDetail', 'FuturesDetail'].includes(getFocusedRouteNameFromRoute(route) ?? '')
+          // A detail (spot or futures) owns the bottom safe area and its persistent order actions;
+          // so do the order screens (their sticky order footer), restored on leaving them.
+          ...(FULL_SCREEN_MARKET_ROUTES.includes(getFocusedRouteNameFromRoute(route) ?? '')
             ? { tabBarStyle: { display: 'none' } }
             : {}),
           tabBarIcon: ({ color, size, focused }) => (

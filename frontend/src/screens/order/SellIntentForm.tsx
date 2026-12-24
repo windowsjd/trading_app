@@ -51,8 +51,11 @@ import { createIdempotencyKey } from '../../utils/idempotency';
 import { formatDisplayDecimal } from '../../utils/format';
 import OrderNumberInput, { orderInputStyle } from './OrderNumberInput';
 import OrderRatioControls from './OrderRatioControls';
+import OrderStepperField from './OrderStepperField';
 import TriggerDirectionChoice from './TriggerDirectionChoice';
 import TriggerPriceLabel from './TriggerPriceLabel';
+import { OrderAsidePortal, useOrderPriceTarget } from './OrderAside';
+import { FooterFigures } from './TradingFrame';
 
 type LearningGate = { allowed: boolean; locked: boolean; message: string | null; guard: (work: () => void) => void };
 type Request = { accountId: string; epoch: number; body: ConditionalSellCreateDto };
@@ -61,6 +64,7 @@ const EMPTY_LEG: SellLegDraft = { triggerPrice: '', executionType: 'market', lim
 const ID = 'sell-condition';
 
 const UNCERTAIN_CREATE = '등록 결과를 확인하지 못했어요. 대기 목록의 매도 설정을 먼저 확인해 주세요. 같은 내용으로 다시 누르면 중복 없이 다시 확인해요.';
+export const SELL_WATCH_NOTICE = '감시 중에는 수량을 예약하지 않아요. 발동할 때 다른 주문이 예약하지 않은 수량만 매도해요.';
 
 /**
  * A new SELL condition on an open KRX/US/crypto Spot holding (조건주문 매도):
@@ -120,6 +124,9 @@ export default function SellIntentForm({
   });
   const manual = directionMode.mode === 'manual';
   const [leg, setLeg] = useState<SellLegDraft>(EMPTY_LEG);
+  // Which price an order-book tap types: 매도 기준가 unless the user is on
+  // the post-trigger limit price.
+  const [priceField, setPriceField] = useState<'trigger' | 'limit'>('trigger');
   // Automatic only in session: a closed market's last price is no reference.
   const trigger = useTriggerDirection(leg.triggerPrice, manual ? null : currentPrice, SELL_REFERENCE_LABEL);
   const [chosenCondition, setChosenCondition] = useState<TriggerCondition | null>(null);
@@ -232,6 +239,13 @@ export default function SellIntentForm({
     setChosenRatio(ratio);
   };
 
+  const bookField = leg.executionType === 'limit' ? priceField : 'trigger';
+  useOrderPriceTarget(pending ? null : {
+    label: bookField === 'limit' ? '발동 시 지정가격' : SELL_REFERENCE_LABEL,
+    fill: (value) => patchLeg(bookField === 'limit' ? { limitPrice: value } : { triggerPrice: value }),
+  });
+  const quantityUnit = stock ? '주' : (asset.symbol ?? '').replace(/USDT$/u, '');
+
   const legBody = (): ConditionalSellLegDto => ({
     triggerPrice: leg.triggerPrice.trim(),
     executionType: leg.executionType,
@@ -268,7 +282,10 @@ export default function SellIntentForm({
     return (
       <View style={styles.legFields}>
         <View style={styles.group}>
-          <TriggerPriceLabel side="sell" currency={currency} testID={`${id}-trigger-price`} />
+          <TriggerPriceLabel side="sell" currency={currency} testID={`${id}-trigger-price`} notices={[
+            ...(manual ? [{ text: OFF_SESSION_REGISTRATION_NOTICE, testID: 'sell-off-session-notice' }] : []),
+            { text: SELL_WATCH_NOTICE, testID: 'sell-watch-notice' },
+          ]} />
           <OrderNumberInput
             testID={`${id}-trigger-price`}
             accessibilityLabel={`${SELL_REFERENCE_LABEL} ${currency}`}
@@ -278,12 +295,12 @@ export default function SellIntentForm({
             onChangeText={(value) => patchLeg({ triggerPrice: value })}
             keyboardType="decimal-pad"
             placeholder={`${SELL_REFERENCE_LABEL} 입력`}
-            onFieldFocus={onInputFocus}
+            onFieldFocus={(input) => { setPriceField('trigger'); onInputFocus?.(input); }}
             onBlur={onInputBlur}
           />
           {manual ? (
             <>
-              <Text testID="sell-off-session-notice" style={styles.notice}>{OFF_SESSION_REGISTRATION_NOTICE}</Text>
+              <Text style={styles.label}>감시 방향 · 정규장 외 시간이라 직접 선택해요</Text>
               <TriggerDirectionChoice
                 testID="sell-trigger"
                 value={chosenCondition}
@@ -318,12 +335,19 @@ export default function SellIntentForm({
                 </ActionPressable>
               ) : null}
             </>
-          ) : directionText ? (
-            <Text testID="sell-trigger-direction" accessibilityLiveRegion="polite"
-              style={trigger.direction.state === 'ready' ? styles.direction : styles.error}>
-              {trigger.direction.state === 'ready' ? `감시 조건 · ${directionText}` : directionText}
-            </Text>
-          ) : null}
+          ) : (
+            <>
+              <Text style={styles.label}>감시 방향 · 현재가 기준 자동</Text>
+              <TriggerDirectionChoice testID="sell-trigger-auto" readOnly
+                value={trigger.direction.state === 'ready' ? trigger.condition : null} />
+              {directionText ? (
+                <Text testID="sell-trigger-direction" accessibilityLiveRegion="polite"
+                  style={trigger.direction.state === 'ready' ? styles.direction : styles.error}>
+                  {trigger.direction.state === 'ready' ? `감시 조건 · ${directionText}` : directionText}
+                </Text>
+              ) : null}
+            </>
+          )}
           {crossed ? (
             <Text testID="sell-intent-already-met" style={styles.warning}>
               현재가가 매도 기준가를 지났어요. 등록할 때 감시 방향을 다시 확인해요.
@@ -359,14 +383,18 @@ export default function SellIntentForm({
               onChangeText={(value) => patchLeg({ limitPrice: value })}
               keyboardType="decimal-pad"
               placeholder="지정가격 입력"
-              onFieldFocus={onInputFocus}
+              onFieldFocus={(input) => { setPriceField('limit'); onInputFocus?.(input); }}
               onBlur={onInputBlur}
             />
           </View>
         ) : null}
         <View style={styles.group}>
           <Text style={styles.label}>매도 수량</Text>
-          <OrderNumberInput
+          <OrderStepperField
+            unit={stock ? 'share' : 'quantity'}
+            quantityUnit={stock ? undefined : quantityUnit}
+            subject="매도 수량"
+            disabled={pending}
             testID={`${id}-quantity`}
             accessibilityLabel="매도 수량"
             editable={!pending}
@@ -388,6 +416,7 @@ export default function SellIntentForm({
           ) : null}
         </View>
         <OrderRatioControls
+          variant="order"
           testID={`${id}-ratio`}
           label="수량 비율"
           accessibilityLabel="매도 수량 비율, 보유 수량 기준"
@@ -411,7 +440,6 @@ export default function SellIntentForm({
         보유 {holding !== null ? formatDisplayDecimal(holding) : '-'}
         {available !== null ? ` · 매도 가능 ${formatDisplayDecimal(available)}` : ''}
         {reserved !== null && Number(reserved) > 0 ? ` (다른 주문 예약 ${formatDisplayDecimal(reserved)})` : ''}
-        {' · 감시 중에는 수량을 예약하지 않아요'}
       </Text>
       {blockedReason || createBlocked ? (
         <Text testID="sell-intent-blocked" style={styles.error}>{blockedReason ?? createBlocked}</Text>
@@ -443,14 +471,22 @@ export default function SellIntentForm({
           <Text style={styles.helper}>{result.next}</Text>
         </View>
       ) : null}
-      <CTAButton
-        testID="sell-intent-submit"
-        label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 매도 등록'}
-        style={{ backgroundColor: SELL_COLOR }}
-        state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
-        learningHint={learning.locked ? learning.message : null}
-        onPress={submit}
-      />
+      {/* The sticky footer: a watch registration, not a reservation. */}
+      <OrderAsidePortal name="footer">
+        <FooterFigures figures={[
+          { label: '매도 가능', testID: 'sell-intent-available',
+            value: (available ?? holding) !== null ? `${formatDisplayDecimal(available ?? holding)}${stock ? '주' : ` ${quantityUnit}`}`.trim() : '-' },
+          { label: '감시 중 예약', testID: 'sell-intent-reservation', value: '없음', tone: 'muted' },
+        ]} />
+        <CTAButton
+          testID="sell-intent-submit"
+          label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 매도 등록'}
+          style={{ backgroundColor: SELL_COLOR }}
+          state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
+          learningHint={learning.locked ? learning.message : null}
+          onPress={submit}
+        />
+      </OrderAsidePortal>
     </View>
   );
 }
@@ -465,7 +501,6 @@ const styles = {
   warning: { fontSize: 12, lineHeight: 17, color: semantic.warning },
   error: { fontSize: 12, lineHeight: 17, color: semantic.error },
   direction: { fontSize: 13, lineHeight: 19, fontWeight: '600', color: semantic.info },
-  notice: { fontSize: 12, lineHeight: 17, color: semantic.info },
   chip: {
     alignSelf: 'flex-start',
     minHeight: 32,

@@ -105,8 +105,11 @@ describe('order screen warning meaning', () => {
       }] };
       await h.mount(); t.after(h.close); await h.flush();
       assert.doesNotMatch(panelText(h), /운영 중|Season 1|일반 투자/);
+      // 보유 and 대기 are the order screen's tabs (2026-12-24).
+      await h.press('order-tab-holdings'); await h.flush();
+      assert.equal(h.node('account-holdings') !== undefined, true);
       assert.doesNotMatch(text(h.node('account-holdings')), /운영 중|Season 1|일반 투자/);
-      await h.press('holdings-filter-pending');
+      await h.press('order-tab-pending');
       // 통합 대기목록: the order's card (its Spot read is real; wait for it to land).
       for (let i = 0; i < 20 && !h.node(`pending-item-spot_limit-pending-${mode}`); i += 1) await h.flush();
       assert.ok(h.node(`pending-item-spot_limit-pending-${mode}`));

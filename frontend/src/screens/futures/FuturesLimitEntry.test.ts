@@ -63,7 +63,7 @@ for (const direction of ['long', 'short'])
     await h.change('futures-limit-price', direction === 'long' ? '80' : '120');
     await h.press('futures-limit-submit');
     assert.equal(h.requests.length, 0);
-    assert.match(words(h.node('futures-limit-notice')), /^손절가\/익절가 설정을 확인해 주세요\. 손절가는 진입 가격보다/);
+    assert.match(words(h.node('futures-limit-notice')), /^익절\/손절 설정을 확인해 주세요\. 손절가는 진입 가격보다/);
   });
 
 for (const direction of ['long', 'short'])

@@ -19,6 +19,8 @@ import { getSessionGeneration, isCurrentSession } from '../../services/api/sessi
 import { getApiErrorInfo, getErrorMessageFromCode } from '../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../utils/idempotency';
 import { invalidateAfterOrderCreate } from '../../features/tradingAccount/invalidation';
+import { OrderAsidePortal } from '../order/OrderAside';
+import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
 
 /**
  * 지정가 진입 (Futures Limit Entry v1): the screen owns direction, margin mode,
@@ -26,12 +28,14 @@ import { invalidateAfterOrderCreate } from '../../features/tradingAccount/invali
  * 손절가/익절가 plans (sent with the entry, activated on its fill, for their
  * share of the filled quantity) and owns the idempotent submit. `onBusy` holds
  * the screen's inputs while a request or an uncertain result keeps this exact
- * intent.
+ * intent. With `footer` (the futures screen) the main button sits in the
+ * sticky footer under those figures; the notices stay in the form.
  */
-export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, onBusy }: {
+export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, onBusy, footer }: {
   accountId: string; instrumentId: string; unit: string; direction: Direction; marginMode: MarginMode;
   leverage: string; quantity: string; amount: string; limitPrice: string; allowed: boolean; collateralError: string | null;
   onBusy: (busy: boolean) => void;
+  footer?: readonly FooterFigure[];
 }) {
   const learning = useLearningAccess(accountId).gate('allTrading');
   const [collateralAttempted, setCollateralAttempted] = useState(false);
@@ -77,7 +81,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       }
       setCollateralAttempted(false);
       const error = drafts.length ? getDraftTpSlError(drafts, direction, limitPrice) : null;
-      if (error) { setFailure(null); setMessage(`손절가/익절가 설정을 확인해 주세요. ${error}`); return; }
+      if (error) { setFailure(null); setMessage(`익절/손절 설정을 확인해 주세요. ${error}`); return; }
       if (drafts.length && !permission.current.canAttach) { setMessage('현재 손절가/익절가를 함께 등록할 수 없어요. 설정을 지우고 주문해 주세요.'); return; }
       request.current = { instrumentId, direction, marginMode, leverage: Number(leverage), quantity, limitPrice, idempotencyKey: createIdempotencyKey('futures-entry'),
         ...(drafts.length ? { entryTpSl: drafts } : {}) };
@@ -103,6 +107,9 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
     } finally { locked.current = false; if (current()) { setBusy(false); onBusy(!!request.current); } else onBusy(false); }
   };
   const validLimit = /^\d{1,16}(\.\d{1,8})?$/.test(limitPrice.trim()) && Number(limitPrice) > 0;
+  const cta = <CTAButton testID="futures-limit-submit" label={uncertain ? '동일 진입 요청 확인' : `${direction === 'long' ? '롱(Long)' : '숏(Short)'} 지정가 진입`}
+    style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
+    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-limit-entry">
     <Text style={styles.hint}>접수 시 초기 증거금과 예상 수수료를 예약해요.</Text>
     {planCapability?.enabled || drafts.length ? (
@@ -126,9 +133,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
         />
       </View>
     ) : null}
-    <CTAButton testID="futures-limit-submit" label={uncertain ? '동일 진입 요청 확인' : `${direction === 'long' ? '롱(Long)' : '숏(Short)'} 지정가 진입`}
-      style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-      learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />
+    {footer ? <OrderAsidePortal name="footer"><FooterFigures figures={footer} />{cta}</OrderAsidePortal> : cta}
     {shownMessage ? failure ? <ErrorNotice testID="futures-limit-notice" error={failure} message={shownMessage} style={styles.text} /> : <Text testID="futures-limit-notice" style={styles.text} accessibilityLiveRegion="polite">{shownMessage}</Text> : null}
   </View>;
 }

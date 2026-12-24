@@ -56,7 +56,11 @@ describe('Conditional BUY', () => {
       await h.press('conditional-execution-limit');
       await h.input('conditional-limit-price', '68500');
       await h.input('conditional-size', '2');
-      assert.match(text(h), /감시 중에는 금액을 예약하지 않아요/);
+      // The general notes are in the 감시가격 ⓘ sheet (2026-12-24), not in the form.
+      assert.equal(h.node('conditional-watch-notice') === undefined, true);
+      await h.press('conditional-trigger-price-info');
+      assert.match(panelText(h.node('conditional-watch-notice')), /감시 중에는 금액을 예약하지 않아요/);
+      await h.press('conditional-trigger-price-info-sheet-close');
       await h.press('conditional-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       assert.equal(h.requests[0].url, `/trading-accounts/${accountId}/conditional-buy-orders`);

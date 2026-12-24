@@ -23,7 +23,7 @@ async function addPlans(h:any){
 for(const account of ['general','season'])test(`${account} BUY Limit sends 손절가/익절가 plans only with create; the quote is unchanged`,async t=>{
  const h=inlineTradingHarness();h.accountId=account;h.positions[account]='0';h.entryTpSlList=plans(account);h.reduced=true;
  await h.mount();t.after(h.close);await h.selectOrderType('limit');await h.input(TEST_IDS.order.limitPriceInput,'700');await h.input(TEST_IDS.order.quantityInput,'100');
- assert.equal(h.node('order-tp-sl-button').props.label,'손절가/익절가 설정');
+ assert.equal(h.node('order-tp-sl-button').props.label,'익절/손절 설정');
  await addPlans(h);
  assert.equal([h.node('order-tp-sl-button-summary')?.props.children].flat().join(''),'익절 1건 · 손절 1건');
  await h.press(TEST_IDS.order.executeSubmit);await h.flush();assert.equal(h.requests.length,2);

@@ -37,10 +37,12 @@ export default function MarketStack() {
         options={({ theme, route }) => ({ title: '종목 상세', headerTitleStyle: theme.fonts.heavy,
           ...(route.params.returnTab ? { headerBackTitle: '뒤로', headerBackButtonDisplayMode: 'minimal' as const } : {}) })}
       />
+      {/* The order screens draw their own fixed header (back, the asset, its
+          price and the 주문 / 보유 / 대기 tabs) and hide the tab bar (MainTabs). */}
       <Stack.Screen
         name="Order"
         component={OrderScreen}
-        options={({ theme }) => ({ title: '주문', headerTitleStyle: theme.fonts.heavy })}
+        options={({ theme }) => ({ title: '주문', headerTitleStyle: theme.fonts.heavy, headerShown: false })}
       />
       {/* A futures contract's detail is the asset detail's screen (2026-10-20):
           the same title and heavy font. The order screen keeps its own. */}
@@ -49,7 +51,7 @@ export default function MarketStack() {
         component={FuturesDetailScreen}
         options={({ theme }) => ({ title: '종목 상세', headerTitleStyle: theme.fonts.heavy })}
       />
-      <Stack.Screen name="Futures" component={FuturesScreen} options={{ title: '암호화폐 선물' }} />
+      <Stack.Screen name="Futures" component={FuturesScreen} options={{ title: '암호화폐 선물', headerShown: false }} />
     </Stack.Navigator>
   );
 }

@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import { Text, View, useWindowDimensions, type StyleProp, type TextStyle, type View as ViewType } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
-import { financial } from '../../theme/financialColors';
-import ActionPressable from '../../components/common/ActionPressable';
-import type { SpotHoldingDisplay } from '../../features/position/assetDisplay';
-import { getPositionAssetDisplay } from '../../features/position/assetDisplay';
-import { formatMoneyDecimal } from '../../utils/format';
-import { fitFontSize, formatEnteredAmount, type OrderSummaryBadge } from './stockOrderSummary';
+import { fitFontSize, type OrderSummaryBadge } from './stockOrderSummary';
+import { useOrderTones } from './orderTones';
 
 /**
- * The stock order card's right column (A-2 시안): label/value rows that stay
- * readable in a narrow column. A row whose label and value do not fit side by
- * side puts the value on its own line, right-aligned; nothing is cut.
+ * Label/value rows of the stock order form's 예상 주문 that stay readable in a
+ * narrow column. A row whose label and value do not fit side by side puts the
+ * value on its own line, right-aligned; nothing is cut.
  */
 export function SummaryRow({ label, value, testID, emphasis = false, muted = false, valueStyle, valueTestIDs }: {
   label: string;
@@ -60,8 +56,9 @@ export function OrderSummaryCard({ targetRef, badge, rows, fee, total, after, ch
   after: { label: string; value: string; testID: string; short?: boolean } | null;
   children?: React.ReactNode;
 }) {
+  const tones = useOrderTones();
   return (
-    <View style={styles.summaryCard} testID="order-indicative-preview">
+    <View style={[styles.summaryCard, { borderTopColor: tones.divider }]} testID="order-indicative-preview">
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle}>예상 주문</Text>
         {badge ? (
@@ -79,53 +76,6 @@ export function OrderSummaryCard({ targetRef, badge, rows, fee, total, after, ch
     </View>
   );
 }
-
-/** 내 보유: the current holding of this order's account, from the holdings read. */
-export function HoldingSummaryCard({ state, position, onRetry, figuresRef, children }: {
-  state: 'loading' | 'error' | 'ready';
-  position: (SpotHoldingDisplay & { averageCost: string; currencyCode: string }) | null;
-  onRetry?: () => void;
-  /** The beginner guide's 'asset-holdings' target: 보유 수량, 평균단가, 평가손익. */
-  figuresRef?: React.Ref<ViewType>;
-  /** The holding's own actions (손절가/익절가) under its figures. */
-  children?: React.ReactNode;
-}) {
-  const display = position ? getPositionAssetDisplay(position) : null;
-  return (
-    <View style={styles.holdingCard} testID="order-holding-summary">
-      <Text style={styles.cardTitle}>내 보유</Text>
-      {state === 'loading' ? (
-        <Text style={styles.stateText}>보유 정보를 확인하는 중이에요.</Text>
-      ) : state === 'error' ? (
-        <>
-          <Text style={styles.errorText}>보유 정보를 불러오지 못했어요.</Text>
-          {onRetry ? (
-            <ActionPressable testID="order-holding-retry" accessibilityRole="button" onPress={onRetry} style={styles.retry}>
-              <Text style={styles.retryText}>다시 시도</Text>
-            </ActionPressable>
-          ) : null}
-        </>
-      ) : !position || !display ? (
-        <Text testID="order-holding-empty" style={styles.stateText}>보유하고 있지 않아요.</Text>
-      ) : (
-        <View ref={figuresRef} collapsable={false} style={styles.figures} testID="order-holding-figures">
-          <SummaryRow testID="order-holding-quantity" label="보유 수량" value={`${formatEnteredAmount(position.quantity, null)}주`} />
-          <SummaryRow testID="order-holding-average" label="평균단가" value={formatMoneyDecimal(position.averageCost, position.currencyCode)} />
-          <SummaryRow testID="order-holding-pnl" label="평가손익" value={[display.pnl, display.returnRate]}
-            valueTestIDs={['order-holding-pnl-value', 'order-holding-return']} valueStyle={DIRECTION[display.direction]} />
-          {display.notice ? <Text style={styles.noticeText}>{display.notice}</Text> : null}
-        </View>
-      )}
-      {children}
-    </View>
-  );
-}
-
-const DIRECTION = {
-  rise: { color: financial.rise },
-  fall: { color: financial.fall },
-  neutral: { color: semantic.text },
-} as const;
 
 const BADGE_TONE = {
   warning: { color: semantic.warning, backgroundColor: semantic.warningSurface },
@@ -178,26 +128,12 @@ export const styles = {
   },
   divider: { height: 1, backgroundColor: semantic.border, marginVertical: 2 },
   amounts: { gap: 8, minWidth: 0 },
-  figures: { gap: 8, minWidth: 0 },
+  // Open (2026-12-24): a thin rule above, no box.
   summaryCard: {
     gap: 8,
     minWidth: 0,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.surface,
-  },
-  holdingCard: {
-    gap: 8,
-    minWidth: 0,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: semantic.raised,
+    paddingTop: 12,
+    borderTopWidth: 1,
   },
   stateText: { fontSize: 12, lineHeight: 18, color: semantic.secondary },
-  errorText: { fontSize: 12, lineHeight: 18, color: semantic.error },
-  noticeText: { fontSize: 11, lineHeight: 16, color: semantic.warning, textAlign: 'right' },
-  retry: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  retryText: { fontSize: 12, fontWeight: '600', color: semantic.info },
 } as const;

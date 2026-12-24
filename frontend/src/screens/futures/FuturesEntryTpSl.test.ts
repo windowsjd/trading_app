@@ -32,7 +32,8 @@ test('a pending Short limit entry takes plans by share of its fill: take-profit 
   h.entryTpSlEntry = (id: string) => entryDto(id);
   await h.start(); t.after(h.close);
   await h.view('pending');
-  assert.equal(h.node('pending-item-futures_limit-entry-tp-sl').props.label, '손절가/익절가 설정');
+  // One title for every 익절/손절 button of the order screens (2026-12-24).
+  assert.equal(h.node('pending-item-futures_limit-entry-tp-sl').props.label, '익절/손절 설정');
   await h.press('pending-item-futures_limit-entry-tp-sl');
   assert.equal(words(h.node('tp-sl-entry-summary')), '선물 지정가 Short 37x · 100 USD');
   assert.equal(words(h.node('tp-sl-entry-quantity')), '체결 예정 수량 1 BTC');

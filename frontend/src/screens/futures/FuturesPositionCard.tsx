@@ -11,6 +11,7 @@ import { formatAssetPrice, formatMoneyDecimal } from '../../utils/format';
 import CTAButton from '../../components/common/CTAButton';
 import ActionPressable from '../../components/common/ActionPressable';
 import FuturesDirectionBadge from '../../components/tradingAccount/FuturesDirectionBadge';
+import { useOrderTones } from '../order/orderTones';
 
 type Props = { position: FuturesPosition; evaluatedAt: string; now: number;
   disabled: boolean; capabilities: FuturesCapabilities;
@@ -24,21 +25,25 @@ type Props = { position: FuturesPosition; evaluatedAt: string; now: number;
   onClose: () => void };
 
 /**
- * One open futures position: what it is (side, contract, margin mode,
- * leverage), how it performs on Mark, its size, prices and estimated closing
- * fee, and its two actions side by side — 손절가/익절가 설정 and 포지션 종료,
- * each in its own bottom sheet over this screen. A liquidation price is
- * individual to an isolated position only. Its top (name and side, PnL,
- * 수익률) opens the trade form for this contract and direction, where an
- * order adds to it; reducing it stays in 포지션 종료.
+ * One open futures position, as an open row of the 포지션 tab (2026-12-24):
+ * what it is (contract, side, margin mode and leverage), how it performs on
+ * Mark (미실현 손익, 수익률), then 3×2 figures — 포지션 규모, 기준 초기 증거금,
+ * 예상 종료 수수료 / 평균 진입가, 평가 기준가, 예상 청산가 — and its two
+ * actions side by side: 익절/손절 설정 and 포지션 종료, each in its own bottom
+ * sheet over this screen. A liquidation price is individual to an isolated
+ * position only: a Cross position reads 해당 없음 and points at the shared
+ * collateral. Its top (name and side, PnL, 수익률) opens the 주문 tab for this
+ * contract and direction, where an order adds to it; reducing it stays in
+ * 포지션 종료.
  */
 export default function FuturesPositionCard({ position: p, evaluatedAt, now,
   disabled, capabilities, onTrade, tpSlSummary, onTpSl, onClose }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const guide = useQuestGuide();
+  const tones = useOrderTones();
   const stacked = width / fontScale < 300;
-  // Entry | Mark | Liq. read as one row on phones; narrow screens use two columns.
-  const columns = stacked ? 1 : width < 360 ? 2 : 3;
+  // 3×2 on phones (the row takes the full width); two columns at large fonts.
+  const columns = stacked ? 2 : 3;
   const display = getFuturesPositionDisplay(futuresHolding(p), evaluatedAt, now);
   const price = (value: string | null | undefined) => value == null ? '-'
     : formatAssetPrice(value, 'USD', p.instrument.underlying.displayPriceDecimals);
@@ -66,7 +71,8 @@ export default function FuturesPositionCard({ position: p, evaluatedAt, now,
       </View>
     </View>
   </>;
-  return <View ref={guide?.active?.positionId === p.id ? questGuideTarget('futures-position') : undefined} collapsable={false} style={styles.card} testID={`futures-position-${p.id}`}>
+  return <View ref={guide?.active?.positionId === p.id ? questGuideTarget('futures-position') : undefined} collapsable={false}
+    style={[styles.card, { borderBottomColor: tones.divider }]} testID={`futures-position-${p.id}`}>
     {onTrade ? (
       <ActionPressable testID={`futures-position-${p.id}-trade`} accessibilityRole="button"
         accessibilityLabel={`${display.name} ${directionName} 포지션, 미실현 손익 ${display.pnl}, 수익률 ${display.roi}`}
@@ -84,12 +90,12 @@ export default function FuturesPositionCard({ position: p, evaluatedAt, now,
         value={display.fresh ? formatMoneyDecimal(p.risk?.estimatedCloseFee, 'USD') : '-'} />
       <Metric columns={columns} label="평균 진입가" value={price(p.averageEntryPrice)} />
       <Metric columns={columns} label="평가 기준가" value={display.fresh ? price(p.markPrice) : '-'} />
-      {isolated ? (
-        <Metric columns={columns} label="예상 청산가" value={display.fresh && p.risk
+      {/* Cross positions share one collateral: no individual price is made up. */}
+      <Metric columns={columns} label="예상 청산가" testID={`futures-position-${p.id}-liquidation`} value={!isolated ? '해당 없음'
+        : display.fresh && p.risk
           ? p.risk.liquidationPrice === null ? '양수 가격 범위 내 없음' : price(p.risk.liquidationPrice) : '-'} />
-      ) : null}
     </View>
-    {isolated ? null : <Text style={styles.caption}>선물 USD 지갑의 공동 담보를 사용합니다. 교차 담보와 청산 위험은 공동 평가 영역에서 확인해주세요.</Text>}
+    {isolated ? null : <Text style={styles.caption}>선물 USD 지갑의 공동 담보를 사용합니다. 교차 담보와 청산 위험은 아래 교차(Cross) 공동 담보에서 확인해주세요.</Text>}
     {tpSlSummary ? (
       <Text testID={`futures-position-${p.id}-protection-summary`} style={styles.summary}>{`${TP_SL_TITLE} · ${tpSlSummary}`}</Text>
     ) : null}
@@ -104,12 +110,13 @@ export default function FuturesPositionCard({ position: p, evaluatedAt, now,
 }
 
 /** Fixed columns keep a short last row aligned with the rows above it. */
-const COLUMN_WIDTH = { 1: '100%', 2: '46%', 3: '30%' } as const;
-function Metric({ label, value, columns, testID }: { label: string; value: string; columns: 1 | 2 | 3; testID?: string }) {
+const COLUMN_WIDTH = { 2: '46%', 3: '30%' } as const;
+function Metric({ label, value, columns, testID }: { label: string; value: string; columns: 2 | 3; testID?: string }) {
   return <View style={[styles.metric, { width: COLUMN_WIDTH[columns] }]}><Text style={styles.caption}>{label}</Text><Text testID={testID} selectable style={styles.value}>{value}</Text></View>;
 }
 const styles = StyleSheet.create({
-  card: { minWidth: 0, padding: 14, gap: 12, borderRadius: 12, borderWidth: 1, borderColor: semantic.border, backgroundColor: semantic.surface },
+  // An open row: a thin rule under it, no card border.
+  card: { minWidth: 0, paddingVertical: 16, gap: 12, borderBottomWidth: 1 },
   // The pressable top keeps the card's own spacing (the press ink reaches its edges).
   top: { minWidth: 0, gap: 12, borderRadius: 8 },
   header: { minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4 },
@@ -121,11 +128,11 @@ const styles = StyleSheet.create({
   // 수익률 keeps the right edge, also on its own line under a long PnL.
   end: { flexGrow: 1, alignItems: 'flex-end' },
   right: { textAlign: 'right' },
-  pnl: { fontSize: 22, lineHeight: 31, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 10 },
+  pnl: { fontSize: 20, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 12 },
   metric: { minWidth: 0, gap: 2 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  value: { fontSize: 15, lineHeight: 22, color: semantic.text, fontVariant: ['tabular-nums'] },
+  value: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: semantic.text, fontVariant: ['tabular-nums'] },
   notice: { fontSize: 12, lineHeight: 19, color: semantic.warning },
   summary: { fontSize: 13, lineHeight: 19, fontWeight: '600', color: semantic.secondary },
   actions: { flexDirection: 'row', gap: 8 },

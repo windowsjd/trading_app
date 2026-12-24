@@ -23,6 +23,11 @@ import { getSessionGeneration, isCurrentSession } from '../../services/api/sessi
 import { getApiErrorInfo, getErrorMessageFromCode } from '../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../utils/idempotency';
 import { formatAssetPrice } from '../../utils/format';
+import { OrderAsidePortal, useOrderPriceTarget } from '../order/OrderAside';
+import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
+import TriggerDirectionChoice from '../order/TriggerDirectionChoice';
+import TriggerPriceLabel from '../order/TriggerPriceLabel';
+import { FUTURES_TRIGGER_PRICE_HELP } from '../../features/conditional/triggerPriceHelp';
 import {
   TRIGGER_DIRECTION_LABEL,
   getTriggerDirectionText,
@@ -31,6 +36,9 @@ import {
   triggerDirectionChangedText,
   type TriggerDirection,
 } from '../../features/conditional/autoDirection';
+
+/** A conditional entry is a watch: registering it reserves no collateral. */
+const WATCH_NOTICE = '등록할 때는 담보를 예약하지 않습니다.';
 
 /**
  * The 조건주문 draft the screen keeps (reset with the contract or method).
@@ -77,6 +85,16 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
   disabled: boolean;
   onInputFocus?: (input: View | null) => void; onInputBlur?: () => void;
 }) {
+  // A tapped book row fills the price field last focused: 감시가격 by default,
+  // the post-trigger 지정가 once that field was focused (and while it exists).
+  const [bookField, setBookField] = useState<'trigger' | 'limit'>('trigger');
+  const limitField = bookField === 'limit' && draft.executionType === 'limit';
+  useOrderPriceTarget(disabled ? null : {
+    label: limitField ? '발동 시 지정가격' : '감시가격',
+    fill: (value) => onChange(limitField
+      ? { ...draft, limitPrice: value }
+      : { ...draft, triggerPrice: value, triggerCondition: decided(value, lastPrice) }),
+  });
   const live = resolveTriggerDirection(draft.triggerPrice, lastPrice);
   const liveCondition = live.state === 'ready' ? live.condition : null;
   // A watch price typed while Last was unknown is decided once Last arrives.
@@ -87,11 +105,17 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
   const directionText = getTriggerDirectionText(direction, draft.triggerPrice, 'USD', LAST);
   return <View style={styles.fields} testID="futures-conditional-fields">
     <View style={styles.group}>
-      <Text style={styles.label}>감시가격 (USD) · 선물 Last 기준</Text>
+      {/* The general note (a watch reserves nothing) reads in the ⓘ sheet; reasons that block stay inline below. */}
+      <TriggerPriceLabel side="buy" currency="USD" basis="선물 Last 기준" testID="futures-conditional-trigger-price"
+        help={FUTURES_TRIGGER_PRICE_HELP} notices={[{ text: WATCH_NOTICE, testID: 'futures-conditional-watch-notice' }]} />
       <OrderNumberInput accessibilityLabel="선물 조건주문 감시가격" testID="futures-conditional-trigger-price" value={draft.triggerPrice}
         onChangeText={(triggerPrice) => onChange({ ...draft, triggerPrice, triggerCondition: decided(triggerPrice, lastPrice) })}
         editable={!disabled} keyboardType="decimal-pad"
-        placeholder="감시가격 입력" style={styles.input} onFieldFocus={onInputFocus} onBlur={onInputBlur} />
+        placeholder="감시가격 입력" style={styles.input}
+        onFieldFocus={(input) => { setBookField('trigger'); onInputFocus?.(input); }} onBlur={onInputBlur} />
+      {/* 이상/이하 is decided from the watch price and the fresh Last: shown, never chosen. */}
+      <TriggerDirectionChoice testID="futures-conditional-trigger-auto" readOnly
+        value={direction.state === 'ready' ? direction.condition : null} />
       {directionText ? (
         <Text testID="futures-conditional-trigger-direction" accessibilityLiveRegion="polite"
           style={direction.state === 'ready' ? styles.direction : styles.error}>
@@ -114,7 +138,8 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
         <Text style={styles.label}>주문가격 · 지정가 (USD)</Text>
         <OrderNumberInput accessibilityLabel="선물 조건주문 지정가" testID="futures-conditional-limit-price" value={draft.limitPrice}
           onChangeText={(limitPrice) => onChange({ ...draft, limitPrice })} editable={!disabled} keyboardType="decimal-pad"
-          placeholder="지정가 입력" style={styles.input} onFieldFocus={onInputFocus} onBlur={onInputBlur} />
+          placeholder="지정가 입력" style={styles.input}
+          onFieldFocus={(input) => { setBookField('limit'); onInputFocus?.(input); }} onBlur={onInputBlur} />
       </View>
     ) : null}
   </View>;
@@ -127,12 +152,15 @@ export function FuturesConditionalFields({ draft, onChange, lastPrice, disabled,
  * the existing Futures services check collateral when the order is created.
  * Before sending, the decided 이상/이하 is checked against the latest Last;
  * when it no longer holds it is decided again and the user confirms again.
+ * With `footer` (the futures screen) the main button sits in the sticky
+ * footer under those figures; the summary and notices stay in the form.
  */
-export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, onBusy }: {
+export default function FuturesConditionalEntryForm({ accountId, instrumentId, direction, marginMode, leverage, quantity, draft, onDraftChange, lastPrice, displayDecimals, allowed, onBusy, footer }: {
   accountId: string; instrumentId: string; direction: Direction; marginMode: MarginMode; leverage: string; quantity: string;
   draft: FuturesConditionalDraft; onDraftChange: (update: (draft: FuturesConditionalDraft) => FuturesConditionalDraft) => void;
   lastPrice: string | null; displayDecimals: number | null; allowed: boolean;
   onBusy: (busy: boolean) => void;
+  footer?: readonly FooterFigure[];
 }) {
   const learning = useLearningAccess(accountId).gate('allTrading');
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
@@ -212,13 +240,16 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
   const action = limit
     ? `${validPrice(draft.limitPrice) ? `${price(draft.limitPrice)}로 ` : ''}${side} 지정가 주문을 접수합니다.`
     : `${side} 시장가 진입을 시도합니다.`;
+  const cta = <CTAButton testID="futures-conditional-submit" label={uncertain ? '동일 조건주문 요청 확인' : `${side} 조건주문 등록`}
+    style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
+    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())}
+    state={busy ? 'loading' : uncertain || ready ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-conditional-entry">
     <Text style={styles.summary} testID="futures-conditional-summary">
       {validPrice(draft.triggerPrice) && condition
         ? `선물 Last가 ${price(draft.triggerPrice)} ${TRIGGER_BECOMES[condition]} 되면 ${action}`
         : '감시가격을 입력하면 발동 조건을 확인할 수 있습니다.'}
     </Text>
-    <Text style={styles.hint}>등록할 때는 담보를 예약하지 않습니다.</Text>
     {crossed ? (
       <Text testID="futures-conditional-already-met" accessibilityLiveRegion="polite" style={styles.warning}>
         선물 Last가 감시가격을 지났어요. 등록할 때 감시 방향을 다시 확인해요.
@@ -229,10 +260,7 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
         {directionNotice.text}
       </Text>
     ) : null}
-    <CTAButton testID="futures-conditional-submit" label={uncertain ? '동일 조건주문 요청 확인' : `${side} 조건주문 등록`}
-      style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-      learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(() => void submit())}
-      state={busy ? 'loading' : uncertain || ready ? 'enabled' : 'disabled'} />
+    {footer ? <OrderAsidePortal name="footer"><FooterFigures figures={footer} />{cta}</OrderAsidePortal> : cta}
     {message ? failure ? <ErrorNotice error={failure} message={message} /> : <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text> : null}
   </View>;
 }
@@ -262,7 +290,6 @@ const styles = StyleSheet.create({
   input: { ...orderInputStyle },
   summary: { color: semantic.text, fontSize: 14, lineHeight: 21, fontWeight: '600', flexShrink: 1 },
   text: { color: semantic.text, fontSize: 14, flexShrink: 1 },
-  hint: { color: semantic.secondary, fontSize: 12, lineHeight: 18, flexShrink: 1 },
   error: { color: semantic.error, fontSize: 12, lineHeight: 18, flexShrink: 1 },
   warning: { color: semantic.warning, fontSize: 12, lineHeight: 18, flexShrink: 1 },
   direction: { color: semantic.info, fontSize: 13, lineHeight: 19, fontWeight: '600', flexShrink: 1 },

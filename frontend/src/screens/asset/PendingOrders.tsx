@@ -35,7 +35,8 @@ import TpSlButton from '../../features/conditional/tpsl/TpSlButton';
 import TpSlSheet, { type TpSlTarget } from '../../features/conditional/tpsl/TpSlSheet';
 import PendingFuturesAndProtections from './PendingFuturesAndProtections';
 import PendingOrderEditSheet from './PendingOrderEditSheet';
-import PendingHistory from './PendingHistory';
+import PendingHistory, { inPendingScope, type PendingScope } from './PendingHistory';
+import { useOrderTones } from '../order/orderTones';
 
 type Props = {
   accountId: string;
@@ -46,10 +47,11 @@ type Props = {
   /**
    * `futures` (the futures screen, 2026-11-06): Futures limit and conditional
    * entries, Futures stop-loss/take-profit, the plans of Futures entries and
-   * Futures OCO protections only — no Spot source is read. Every other screen
-   * keeps the whole list (`all`).
+   * Futures OCO protections only — no Spot source is read. `spot` (the stock /
+   * crypto Spot order screen's 대기 tab, 2026-12-24): the other way round, no
+   * Futures source is read. Every other screen keeps the whole list (`all`).
    */
-  scope?: 'all' | 'futures';
+  scope?: PendingScope;
 };
 
 /**
@@ -83,6 +85,7 @@ const SOURCE_LABEL = {
 } as const;
 type Source = keyof typeof SOURCE_LABEL;
 const FUTURES_SOURCES: readonly Source[] = ['futuresLimits', 'futuresWatches', 'futuresTpSl', 'plans'];
+const SPOT_SOURCES: readonly Source[] = ['spot', 'buys', 'sellConditions', 'sellProtections', 'plans'];
 
 function useAppActive() {
   const [state, setState] = useState<AppStateStatus>(AppState.currentState);
@@ -113,6 +116,8 @@ function scoped<T extends { tradingAccountId: string }>(query: UseQueryResult<T>
 
 function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: Props) {
   const futuresOnly = scope === 'futures';
+  const spotOnly = scope === 'spot';
+  const tones = useOrderTones();
   const client = useQueryClient();
   const active = useAppActive();
   // Live rows are followed closely; an empty source only looks for rows added elsewhere (another
@@ -121,18 +126,20 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
   const common = { refetchOnMount: 'always' as const, refetchIntervalInBackground: false };
   // The futures screen reads no Spot source at all (it shows none of them).
   const spotRead = { ...common, enabled: !futuresOnly };
+  // The stock / Spot order screen reads no Futures source (it shows none of them).
+  const futuresRead = { ...common, enabled: !spotOnly };
   const spot = useQuery({ queryKey: QUERY_KEYS.tradingAccount.pendingOrders(accountId), queryFn: () => getAccountPendingOrders(accountId, getTradingAccountOrders), refetchInterval: (query) => every(query.state.data), ...spotRead });
   const buys = useQuery({ queryKey: QUERY_KEYS.tradingAccount.conditionalBuy.open(accountId), queryFn: ({ signal }) => getOpenConditionalBuyOrders(accountId, getConditionalBuyOrders, signal), refetchInterval: (query) => every(query.state.data), ...spotRead });
   const sellConditions = useQuery({ queryKey: QUERY_KEYS.tradingAccount.conditionalSell.open(accountId, 'condition'), queryFn: ({ signal }) => getOpenConditionalSellOrders(accountId, 'condition', getConditionalSellOrders, signal), refetchInterval: (query) => every(query.state.data), ...spotRead });
   const sellProtections = useQuery({ queryKey: QUERY_KEYS.tradingAccount.conditionalSell.open(accountId, 'protection'), queryFn: ({ signal }) => getOpenConditionalSellOrders(accountId, 'protection', getConditionalSellOrders, signal), refetchInterval: (query) => every(query.state.data), ...spotRead });
-  const futuresLimits = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.pending(accountId), queryFn: ({ signal }) => getFuturesLimitOrders(accountId, signal), refetchInterval: (query) => every(query.state.data), ...common, retry: false });
-  const futuresWatches = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.conditionalEntries(accountId, 'open'), queryFn: ({ signal }) => getFuturesConditionalEntries(accountId, 'open', signal), refetchInterval: (query) => every(query.state.data), ...common, retry: false });
-  const futuresTpSl = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.tpSl(accountId, 'open'), queryFn: ({ signal }) => getFuturesTpSlSettings(accountId, 'open', signal), refetchInterval: (query) => every(query.state.data), ...common, retry: false });
+  const futuresLimits = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.pending(accountId), queryFn: ({ signal }) => getFuturesLimitOrders(accountId, signal), refetchInterval: (query) => every(query.state.data), ...futuresRead, retry: false });
+  const futuresWatches = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.conditionalEntries(accountId, 'open'), queryFn: ({ signal }) => getFuturesConditionalEntries(accountId, 'open', signal), refetchInterval: (query) => every(query.state.data), ...futuresRead, retry: false });
+  const futuresTpSl = useQuery({ queryKey: QUERY_KEYS.tradingAccount.futures.tpSl(accountId, 'open'), queryFn: ({ signal }) => getFuturesTpSlSettings(accountId, 'open', signal), refetchInterval: (query) => every(query.state.data), ...futuresRead, retry: false });
   const plans = useQuery({ queryKey: QUERY_KEYS.tradingAccount.entryTpSl.list(accountId, 'open'), queryFn: ({ signal }) => getAccountEntryTpSlPlans(accountId, 'open', signal), refetchInterval: (query) => every(query.state.data), ...common, retry: false });
   // Live whole-position OCO protections (registration retired 2026-10-16) keep their own section.
   const oco = useQuery({ queryKey: QUERY_KEYS.tradingAccount.protections.pending(accountId), queryFn: ({ signal }) => getPendingProtections(accountId, signal), refetchOnMount: 'always', retry: false });
   const queries: Record<Source, UseQueryResult<{ tradingAccountId: string }>> = { spot, buys, sellConditions, sellProtections, futuresLimits, futuresWatches, futuresTpSl, plans };
-  const sources = futuresOnly ? FUTURES_SOURCES : (Object.keys(queries) as Source[]);
+  const sources = futuresOnly ? FUTURES_SOURCES : spotOnly ? SPOT_SOURCES : (Object.keys(queries) as Source[]);
 
   const spotData = scoped(spot, accountId);
   const buysData = scoped(buys, accountId);
@@ -144,7 +151,7 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
   const plansData = scoped(plans, accountId);
   const ocoData = oco.data?.tradingAccountId === accountId && 'groups' in oco.data ? oco.data : null;
   const liveOcoGroups = ocoData?.groups.filter((group) => (group.status === 'holding' || group.status === 'active')
-    && (!futuresOnly || group.domain === 'futures')) ?? [];
+    && inPendingScope(scope, group.domain)) ?? [];
   // An entry order a live OCO protects keeps its sizing: no change offered (the server refuses it).
   const ocoProtectedOrderIds = new Set(liveOcoGroups.flatMap((group) => [group.parentOrderId, group.parentFuturesOrderId].filter((id): id is string => !!id)));
   const items = buildPendingItems(futuresOnly ? {
@@ -153,6 +160,15 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
     futuresTpSl: futuresTpSlData?.settings,
     // Plans waiting for a Futures entry's fill (never a Spot entry's).
     entryPlans: plansData?.plans.filter((plan) => plan.domain === 'futures'),
+    ocoProtectedOrderIds,
+  } : spotOnly ? {
+    spotOrders: spotData?.items,
+    conditionalBuys: buysData?.conditionalOrders,
+    conditionalBuyLimitAvailable: buysData?.capabilities.canUseLimit,
+    conditionalSells: [...(conditionsData?.conditionalOrders ?? []), ...(protectionsData?.conditionalOrders ?? [])],
+    conditionalSellLimitAvailable: conditionsData?.capabilities.condition?.canUseLimit,
+    // Plans waiting for a Spot entry's fill (never a Futures entry's).
+    entryPlans: plansData?.plans.filter((plan) => plan.domain !== 'futures'),
     ocoProtectedOrderIds,
   } : {
     spotOrders: spotData?.items,
@@ -266,7 +282,7 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
         <Text style={styles.count} testID="pending-count">대기 {items.length}건</Text>
       ) : null}
       {items.map((item) => (
-        <PendingCard key={item.key} item={item} busy={busy === item.key} locked={busy !== null}
+        <PendingCard key={item.key} item={item} divider={tones.divider} busy={busy === item.key} locked={busy !== null}
           confirming={confirming === item.key} failure={failure?.key === item.key ? failure.error : null}
           onEdit={() => { setNotice(null); setEditing(item); }}
           onCancel={() => setConfirming(item.key)} onKeep={() => setConfirming(null)} onConfirm={() => void cancel(item)}
@@ -284,7 +300,7 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
       {liveOco ? (
         <View style={styles.legacy} testID="pending-legacy-oco">
           <PendingFuturesAndProtections accountId={accountId} focused={isFocused} seasonUi={seasonUi} protections
-            domain={futuresOnly ? 'futures' : undefined} />
+            domain={futuresOnly ? 'futures' : spotOnly ? 'spot' : undefined} />
         </View>
       ) : null}
       <ActionPressable testID="pending-history-toggle" accessibilityRole="button" accessibilityState={{ expanded: history }} aria-expanded={history}
@@ -300,8 +316,10 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
 
 const TONE = { buy: financial.buy, sell: financial.sell, long: financial.buy, short: financial.sell } as const;
 
-function PendingCard({ item, busy, locked, confirming, failure, onEdit, onCancel, onKeep, onConfirm, planSummary, onPlans }: {
+function PendingCard({ item, divider, busy, locked, confirming, failure, onEdit, onCancel, onKeep, onConfirm, planSummary, onPlans }: {
   item: PendingItem;
+  /** The open list's thin rule between rows. */
+  divider: string;
   busy: boolean;
   locked: boolean;
   confirming: boolean;
@@ -315,7 +333,7 @@ function PendingCard({ item, busy, locked, confirming, failure, onEdit, onCancel
 }) {
   const id = `pending-item-${item.key.replace(':', '-')}`;
   return (
-    <View style={styles.card} testID={id}>
+    <View style={[styles.card, { borderBottomColor: divider }]} testID={id}>
       <View style={styles.top}>
         <Text style={styles.name}>{item.assetName}</Text>
         <Text style={styles.badge} testID={`${id}-type`}>{item.typeLabel}</Text>
@@ -372,13 +390,14 @@ function PendingCard({ item, busy, locked, confirming, failure, onEdit, onCancel
 
 // Plain objects: loaded by harnesses with minimal native mocks.
 const styles = {
-  list: { gap: 10, minWidth: 0 },
-  count: { fontSize: 12, lineHeight: 17, color: semantic.muted },
-  notice: { fontSize: 13, lineHeight: 19, color: semantic.success },
-  failure: { gap: 6 },
+  list: { gap: 0, minWidth: 0 },
+  count: { fontSize: 12, lineHeight: 17, color: semantic.muted, paddingBottom: 4 },
+  notice: { fontSize: 13, lineHeight: 19, color: semantic.success, paddingBottom: 8 },
+  failure: { gap: 6, paddingBottom: 10 },
   retry: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: semantic.border, borderRadius: 8, backgroundColor: semantic.raised },
   retryText: { fontSize: 13, color: semantic.secondary },
-  card: { backgroundColor: semantic.surface, borderWidth: 1, borderColor: semantic.border, borderRadius: 12, padding: 14, gap: 8, minWidth: 0 },
+  // Open rows (2026-12-24): no card border, a thin rule under each row.
+  card: { borderBottomWidth: 1, paddingVertical: 14, gap: 8, minWidth: 0 },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, minWidth: 0 },
   name: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: semantic.text, flexShrink: 1, minWidth: 0 },
   badge: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: semantic.secondary, flexShrink: 0, maxWidth: '45%', textAlign: 'right' },
@@ -391,16 +410,16 @@ const styles = {
   value: { fontSize: 14, lineHeight: 20, color: semantic.text, flexShrink: 1, minWidth: 0 },
   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary, flexShrink: 1 },
   error: { fontSize: 12, lineHeight: 17, color: semantic.error },
-  confirm: { gap: 8, borderRadius: 10, padding: 12, backgroundColor: semantic.raised },
+  confirm: { gap: 8, borderRadius: 8, padding: 12, backgroundColor: semantic.raised },
   confirmText: { fontSize: 13, lineHeight: 19, color: semantic.text, flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 8 },
-  action: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  neutral: { borderColor: semantic.border, backgroundColor: semantic.raised },
-  danger: { borderColor: semantic.error, backgroundColor: semantic.raised },
+  action: { flex: 1, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  neutral: { backgroundColor: semantic.raised },
+  danger: { backgroundColor: semantic.errorSurface },
   disabled: { opacity: 0.5 },
   actionText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: semantic.text, textAlign: 'center' },
   dangerText: { color: semantic.error },
-  legacy: { gap: 10 },
-  historyToggle: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  legacy: { gap: 10, paddingTop: 12 },
+  historyToggle: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 4 },
   historyText: { fontSize: 14, color: semantic.secondary },
 } as const;

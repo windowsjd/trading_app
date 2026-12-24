@@ -123,11 +123,13 @@ for (const width of [320, 360, 390]) {
     const h = inlineTradingHarness(); h.dimensions = { width, height: 700, fontScale: 2 };
     await h.mount(); t.after(h.close);
     const row = h.node('asset-trading-columns');
-    assert.equal(row.props.style[0].flexDirection, 'row');
-    assert.ok(!row.props.style.some((style: any) => style?.flexDirection === 'column'));
+    assert.equal(flatten(row.props.style).flexDirection, 'row');
     assert.ok(h.node('asset-order-column'));
     assert.ok(h.node('asset-price-column'));
-    assert.ok(h.node('order-quantity-slider'));
+    // The ratio slider left the order form (2026-12-24): −/+ steppers and 25–100% chips.
+    assert.equal(h.node('order-quantity-slider') === undefined, true);
+    assert.equal(h.node('order-quantity-input-stepper') !== undefined, true);
+    assert.equal(h.node('order-ratio-100') !== undefined, true);
     const amount = h.node('order-quantity-input');
     assert.match(amount.props.accessibilityLabel, /매수 금액/);
     assert.match(amount.props.placeholder, /매수 금액/);
@@ -145,22 +147,23 @@ for (const width of [320, 360, 390]) {
     assert.equal(h.node('order-limit-price-input').props.value, '0.000000123456789');
   });
 
-  test(`${width}px limit buy keeps the quote column beside the order inputs and its 손절가/익절가 button`, async (t) => {
+  test(`${width}px limit buy keeps the quote column beside the order inputs and its 익절/손절 설정 button`, async (t) => {
     const h = inlineTradingHarness(); h.dimensions = { width, height: 700, fontScale: 1.5 };
     h.entryTpSlList = { tradingAccountId: 'general', capabilities: { spot: { enabled: true, canCreate: true }, futures: { enabled: false, canCreate: false },
       canCancel: true, maxPendingPerAccount: 30, maxPerEntry: 10 }, entry: null, plans: [], pagination: { limit: 100, offset: 0, total: 0, returned: 0, nextOffset: null } };
     await h.mount(); t.after(h.close);
     const columns = () => {
       const row = h.node('asset-trading-columns');
-      return { row: flatten(row.props.style).flexDirection, stacked: row.props.style.some((style: any) => style?.flexDirection === 'column'),
+      return { row: flatten(row.props.style).flexDirection,
         price: ((style) => `${style.flex}/${style.flexBasis ?? '-'}`)(flatten(h.node('asset-price-column').props.style)),
+        order: flatten(h.node('asset-order-column').props.style).flex,
         book: h.node('asset-order-book') !== undefined };
     };
-    // The quote column keeps its flex share (never collapsed to a stacked `auto` basis).
-    const sideBySide = { row: 'row', stacked: false, price: '1/-', book: true };
+    // The book keeps its 38% share beside the 62% form (never collapsed to a stacked `auto` basis).
+    const sideBySide = { row: 'row', price: '38/-', order: 62, book: true };
     assert.deepEqual(columns(), sideBySide, 'market buy');
     await h.selectOrderType('limit');
-    // The 손절가/익절가 button appears for a limit buy and is no reason to move the book.
+    // The 익절/손절 설정 button appears for a limit buy and is no reason to move the book.
     assert.equal(h.node('order-tp-sl-button') !== undefined, true);
     assert.deepEqual(columns(), sideBySide, 'limit buy');
     await h.press('asset-detail-sell-button');
@@ -174,7 +177,7 @@ for (const width of [320, 360, 390]) {
 test('wide Order also keeps the trading and quote columns', async (t) => {
   const h = inlineTradingHarness(); h.dimensions = { width: 800, height: 900, fontScale: 1 };
   await h.mount(); t.after(h.close);
-  assert.equal(h.node('asset-trading-columns').props.style[0].flexDirection, 'row');
+  assert.equal(flatten(h.node('asset-trading-columns').props.style).flexDirection, 'row');
 });
 
 test('financial roles stay distinct from neutral roles in the actual palettes', () => {

@@ -1,5 +1,11 @@
 # Trading UI browser regression
 
+2026-12-24 주문 화면 통합 개편: `orderScreenRevampBrowser.cjs` (`ORDER_REVAMP_QUICK=1`, 출력 `ORDER_REVAMP_OUTPUT`)가
+`tradingFixture.jsx`(국내 주식·긴 값·미국 주식·암호화폐 현물·긴 이름)와 `futuresFixture.jsx`(포지션 없음·격리·교차)를 320/360/390/430px ×
+Light/Dark × 글꼴 1/2배 464화면으로 검사한다 — 헤더·밑줄 탭·고정 하단, 호가 38%/폼 62%와 접기, 주문 외 탭에서 하단 숨김·본문 전체 폭,
+탭 이동 후 입력 유지, 글자 잘림·겹침·가로 스크롤·숫자 중간 줄바꿈 없음(강제 넘침·줄바꿈 음성 대조). 이전 배치를 가정하는
+`stockOrderBrowser.cjs`·`futuresOrderLayoutBrowser.cjs`(두 열 주식 카드, 시세 접기, 보유가 주문 아래, 비율 슬라이더)는 이 개편 뒤로 갱신되지 않았다.
+
 2026-11-13 추가(공통: `NODE_PATH=<playwright@1.56·esbuild@0.25 설치 위치>/node_modules BROWSER_EXECUTABLE_PATH=<chrome-headless-shell>`;
 한글 글꼴은 `fonts-nanum`의 `NanumBarunGothic.ttf` — 이 Chromium 1243의 글꼴 검사기는 `NanumGothic.ttf`를 거부한다):
 - `signupConsentBrowser.cjs` (`SIGNUP_CONSENT_FONT`, 출력 `SIGNUP_CONSENT_OUTPUT`): 실제 SignupScreen·LegalDocumentScreen을

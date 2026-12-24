@@ -16,35 +16,47 @@ type H = ReturnType<typeof futuresHarness>;
 const flat = (style: unknown): Record<string, unknown> =>
   Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : (style as Record<string, unknown>) || {};
 const text = (h: H, id: string) => [h.node(id)?.props.children].flat().join('');
+const words = (node: any) => [node?.props.children].flat(Infinity).filter((part: unknown) => typeof part === 'string').join('');
 const slider = (h: H, id = 'futures-amount-slider') =>
   h.renderer.root.findAll((n: any) => n.type === 'input' && n.props['data-testid'] === id)[0];
 const ids = (node: any) => node.children.filter((child: any) => typeof child !== 'string').map((child: any) => child.props.testID);
 const contains = (h: H, parent: string, child: string) =>
   h.node(parent).findAll((n: any) => typeof n.type === 'string' && n.props.testID === child).length;
+// The sticky footer's figures (2026-12-24): 가용 증거금 · 예상 증거금 · 예상 청산가.
+const figure = (h: H, id: string) => text(h, `${id}-value`);
+const footer = (h: H) => ['futures-available-collateral', 'futures-footer-margin', 'futures-footer-liquidation'].map((id) => figure(h, id));
+const pressed = (h: H) => [25, 50, 75, 100].filter((ratio) => h.node(`futures-ratio-${ratio}`).props['aria-pressed'] === true);
 
-test('the form and the book sit side by side on every phone width; the lists stay full width', async t => {
+test('the book (38%) sits left of the form (62%) on every phone width; folded, the form takes the whole width', async t => {
   for (const dimensions of [{ width: 320, height: 640, fontScale: 2 }, { width: 360, height: 760, fontScale: 1.5 }, { width: 430, height: 932, fontScale: 1 }]) {
     const h = futuresHarness({ dimensions });
     await h.start(); t.after(h.close);
     const row = h.node('futures-trading-columns');
     assert.equal(flat(row.props.style).flexDirection, 'row', `${dimensions.width}/${dimensions.fontScale}`);
-    assert.deepEqual(ids(row), ['futures-trade', 'futures-price-column']);
-    assert.equal(contains(h, 'futures-price-column', 'futures-order-book-card'), 1, 'the book is the right column');
+    assert.deepEqual(ids(row), ['futures-price-column', 'futures-trade']);
+    assert.deepEqual([flat(h.node('futures-price-column').props.style).flex, flat(h.node('futures-trade').props.style).flex], [38, 62]);
+    assert.equal(contains(h, 'futures-price-column', 'futures-order-book-card'), 1, 'the book is the left column');
     assert.equal(contains(h, 'futures-trade', 'futures-order-book-card'), 0);
-    assert.equal(contains(h, 'futures-trading-columns', 'futures-lists'), 0, 'futures-lists');
-    // The book keeps its collapse toggle and Futures Last row.
+    assert.equal(h.node('futures-lists') === undefined, true, 'the positions are on their own tab');
+    // The header keeps the book's collapse toggle; the book its Futures Last row.
     assert.equal(h.node('futures-order-book-toggle').props.accessibilityState.expanded, true);
     assert.equal(h.node('futures-order-book-last') !== undefined, true);
+    await h.press('futures-order-book-toggle');
+    assert.equal(flat(h.node('futures-price-column').props.style).display, 'none');
+    assert.equal(flat(h.node('futures-trade').props.style).flex, 1, 'one full-width column');
+    assert.equal(h.node('futures-order-book-card') === undefined, true);
   }
 });
 
-test('removed copy: the book note and the 시장가 price box; 주문가능 shows the free collateral in USD', async t => {
+test('removed copy: the book note and the 시장가 price box; the footer\'s 가용 증거금 shows the free collateral in USD', async t => {
   const h = futuresHarness();
   await h.start(); t.after(h.close);
   assert.doesNotMatch(h.text(), /바이낸스 USDⓈ-M 실제 호가입니다/);
   assert.doesNotMatch(h.text(), /시장가 · 선물 Last 기준 체결/);
   assert.doesNotMatch(h.text(), /가격 \(USD\)/);
-  assert.equal(text(h, 'futures-available-collateral'), '주문가능 9,995 USD');
+  assert.equal(figure(h, 'futures-available-collateral'), '$9,995');
+  assert.equal(h.node('futures-available-collateral').props.accessibilityLabel, '가용 증거금 $9,995');
+  assert.equal(/주문가능 /.test(h.text()), false, 'no second 주문가능 line in the form');
   assert.equal(h.node('futures-amount').props.placeholder, 'USD 금액');
   assert.match(h.text(), /주문 금액 \(USD\)/);
   // No separate wallet card repeats it; no Last/Mark row over the form (the book keeps the price).
@@ -52,22 +64,23 @@ test('removed copy: the book note and the 시장가 price box; 주문가능 show
   assert.equal(h.node('futures-last-price') === undefined && h.node('futures-mark-price') === undefined, true);
   const unknown = futuresHarness({ freeCollateral: null });
   await unknown.start(); t.after(unknown.close);
-  assert.equal(text(unknown, 'futures-available-collateral'), '주문가능 평가 대기');
+  assert.equal(figure(unknown, 'futures-available-collateral'), '평가 대기');
 });
 
 test('50 means $50 of BTC: the quantity is the amount over Futures Last, rounded down to 8 decimals', async t => {
   const h = futuresHarness();
   await h.start(); t.after(h.close);
   await h.amount('50');
-  assert.deepEqual(h.node('futures-amount-estimate').children.map((n: any) => n.props.children),
-    ['예상 수량 0.49019607 BTC', '예상 증거금 $50', '예상 수수료 $0.05', '예상 청산가 -']);
-  // 10x isolated long computes pre-entry liquidation price; cross stays '-' (shared collateral).
+  // 예상 수량 and 예상 수수료 under the amount; 예상 증거금 and 예상 청산가 in the footer.
+  const lines = () => h.node('futures-amount-estimate').children.map((n: any) => n.props.children);
+  assert.deepEqual(lines(), ['예상 수량 0.49019607 BTC', '예상 수수료 $0.05']);
+  assert.deepEqual(footer(h), ['$9,995', '$50', '-']);
+  // 10x isolated long computes pre-entry liquidation price; Cross has none (shared collateral).
   await h.setLeverage(10);
-  assert.deepEqual(h.node('futures-amount-estimate').children.map((n: any) => n.props.children),
-    ['예상 수량 0.49019607 BTC', '예상 증거금 $5', '예상 수수료 $0.05', '예상 청산가 $92.35']);
+  assert.deepEqual(lines(), ['예상 수량 0.49019607 BTC', '예상 수수료 $0.05']);
+  assert.deepEqual(footer(h), ['$9,995', '$5', '$92.35']);
   await h.choose('교차(Cross)');
-  assert.deepEqual(h.node('futures-amount-estimate').children.map((n: any) => n.props.children),
-    ['예상 수량 0.49019607 BTC', '예상 증거금 $5', '예상 수수료 $0.05', '예상 청산가 -']);
+  assert.deepEqual(footer(h), ['$9,995', '$5', '해당 없음']);
   await h.choose('격리(Isolated)');
   await h.setLeverage(1);
   await h.press('futures-submit');
@@ -103,22 +116,18 @@ test('ratios: 25–100% of what the collateral carries after margin and fee, syn
   for (const [ratio, amount] of [['25', '2483.77'], ['50', '4967.54'], ['75', '7451.31'], ['100', '9935.08']] as const) {
     await h.press(`futures-ratio-${ratio}`);
     assert.equal(h.node('futures-amount').props.value, amount, ratio);
-    assert.equal(text(h, 'futures-amount-ratio'), `${ratio}%`);
-    assert.equal(h.node(`futures-ratio-${ratio}`).props['aria-pressed'], true);
-    assert.equal(slider(h).props.value, Number(ratio));
+    assert.deepEqual(pressed(h), [Number(ratio)], ratio);
   }
+  // The order form has the four chips only: no ratio slider (2026-12-24).
+  assert.equal(slider(h) === undefined, true);
   assert.equal(h.node('futures-collateral-insufficient') === undefined, true, '100% fits');
   assert.equal(h.node('futures-submit').props.state, 'enabled');
-  // The slider writes the amount; a typed amount moves the ratio.
-  await (async () => { const { act } = require('react-test-renderer'); await act(async () => slider(h).props.onChange({ currentTarget: { valueAsNumber: 40 } })); })();
-  assert.equal(h.node('futures-amount').props.value, '3974.03');
+  // A typed amount equal to a ratio's is not that quick ratio.
   await h.amount('4967.54');
-  assert.equal(text(h, 'futures-amount-ratio'), '50%');
-  assert.equal(h.node('futures-ratio-50').props['aria-pressed'], false, 'a typed amount is not a quick ratio');
+  assert.deepEqual(pressed(h), [], 'a typed amount is not a quick ratio');
   // 10x: 9995 / 0.101 = 98960.39…, less headroom → 98465.59; the amount stays.
   await h.setLeverage(10);
   assert.equal(h.node('futures-amount').props.value, '4967.54');
-  assert.equal(text(h, 'futures-amount-ratio'), '5%');
   await h.press('futures-ratio-100');
   assert.equal(h.node('futures-amount').props.value, '98465.59');
   await h.press('futures-submit');
@@ -178,11 +187,11 @@ test('a new 100x isolated long that would start under maintenance on Mark is ref
   assert.equal(h.node('futures-submit').props.state, 'enabled');
 });
 
-test('an unknown fee rate leaves the slider unavailable with its reason; a typed amount still goes to the server', async t => {
+test('an unknown fee rate leaves the quick ratios unavailable with their reason; a typed amount still goes to the server', async t => {
   const h = futuresHarness();
   h.feeFailure = new Error('fee policy unavailable');
   await h.start(); t.after(h.close);
-  assert.equal(slider(h).props.disabled, true);
+  assert.equal([25, 50, 75, 100].every((ratio) => h.node(`futures-ratio-${ratio}`).props.disabled === true), true);
   await h.press('futures-ratio-25');
   assert.equal(text(h, 'futures-ratio-message'), '수수료 정보를 확인할 수 없어 비율을 계산할 수 없습니다.');
   assert.equal(h.node('futures-amount').props.value, '');
@@ -198,7 +207,8 @@ test('the trade form only enters: no 수량 감소/전량 종료 there (포지�
     assert.equal(h.node(removed) === undefined, true, removed);
   assert.equal(h.node('futures-amount').props.accessibilityLabel, '추가 금액 (USD)');
   assert.equal(h.node('futures-submit').props.label, '롱(Long) 수량 추가');
-  // The card's 포지션 종료 keeps the reduce/close (its own tests cover the sheet).
+  // The card's 포지션 종료 (on the 포지션 tab) keeps the reduce/close (its own tests cover the sheet).
+  await h.view('positions');
   assert.equal(h.node('futures-position-A:position-close').props.label, '포지션 종료');
 });
 
@@ -209,7 +219,8 @@ test('increase uses the collateral like an entry; the form follows the held posi
   assert.equal(h.node('futures-direction') !== undefined && h.node('futures-leverage-select') !== undefined, true);
   await h.choose('숏(Short)');
   assert.equal(h.leverage(), '37x');
-  assert.equal(text(h, 'futures-available-collateral'), '주문가능 9,995 USD');
+  assert.equal(figure(h, 'futures-available-collateral'), '$9,995');
+  assert.equal(figure(h, 'futures-footer-liquidation'), '해당 없음', 'a Cross add has no individual liquidation price');
   assert.equal(h.node('futures-amount').props.accessibilityLabel, '추가 금액 (USD)');
   await h.press('futures-ratio-25');
   assert.notEqual(h.node('futures-amount').props.value, '');
@@ -333,13 +344,16 @@ test('a position card\'s top opens its contract and direction in the form, never
   await h.selectInstrument('hype');
   await h.amount('77');
   // The short card (hedge, 10x) of BTC: the form switches to BTC 숏 with the short's terms.
+  await h.view('positions');
   await h.press('futures-position-A:hedge-trade');
   assert.equal(h.requests.length, 0, 'the tap orders nothing');
+  assert.equal(h.node('futures-tab-order').props.accessibilityState.selected, true, 'back on the 주문 tab');
   assert.equal(h.node('futures-amount').props.value, '', 'another contract\'s amount never carries over');
   assert.equal(h.node('futures-direction-short').props['aria-selected'] ?? h.node('futures-direction-short').props.accessibilityState?.selected, true);
   assert.equal(h.leverage(), '10x');
   assert.match(text(h, 'futures-position-add-hint'), /보유 숏 포지션에 추가/);
   // The long card: same contract, its own direction and leverage.
+  await h.view('positions');
   await h.press('futures-position-A:position-trade');
   assert.equal(h.leverage(), '100x');
   assert.match(text(h, 'futures-position-add-hint'), /보유 롱 포지션에 추가/);
@@ -351,8 +365,10 @@ test('leverage: unified single sheet with presets and direct 1–100 slider/inpu
   const h = futuresHarness();
   await h.start(); t.after(h.close);
   assert.equal(h.leverage(), '1x');
-  // Margin mode and leverage share one compact 2-column row.
+  // `[격리 · 1x ▾] [주문 유형 ▾]` share one row; the sheet holds margin mode and leverage.
   assert.equal(flat(h.node('futures-margin-leverage-row').props.style).flexDirection, 'row');
+  assert.deepEqual([words(h.node('futures-margin-value')), h.leverage()], ['격리', '1x']);
+  assert.equal(contains(h, 'futures-margin-leverage-row', 'order-type-select'), 1, '주문 유형 on the same row');
   await h.press('futures-leverage-select');
   layoutSheets(h.renderer);
   for (const value of [1, 2, 3, 5, 10, 25, 50, 100]) assert.equal(h.node(`futures-leverage-option-${value}`) !== undefined, true, String(value));
@@ -403,10 +419,15 @@ test('leverage: unified single sheet with presets and direct 1–100 slider/inpu
   assert.equal(h.requests[0].body.leverage, 37);
 });
 
-test('증거금 모드 ⓘ explains 격리 and 교차 only in its help sheet; the switch is unchanged', async t => {
+test('증거금 모드 is in the 증거금 · 레버리지 sheet; its ⓘ explains 격리 and 교차 only in its help sheet', async t => {
   const h = futuresHarness();
   await h.start(); t.after(h.close);
   assert.doesNotMatch(h.text(), /교차 포지션이 선물 지갑의 담보를 함께 사용하는 방식입니다/);
+  assert.equal(h.node('futures-margin-mode') === undefined, true, 'no separate switch on the form');
+  await h.press('futures-leverage-select');
+  layoutSheets(h.renderer);
+  assert.equal(contains(h, 'futures-leverage-sheet', 'futures-margin-mode'), 1, 'margin mode in the one sheet');
+  assert.equal(contains(h, 'futures-leverage-sheet', 'futures-leverage-option-2'), 1, 'with the leverage presets');
   const info = h.node('futures-margin-info');
   assert.equal(info.props.accessibilityLabel, '증거금 모드 설명');
   assert.equal(info.props.hitSlop, 10, 'a small mark with a 44pt target');
@@ -414,13 +435,17 @@ test('증거금 모드 ⓘ explains 격리 and 교차 only in its help sheet; th
   // The approved beginner wording (option A), word for word.
   assert.match(text(h, 'futures-margin-info-body') + h.text(), /이 포지션에 사용할 증거금을 따로 정해두는 방식입니다\. 다른 교차 포지션과 담보를 공유하지 않습니다\./);
   assert.match(h.text(), /여러 교차 포지션이 선물 지갑의 담보를 함께 사용하는 방식입니다\. 한 포지션의 손익이 다른 교차 포지션에도 영향을 줄 수 있습니다\./);
+  await h.press('futures-margin-info-sheet-close');
   await h.choose('교차(Cross)');
+  // Switched in the sheet at once (as before), shown on the trigger.
+  assert.equal(words(h.node('futures-margin-value')), '교차');
+  await h.press('futures-leverage-sheet-close');
   await h.amount('102');
   await h.press('futures-submit');
   assert.equal(h.requests[0].body.marginMode, 'cross');
 });
 
-test('a clear 409 refusal shows its reason under the button, ends loading and allows an edited retry', async t => {
+test('a clear 409 refusal shows its reason in the form, ends loading and allows an edited retry', async t => {
   const h = futuresHarness();
   await h.start(); t.after(h.close);
   await h.amount('102');
@@ -433,7 +458,9 @@ test('a clear 409 refusal shows its reason under the button, ends loading and al
   h.gate.resolve(); await h.flush(); h.gate = null;
   assert.equal(h.node('futures-submit').props.state, 'enabled', 'the button is usable again');
   assert.equal(text(h, 'futures-order-notice'), COLLATERAL_SHORT);
-  assert.equal(h.text().indexOf('"testID":"futures-submit"') < h.text().indexOf('"testID":"futures-order-notice"'), true, 'under the button');
+  // The reason reads in the form, over the sticky footer's button (2026-12-24).
+  assert.equal(contains(h, 'futures-trade', 'futures-order-notice'), 1, 'in the form');
+  assert.equal(contains(h, 'futures-footer', 'futures-submit'), 1, 'the button in the footer');
   assert.equal(h.node('futures-retry') === undefined, true, 'a refusal is not an unknown result');
   assert.equal(h.node('futures-amount').props.editable, true);
   // Editing clears the refusal; the next order is a new request.
@@ -490,8 +517,7 @@ test('another contract starts without the previous amount or ratio', async t => 
   assert.notEqual(h.node('futures-amount').props.value, '');
   await h.selectInstrument('hype');
   assert.equal(h.node('futures-amount').props.value, '');
-  assert.equal(text(h, 'futures-amount-ratio'), '0%');
-  assert.equal(h.node('futures-ratio-50').props['aria-pressed'], false);
+  assert.deepEqual(pressed(h), [], 'no quick ratio carries over');
 });
 
 test('large fonts in the narrow column: 롱/숏 segment labels keep Long/Short as spoken names', async t => {
@@ -509,14 +535,20 @@ test('large fonts in the narrow column: 롱/숏 segment labels keep Long/Short a
   assert.deepEqual(labels(wide), [['롱(Long)', '롱(Long)'], ['숏(Short)', '숏(Short)']]);
 });
 
-test('margin mode and leverage stay 1-row on normal phones and stack cleanly when order column is narrow or scaled', async t => {
+test('[격리 · 10x ▾] [주문 유형 ▾] stay 1-row on normal phones and stack cleanly when the order column is narrow or scaled', async t => {
   const normal = futuresHarness({ dimensions: { width: 390, height: 844, fontScale: 1 } });
   await normal.start(); t.after(normal.close);
   assert.equal(flat(normal.node('futures-margin-leverage-row').props.style).flexDirection, 'row');
+  // 360dp beside the book still fits one line at 1x; folded, 320dp does too.
+  const common = futuresHarness({ dimensions: { width: 360, height: 760, fontScale: 1 } });
+  await common.start(); t.after(common.close);
+  assert.equal(flat(common.node('futures-margin-leverage-row').props.style).flexDirection, 'row');
 
   const narrowPhone = futuresHarness({ dimensions: { width: 320, height: 700, fontScale: 1 } });
   await narrowPhone.start(); t.after(narrowPhone.close);
   assert.equal(flat(narrowPhone.node('futures-margin-leverage-row').props.style).flexDirection, 'column');
+  await narrowPhone.press('futures-order-book-toggle');
+  assert.equal(flat(narrowPhone.node('futures-margin-leverage-row').props.style).flexDirection, 'row', 'the whole width fits');
 
   const scaled = futuresHarness({ dimensions: { width: 360, height: 760, fontScale: 1.5 } });
   await scaled.start(); t.after(scaled.close);
@@ -641,16 +673,18 @@ test('delayed positions read publishes no old ROI, liquidation, mark or cross me
   }
   assert.equal(pending.cross.metrics === null, true);
   assert.equal(pending.collateral.freeCollateral === null, true);
-  assert.equal(text(h, 'futures-position-A:position-roi'), '-');
-  assert.equal(text(h, 'futures-available-collateral'), '주문가능 평가 대기');
+  assert.equal(figure(h, 'futures-available-collateral'), '평가 대기');
   assert.equal(h.node('futures-leverage-sheet').props.pointerEvents, 'none');
+  await h.view('positions');
+  assert.equal(text(h, 'futures-position-A:position-roi'), '-');
   assert.equal(h.requests.length, 1);
   h.readGate.resolve();
   await h.flush();
   assert.equal(snapshot().positions[0].roi, '-50');
   assert.equal(snapshot().positions[0].risk.liquidationPrice, '98.6');
   assert.equal(text(h, 'futures-position-A:position-roi'), '-50.00%');
-  assert.equal(text(h, 'futures-available-collateral'), '주문가능 9,996 USD');
+  await h.view('order');
+  assert.equal(figure(h, 'futures-available-collateral'), '$9,996');
 });
 
 test('a failed positions refresh hides the financial snapshot and recovers from the next server read', async t => {
@@ -669,6 +703,83 @@ test('a failed positions refresh hides the financial snapshot and recovers from 
   await act(async () => { await h.client.refetchQueries({ queryKey: positionsKey }); });
   await h.flush();
   assert.equal(h.leverage(), '50x');
+  await h.view('positions');
   assert.equal(text(h, 'futures-position-A:position-roi'), '-50.00%');
   assert.equal(h.requests.length, 1);
+});
+
+test('− / + step the USD amount by 10 (the typed cents kept), never to 0 or below; the form validates it as typed', async t => {
+  const h = futuresHarness();
+  await h.start(); t.after(h.close);
+  assert.equal(h.node('futures-amount-decrease').props.disabled, true, 'nothing to decrease');
+  await h.press('futures-amount-increase');
+  assert.equal(h.node('futures-amount').props.value, '10');
+  await h.amount('51.25');
+  await h.press('futures-ratio-25');
+  await h.press('futures-amount-increase');
+  assert.equal(h.node('futures-amount').props.value, '2493.77', '25% then +10');
+  assert.deepEqual(pressed(h), [], 'a stepped amount is not the quick ratio');
+  await h.amount('51.25');
+  await h.press('futures-amount-decrease');
+  assert.equal(h.node('futures-amount').props.value, '41.25');
+  assert.equal(h.node('futures-amount-increase').props.accessibilityLabel, '주문 금액 10 USD 늘리기');
+  await h.amount('5');
+  assert.equal(h.node('futures-amount-decrease').props.disabled, true, '5 − 10 would not stay above zero');
+  await h.press('futures-amount-increase');
+  await h.press('futures-submit');
+  assert.equal(h.requests[0].body.quantity, '0.14705882', '15 USD over Futures Last 102');
+});
+
+test('a tapped book row fills the 진입 지정가 (exact price), the 조건주문 field last focused, never a 시장가 order', async t => {
+  const book = { assetId: 'btc', priceUnit: 'USDT', quantityUnit: 'BTC', marketLabel: 'BTC / USDT 무기한',
+    asks: [{ price: '102.5', quantity: '1.25' }], bids: [{ price: '101.48765432', quantity: '0.5' }],
+    capturedAt: new Date().toISOString(), effectiveAt: null };
+  const h = futuresHarness();
+  h.orderBookState = { latestOrderBook: book, statusMessage: null };
+  await h.start(); t.after(h.close);
+  // 시장가: the rows are not buttons.
+  assert.equal(h.node('asset-order-book-bids-1').props.onPress === undefined, true);
+  await h.selectMethod('limit');
+  assert.match(h.node('asset-order-book-bids-1').props.accessibilityHint, /진입 지정가에 이 가격을 입력합니다/);
+  await h.press('asset-order-book-bids-1');
+  assert.equal(h.node('futures-limit-price').props.value, '101.48765432', 'the raw price, never the display rounding');
+  await h.selectMethod('conditional');
+  await h.press('asset-order-book-asks-1');
+  assert.equal(h.node('futures-conditional-trigger-price').props.value, '102.5', '감시가격 by default');
+  await h.press('futures-conditional-execution-limit');
+  // Focusing the field (the screen's keyboard scroll waits a frame: a still one here).
+  const frames = { request: globalThis.requestAnimationFrame, cancel: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = (() => 0) as any;
+  globalThis.cancelAnimationFrame = (() => undefined) as any;
+  t.after(() => { globalThis.requestAnimationFrame = frames.request; globalThis.cancelAnimationFrame = frames.cancel; });
+  await act(async () => h.node('futures-conditional-limit-price').props.onFocus?.({}));
+  await h.press('asset-order-book-bids-1');
+  assert.equal(h.node('futures-conditional-limit-price').props.value, '101.48765432', 'the focused 발동 시 지정가격');
+  assert.equal(h.node('futures-conditional-trigger-price').props.value, '102.5');
+  // A stale or reconnecting book offers no rows to tap.
+  h.orderBookState = { latestOrderBook: book, statusMessage: '실시간 호가 연결을 복구하고 있습니다.' };
+  await h.update();
+  assert.equal(h.node('asset-order-book-bids-1') === undefined || h.node('asset-order-book-bids-1').props.onPress === undefined, true);
+  assert.equal(h.requests.length, 0, 'a fill never orders');
+});
+
+test('the 25/50/75/100% chips beside the book become two rows of two at large fonts, and still size the amount', async t => {
+  const h = futuresHarness({ dimensions: { width: 320, height: 700, fontScale: 2 } });
+  await h.start(); t.after(h.close);
+  const row = () => {
+    for (let node = h.node('futures-ratio-25'); node; node = node.parent)
+      if (typeof node.type === 'string' && node.props.onLayout) return node;
+    throw new Error('the chips row measures itself');
+  };
+  const wraps = () => flat(row().props.style).flexWrap === 'wrap';
+  assert.equal(wraps(), false, 'one row before the first layout');
+  // 320dp beside the 38% book: a 172 row; "100%" at 2x needs 2.4em × 26 + 4 = 66.4 a chip.
+  await act(async () => row().props.onLayout({ nativeEvent: { layout: { width: 172 } } }));
+  assert.equal(wraps(), true);
+  assert.deepEqual([25, 50, 75, 100].map((p) => flat(h.node(`futures-ratio-${p}`).props.style).flexBasis), ['40%', '40%', '40%', '40%']);
+  // Folded (the form takes the row): four fit again.
+  await act(async () => row().props.onLayout({ nativeEvent: { layout: { width: 288 } } }));
+  assert.equal(wraps(), false);
+  await h.press('futures-ratio-50');
+  assert.equal(h.node('futures-ratio-50').props['aria-pressed'], true);
 });

@@ -46,14 +46,18 @@ import { formatCurrency, formatDisplayDecimal } from '../../utils/format';
 import ActionPressable from '../../components/common/ActionPressable';
 import OrderNumberInput, { orderInputStyle } from './OrderNumberInput';
 import OrderRatioControls from './OrderRatioControls';
+import OrderStepperField from './OrderStepperField';
 import TriggerDirectionChoice from './TriggerDirectionChoice';
 import TriggerPriceLabel from './TriggerPriceLabel';
+import { OrderAsidePortal, useOrderPriceTarget } from './OrderAside';
+import { FooterFigures } from './TradingFrame';
 
 type LearningGate = { allowed: boolean; locked: boolean; message: string | null; guard: (work: () => void) => void };
 
 type Request = { accountId: string; epoch: number; body: ConditionalBuyCreateDto };
 
 const UNCERTAIN_CREATE = '등록 결과를 확인하지 못했어요. 대기 목록의 조건주문을 먼저 확인해 주세요. 같은 내용으로 다시 누르면 중복 없이 다시 확인해요.';
+export const BUY_WATCH_NOTICE = '감시 중에는 금액을 예약하지 않아요. 발동할 때 주문 가능 금액으로 다시 확인해요.';
 
 /**
  * New Conditional BUY (KRX/US stocks, crypto Spot). The watch price and the
@@ -117,6 +121,9 @@ export default function ConditionalBuyForm({
   const [executionType, setExecutionType] = useState<ConditionalBuyExecutionType>('market');
   const [limitPrice, setLimitPrice] = useState('');
   const [size, setSize] = useState('');
+  // Which price an order-book tap types: the watch price unless the user is
+  // on the post-trigger limit price.
+  const [priceField, setPriceField] = useState<'trigger' | 'limit'>('trigger');
   // The pick that produced `size` (kept only while it still does).
   const [chosenRatio, setChosenRatio] = useState<number | null>(null);
   const [ratioNotice, setRatioNotice] = useState<string | null>(null);
@@ -225,6 +232,11 @@ export default function ConditionalBuyForm({
     edit(() => setSize(next));
     setChosenRatio(ratio);
   };
+  const bookField = executionType === 'limit' ? priceField : 'trigger';
+  useOrderPriceTarget(pending ? null : {
+    label: bookField === 'limit' ? '발동 시 지정가격' : '감시가격',
+    fill: (value) => edit(() => (bookField === 'limit' ? setLimitPrice(value) : setTriggerPrice(value))),
+  });
   // A replayed create returns the watch as it is NOW (it may have triggered,
   // ordered, filled or ended since): the server's state decides the copy.
   const result = registered ? getConditionalBuyResultNotice(registered) : null;
@@ -262,7 +274,10 @@ export default function ConditionalBuyForm({
   return (
     <View style={styles.form} testID="conditional-buy-form">
       <View style={styles.group}>
-        <TriggerPriceLabel side="buy" currency={currency} testID="conditional-trigger-price" />
+        <TriggerPriceLabel side="buy" currency={currency} testID="conditional-trigger-price" notices={[
+          ...(manual ? [{ text: OFF_SESSION_REGISTRATION_NOTICE, testID: 'conditional-off-session-notice' }] : []),
+          { text: BUY_WATCH_NOTICE, testID: 'conditional-watch-notice' },
+        ]} />
         <OrderNumberInput
           testID="conditional-trigger-price"
           accessibilityLabel={`감시가격 ${currency}`}
@@ -272,12 +287,12 @@ export default function ConditionalBuyForm({
           onChangeText={(value) => edit(() => setTriggerPrice(value))}
           keyboardType="decimal-pad"
           placeholder="감시가격 입력"
-          onFieldFocus={onInputFocus}
+          onFieldFocus={(input) => { setPriceField('trigger'); onInputFocus?.(input); }}
           onBlur={onInputBlur}
         />
         {manual ? (
           <>
-            <Text testID="conditional-off-session-notice" style={styles.notice}>{OFF_SESSION_REGISTRATION_NOTICE}</Text>
+            <Text style={styles.label}>감시 방향 · 정규장 외 시간이라 직접 선택해요</Text>
             <TriggerDirectionChoice
               testID="conditional-trigger"
               value={chosenCondition}
@@ -312,12 +327,19 @@ export default function ConditionalBuyForm({
               </ActionPressable>
             ) : null}
           </>
-        ) : directionText ? (
-          <Text testID="conditional-trigger-direction" accessibilityLiveRegion="polite"
-            style={trigger.direction.state === 'ready' ? styles.direction : styles.error}>
-            {trigger.direction.state === 'ready' ? `감시 조건 · ${directionText}` : directionText}
-          </Text>
-        ) : null}
+        ) : (
+          <>
+            <Text style={styles.label}>감시 방향 · 현재가 기준 자동</Text>
+            <TriggerDirectionChoice testID="conditional-trigger-auto" readOnly
+              value={trigger.direction.state === 'ready' ? trigger.condition : null} />
+            {directionText ? (
+              <Text testID="conditional-trigger-direction" accessibilityLiveRegion="polite"
+                style={trigger.direction.state === 'ready' ? styles.direction : styles.error}>
+                {trigger.direction.state === 'ready' ? `감시 조건 · ${directionText}` : directionText}
+              </Text>
+            ) : null}
+          </>
+        )}
         {crossed ? (
           <Text testID="conditional-already-met" style={styles.warning}>
             현재가가 감시가격을 지났어요. 등록할 때 감시 방향을 다시 확인해요.
@@ -356,14 +378,17 @@ export default function ConditionalBuyForm({
             onChangeText={(value) => edit(() => setLimitPrice(value))}
             keyboardType="decimal-pad"
             placeholder="지정가격 입력"
-            onFieldFocus={onInputFocus}
+            onFieldFocus={(input) => { setPriceField('limit'); onInputFocus?.(input); }}
             onBlur={onInputBlur}
           />
         </View>
       ) : null}
       <View style={styles.group}>
         <Text style={styles.label}>{crypto ? `매수 금액 (${currency})` : '수량'}</Text>
-        <OrderNumberInput
+        <OrderStepperField
+          unit={crypto ? 'usd' : 'share'}
+          subject={crypto ? '매수 금액' : '주문 수량'}
+          disabled={pending}
           testID="conditional-size"
           accessibilityLabel={crypto ? `매수 금액 ${currency}` : '주문 수량'}
           editable={!pending}
@@ -382,6 +407,7 @@ export default function ConditionalBuyForm({
           : executionType === 'limit' ? <Text style={styles.helper}>지정가 발동은 정수 수량만 가능해요.</Text> : null}
       </View>
       <OrderRatioControls
+        variant="order"
         testID="conditional-ratio"
         label={crypto ? '매수 금액 비율' : '수량 비율'}
         accessibilityLabel={crypto ? '매수 금액 비율, 주문 가능 금액 기준' : '주문 수량 비율, 주문 가능 금액 기준'}
@@ -394,9 +420,6 @@ export default function ConditionalBuyForm({
         notice={ratioNotice}
         onChange={applyRatio}
       />
-      <Text style={styles.helper}>
-        현재 주문 가능 {buyAvailable !== null ? formatCurrency(buyAvailable, currency) : '-'} · 감시 중에는 금액을 예약하지 않아요
-      </Text>
       {blockedReason || createBlocked ? (
         <Text testID="conditional-blocked" style={styles.error}>{blockedReason ?? createBlocked}</Text>
       ) : null}
@@ -419,14 +442,22 @@ export default function ConditionalBuyForm({
           <Text style={styles.helper}>{result.next}</Text>
         </View>
       ) : null}
-      <CTAButton
-        testID="conditional-submit"
-        label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 등록'}
-        style={{ backgroundColor: BUY_COLOR }}
-        state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
-        learningHint={learning.locked ? learning.message : null}
-        onPress={submit}
-      />
+      {/* The sticky footer: a watch registration, not a reservation. */}
+      <OrderAsidePortal name="footer">
+        <FooterFigures figures={[
+          { label: '주문 가능', testID: 'conditional-available',
+            value: buyAvailable !== null ? `${formatCurrency(buyAvailable, currency)} ${currency}`.trim() : '-' },
+          { label: '감시 중 예약', testID: 'conditional-reservation', value: '없음', tone: 'muted' },
+        ]} />
+        <CTAButton
+          testID="conditional-submit"
+          label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 등록'}
+          style={{ backgroundColor: BUY_COLOR }}
+          state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
+          learningHint={learning.locked ? learning.message : null}
+          onPress={submit}
+        />
+      </OrderAsidePortal>
     </View>
   );
 }
@@ -440,7 +471,6 @@ const styles = {
   warning: { fontSize: 12, lineHeight: 17, color: semantic.warning },
   error: { fontSize: 12, lineHeight: 17, color: semantic.error },
   direction: { fontSize: 13, lineHeight: 19, fontWeight: '600', color: semantic.info },
-  notice: { fontSize: 12, lineHeight: 17, color: semantic.info },
   refresh: {
     alignSelf: 'flex-start',
     minHeight: 36,

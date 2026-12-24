@@ -23,9 +23,15 @@ const rendered = (h: any): string => h.renderer.root
   .map((node: any) => [node.props.children].flat().filter((child: unknown) => typeof child === 'string' || typeof child === 'number').join(''))
   .join('\n');
 const has = (h: any, pattern: RegExp) => pattern.test(rendered(h));
-/** One Text node's own children joined as rendered (`{n}%` is two children). */
-const ownText = (node: any): string => node === undefined ? '' : [node.props.children].flat().join('');
 const exists = (h: any, id: string) => h.node(id) !== undefined;
+/** The 감시가격 / 매도 기준가 ⓘ sheet's notes (2026-12-24: general notes left the form), read with the sheet open. */
+async function infoNotice(h: any, priceTestID: string, noticeTestID: string) {
+  assert.equal(exists(h, noticeTestID), false, 'not in the form');
+  await h.press(`${priceTestID}-info`);
+  const text = panelText(h.node(noticeTestID));
+  await h.press(`${priceTestID}-info-sheet-close`);
+  return text;
+}
 const directionChips = (h: any, prefix: string) => h.renderer.root
   .findAll((n: any) => typeof n.type === 'string' && typeof n.props?.testID === 'string' && n.props.testID.startsWith(`${prefix}-at_or`)).length;
 const buyList = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -65,7 +71,7 @@ describe('Conditional BUY: direction by market state', () => {
       h.conditionalResult = { registeredOffSession: true };
       h.method = 'conditional';
       await h.mount(); t.after(h.close);
-      assert.equal(panelText(h.node('conditional-off-session-notice')),
+      assert.equal(await infoNotice(h, 'conditional-trigger-price', 'conditional-off-session-notice'),
         '정규장 외 시간입니다. 감시 방향을 선택하면 조건주문을 등록할 수 있으며, 다음 정규장부터 감시합니다.');
       assert.equal(directionChips(h, 'conditional-trigger'), 2);
       for (const condition of ['at_or_above', 'at_or_below'])
@@ -115,7 +121,7 @@ describe('Conditional BUY: direction by market state', () => {
     assert.equal(panelText(h.node('conditional-trigger-direction')),
       '시장 운영 상태를 확인할 수 없어 지금은 조건주문을 등록할 수 없어요. 잠시 후 다시 시도해 주세요.');
     assert.equal(directionChips(h, 'conditional-trigger'), 0);
-    assert.equal(exists(h, 'conditional-off-session-notice'), false);
+    assert.equal(await infoNotice(h, 'conditional-trigger-price', 'conditional-off-session-notice'), '', 'no off-session note');
     await h.input('conditional-trigger-price', '72000');
     await h.input('conditional-size', '3');
     assert.equal(h.node('conditional-submit').props.state, 'disabled');
@@ -188,22 +194,27 @@ describe('Conditional BUY: ratio picks', () => {
     h.conditionalList = buyList('general');
     h.method = 'conditional';
     await h.mount(); t.after(h.close);
-    assert.equal(h.node('conditional-ratio-slider').props.disabled, true, 'no watch price yet');
+    // The order forms have no ratio slider (2026-12-24): picks, −/+ and typing.
+    assert.equal(exists(h, 'conditional-ratio-slider'), false);
+    assert.equal(h.node('conditional-ratio-100').props.disabled, true, 'no watch price yet');
     assert.match(panelText(h.node('conditional-ratio-reason')), /감시가격을 입력하면/);
     // 이하 (69,000 < 70,000): priced at the current 70,000.
     await h.input('conditional-trigger-price', '69000');
     await h.press('conditional-ratio-100');
     assert.equal(h.node('conditional-size').props.value, sharesAt('1000000', '70000', 1));
-    assert.equal(ownText(h.node('conditional-ratio-percent')), '100%');
     assert.equal(h.node('conditional-ratio-100').props['aria-pressed'], true);
     await h.press('conditional-ratio-25');
     assert.equal(h.node('conditional-size').props.value, sharesAt('1000000', '70000', 0.25));
-    await h.slide('conditional-ratio-slider', 50);
+    await h.press('conditional-ratio-50');
     assert.equal(h.node('conditional-size').props.value, sharesAt('1000000', '70000', 0.5));
-    // A typed size reads back as its share; no pick stays selected.
+    assert.equal(h.node('conditional-ratio-50').props['aria-pressed'], true);
+    // A typed size is no pick; −/+ step it by one share.
     await h.input('conditional-size', '7');
-    assert.equal(ownText(h.node('conditional-ratio-percent')), `${Math.round(7 / Number(sharesAt('1000000', '70000', 1)) * 100)}%`);
     assert.equal(h.node('conditional-ratio-50').props['aria-pressed'], false);
+    await h.press('conditional-size-increase');
+    assert.equal(h.node('conditional-size').props.value, '8');
+    await h.press('conditional-size-decrease');
+    assert.equal(h.node('conditional-size').props.value, '7');
     // 이상 (72,000 > 70,000): priced at the watch price, never more than the cash.
     await h.input('conditional-trigger-price', '72000');
     await h.press('conditional-ratio-100');
@@ -235,8 +246,7 @@ describe('Conditional BUY: ratio picks', () => {
     h.method = 'conditional';
     await h.mount(); t.after(h.close);
     await h.input('conditional-trigger-price', '72000');
-    assert.equal(h.node('conditional-ratio-slider').props.disabled, true);
-    assert.equal(h.node('conditional-ratio-100').props.disabled, true);
+    for (const percent of [25, 50, 75, 100]) assert.equal(h.node(`conditional-ratio-${percent}`).props.disabled, true);
     assert.match(panelText(h.node('conditional-ratio-reason')), /정규장 외 시간에는 현재가가 없어 시장가 발동 수량을 비율로 계산할 수 없어요/);
     await h.press('conditional-ratio-100');
     assert.equal(h.node('conditional-size').props.value, '', 'the last close is never used as a price');
@@ -259,7 +269,11 @@ describe('Conditional BUY: ratio picks', () => {
     assert.equal(h.node('conditional-size').props.value, buyAmountAtRatio('9000', '0.001', 1));
     await h.press('conditional-ratio-50');
     assert.equal(h.node('conditional-size').props.value, buyAmountAtRatio('9000', '0.001', 0.5));
-    assert.equal(ownText(h.node('conditional-ratio-percent')), '50%');
+    assert.equal(h.node('conditional-ratio-50').props['aria-pressed'], true);
+    // A crypto amount steps by 10 USD and is then no pick.
+    await h.press('conditional-size-increase');
+    assert.equal(new Decimal(h.node('conditional-size').props.value).minus(buyAmountAtRatio('9000', '0.001', 0.5)).toString(), '10');
+    assert.equal(h.node('conditional-ratio-50').props['aria-pressed'], false);
   });
 
   it('no available cash: the picks are off with the reason', async (t) => {
@@ -270,7 +284,7 @@ describe('Conditional BUY: ratio picks', () => {
     h.method = 'conditional';
     await h.mount(); t.after(h.close);
     await h.input('conditional-trigger-price', '69000');
-    assert.equal(h.node('conditional-ratio-slider').props.disabled, true);
+    for (const percent of [25, 50, 75, 100]) assert.equal(h.node(`conditional-ratio-${percent}`).props.disabled, true);
     assert.equal(panelText(h.node('conditional-ratio-reason')), 'KRW 주문 가능 금액이 없어요.');
   });
 
@@ -306,7 +320,7 @@ describe('SELL condition: direction by market state and holding ratio', () => {
       await h.mount(); t.after(h.close);
       await h.press(sell);
       await h.selectOrderType('conditional');
-      assert.equal(panelText(h.node('sell-off-session-notice')),
+      assert.equal(await infoNotice(h, 'sell-condition-trigger-price', 'sell-off-session-notice'),
         '정규장 외 시간입니다. 감시 방향을 선택하면 조건주문을 등록할 수 있으며, 다음 정규장부터 감시합니다.');
       await h.input('sell-condition-trigger-price', '65000');
       await h.press('sell-condition-ratio-50');
@@ -314,7 +328,7 @@ describe('SELL condition: direction by market state and holding ratio', () => {
       assert.equal(h.node('sell-intent-submit').props.state, 'disabled', 'no direction yet');
       await h.press('sell-trigger-at_or_below');
       assert.equal(panelText(h.node('sell-trigger-direction')), '감시 조건 · 65000 KRW 이하 도달 시');
-      assert.equal(has(h, /감시 중에는 수량을 예약하지 않아요/), true);
+      assert.match(await infoNotice(h, 'sell-condition-trigger-price', 'sell-watch-notice'), /감시 중에는 수량을 예약하지 않아요/);
       await h.press('sell-intent-submit'); await h.flush();
       assert.equal(h.requests.length, 1);
       const body = h.requests[0].body;
@@ -345,7 +359,12 @@ describe('SELL condition: direction by market state and holding ratio', () => {
     await h.press('sell-condition-ratio-25');
     assert.equal(h.node('sell-condition-quantity').props.value, '2');
     await h.input('sell-condition-quantity', '5');
-    assert.equal(ownText(h.node('sell-condition-ratio-percent')), '50%');
     assert.equal(h.node('sell-condition-ratio-50').props['aria-pressed'], false, 'a typed size is not a pick');
+    // A stock quantity steps by one share.
+    await h.press('sell-condition-quantity-increase');
+    assert.equal(h.node('sell-condition-quantity').props.value, '6');
+    // The footer reads 매도 가능 in shares (no space before 주) and reserves nothing.
+    assert.deepEqual(['sell-intent-available-value', 'sell-intent-reservation-value'].map((id) => [h.node(id)?.props.children].flat().join('')),
+      ['6주', '없음']);
   });
 });

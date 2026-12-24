@@ -83,7 +83,10 @@ describe('touch coverage and exclusions', () => {
       'components/tradingAccount/PositionAssetRow.tsx', 'screens/wallet/WalletScreen.tsx',
       'screens/market/MarketScreen.tsx', 'screens/market/MarketSearchField.tsx',
       'screens/ranking/RankingScreen.tsx', 'screens/my/MyScreen.tsx',
-      'screens/order/OrderPanel.tsx', 'screens/wallet/WalletFxSheet.tsx',
+      // The order form's ratio chips, −/+ steppers and the order screen's
+      // header/tabs live in these shared order-screen parts now.
+      'screens/order/OrderRatioControls.tsx', 'screens/order/OrderStepperField.tsx',
+      'screens/order/TradingFrame.tsx', 'screens/wallet/WalletFxSheet.tsx',
     ]) assert.ok(covered.has(file), file);
   });
 

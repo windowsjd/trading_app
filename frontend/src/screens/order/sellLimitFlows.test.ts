@@ -158,7 +158,7 @@ describe('a SELL limit accepted earlier', () => {
     h.orders = { general: [{ id: 'sell-1', orderId: 'sell-1', side: 'sell', orderType: 'limit', status: 'submitted', quantity: '2',
       limitPrice: '900', currencyCode: 'USD', revision: 3, submittedAt: '2026-09-29T01:00:00.000Z',
       asset: { id: 'eth', symbol: 'ETHUSDT', name: 'ETH', market: 'BINANCE' } }] };
-    await h.mount(); await h.press('holdings-filter-pending');
+    await h.mount(); await h.press('order-tab-pending');
     for (let i = 0; i < 20 && !card(h); i += 1) await h.flush();
     assert.equal(text(h.node('pending-item-spot_limit-sell-1-type')), '지정가');
     assert.match(text(card(h)), /매도/);

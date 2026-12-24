@@ -11,27 +11,31 @@ const allText = (node: any) => node ? node.findAll((n: any) => n.type === 'Text'
 // Open = the sheet takes touches; this harness's motion never ends, so a closing sheet stays drawn without them.
 const sheetOpen = (h: any) => h.node('futures-close-sheet')?.props.pointerEvents === 'auto';
 
-for (const mode of ['ENABLED', 'REDUCE_ONLY', 'DISABLED']) test(`${mode}: the card pairs 손절가/익절가 설정 with 포지션 종료, whose sheet (never the trade form) follows the capability`, async t => {
+for (const mode of ['ENABLED', 'REDUCE_ONLY', 'DISABLED']) test(`${mode}: the card pairs 익절/손절 설정 with 포지션 종료, whose sheet (never the trade form) follows the capability`, async t => {
   const h = futuresHarness({ position: true, mode });
   await h.start(); t.after(h.close);
+  const form = h.node('futures-submit').props.label;
+  await h.amount('51');
+  // The positions are on the 포지션 tab (2026-12-24).
+  await h.view('positions');
   const card = 'futures-position-A:position';
   // No 포지션 증가 / 포지션 감소 shortcuts and no 누적 실현 손익 box: two actions, side by side.
   for (const removed of ['increase', 'reduce', 'realized']) assert.equal(h.node(`${card}-${removed}`) === undefined, true, removed);
   const tpSl = h.node(`${card}-protection`), close = h.node(`${card}-close`);
-  assert.deepEqual([tpSl.props.label, close.props.label], ['손절가/익절가 설정', '포지션 종료']);
+  assert.deepEqual([tpSl.props.label, close.props.label], ['익절/손절 설정', '포지션 종료']);
   const rowStyle = Object.assign({}, ...[close.parent.props.style].flat(Infinity).filter(Boolean));
   assert.equal(tpSl.parent === close.parent && rowStyle.flexDirection === 'row', true, 'one row');
   assert.deepEqual([tpSl.props.style, close.props.style].map((style: any) => [style.flexGrow, style.flexBasis]), [[1, 0], [1, 0]], 'equal halves');
   assert.equal(tpSl.props.state ?? 'enabled', 'enabled');
   assert.equal(close.props.state, mode === 'DISABLED' ? 'disabled' : 'enabled');
   if (mode === 'DISABLED') return;
-  const form = h.node('futures-submit').props.label;
-  await h.amount('51');
   await h.press(`${card}-close`);
   assert.equal(sheetOpen(h), true);
   assert.equal(h.keyboardDismissals >= 1, true, 'the form\'s keyboard goes down under the sheet');
   assert.equal(h.requests.length, 0);
   assert.deepEqual(h.navigation, []);
+  await h.press('futures-close-sheet-close');
+  await h.view('order');
   assert.equal(h.node('futures-submit').props.label, form, 'the trade form is left as it was');
   assert.equal(h.node('futures-amount').props.value, '51');
 });
@@ -40,6 +44,7 @@ test('the card shows the side as an L box and the estimated closing fee where �
   for (const [direction, letter, spoken] of [['long', 'L', '롱(Long)'], ['short', 'S', '숏(Short)']]) {
     const h = futuresHarness({ position: true, direction });
     await h.start(); t.after(h.close);
+    await h.view('positions');
     const card = h.node('futures-position-A:position');
     const badge = h.node('futures-position-A:position-direction');
     assert.deepEqual([badge.props.accessibilityLabel, words(badge.findAll((n: any) => n.type === 'Text')[0])], [spoken, letter]);
@@ -48,6 +53,10 @@ test('the card shows the side as an L box and the estimated closing fee where �
     // 수익률 and 평가 기준가 (2026-11-06): the same ROI and Mark Price, in Korean.
     for (const label of ['수익률', '포지션 규모', '기준 초기 증거금', '예상 종료 수수료', '평균 진입가', '평가 기준가', '예상 청산가'])
       assert.equal(text.includes(label), true, label);
+    // 3×2 figures on a phone: 규모 · 증거금 · 수수료 / 진입가 · 평가 기준가 · 청산가.
+    const widths = card.findAll((n: any) => typeof n.type === 'string' && n.props.style && [n.props.style].flat(Infinity)
+      .some((style: any) => style?.width === '30%')).length;
+    assert.equal(widths, 6, 'six figures in three columns');
     for (const label of ['보유 수량', '격리 담보', '유지 증거금 + 종료 수수료', '누적 실현 손익', 'ROI', 'Mark Price'])
       assert.equal(text.includes(label), false, label);
     // The server's estimate for closing the whole position on Mark (fixture: 0.2).
@@ -55,16 +64,18 @@ test('the card shows the side as an L box and the estimated closing fee where �
   }
   const stale = futuresHarness({ position: true, stale: true });
   await stale.start(); t.after(stale.close);
+  await stale.view('positions');
   assert.equal(words(stale.node('futures-position-A:position-fee')), '-', 'no fee estimate without a fresh Mark');
 });
 
-test('the card 손절가/익절가 설정 opens that position\'s sheet; an existing OCO group shows there with its cancel and blocks new settings', async t => {
+test('the card 익절/손절 설정 opens that position\'s sheet; an existing OCO group shows there with its cancel and blocks new settings', async t => {
   const h = futuresHarness({ position: true, protectionEnabled: true });
   // A whole-position group registered before 2026-10-16 on this lifetime.
   h.protectionOptions = { active: true, positionId: 'A:position' };
   await h.start(); t.after(h.close);
+  await h.view('positions');
   const card = 'futures-position-A:position-protection';
-  assert.equal(h.node(card).props.label, '손절가/익절가 설정');
+  assert.equal(h.node(card).props.label, '익절/손절 설정');
   assert.equal(h.node('tp-sl-futures-position') === undefined, true);
   await h.press(card);
   assert.equal(h.orderType(), '시장가', 'the trade form keeps its method');
@@ -84,6 +95,7 @@ test('the card 손절가/익절가 설정 opens that position\'s sheet; an exist
 test('a Long position registers independent partial 손절가/익절가 on Futures Last: shares become contract quantities to reduce', async t => {
   const h = futuresHarness({ position: true });
   await h.start(); t.after(h.close);
+  await h.view('positions');
   await h.press('futures-position-A:position-protection');
   // The position sheets' shared top, as 포지션 종료: contract with its L box and margin, 진입가, Mark Price.
   const summary = h.node('tp-sl-summary');
@@ -115,6 +127,7 @@ test('a Long position registers independent partial 손절가/익절가 on Futur
 test('a Short position watches the other sides: a take-profit above Futures Last is flagged as already reached', async t => {
   const h = futuresHarness({ position: true, direction: 'short' });
   await h.start(); t.after(h.close);
+  await h.view('positions');
   await h.press('futures-position-A:position-protection');
   await h.press('tp-sl-take-profit-toggle');
   assert.equal(h.node('tp-sl-take-profit-trigger-price').props.placeholder, '현재가보다 낮은 가격');
@@ -180,6 +193,7 @@ test('포지션 종료 sends the existing close of the whole captured quantity f
   const h = futuresHarness({ position: true });
   await h.start(); t.after(h.close);
   await h.amount('51');
+  await h.view('positions');
   await h.press('futures-position-A:position-close');
   assert.equal(h.requests.length, 0);
   h.options.position = false;
@@ -202,6 +216,7 @@ test("Reduce/Close accepts a quiet market's re-confirmed older Futures Last trad
   // The book beside the form keeps showing the contract's Last.
   assert.equal(allText(h.node("futures-order-book-last")).includes("$102"), true);
   // A close is the position card's 포지션 종료 (the trade form only enters).
+  await h.view("positions");
   await h.press("futures-position-A:position-close");
   assert.equal(h.node("futures-close-submit").props.state, "enabled");
   await h.press("futures-close-submit");
@@ -212,6 +227,7 @@ test("a Futures Last trade older than 60 seconds is not shown or executable", as
   await h.start();
   t.after(h.close);
   assert.match(h.text(), /시세 확인 불가/);
+  await h.view("positions");
   await h.press("futures-position-A:position-close");
   assert.equal(h.node("futures-close-submit").props.state, "disabled");
   assert.equal(h.requests.length, 0);
@@ -281,6 +297,7 @@ for (const marginMode of ["isolated", "cross"]) {
       await h.start();
       t.after(h.close);
       assert.equal(h.node("futures-operation") === undefined, true, "no 수량 감소/전량 종료 in the trade form");
+      await h.view("positions");
       await h.press("futures-position-A:position-close");
       if (op === "reduce") await h.press("futures-close-amount-ratio-25");
       await h.press("futures-close-submit");
@@ -299,6 +316,7 @@ for (const mode of ["ENABLED", "REDUCE_ONLY", "DISABLED"])
     await h.amount("51");
     // No add without a fresh 평가 기준가 (the card says so too).
     assert.equal(h.node("futures-submit").props.state, "disabled");
+    await h.view("positions");
     assert.match(h.text(), /평가 기준가 확인 불가/);
     assert.doesNotMatch(h.text(), /99\.5/);
     if (mode === "DISABLED") {
@@ -409,37 +427,50 @@ test("opening with no free collateral is refused on press; reduce and unknown co
   const reducing = futuresHarness({ position: true, freeCollateral: "0.00000000" });
   await reducing.start();
   t.after(reducing.close);
+  await reducing.view("positions");
   await reducing.press("futures-position-A:position-close");
   await reducing.press("futures-close-amount-ratio-25");
   assert.equal(reducing.node("futures-close-submit").props.state, "enabled", "risk reduction needs no new collateral");
 });
 
-test("the header keeps the contract and the chart; no Last/Mark row (the book keeps the price), subtitle, wallet card or 기록 view", async (t) => {
+test("the fixed header shows the contract, its Futures Last (never Mark) and the chart; no subtitle, wallet card or 기록 view", async (t) => {
   const h = futuresHarness({ position: true });
   await h.start();
   t.after(h.close);
   const text = h.text();
   assert.equal(/USD 가상 무기한 계약|선물 Last 거래 기준|평가\/청산 기준/.test(text), false);
-  // 2026-11-06: the duplicated Last / Mark cells above the form are gone.
+  // 2026-12-24: the price is in the fixed header — the Futures Last (102), never the Mark (101).
+  assert.equal(words(h.node("futures-header-last")), "$102");
+  assert.equal(words(h.node("futures-header-last-label")), "선물 Last · USD");
   assert.equal(h.node("futures-prices") === undefined && h.node("futures-last-price") === undefined && h.node("futures-mark-price") === undefined, true);
-  assert.equal(/"Last"/.test(text) || /"Mark"/.test(text), false);
+  assert.equal(/"Mark"/.test(text), false);
   assert.equal(allText(h.node("futures-order-book-last")).includes("$102"), true, "the book's current price stays");
   assert.equal(h.node("futures-open-chart") !== undefined, true);
   assert.equal(h.node("futures-wallet") === undefined, true, "the futures wallet card is gone");
-  assert.match(words(h.node("futures-available-collateral")), /주문가능 9,995(\.00)? USD/);
+  // The footer: 가용 증거금 · 예상 증거금 · 예상 청산가 over the one main button.
+  assert.equal(words(h.node("futures-available-collateral-value")), "$9,995");
+  assert.deepEqual(["futures-footer-margin", "futures-footer-liquidation"].map((id) => words(h.node(`${id}-value`))), ["-", "-"], "no amount yet");
+  assert.equal(h.node("futures-footer") !== undefined, true);
+  // 주문 · 포지션 · 대기, no counts; the records moved to the central 거래 내역.
+  assert.deepEqual(["order", "positions", "pending"].map((tab) => words(h.node(`futures-tab-${tab}`).findAll((n: any) => n.type === "Text")[0])), ["주문", "포지션", "대기"]);
+  assert.equal(h.node("futures-view-history") === undefined && h.node("futures-lists-view") === undefined, true);
+  assert.equal(h.node("futures-position-A:position") === undefined, true, "positions wait for their tab");
+  await h.view("positions");
+  assert.equal(h.node("futures-footer") === undefined, true, "no footer off the 주문 tab");
   assert.equal(h.node("futures-cross") === undefined, true, "isolated: no Cross card");
-  assert.equal(h.node("futures-view-positions") !== undefined && h.node("futures-view-pending") !== undefined, true);
-  assert.equal(h.node("futures-view-history") === undefined, true, "records moved to the central 거래 내역");
   assert.equal(h.node("futures-position-A:position") !== undefined, true);
-  assert.equal(h.node("futures-position-A:position-protection") !== undefined, true, "손절가/익절가 설정 stays");
+  assert.equal(h.node("futures-position-A:position-protection") !== undefined, true, "익절/손절 설정 stays");
 });
 
 test("a Cross position keeps its shared-collateral risk card", async (t) => {
   const h = futuresHarness({ position: true, marginMode: "cross" });
   await h.start();
   t.after(h.close);
+  await h.view("positions");
   assert.equal(h.node("futures-cross") !== undefined, true);
   assert.equal(/청산 여유/.test(h.text()), true);
+  // No individual liquidation price is made up for a Cross position.
+  assert.equal(words(h.node("futures-position-A:position-liquidation")), "해당 없음");
 });
 
 /** Advance the device clock without a new read (the screen re-renders each second). */
@@ -588,15 +619,82 @@ test("time the screen was not watching (the chart in front, the app in the backg
   assert.deepEqual(markSays(h), { diagnosis: null, notice: null });
 });
 
-test("the 선물 지갑 준비 guide step points at 주문가능 now that the wallet card is gone", async (t) => {
+test("the 선물 지갑 준비 guide step points at the footer's 가용 증거금 now that the wallet card is gone", async (t) => {
   const guide = createRequire(import.meta.url)("../../features/quest/questGuideBridge.ts");
   const { TRADING_GUIDE_STEPS } = createRequire(import.meta.url)("../../features/quest/tradingGuideSteps.ts");
   const h = futuresHarness();
   await h.start();
   t.after(h.close);
   const available = h.node("futures-available-collateral");
-  assert.equal(available.parent.props.ref === guide.questGuideTarget("futures-funding"), true);
+  assert.equal(available.props.ref === guide.questGuideTarget("futures-funding"), true);
   const step = (Object.values(TRADING_GUIDE_STEPS).flat() as Array<{ target: string; title: string; body: string }>).find((item) => item.target === "futures-funding")!;
   assert.equal(step.title, "선물 지갑 준비");
-  assert.equal(/주문가능 USD/.test(step.body) && /지갑 탭에서 USD를 이체/.test(step.body), true);
+  assert.equal(/가용 증거금/.test(step.body) && /지갑 탭에서 USD를 이체/.test(step.body), true);
+});
+
+test("the header's 전일대비 is the detail's: this contract's fresh Futures Last against its settled previous UTC day close", async (t) => {
+  const order = futuresHarness();
+  await order.start();
+  t.after(order.close);
+  const detail = futuresHarness({ screen: "detail" });
+  await detail.start();
+  t.after(detail.close);
+  // The header's line is 전일대비 then the colored rate (a nested span); the detail's one line.
+  const line = (node: any): string => typeof node === "string" ? node : (node?.children ?? []).map(line).join("");
+  // The fixture's previous UTC day closed at 101; Futures Last is 102 (Mark 101 never counts).
+  assert.equal(line(order.node("futures-day-change")), "전일대비 +0.99%");
+  assert.equal(line(order.node("futures-day-change")), line(detail.node("futures-day-change")));
+  assert.equal(order.node("futures-day-change").props.accessibilityLabel, "전일대비 +0.99%");
+  assert.deepEqual((order.candleWindows ?? []).filter((read: string) => read.startsWith("btc:")), ["btc:1d:1y:2"]);
+  // Without a fresh Last: no price and no change (never 0%).
+  const expired = futuresHarness({ expiredReference: true });
+  await expired.start();
+  t.after(expired.close);
+  assert.equal(words(expired.node("futures-header-last")), "시세 확인 불가");
+  assert.equal(line(expired.node("futures-day-change")), "전일대비 -");
+});
+
+test("tabs keep the form: 포지션 and 대기 hide the book (no subscription) and the footer; back on 주문 the draft is there", async (t) => {
+  const h = futuresHarness({ position: true });
+  await h.start();
+  t.after(h.close);
+  await h.amount("51");
+  assert.equal(h.orderBookRequests.at(-1).enabled, true);
+  await h.view("pending");
+  assert.equal(h.orderBookRequests.at(-1).enabled, false, "no book off the 주문 tab");
+  assert.equal(h.node("futures-footer") === undefined, true);
+  assert.equal(h.node("futures-order-book-toggle").props.disabled, true, "the toggle waits for the 주문 tab");
+  assert.equal(h.node("futures-tab-pending").props.accessibilityState.selected, true);
+  // Futures orders only on this screen's 대기.
+  assert.equal(h.reads.some((path: string) => path.includes("/futures/limit-orders")), true);
+  await h.view("positions");
+  assert.equal(h.node("futures-position-A:position") !== undefined, true);
+  await h.view("order");
+  assert.equal(h.node("futures-amount").props.value, "51", "the draft survives the tabs");
+  assert.equal(h.node("futures-footer") !== undefined, true);
+  assert.equal(h.orderBookRequests.at(-1).enabled, true);
+  assert.equal(h.requests.length, 0);
+});
+
+test("this contract's positions come first in 포지션, long and short each their own row", async (t) => {
+  const { QUERY_KEYS } = createRequire(import.meta.url)("../../constants/queryKeys.ts");
+  const { act } = createRequire(import.meta.url)("react-test-renderer");
+  const h = futuresHarness({ position: true, hedge: true, futuresOnly: true });
+  await h.start();
+  t.after(h.close);
+  const rows = () => h.node("futures-positions-list").findAll((n: any) => typeof n.type === "string" && /^futures-position-[^-]+$/u.test(n.props.testID ?? ""))
+    .map((n: any) => n.props.testID);
+  await h.view("positions");
+  assert.deepEqual(rows(), ["futures-position-A:position", "futures-position-A:hedge"], "BTC long and short: two rows");
+  // A HYPE position listed last by the server comes first once HYPE is the contract on screen.
+  await act(async () => h.client.setQueryData(QUERY_KEYS.tradingAccount.futures.positions("A"), (data: any) => ({
+    ...data,
+    positions: [...data.positions, { ...data.positions[0], id: "A:hype", instrumentId: "hype",
+      instrument: { ...data.positions[0].instrument, id: "hype", underlying: { ...data.positions[0].instrument.underlying, symbol: "HYPEUSDT", name: "Hyperliquid" } } }],
+  })));
+  await h.flush();
+  assert.deepEqual(rows(), ["futures-position-A:position", "futures-position-A:hedge", "futures-position-A:hype"]);
+  await h.selectInstrument("hype");
+  await h.view("positions");
+  assert.deepEqual(rows(), ["futures-position-A:hype", "futures-position-A:position", "futures-position-A:hedge"]);
 });

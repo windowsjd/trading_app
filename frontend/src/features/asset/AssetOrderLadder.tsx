@@ -7,22 +7,35 @@ import {
   View,
   useWindowDimensions,
 } from '../../theme/native';
+import ActionPressable from '../../components/common/ActionPressable';
 import {
   formatOrderBookCompactQuantity,
   formatOrderBookDecimal,
   normalizeOrderBook,
+  orderBookInputPrice,
   type AssetOrderBook,
 } from './orderBook';
 
-/** Presentation only: depth never supplies the current price or an order input. */
+/**
+ * Presentation: depth never supplies the current price. With `onSelectPrice`
+ * (an order form shows a price field, the book is this asset's and live) a
+ * tapped row hands its exact price to that field — input help only, the form
+ * validates and sends it as a typed price.
+ */
 export default function AssetOrderLadder({
   book,
   statusMessage,
   currentPrice,
+  onSelectPrice,
+  selectLabel,
 }: {
   book: AssetOrderBook | null;
   statusMessage: string | null;
   currentPrice: React.ReactNode;
+  /** The row's exact price (fraction padding dropped); absent: rows are not buttons. */
+  onSelectPrice?: (price: string) => void;
+  /** The field a tap fills (e.g. 지정가), for the rows' spoken hint. */
+  selectLabel?: string;
 }) {
   const snapshot = useMemo(
     () => (book ? normalizeOrderBook(book) : null),
@@ -45,6 +58,11 @@ export default function AssetOrderLadder({
   );
   const estimatedInlineWidth = (maxPriceChars + maxQuantityChars) * 6.2 * fontScale + 16;
   const stacked = width > 0 && estimatedInlineWidth > width;
+  // Stacked in a narrow column (the 38% book at large fonts), the longest price
+  // shrinks to the row (8–11) instead of breaking between its digits.
+  const stackedPriceStyle = stacked
+    ? { fontSize: Math.max(8, Math.min(11, Math.floor((width - 8) / (maxPriceChars * 0.62 * Math.max(fontScale, 1))))) }
+    : null;
   return (
     <View
       testID="asset-order-book"
@@ -100,21 +118,22 @@ export default function AssetOrderLadder({
                   const price = formatOrderBookDecimal(level.price);
                   const exactQuantity = formatOrderBookDecimal(level.quantity);
                   const compactQuantity = formatOrderBookCompactQuantity(level.quantity);
-                  return (
-                    <View
-                      key={rank}
-                      testID={`asset-order-book-${side}-${rank}`}
-                      accessible
-                      accessibilityLabel={`${ask ? '매도' : '매수'} ${rank}호가, 가격 ${price} ${snapshot.priceUnit}, 수량 ${exactQuantity} ${snapshot.quantityUnit}`}
-                      style={[
-                        stacked ? styles.rowStacked : styles.row,
-                        ask ? styles.askRow : styles.bidRow,
-                      ]}
-                    >
+                  const inputPrice = onSelectPrice ? orderBookInputPrice(level.price) : null;
+                  const rowProps = {
+                    testID: `asset-order-book-${side}-${rank}`,
+                    accessibilityLabel: `${ask ? '매도' : '매수'} ${rank}호가, 가격 ${price} ${snapshot.priceUnit}, 수량 ${exactQuantity} ${snapshot.quantityUnit}`,
+                  };
+                  const rowStyle = [
+                    stacked ? styles.rowStacked : styles.row,
+                    ask ? styles.askRow : styles.bidRow,
+                  ];
+                  const cells = (
+                    <>
                       <Text
                         style={[
                           styles.number,
                           stacked ? styles.stackedPrice : styles.priceCol,
+                          stackedPriceStyle,
                           ask ? styles.ask : styles.bid,
                         ]}
                       >
@@ -128,6 +147,17 @@ export default function AssetOrderLadder({
                       >
                         {compactQuantity}
                       </Text>
+                    </>
+                  );
+                  return inputPrice && onSelectPrice ? (
+                    <ActionPressable key={rank} {...rowProps} style={rowStyle} accessibilityRole="button"
+                      accessibilityHint={`${selectLabel ?? '주문 가격'}에 이 가격을 입력합니다`}
+                      onPress={() => onSelectPrice(inputPrice)}>
+                      {cells}
+                    </ActionPressable>
+                  ) : (
+                    <View key={rank} accessible {...rowProps} style={rowStyle}>
+                      {cells}
                     </View>
                   );
                 })}

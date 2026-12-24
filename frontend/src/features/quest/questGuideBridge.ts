@@ -34,6 +34,9 @@ export type QuestGuideTargetId =
   // The entry's amount input and its ratio slider + quick ratios, each its own target (2026-11-11).
   | 'futures-margin' | 'futures-amount' | 'futures-ratio' | 'futures-submit' | 'futures-position'
   | 'futures-leverage-suggested'
+  // The order screens' top tabs (2026-12-24): a step on another tab points at its tab first.
+  | 'order-tab-order' | 'order-tab-holdings' | 'order-tab-pending'
+  | 'futures-tab-order' | 'futures-tab-positions' | 'futures-tab-pending'
   // The scrolling part of a bottom sheet the guide points into.
   | 'order-method-viewport' | 'tp-sl-viewport' | 'futures-leverage-viewport'
   | 'wallet-viewport'
@@ -144,6 +147,8 @@ export type TradeGuideFacts = { [S in TradeGuideScreen]: {
   fundingOpen?: boolean;
   /** A futures position's 포지션 종료 or 손절가/익절가 sheet is open over the screen. */
   positionSheetOpen?: boolean;
+  /** The order screen's open top tab (주문 'order', 보유 'holdings', 포지션 'positions', 대기 'pending'). */
+  tab?: string;
 } }[TradeGuideScreen];
 export type QuestGuideFacts = WalletGuideFacts | FxGuideFacts | TransferGuideFacts | TradeGuideFacts;
 type FactsFor<S extends QuestGuideScreen> = Extract<QuestGuideFacts, { screen: S }>;

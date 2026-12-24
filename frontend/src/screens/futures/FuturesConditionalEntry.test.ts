@@ -49,7 +49,13 @@ for (const accountId of ['A', 'B'])
           });
           assert.equal(typeof h.requests[0].body.idempotencyKey === 'string' && h.requests[0].body.idempotencyKey.length > 8, true);
           assert.match(h.text(), /조건주문이 등록되었습니다/);
-          assert.match(h.text(), /담보를 예약하지 않습니다/);
+          // A watch reserves nothing: the note reads in the 감시가격 ⓘ sheet (2026-12-24), not inline.
+          assert.equal(/담보를 예약하지 않습니다/.test(h.text()), false, 'not inline');
+          await h.press('futures-conditional-trigger-price-info');
+          assert.equal(h.node('futures-conditional-trigger-price-info-sheet') !== undefined, true, 'the ⓘ sheet opened');
+          assert.equal([h.node('futures-conditional-watch-notice')?.props.children].flat().join(''), '등록할 때는 담보를 예약하지 않습니다.');
+          await h.press('futures-conditional-trigger-price-info-sheet-close');
+          assert.equal(h.node('futures-conditional-trigger-price-info-sheet') === undefined, true);
           assert.equal(h.invalidations.some((key: string[]) => key.join('/') === `tradingAccount/futures/${accountId}`), true);
           // No market execution and no limit-entry request happened.
           assert.equal(h.requests.some((r: { path: string }) => r.path.endsWith('/execute') || r.path.includes('limit-orders')), false);
@@ -59,10 +65,22 @@ test('이상/이하 follows the watch price against Futures Last; no manual choi
   const h = futuresHarness(); await h.start(); t.after(h.close);
   await h.selectMethod('conditional');
   assert.equal(h.renderer.root.findAll((n: any) => n.props?.testID === 'futures-conditional-trigger').length === 0, true, 'no 이상/이하 selector');
-  // The Spot condition forms' price ⓘ (2026-11-06) stays theirs: Futures keep their own title and 증거금 모드 ⓘ.
-  assert.equal(h.renderer.root.findAll((n: any) => /-trigger-price-info$/u.test(n.props?.testID ?? '')).length === 0, true, 'no price ⓘ');
-  assert.match(h.text(), /감시가격 \(USD\) · 선물 Last 기준/);
+  // 2026-12-24: the 감시가격 ⓘ carries the general note (a watch reserves nothing), with the
+  // futures' own explanation on Futures Last — never the Spot forms' 매수·매도 / 시세 copy.
+  assert.equal(/감시가격 \(USD\) · 선물 Last 기준/.test(h.text()), true, 'the futures title');
+  await h.press('futures-conditional-trigger-price-info');
+  const help = h.node('futures-conditional-trigger-price-info-body').findAll((n: any) => n.type === 'Text').map((n: any) => [n.props.children].flat().join(''));
+  assert.deepEqual(help, [
+    '감시가격은 자동으로 진입 주문을 시작하는 기준가격입니다.',
+    '선물 Last가 감시가격 이상 또는 이하에 도달하면 선택한 방식(시장가·지정가)으로 주문을 접수합니다. 이상·이하는 현재 선물 Last를 기준으로 자동으로 정해집니다.',
+  ]);
+  assert.equal(help.some((line: string) => /매수·매도|시세가/u.test(line)), false, 'not the Spot copy');
+  assert.equal([h.node('futures-conditional-watch-notice')?.props.children].flat().join(''), '등록할 때는 담보를 예약하지 않습니다.');
+  await h.press('futures-conditional-trigger-price-info-sheet-close');
+  // 증거금 모드 and its ⓘ are in the 증거금 · 레버리지 sheet (2026-12-24).
+  await h.press('futures-leverage-select');
   assert.equal(h.node('futures-margin-info') === undefined, false);
+  await h.press('futures-leverage-sheet-close');
   await h.amount('100');
   assert.equal(h.node('futures-conditional-submit').props.state, 'disabled', 'a trigger price is required');
   assert.match(h.text(), /감시가격을 입력하면 계약 수량을 계산합니다/);

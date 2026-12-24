@@ -18,7 +18,6 @@ import FuturesInstrumentSheet from './FuturesInstrumentSheet';
 import FuturesCloseSheet, { type FuturesCloseRequest } from './FuturesCloseSheet';
 import FuturesAmountField from './FuturesAmountField';
 import FuturesLeverageSelect, { type FuturesLeverageSheet } from './FuturesLeverageSelect';
-import FuturesMarginModeField from './FuturesMarginModeField';
 import PendingOrders from '../asset/PendingOrders';
 import OrderSideSegment from '../order/OrderSideSegment';
 import OrderTypeSelect from '../order/OrderTypeSelect';
@@ -30,17 +29,14 @@ import { getFuturesTpSlSettings } from "../../features/futures/tpSlApi";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "../../theme/native";
-import Svg, { Path } from 'react-native-svg';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "@react-navigation/native";
-import { useHeaderHeight } from "@react-navigation/elements";
 import type { FuturesScreenProps } from "../../app/navigation/types";
 import { useTradingAccount } from "../../features/tradingAccount/TradingAccountContext";
 import { useAdminDiagnostics } from "../../features/auth/useAdminDiagnostics";
@@ -54,6 +50,8 @@ import {
   getFuturesInstruments,
   getFuturesPositions,
   getFuturesFinalSettlement,
+  getFuturesInstrumentCandles,
+  FUTURES_CHART_REFRESH_MS,
   type Direction,
   type MarginMode,
   type Operation,
@@ -74,6 +72,15 @@ import {
   positionCommand,
 } from "../../features/futures/policy";
 import { COLLATERAL_SHORT, MAINTENANCE_SHORT, futuresErrorMessage } from "../../features/futures/orderFeedback";
+import {
+  FUTURES_PREVIOUS_DAY_RETRY_MS,
+  FUTURES_PREVIOUS_DAY_WINDOW,
+  futuresPreviousDayChange,
+  futuresPreviousDayChangeLabel,
+  futuresPreviousDayChangeValue,
+  futuresPreviousDayClose,
+  futuresPreviousUtcDayStart,
+} from "../../features/futures/detailDisplay";
 import { futuresHolding, getFuturesPositionDisplay } from "../../features/futures/positionDisplay";
 import {
   futuresAmountAtRatio,
@@ -101,37 +108,77 @@ import { getApiErrorInfo, getErrorMessageFromCode } from "../../services/api/err
 import { createIdempotencyKey } from "../../utils/idempotency";
 import { formatAssetPrice, formatDisplayDecimal, formatUsd } from "../../utils/format";
 import { useFocusedInputScroll } from "../../hooks/useFocusedInputScroll";
-import { getScreenContentStyle } from "../../theme/screenLayout";
 import { semantic } from "../../theme/tokens";
-import { useAppearance } from '../../theme/appearance';
+import { SafeAreaView, useSafeAreaInsets } from "../../theme/safeArea";
 import CTAButton from "../../components/common/CTAButton";
-import ActionPressable from "../../components/common/ActionPressable";
-import SegmentedControl from '../../components/common/SegmentedControl';
 import ErrorNotice from "../../components/states/ErrorNotice";
 import ErrorState from "../../components/states/ErrorState";
 import AdminDiagnosticPanel from "../../components/states/AdminDiagnosticPanel";
 import FullPageLoading from "../../components/states/FullPageLoading";
 import FuturesPositionCard from './FuturesPositionCard';
 import FuturesOrderBookCard from './FuturesOrderBookCard';
+import {
+  FooterInsetSpacer,
+  OrderAsidePortal,
+  OrderAsideProvider,
+  OrderAsideSlot,
+  useOrderAsideFilled,
+  useOrderPriceFill,
+  useOrderPriceTarget,
+} from '../order/OrderAside';
+import {
+  ChartToolIcon,
+  FooterFigures,
+  HeaderTool,
+  OpenSection,
+  OrderBookToolIcon,
+  TradingFooter,
+  TradingHeader,
+  TradingStatusFrame,
+  TradingTabs,
+  revealOutside,
+  type FooterFigure,
+} from '../order/TradingFrame';
+import { useOrderTones } from '../order/orderTones';
 
 export default function FuturesScreen(props: FuturesScreenProps) {
   const { accountId, instrumentId, direction } = props.route.params;
-  return <BoundFuturesScreen key={`${accountId}:${instrumentId ?? ""}:${direction ?? ""}:${getSessionGeneration()}`} {...props} />;
+  // The sticky footer and the book's price fill belong to the keyed screen's
+  // form; the provider outlives a re-key (each owner empties its own part).
+  return (
+    <OrderAsideProvider>
+      <BoundFuturesScreen key={`${accountId}:${instrumentId ?? ""}:${direction ?? ""}:${getSessionGeneration()}`} {...props} />
+    </OrderAsideProvider>
+  );
 }
 
-type ListView = 'positions' | 'pending';
+export type FuturesTab = 'order' | 'positions' | 'pending';
+const FUTURES_TABS = [
+  { key: 'order', label: '주문', testID: 'futures-tab-order', target: 'futures-tab-order' },
+  { key: 'positions', label: '포지션', testID: 'futures-tab-positions', target: 'futures-tab-positions' },
+  { key: 'pending', label: '대기', testID: 'futures-tab-pending', target: 'futures-tab-pending' },
+] as const;
+/**
+ * The order column's width under which `[격리 · 10x ▾]` and `[주문 유형 ▾]`
+ * no longer fit one line (at 1x font): they stack, never clip.
+ */
+const TRIGGER_ROW_MIN_WIDTH = 200;
 /** Longer than the screen's 1 s re-render: it was not on screen meanwhile. */
 const MARK_WATCH_GAP_MS = 3000;
 
 /**
- * The futures trading screen, laid out like the spot order screen: the
- * contract header (picker, 무기한, the full-screen chart button), then one row
- * with the trade form on the left (롱/숏, margin mode and leverage, 주문방식,
- * the USD order amount and its ratio, submit) and the contract's book with its
- * current price on the right — side by side on every phone width — then the
- * positions and the futures-only pending views (records are in the central
- * 거래 내역). The amount is the position's USD notional; it becomes the
- * contract quantity the existing commands take.
+ * The futures trading screen in the order screens' frame (2026-12-24): a fixed
+ * header (back, the contract picker, its Futures Last and 전일대비 as on the
+ * detail, the chart and 호가 tools), the 주문 · 포지션 · 대기 tabs and, on 주문,
+ * the sticky footer (가용 증거금, 예상 증거금, 예상 청산가 and the one main
+ * button). 주문 shows the contract's book at the left (38%) and the trade form
+ * at the right (62%: 롱/숏, `[격리 · 10x ▾] [주문 유형 ▾]`, the USD order
+ * amount with − / + and quick ratios); folding the book gives the form the
+ * whole width and ends its subscription. 포지션 lists the open positions (this
+ * contract first) and 대기 the futures-only pending list (records are in the
+ * central 거래 내역). Switching tabs or folding the book keeps every input and
+ * request: the form stays mounted, hidden. The amount is the position's USD
+ * notional; it becomes the contract quantity the existing commands take.
  * Two-way positions (2026-11-06): the form is the same whether or not a
  * position is held; an order of a direction opens it or adds to its open
  * position (never the other direction's), a held position's margin mode is
@@ -145,7 +192,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const accountId = route.params.accountId;
   const learning = useLearningAccess(accountId);
   const guide = useQuestGuide();
-  const { colors } = useAppearance();
   const { width, fontScale } = useWindowDimensions();
   const isAdmin = useAdminDiagnostics();
   const { accounts, selectedAccountId, isLoading, isError, error, refetchAccounts } = useTradingAccount();
@@ -159,9 +205,36 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const focused = useIsFocused();
   const queryClient = useQueryClient();
   const inputScroll = useFocusedInputScroll();
+  // The 포지션 / 대기 lists scroll on their own (each tab keeps its place).
+  const listScroll = useFocusedInputScroll();
+  const insets = useSafeAreaInsets();
+  const tones = useOrderTones();
+  const [tab, setTab] = useState<FuturesTab>('order');
+  // A list tab mounts on its first visit and stays (hidden) afterwards.
+  const [visited, setVisited] = useState<ReadonlySet<FuturesTab>>(() => new Set(['order']));
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const selectTab = (next: FuturesTab) => {
+    setTab(next);
+    setVisited((previous) => (previous.has(next) ? previous : new Set([...previous, next])));
+  };
+  // The contract's book: shown by default, folded from the header.
+  const [bookOpen, setBookOpen] = useState(true);
+  const chromeRef = useRef<View>(null);
+  const footerRef = useRef<View>(null);
   const { revealView } = inputScroll;
-  useEffect(() => { registerQuestGuideReveal('futures', node => revealView(node, 'start')); return () => { registerQuestGuideReveal('futures', null); }; }, [revealView]);
-  const headerHeight = useHeaderHeight();
+  const revealList = listScroll.revealView;
+  useEffect(() => {
+    // The guide scrolls the open tab's own list; the fixed header, tabs and
+    // footer never move, so their targets are not scrolled to.
+    registerQuestGuideReveal('futures', (node) => revealOutside(node, [chromeRef, footerRef],
+      (target) => (tabRef.current === 'order' ? revealView : revealList)(target, 'start')));
+    return () => { registerQuestGuideReveal('futures', null); };
+  }, [revealView, revealList]);
+  const goBack = () => {
+    if (navigation.canGoBack?.() === false) navigation.navigate('Market');
+    else navigation.goBack();
+  };
   const [, setClock] = useState(Date.now());
   const clock = Date.now();
   // When this contract's Mark was last seen fresh (or first watched): only how
@@ -211,7 +284,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [failure, setFailure] = useState<unknown>(null);
   const [collateralAttempted, setCollateralAttempted] = useState(false);
   const [notice, setNotice] = useState<string | { positionId: string; leverage: number; message: string } | null>(null);
-  const [listView, setListView] = useState<ListView>('positions');
   // 이체 into the Futures wallet, opened over this screen (the selected account,
   // which a bound screen is); leaving the screen or the account closes it.
   const [funding, setFunding] = useState<FundingRequest | null>(null);
@@ -286,6 +358,24 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     queryKey: QUERY_KEYS.tradingAccount.futures.finalSettlement(accountId),
     queryFn: ({ signal }) => getFuturesFinalSettlement(accountId, signal),
     enabled: bound && focused,
+    retry: false,
+  });
+  // 전일대비 in the header: the detail's basis (this contract's settled 1d
+  // close of the previous UTC day against its fresh Futures Last), read for
+  // the contract the screen shows; never Spot or Mark.
+  const instrumentsClock = futuresServerNow(instruments.data, clock);
+  const dayInstrumentId = selectedId || (instruments.isError ? undefined : instruments.data?.instruments[0]?.id)
+    || positions.data?.positions[0]?.instrumentId || "";
+  const dayInstrument = (instruments.isError ? undefined : instruments.data?.instruments.find((i) => i.id === dayInstrumentId))
+    ?? positions.data?.positions.find((p) => p.instrumentId === dayInstrumentId)?.instrument;
+  const daily = useQuery({
+    queryKey: QUERY_KEYS.futuresMarket.previousDayCandles(dayInstrumentId, futuresPreviousUtcDayStart(instrumentsClock)),
+    queryFn: ({ signal }) => getFuturesInstrumentCandles(dayInstrumentId, FUTURES_PREVIOUS_DAY_WINDOW, signal),
+    enabled: bound && focused && !!dayInstrument,
+    refetchInterval: (query) => (bound && focused
+      ? futuresPreviousDayClose(query.state.data, dayInstrument, instrumentsClock)
+        ? FUTURES_CHART_REFRESH_MS['1d'] : FUTURES_PREVIOUS_DAY_RETRY_MS
+      : false),
     retry: false,
   });
   // The account's trade fee rate, the policy the server charges (shared with
@@ -474,33 +564,35 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const practicePosition = positions.data?.positions.find(p => p.id === guide?.active?.positionId)
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId && p.direction === direction)
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId);
-  useTradingGuideFacts({ screen: 'futures', accountId, direction, leverage: Number(guideTerms.leverage), marginMode: guideTerms.marginMode,
+  useTradingGuideFacts({ screen: 'futures', accountId, tab, direction, leverage: Number(guideTerms.leverage), marginMode: guideTerms.marginMode,
     leverageSheet: leverageSheet ?? undefined, positionSheetOpen: !!closeTarget || !!tpSlTarget,
     positionId: practicePosition?.id, positionDirection: practicePosition?.direction, pending: mutation.isPending,
     blocked: (guide?.active?.step === 5 ? positions.data?.capabilities.canClose : positions.data?.capabilities.canOpen) !== true }, focused && bound);
+  // The stack header and the tab bar are hidden here: every state keeps a way back.
+  const status = (node: React.ReactNode) => <TradingStatusFrame onBack={goBack} title="암호화폐 선물">{node}</TradingStatusFrame>;
   if (binding.state === "loading")
-    return <FullPageLoading message="선물 계정을 확인하고 있습니다." />;
+    return status(<FullPageLoading message="선물 계정을 확인하고 있습니다." />);
   if (isError)
-    return <ErrorState error={error} title="계정 정보를 불러오지 못했습니다." onRetry={() => void refetchAccounts()} />;
+    return status(<ErrorState error={error} title="계정 정보를 불러오지 못했습니다." onRetry={() => void refetchAccounts()} />);
   if (!bound)
-    return (
+    return status(
       <View style={[styles.card, styles.unbound]}>
         <Text style={styles.heading}>선택한 계정이 변경되었습니다.</Text>
         <Text style={styles.muted}>마켓에서 선물 상품을 다시 선택해주세요.</Text>
         <CTAButton label="마켓으로" onPress={() => navigation.navigate("Market")} />
-      </View>
+      </View>,
     );
   if (positions.isPending || instruments.isPending)
-    return <FullPageLoading message="선물 정보를 불러오고 있습니다." />;
+    return status(<FullPageLoading message="선물 정보를 불러오고 있습니다." />);
   // Do not render a previous successful financial value after a failed refresh.
   if (positions.isError || !positions.data)
-    return (
+    return status(
       <ErrorState
         error={positions.error}
         title="선물 정보를 불러오지 못했습니다."
         message="잠시 후 다시 시도해주세요."
         onRetry={() => void positions.refetch()}
-      />
+      />,
     );
   const data = positions.data;
   const allInstruments = instruments.isError
@@ -864,6 +956,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       setMarginChoice(null);
       setLeverageChoice(null);
     }
+    selectTab('order');
     inputScroll.scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
   const handleLeverageSheetChange = (next: FuturesLeverageSheet) => {
@@ -943,12 +1036,17 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     clearFailure();
     leverageMutation.mutate(request);
   };
+  // The entry's estimates (the server decides): 예상 수량 and 예상 수수료 under
+  // the amount, 예상 증거금 and 예상 청산가 in the footer. A Cross entry has no
+  // individual liquidation price (its collateral is evaluated together).
   const estimateLines: string[] = [];
+  let estimatedMargin: string | null = null;
+  let estimatedLiquidation: string | null = null;
   if (sizing.state === "ready") {
     estimateLines.push(`예상 수량 ${formatDisplayDecimal(sizing.quantity)} ${baseSymbol}`);
     const estimate = futuresEntryEstimate(amount, Number(selectedLeverage), feeRate);
     if (estimate) {
-      estimateLines.push(`예상 증거금 $${formatUsd(estimate.margin)}`);
+      estimatedMargin = estimate.margin;
       if (estimate.fee !== null) estimateLines.push(`예상 수수료 $${formatUsd(estimate.fee)}`);
     }
     const estimatedLiq = futuresEstimatedLiquidationPrice({
@@ -961,11 +1059,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       feeRate,
       position: position && !marginLocked ? position : null,
     });
-    estimateLines.push(
-      !marginLocked && (!position || position.risk) && estimatedLiq.state === 'ready' && instrument
-        ? `예상 청산가 ${formatAssetPrice(estimatedLiq.price, 'USD', instrument.underlying.displayPriceDecimals)}`
-        : '예상 청산가 -',
-    );
+    if (!marginLocked && (!position || position.risk) && estimatedLiq.state === 'ready' && instrument)
+      estimatedLiquidation = formatAssetPrice(estimatedLiq.price, 'USD', instrument.underlying.displayPriceDecimals);
   }
   const freeCollateral = collateralKnown ? data.collateral.freeCollateral : null;
   // The Futures wallet for a new entry or an increase only (a reduce or close
@@ -979,408 +1074,446 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     if (action.kind === 'transfer' && questNavigationAllowed('WalletTransfer'))
       transferGate.guard(() => setFunding({ kind: 'transfer', destination: action.destination }));
   };
-  const availableText = freeCollateral === null ? "주문가능 평가 대기" : `주문가능 ${formatUsd(freeCollateral)} USD`;
   const amountLabel = selectedOperation === "increase" ? "추가 금액 (USD)" : "주문 금액 (USD)";
+  // The footer's figures, the same for every 주문방식 (a 조건주문 reserves
+  // nothing at registration: its margin is the estimate once it fires).
+  const footerFigures: FooterFigure[] = [
+    {
+      label: '가용 증거금', testID: 'futures-available-collateral',
+      targetRef: focused ? questGuideTarget('futures-funding') : undefined,
+      value: freeCollateral === null ? '평가 대기' : `$${formatUsd(freeCollateral)}`,
+      tone: freeCollateral === null ? 'muted' : undefined,
+    },
+    {
+      label: '예상 증거금', testID: 'futures-footer-margin',
+      value: estimatedMargin ? `$${formatUsd(estimatedMargin)}` : '-', tone: estimatedMargin ? undefined : 'muted',
+    },
+    orderMarginMode === 'cross'
+      ? { label: '예상 청산가', testID: 'futures-footer-liquidation', value: '해당 없음', tone: 'muted',
+        accessibilityLabel: '예상 청산가 해당 없음. 교차 포지션은 공동 담보로 평가돼요.' }
+      : { label: '예상 청산가', testID: 'futures-footer-liquidation', value: estimatedLiquidation ?? '-',
+        tone: estimatedLiquidation ? undefined : 'muted' },
+  ];
   const stackedControls = width / fontScale < 360;
   // "(Short)" cannot fit half the column at large fonts: the segment shows 롱/숏
   // (the spoken names keep Long/Short). This estimate only decides until the
   // segment has measured the full names in the device's font (OrderSideSegment).
   const compactSides = width < 220 * fontScale + 80;
-  const compact = width < 600;
-  const estimatedOrderColumnWidth = Math.max(0, (width - 24 - (compact ? 6 : 12)) * (1.15 / 2.15));
+  // Subscribed only while drawn: this screen in front, the 주문 tab, the book open.
+  const bookShown = !!instrument && bookOpen && tab === 'order';
+  const estimatedOrderColumnWidth = bookShown ? Math.max(0, (width - 24 - 8) * 0.62) : Math.max(0, width - 24);
   const effectiveControlsWidth = controlsWidth > 0 ? controlsWidth : estimatedOrderColumnWidth;
-  // Keep 1-row 2-column on normal mobile widths (360–430dp at 1x); stack cleanly
-  // when the actual order-column width cannot fit [격리|교차] ⓘ + [100x ▾] without clipping.
-  const stackedMarginLeverage = effectiveControlsWidth / fontScale < 168;
+  // `[격리 · 10x ▾] [주문 유형 ▾]` on one line wherever both fit (360dp and up
+  // beside the book at 1x); stacked, never clipped, in a narrower column.
+  const stackedTriggers = effectiveControlsWidth / fontScale < TRIGGER_ROW_MIN_WIDTH;
+  const lastText = instrument && referenceFresh ? price(reference, instrument) : "시세 확인 불가";
+  // 전일대비 on the detail's policy: the fresh Futures Last against this
+  // contract's settled previous UTC day close (unknown reads `전일대비 -`).
+  const dayChange = futuresPreviousDayChange({
+    last: reference ?? null,
+    lastFresh: referenceFresh,
+    previousClose: instrument && instrument.id === dayInstrumentId ? futuresPreviousDayClose(daily.data, instrument, instrumentsNow) : null,
+  });
+  const marginLockedText = marginLocked && position
+    ? `보유 ${position.direction === 'long' ? '롱' : '숏'} 포지션은 ${position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어요. ${position.marginMode === 'cross' ? '교차' : '격리'}로만 추가할 수 있어요.`
+    : null;
+  // 포지션: this contract's positions first (long and short each their own), then the rest.
+  const orderedPositions = [
+    ...data.positions.filter((p) => p.instrumentId === instrument?.id),
+    ...data.positions.filter((p) => p.instrumentId !== instrument?.id),
+  ];
+  const marketSubmit = (
+    <QuestTarget id="futures-submit"><CTAButton
+      learningHint={entryGate.locked ? entryGate.message : null}
+      learningCaption={entryGate.locked ? entryGate.caption : null}
+      label={`${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]}`}
+      testID="futures-submit"
+      style={{ backgroundColor: orderDirection === 'long' ? BUY_COLOR : SELL_COLOR }}
+      onPress={submit}
+      state={
+        mutation.isPending
+          ? "loading"
+          : allowed && !inputError && !riskBlocked
+            ? "enabled"
+            : "disabled"
+      }
+    /></QuestTarget>
+  );
+  const listPadding = { paddingBottom: insets.bottom + 32 };
   return (
-    // Android draws edge to edge, so the keyboard no longer resizes the
-    // window (adjustResize): pad for it on both platforms.
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior="padding"
-      keyboardVerticalOffset={headerHeight}
-    >
-      <View ref={questGuideTarget('futures-viewport')} collapsable={false} style={{ flex: 1 }}>
-      <ScrollView
-        ref={inputScroll.scrollRef}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        onScroll={inputScroll.onScroll}
-        scrollEventThrottle={16}
-        onLayout={inputScroll.revealFocusedInput}
-        onContentSizeChange={inputScroll.revealFocusedInput}
-        testID="futures-screen"
-      >
-        <View style={styles.header}>
-          <View ref={questGuideTarget('futures-instrument')} collapsable={false} style={styles.pairGroup}>
-            <ActionPressable
-              testID="futures-instrument-select"
-              style={styles.pairButton}
-              accessibilityRole="button"
-              accessibilityLabel={instrument ? `선물 상품 변경, ${instrument.underlying.symbol}` : '선물 상품 선택'}
-              accessibilityHint="선물 상품 목록을 엽니다"
-              accessibilityState={{ disabled: locked || !allInstruments.length, expanded: instrumentSheetOpen }}
-              disabled={locked || !allInstruments.length}
-              onPress={() => setInstrumentSheetOpen(true)}
-            >
-              <Text style={styles.pair}>{instrument?.underlying.symbol ?? '선물 상품'}{allInstruments.length ? ' ▾' : ''}</Text>
-            </ActionPressable>
-            <Text style={styles.badge}>무기한</Text>
-          </View>
-          {instrument ? (
-            // The spot order screen's chart button: the contract's chart on its
-            // own screen, over this one (the form stays as it is underneath).
-            <ActionPressable
-              testID="futures-open-chart"
-              style={styles.iconButton}
-              accessibilityRole="button"
-              accessibilityLabel="전체화면 차트 열기"
-              onPress={() => navigation.navigate('FuturesChart', {
-                accountId,
-                instrumentId: instrument.id,
-                symbol: instrument.underlying.symbol,
-                displayPriceDecimals: instrument.underlying.displayPriceDecimals,
-              })}
-            >
-              <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
-                <Path d="M5 3v18M2 8h6v7H2zM12 2v17M9 5h6v8H9zM19 6v16M16 11h6v7h-6z" fill="none"
-                  stroke={colors.secondary} strokeWidth={1.5} />
-              </Svg>
-            </ActionPressable>
-          ) : null}
-        </View>
-        {/* The contract's Last stays in the book beside the form and on the
-            detail screen; this screen only says when a missing price limits
-            new entries (orders still follow the fresh evidence checks). */}
-        {instrument ? (
-          <>
-            {markNotice === "diagnostic" ? (
-              <>
-                <Text testID="futures-mark-diagnostic" style={styles.warning}>
-                  Mark가 없거나 오래되었습니다. Open/Increase는 제한되며,
-                  현재가가 유효하면 Reduce/Close를 요청할 수 있습니다.
-                </Text>
-                <AdminDiagnosticPanel runtime={{
+    <SafeAreaView edges={['left', 'right']} style={styles.screen}>
+      <View ref={chromeRef} collapsable={false}>
+        <TradingHeader
+          onBack={goBack}
+          name={instrument?.underlying.symbol ?? '선물 상품'}
+          nameTestID="futures-instrument-select"
+          nameAccessibilityLabel={instrument ? `선물 상품 변경, ${instrument.underlying.symbol}` : '선물 상품 선택'}
+          nameAccessibilityHint="선물 상품 목록을 엽니다"
+          onNamePress={allInstruments.length ? () => setInstrumentSheetOpen(true) : undefined}
+          nameDisabled={locked}
+          nameTargetRef={focused ? questGuideTarget('futures-instrument') : undefined}
+          caption={
+            <View style={styles.caption} testID="futures-header-caption">
+              {instrument ? <Text style={styles.captionText}>{instrument.underlying.name}</Text> : null}
+              <Text style={styles.badge}>무기한</Text>
+            </View>
+          }
+          price={lastText}
+          priceTestID="futures-header-last"
+          priceLabel="선물 Last · USD"
+          change={{
+            text: futuresPreviousDayChangeValue(dayChange),
+            accessibilityLabel: futuresPreviousDayChangeLabel(dayChange),
+            direction: dayChange?.gt(0) ? 'up' : dayChange?.lt(0) ? 'down' : null,
+            testID: 'futures-day-change',
+          }}
+          tools={instrument ? (
+            <>
+              {/* The contract's chart on its own screen, over this one (the form stays as it is). */}
+              <HeaderTool testID="futures-open-chart" accessibilityLabel="전체화면 차트 열기"
+                onPress={() => navigation.navigate('FuturesChart', {
+                  accountId,
                   instrumentId: instrument.id,
-                  markState: position ? position.markState : instrument.markState,
-                  markEffectiveAt: (position ? position.markEvidence : instrument.markEvidence)?.effectiveAt,
-                  positionsEvaluatedAt: data.evaluatedAt,
-                  instrumentsEvaluatedAt: instruments.data?.evaluatedAt,
-                  readTimely: timely,
-                  crossMarkFresh: crossFresh,
-                  markMissingForMs,
-                }} />
-              </>
-            ) : markNotice === "member" ? (
-              <Text testID="futures-mark-notice" style={styles.warning}>
-                가격 확인이 지연되어 신규 진입과 추가 주문이 잠시 제한될 수 있습니다.
+                  symbol: instrument.underlying.symbol,
+                  displayPriceDecimals: instrument.underlying.displayPriceDecimals,
+                })}>
+                <ChartToolIcon />
+              </HeaderTool>
+              <HeaderTool testID="futures-order-book-toggle" accessibilityLabel={bookOpen ? '호가 접기' : '호가 펼치기'}
+                expanded={bookOpen} disabled={tab !== 'order'} onPress={() => setBookOpen((open) => !open)}>
+                <OrderBookToolIcon open={bookOpen} />
+              </HeaderTool>
+            </>
+          ) : null}
+        >
+          {/* A missing price limits new entries (orders still follow the fresh evidence checks). */}
+          {instrument && markNotice === "diagnostic" ? (
+            <>
+              <Text testID="futures-mark-diagnostic" style={styles.warning}>
+                Mark가 없거나 오래되었습니다. Open/Increase는 제한되며,
+                현재가가 유효하면 Reduce/Close를 요청할 수 있습니다.
               </Text>
-            ) : null}
-          </>
-        ) : null}
-        {/* The spot order screen's row: the form beside the book on every width. */}
-        <View style={[styles.tradingRow, compact && styles.compactTradingRow]} testID="futures-trading-columns">
-          <View style={styles.orderColumn} testID="futures-trade">
-            {pendingResult ? (
-              <View style={styles.pendingResult}>
-                <Text style={styles.warning}>
-                  이전 요청의 체결 여부를 확인해야 합니다. 포지션이나 운영 모드가
-                  바뀌어도 같은 요청으로 결과를 확인합니다.
-                </Text>
-                <CTAButton
-                  testID="futures-retry"
-                  label="이전 체결 결과 확인"
-                  onPress={retryResult}
-                  state={mutation.isPending ? "loading" : "enabled"}
-                />
-              </View>
-            ) : null}
-            {data.capabilities.tradingMode !== 'ENABLED' ? (
-              <Text testID="futures-mode-notice" style={styles.warning}>{modeLabel[data.capabilities.tradingMode]}</Text>
-            ) : null}
-            {instruments.isError ? (
-              <ErrorNotice error={instruments.error} style={styles.warning}
-                message="상품 목록을 불러오지 못했습니다. 보유 포지션에서 다시 선택할 수 있습니다." />
-            ) : null}
-            {!instrument ? (
-              <Text style={styles.muted}>현재 검증된 선물 상품이 없습니다.</Text>
-            ) : (
-              <>
-                {/* Two-way: 롱/숏, margin mode and leverage are always offered; an
-                    order of a direction adds to its open position, never to the other. */}
-                <View ref={questGuideTarget('futures-direction')} collapsable={false}>
-                  <OrderSideSegment
-                    testID="futures-direction"
-                    side={direction === 'long' ? 'buy' : 'sell'}
-                    labels={{ buy: directionLabel.long, sell: directionLabel.short }}
-                    compactLabels={{ buy: '롱', sell: '숏' }}
-                    compactAtFirst={compactSides}
-                    accessibilityLabels={{ buy: directionLabel.long, sell: directionLabel.short }}
-                    testIDs={{ buy: 'futures-direction-long', sell: 'futures-direction-short' }}
-                    disabled={locked}
-                    onChange={(side) => switchDirection(side === 'buy' ? 'long' : 'short')}
-                  />
-                </View>
-                {position ? (
-                  <Text testID="futures-position-add-hint" style={styles.helper}>
-                    보유 {position.direction === 'long' ? '롱' : '숏'} 포지션에 추가 · {position.marginMode === 'cross' ? '교차' : '격리'} {position.leverage}x
-                  </Text>
+              <AdminDiagnosticPanel runtime={{
+                instrumentId: instrument.id,
+                markState: position ? position.markState : instrument.markState,
+                markEffectiveAt: (position ? position.markEvidence : instrument.markEvidence)?.effectiveAt,
+                positionsEvaluatedAt: data.evaluatedAt,
+                instrumentsEvaluatedAt: instruments.data?.evaluatedAt,
+                readTimely: timely,
+                crossMarkFresh: crossFresh,
+                markMissingForMs,
+              }} />
+            </>
+          ) : instrument && markNotice === "member" ? (
+            <Text testID="futures-mark-notice" style={styles.warning}>
+              가격 확인이 지연되어 신규 진입과 추가 주문이 잠시 제한될 수 있습니다.
+            </Text>
+          ) : null}
+        </TradingHeader>
+        <TradingTabs testID="futures-tabs" value={tab} onChange={selectTab}
+          tabs={FUTURES_TABS.map((item) => ({ ...item, targetRef: focused ? questGuideTarget(item.target) : undefined }))} />
+      </View>
+      {/* Android draws edge to edge, so the keyboard no longer resizes the
+          window (adjustResize): pad for it on both platforms. The header is
+          inside this screen (no stack header), so no offset. */}
+      <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={0}>
+        <View ref={questGuideTarget('futures-viewport')} collapsable={false} style={styles.body}>
+          <View style={[styles.pane, tab !== 'order' && styles.hidden]} testID="futures-tab-order-body">
+            <ScrollView
+              ref={inputScroll.scrollRef}
+              style={styles.scroll}
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
+              onScroll={inputScroll.onScroll}
+              scrollEventThrottle={16}
+              onLayout={inputScroll.revealFocusedInput}
+              onContentSizeChange={inputScroll.revealFocusedInput}
+              testID="futures-screen"
+            >
+              {/* The book left (38%), the form right (62%); folded, the form takes the whole width. */}
+              <View style={styles.tradingRow} testID="futures-trading-columns">
+                {instrument ? (
+                  // Folded (or on another tab) the column takes no width and its book holds no subscription.
+                  <View style={[styles.bookColumn, !bookShown && styles.hidden]} testID="futures-price-column">
+                    <FuturesBookColumn key={instrument.id} instrumentId={instrument.id} lastPrice={lastText}
+                      active={bound && focused} open={bookShown} />
+                  </View>
                 ) : null}
-                <View
-                  ref={questGuideTarget('futures-margin')}
-                  collapsable={false}
-                  style={styles.controls}
-                  onLayout={(event) => {
-                    const nextWidth = event.nativeEvent.layout.width;
-                    if (nextWidth > 0 && Math.abs(nextWidth - controlsWidth) >= 1) setControlsWidth(nextWidth);
-                  }}
-                >
-                  <View testID="futures-margin-leverage-row" style={[styles.controlsRow, stackedMarginLeverage && styles.controlsRowStacked]}>
-                    <View style={stackedMarginLeverage ? styles.fullSlot : styles.marginSlot}>
-                      <FuturesMarginModeField value={marginMode} onChange={(value) => { setMarginChoice(value); clearFailure(); }} disabled={locked} />
-                    </View>
-                    <View style={stackedMarginLeverage ? styles.fullSlot : styles.leverageSlot}>
-                      <FuturesLeverageSelect
-                        leverage={Number(leverage)}
-                        disabled={locked}
-                        busy={leverageMutation.isPending}
-                        blockedReason={leverageBlockedReason}
-                        error={leverageError}
-                        uncertainLeverage={uncertainLeverage}
-                        onDraftChange={() => { if (leverageError) setLeverageError(null); }}
-                        sheet={locked && !leverageMutation.isPending ? null : leverageSheet}
-                        onSheetChange={handleLeverageSheetChange}
-                        onChange={applyLeverage}
+                <View style={[styles.orderColumn, bookShown && styles.orderBesideBook]} testID="futures-trade">
+                  {pendingResult ? (
+                    <View style={styles.pendingResult}>
+                      <Text style={styles.warning}>
+                        이전 요청의 체결 여부를 확인해야 합니다. 포지션이나 운영 모드가
+                        바뀌어도 같은 요청으로 결과를 확인합니다.
+                      </Text>
+                      <CTAButton
+                        testID="futures-retry"
+                        label="이전 체결 결과 확인"
+                        onPress={retryResult}
+                        state={mutation.isPending ? "loading" : "enabled"}
                       />
                     </View>
-                  </View>
-                  {marginLocked && position ? (
-                    <Text testID="futures-margin-locked" accessibilityLiveRegion="polite" style={styles.error}>
-                      보유 {position.direction === 'long' ? '롱' : '숏'} 포지션은 {position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어요.
-                      {' '}{position.marginMode === 'cross' ? '교차' : '격리'}로만 추가할 수 있어요.
-                    </Text>
                   ) : null}
-                </View>
-                <OrderTypeSelect
-                  method={method}
-                  options={methodOptions}
-                  disabled={locked}
-                  open={methodSheetOpen && !locked}
-                  onOpen={() => setMethodSheetOpen(true)}
-                  onClose={() => setMethodSheetOpen(false)}
-                  onSelect={selectMethod}
-                  learningHints={{
-                    limit: advancedGate.locked ? advancedGate.message : null,
-                    conditional: advancedGate.locked ? advancedGate.message : null,
-                  }}
-                />
-                {methodUnavailableReason ? (
-                  <Text testID="futures-method-unavailable" style={styles.error}>{methodUnavailableReason}</Text>
-                ) : (
-                  <>
-                    {method === 'conditional' ? (
-                      <FuturesConditionalFields draft={conditionalDraft} onChange={setConditionalDraft} disabled={locked}
-                        lastPrice={referenceFresh ? reference ?? null : null}
-                        onInputFocus={inputScroll.onInputFocus} onInputBlur={inputScroll.onInputBlur} />
-                    ) : method === 'limit' ? (
-                      <View style={styles.group}>
-                        <Text style={styles.label}>진입 지정가 (USD)</Text>
-                        <OrderNumberInput
-                          accessibilityLabel="선물 진입 지정가"
-                          testID="futures-limit-price"
-                          value={limitPrice}
-                          onChangeText={(value) => { setLimitPrice(value); clearFailure(); }}
-                          editable={!locked}
-                          keyboardType="decimal-pad"
-                          placeholder="지정가 입력"
-                          style={styles.input}
-                          onFieldFocus={inputScroll.onInputFocus}
-                          onBlur={inputScroll.onInputBlur}
+                  {data.capabilities.tradingMode !== 'ENABLED' ? (
+                    <Text testID="futures-mode-notice" style={styles.warning}>{modeLabel[data.capabilities.tradingMode]}</Text>
+                  ) : null}
+                  {instruments.isError ? (
+                    <ErrorNotice error={instruments.error} style={styles.warning}
+                      message="상품 목록을 불러오지 못했습니다. 보유 포지션에서 다시 선택할 수 있습니다." />
+                  ) : null}
+                  {!instrument ? (
+                    <Text style={styles.muted}>현재 검증된 선물 상품이 없습니다.</Text>
+                  ) : (
+                    <>
+                      {/* Two-way: 롱/숏, margin mode and leverage are always offered; an
+                          order of a direction adds to its open position, never to the other. */}
+                      <View ref={questGuideTarget('futures-direction')} collapsable={false}>
+                        <OrderSideSegment
+                          testID="futures-direction"
+                          side={direction === 'long' ? 'buy' : 'sell'}
+                          labels={{ buy: directionLabel.long, sell: directionLabel.short }}
+                          compactLabels={{ buy: '롱', sell: '숏' }}
+                          compactAtFirst={compactSides}
+                          accessibilityLabels={{ buy: directionLabel.long, sell: directionLabel.short }}
+                          testIDs={{ buy: 'futures-direction-long', sell: 'futures-direction-short' }}
+                          disabled={locked}
+                          onChange={(side) => switchDirection(side === 'buy' ? 'long' : 'short')}
                         />
                       </View>
-                    ) : null}
-                    {/* The beginner entry step spotlights the amount and its ratio controls (QUEST 09·10). */}
-                    <FuturesAmountField
-                      label={amountLabel}
-                      amount={amount}
-                      onChange={changeAmount}
-                      editable={!locked}
-                      estimate={estimateLines}
-                      ratioLabel="주문 금액 비율"
-                      ratio={displayedRatio}
-                      activeRatio={activeRatio}
-                      ratioDisabled={!!ratioReason}
-                      ratioReason={ratioReason}
-                      onRatio={applyRatio}
-                      available={availableText}
-                      availableTarget={questGuideTarget('futures-funding')}
-                      amountTarget={questGuideTarget('futures-amount')}
-                      ratioTarget={questGuideTarget('futures-ratio')}
-                      onInputFocus={inputScroll.onInputFocus}
-                      onInputBlur={inputScroll.onInputBlur}
-                    />
-                    {amount.trim() && inputError ? (
-                      <Text testID="futures-amount-error" accessibilityLiveRegion="polite" style={styles.error}>{inputError}</Text>
-                    ) : null}
-                    {fundingState ? (
-                      <WalletFundingNotice testID="futures-wallet-funding" product="crypto_futures"
-                        message={walletFundingMessage('crypto_futures', fundingState)} onAction={openFunding} disabled={locked} />
-                    ) : collateralShort || orderNotice === COLLATERAL_SHORT ? (
-                      <WalletFundingNotice testID="futures-funding-actions" product="crypto_futures" message={null}
-                        onAction={openFunding} disabled={locked} />
-                    ) : null}
-                    {ratioMessage ? (
-                      <Text testID="futures-ratio-message" accessibilityLiveRegion="polite" style={styles.error}>{ratioMessage}</Text>
-                    ) : null}
-                    {riskBlocked && method !== 'conditional' ? (
-                      <Text testID="futures-collateral-insufficient" accessibilityLiveRegion="polite" style={styles.error}>
-                        {entryProblem}
-                      </Text>
-                    ) : null}
-                    {method === 'limit' ? (
-                      <FuturesLimitEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
-                        unit={instrument.underlying.symbol.replace(/USDT$/u, '')} direction={direction} marginMode={marginMode} leverage={leverage}
-                        quantity={selectedQuantity} amount={amount} limitPrice={limitPrice}
-                        allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
-                          && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
-                        collateralError={collateralShort ? COLLATERAL_SHORT : null}
-                        onBusy={setLimitBusy} />
-                    ) : method === 'conditional' ? (
-                      <FuturesConditionalEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
-                        direction={direction} marginMode={marginMode} leverage={leverage} quantity={selectedQuantity} draft={conditionalDraft}
-                        onDraftChange={setConditionalDraft}
-                        lastPrice={referenceFresh ? reference ?? null : null} displayDecimals={instrument.underlying.displayPriceDecimals}
-                        allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && referenceFresh
-                          && !inputError && !pendingResult && !marginLocked && !leverageMutation.isPending
-                          && conditionalGate.state === 'ready' && conditionalGate.enabled}
-                        onBusy={setConditionalBusy} />
-                    ) : (
-                      <View ref={inputScroll.submitRef}>
-                        <QuestTarget id="futures-submit"><CTAButton
-                          learningHint={entryGate.locked ? entryGate.message : null}
-                          learningCaption={entryGate.locked ? entryGate.caption : null}
-                          label={`${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]}`}
-                          testID="futures-submit"
-                          style={{ backgroundColor: orderDirection === 'long' ? BUY_COLOR : SELL_COLOR }}
-                          onPress={submit}
-                          state={
-                            mutation.isPending
-                              ? "loading"
-                              : allowed && !inputError && !riskBlocked
-                                ? "enabled"
-                                : "disabled"
-                          }
-                        /></QuestTarget>
+                      {position ? (
+                        <Text testID="futures-position-add-hint" style={styles.helper}>
+                          보유 {position.direction === 'long' ? '롱' : '숏'} 포지션에 추가 · {position.marginMode === 'cross' ? '교차' : '격리'} {position.leverage}x
+                        </Text>
+                      ) : null}
+                      {/* `[격리 · 10x ▾] [주문 유형 ▾]`: margin mode and leverage in one sheet, then 주문방식. */}
+                      <View
+                        style={styles.controls}
+                        onLayout={(event) => {
+                          const nextWidth = event.nativeEvent.layout.width;
+                          if (nextWidth > 0 && Math.abs(nextWidth - controlsWidth) >= 1) setControlsWidth(nextWidth);
+                        }}
+                      >
+                        <View testID="futures-margin-leverage-row" style={[styles.controlsRow, stackedTriggers && styles.controlsRowStacked]}>
+                          <View ref={questGuideTarget('futures-margin')} collapsable={false} style={stackedTriggers ? styles.fullSlot : styles.triggerSlot}>
+                            <FuturesLeverageSelect
+                              leverage={Number(leverage)}
+                              marginMode={marginMode}
+                              onMarginModeChange={(value) => { if (locked) return; setMarginChoice(value); clearFailure(); }}
+                              marginNotice={marginLockedText}
+                              disabled={locked}
+                              busy={leverageMutation.isPending}
+                              blockedReason={leverageBlockedReason}
+                              error={leverageError}
+                              uncertainLeverage={uncertainLeverage}
+                              onDraftChange={() => { if (leverageError) setLeverageError(null); }}
+                              sheet={locked && !leverageMutation.isPending ? null : leverageSheet}
+                              onSheetChange={handleLeverageSheetChange}
+                              onChange={applyLeverage}
+                            />
+                          </View>
+                          <View style={stackedTriggers ? styles.fullSlot : styles.triggerSlot}>
+                            <OrderTypeSelect
+                              compact
+                              method={method}
+                              options={methodOptions}
+                              disabled={locked}
+                              open={methodSheetOpen && !locked}
+                              onOpen={() => setMethodSheetOpen(true)}
+                              onClose={() => setMethodSheetOpen(false)}
+                              onSelect={selectMethod}
+                              learningHints={{
+                                limit: advancedGate.locked ? advancedGate.message : null,
+                                conditional: advancedGate.locked ? advancedGate.message : null,
+                              }}
+                            />
+                          </View>
+                        </View>
+                        {marginLockedText ? (
+                          <Text testID="futures-margin-locked" accessibilityLiveRegion="polite" style={styles.error}>{marginLockedText}</Text>
+                        ) : null}
                       </View>
-                    )}
-                  </>
-                )}
-                {/* A refusal or the fill result reads right under the button. */}
-                {orderNotice ? (
-                  failure ? (
-                    <ErrorNotice
-                      error={failure}
-                      message={orderNotice}
-                      style={styles.notice}
-                      testID="futures-order-notice"
-                    />
-                  ) : (
-                    <Text accessibilityRole="alert" style={styles.notice} testID="futures-order-notice">
-                      {orderNotice}
-                    </Text>
-                  )
-                ) : null}
-              </>
-            )}
+                      {methodUnavailableReason ? (
+                        <>
+                          <Text testID="futures-method-unavailable" style={styles.error}>{methodUnavailableReason}</Text>
+                          <OrderAsidePortal name="footer"><FooterFigures figures={footerFigures} /></OrderAsidePortal>
+                        </>
+                      ) : (
+                        <>
+                          {method === 'conditional' ? (
+                            <FuturesConditionalFields draft={conditionalDraft} onChange={setConditionalDraft} disabled={locked}
+                              lastPrice={referenceFresh ? reference ?? null : null}
+                              onInputFocus={inputScroll.onInputFocus} onInputBlur={inputScroll.onInputBlur} />
+                          ) : method === 'limit' ? (
+                            <FuturesLimitPriceField
+                              value={limitPrice}
+                              disabled={locked}
+                              onChange={(value) => { setLimitPrice(value); clearFailure(); }}
+                              onInputFocus={inputScroll.onInputFocus}
+                              onInputBlur={inputScroll.onInputBlur}
+                            />
+                          ) : null}
+                          {/* The beginner entry step spotlights the amount and its ratio controls (QUEST 09·10). */}
+                          <FuturesAmountField
+                            variant="order"
+                            label={amountLabel}
+                            amount={amount}
+                            onChange={changeAmount}
+                            editable={!locked}
+                            estimate={estimateLines}
+                            ratioLabel="주문 금액 비율"
+                            ratio={displayedRatio}
+                            activeRatio={activeRatio}
+                            ratioDisabled={!!ratioReason}
+                            ratioReason={ratioReason}
+                            onRatio={applyRatio}
+                            amountTarget={questGuideTarget('futures-amount')}
+                            ratioTarget={questGuideTarget('futures-ratio')}
+                            onInputFocus={inputScroll.onInputFocus}
+                            onInputBlur={inputScroll.onInputBlur}
+                          />
+                          {amount.trim() && inputError ? (
+                            <Text testID="futures-amount-error" accessibilityLiveRegion="polite" style={styles.error}>{inputError}</Text>
+                          ) : null}
+                          {fundingState ? (
+                            <WalletFundingNotice testID="futures-wallet-funding" product="crypto_futures"
+                              message={walletFundingMessage('crypto_futures', fundingState)} onAction={openFunding} disabled={locked} />
+                          ) : collateralShort || orderNotice === COLLATERAL_SHORT ? (
+                            <WalletFundingNotice testID="futures-funding-actions" product="crypto_futures" message={null}
+                              onAction={openFunding} disabled={locked} />
+                          ) : null}
+                          {ratioMessage ? (
+                            <Text testID="futures-ratio-message" accessibilityLiveRegion="polite" style={styles.error}>{ratioMessage}</Text>
+                          ) : null}
+                          {riskBlocked && method !== 'conditional' ? (
+                            <Text testID="futures-collateral-insufficient" accessibilityLiveRegion="polite" style={styles.error}>
+                              {entryProblem}
+                            </Text>
+                          ) : null}
+                          {method === 'limit' ? (
+                            <FuturesLimitEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
+                              unit={instrument.underlying.symbol.replace(/USDT$/u, '')} direction={direction} marginMode={marginMode} leverage={leverage}
+                              quantity={selectedQuantity} amount={amount} limitPrice={limitPrice}
+                              allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
+                                && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
+                              collateralError={collateralShort ? COLLATERAL_SHORT : null}
+                              footer={footerFigures}
+                              onBusy={setLimitBusy} />
+                          ) : method === 'conditional' ? (
+                            <FuturesConditionalEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
+                              direction={direction} marginMode={marginMode} leverage={leverage} quantity={selectedQuantity} draft={conditionalDraft}
+                              onDraftChange={setConditionalDraft}
+                              lastPrice={referenceFresh ? reference ?? null : null} displayDecimals={instrument.underlying.displayPriceDecimals}
+                              allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && referenceFresh
+                                && !inputError && !pendingResult && !marginLocked && !leverageMutation.isPending
+                                && conditionalGate.state === 'ready' && conditionalGate.enabled}
+                              footer={footerFigures}
+                              onBusy={setConditionalBusy} />
+                          ) : (
+                            <OrderAsidePortal name="footer">
+                              <FooterFigures figures={footerFigures} />
+                              {marketSubmit}
+                            </OrderAsidePortal>
+                          )}
+                        </>
+                      )}
+                      {/* A refusal or the fill result reads in the form, above the footer. */}
+                      {orderNotice ? (
+                        failure ? (
+                          <ErrorNotice
+                            error={failure}
+                            message={orderNotice}
+                            style={styles.notice}
+                            testID="futures-order-notice"
+                          />
+                        ) : (
+                          <Text accessibilityRole="alert" style={styles.notice} testID="futures-order-notice">
+                            {orderNotice}
+                          </Text>
+                        )
+                      ) : null}
+                    </>
+                  )}
+                </View>
+              </View>
+              <FooterInsetSpacer />
+            </ScrollView>
           </View>
-          {instrument ? (
-            <View style={styles.priceColumn} testID="futures-price-column">
-              <FuturesOrderBookCard
-                key={instrument.id}
-                instrumentId={instrument.id}
-                lastPrice={referenceFresh ? price(reference, instrument) : "시세 확인 불가"}
-                active={bound && focused}
-              />
+          {visited.has('positions') ? (
+            <View style={[styles.pane, tab !== 'positions' && styles.hidden]} testID="futures-tab-positions-body">
+              <ScrollView ref={tab === 'positions' ? listScroll.scrollRef : undefined} style={styles.scroll} onScroll={listScroll.onScroll}
+                scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, listPadding]}
+                testID="futures-lists">
+                {/* A 포지션 종료 sheet's fill reads here, also after the last position closed. */}
+                {closeNotice ? (
+                  <Text accessibilityRole="alert" style={styles.notice} testID="futures-close-notice">{closeNotice}</Text>
+                ) : null}
+                {!data.positions.length ? (
+                  <Text style={styles.empty} testID="futures-positions-empty">포지션이 없습니다.</Text>
+                ) : (
+                  <View testID="futures-positions-list">
+                    {orderedPositions.map((p) => (
+                      <FuturesPositionCard key={p.id} position={p} evaluatedAt={data.evaluatedAt} now={positionsNow}
+                        disabled={locked} capabilities={data.capabilities}
+                        tpSlSummary={tpSlRows ? tpSlCountSummary(tpSlRows.filter((row) => row.positionId === p.id)) : null}
+                        onTrade={() => tradeFrom(p)} onTpSl={() => openTpSl(p.id)} onClose={() => openClose(p.id)} />
+                    ))}
+                  </View>
+                )}
+                {data.cross.positionIds.length > 0 ? (
+                  <OpenSection title="교차(Cross) 공동 담보" testID="futures-cross" style={[styles.openBlock, { borderTopColor: tones.divider }]}>
+                    {timely && crossFresh && data.cross.metrics ? (
+                      <View style={styles.metrics}>
+                        <Metric columns={stackedControls ? 1 : 2} label="교차 equity" value={usd(data.cross.metrics.crossEquity)} />
+                        <Metric columns={stackedControls ? 1 : 2} label="초기 증거금 요구액" value={usd(data.cross.metrics.crossInitialMarginRequirement)} />
+                        <Metric columns={stackedControls ? 1 : 2} label="유지 증거금 + 종료 수수료" value={usd(data.cross.metrics.crossMaintenanceRequirement)} />
+                        <Metric columns={stackedControls ? 1 : 2} label="청산 여유" value={usd(data.cross.metrics.liquidationBuffer)} />
+                      </View>
+                    ) : (
+                      <Text style={styles.warning}>
+                        평가 기준가를 확인할 수 없어 위험 평가를 표시하지 않습니다.
+                      </Text>
+                    )}
+                    <Text style={styles.muted}>
+                      교차 포지션은 공동 평가되며, 개별 청산가는 제공하지 않습니다.
+                    </Text>
+                  </OpenSection>
+                ) : null}
+                {!final.isError && final.data?.settlement ? (
+                  <OpenSection style={[styles.openBlock, { borderTopColor: tones.divider }]} testID="futures-final-settlement"
+                    title={`${[
+                      "시즌 최종 종료",
+                      futuresPriceBasisLabel(
+                        final.data.settlement.closes?.some((c) => !!c.price?.lastPriceSnapshot)
+                          ? "futures_last"
+                          : final.data.settlement.closes?.length
+                            ? "spot_last"
+                            : undefined,
+                      ),
+                    ].filter(Boolean).join(" · ")} 체결`}>
+                    <View style={styles.metrics}>
+                      <Metric columns={stackedControls ? 1 : 2} label="실현 손익" value={usd(final.data.settlement.realizedPnl)} />
+                      <Metric columns={stackedControls ? 1 : 2} label="종료 수수료" value={usd(final.data.settlement.feeAmount)} />
+                      <Metric columns={stackedControls ? 1 : 2} label="실제 현금 정산" value={usd(final.data.settlement.settledCash)} />
+                      <Metric columns={stackedControls ? 1 : 2} label="미충당 손실" value={usd(final.data.settlement.bankruptcyShortfall)} />
+                    </View>
+                  </OpenSection>
+                ) : null}
+              </ScrollView>
+            </View>
+          ) : null}
+          {visited.has('pending') ? (
+            <View style={[styles.pane, tab !== 'pending' && styles.hidden]} testID="futures-tab-pending-body">
+              <ScrollView ref={tab === 'pending' ? listScroll.scrollRef : undefined} style={styles.scroll} onScroll={listScroll.onScroll}
+                scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, listPadding]}>
+                {/* Futures orders and settings only (the spot order screen lists stock and crypto Spot). */}
+                <PendingOrders key={accountId} accountId={accountId} isFocused={focused && tab === 'pending'}
+                  seasonUi={binding.account.mode === "season"} scope="futures" />
+              </ScrollView>
             </View>
           ) : null}
         </View>
-        {data.cross.positionIds.length > 0 ? (
-          <View style={styles.card} testID="futures-cross">
-            <Text style={styles.heading}>교차(Cross) 공동 담보</Text>
-            {timely && crossFresh && data.cross.metrics ? (
-              <View style={styles.metrics}>
-                <Metric columns={stackedControls ? 1 : 2} label="교차 equity" value={usd(data.cross.metrics.crossEquity)} />
-                <Metric columns={stackedControls ? 1 : 2} label="초기 증거금 요구액" value={usd(data.cross.metrics.crossInitialMarginRequirement)} />
-                <Metric columns={stackedControls ? 1 : 2} label="유지 증거금 + 종료 수수료" value={usd(data.cross.metrics.crossMaintenanceRequirement)} />
-                <Metric columns={stackedControls ? 1 : 2} label="청산 여유" value={usd(data.cross.metrics.liquidationBuffer)} />
-              </View>
-            ) : (
-              <Text style={styles.warning}>
-                평가 기준가를 확인할 수 없어 위험 평가를 표시하지 않습니다.
-              </Text>
-            )}
-            <Text style={styles.muted}>
-              교차 포지션은 공동 평가되며, 개별 청산가는 제공하지 않습니다.
-            </Text>
-          </View>
-        ) : null}
-        <View style={styles.section} testID="futures-lists">
-          <Text accessibilityRole="header" style={styles.sectionTitle} testID="futures-lists-title">
-            {listView === 'pending' ? '대기 주문' : `포지션 ${data.positions.length}`}
-          </Text>
-          <SegmentedControl testID="futures-lists-view" accessibilityLabel="선물 목록 보기" compact value={listView} onChange={setListView}
-            options={[
-              { key: 'positions', label: '포지션', testID: 'futures-view-positions' },
-              { key: 'pending', label: '대기 주문', testID: 'futures-view-pending' },
-            ]} />
-          {listView === 'positions' ? (
-            <>
-              {/* A 포지션 종료 sheet's fill reads here, also after the last position closed. */}
-              {closeNotice ? (
-                <Text accessibilityRole="alert" style={styles.notice} testID="futures-close-notice">{closeNotice}</Text>
-              ) : null}
-              {!data.positions.length ? (
-                <Text style={styles.muted} testID="futures-positions-empty">포지션이 없습니다.</Text>
-              ) : data.positions.map((p) => (
-                <FuturesPositionCard key={p.id} position={p} evaluatedAt={data.evaluatedAt} now={positionsNow}
-                  disabled={locked} capabilities={data.capabilities}
-                  tpSlSummary={tpSlRows ? tpSlCountSummary(tpSlRows.filter((row) => row.positionId === p.id)) : null}
-                  onTrade={() => tradeFrom(p)} onTpSl={() => openTpSl(p.id)} onClose={() => openClose(p.id)} />
-              ))}
-            </>
-          ) : (
-            // Futures orders and settings only (the other screens keep the whole list).
-            <PendingOrders key={accountId} accountId={accountId} isFocused={focused} seasonUi={binding.account.mode === "season"} scope="futures" />
-          )}
-        </View>
-        {!final.isError && final.data?.settlement ? (
-          <View style={styles.card}>
-            <Text style={styles.heading}>
-              {[
-                "시즌 최종 종료",
-                futuresPriceBasisLabel(
-                  final.data.settlement.closes?.some(
-                    (c) => !!c.price?.lastPriceSnapshot,
-                  )
-                    ? "futures_last"
-                    : final.data.settlement.closes?.length
-                      ? "spot_last"
-                      : undefined,
-                ),
-              ]
-                .filter(Boolean)
-                .join(" · ")}{" "}
-              체결
-            </Text>
-            <View style={styles.metrics}>
-              <Metric columns={stackedControls ? 1 : 2} label="실현 손익" value={usd(final.data.settlement.realizedPnl)} />
-              <Metric columns={stackedControls ? 1 : 2} label="종료 수수료" value={usd(final.data.settlement.feeAmount)} />
-              <Metric columns={stackedControls ? 1 : 2} label="실제 현금 정산" value={usd(final.data.settlement.settledCash)} />
-              <Metric columns={stackedControls ? 1 : 2} label="미충당 손실" value={usd(final.data.settlement.bankruptcyShortfall)} />
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
+        {tab === 'order' ? <FuturesFooter footerRef={footerRef} /> : null}
+      </KeyboardAvoidingView>
       <TpSlSheet target={focused && tpSlTarget?.accountId === accountId ? tpSlTarget : null} onClose={() => setTpSlTarget(null)} />
       <FuturesCloseSheet
         open={focused && !!closeTarget}
@@ -1405,9 +1538,55 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         onSelect={choose}
         onClose={() => setInstrumentSheetOpen(false)}
       />
-    </View>
-    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
+}
+
+/**
+ * The contract's book beside the form, with the price fill: a tapped row goes
+ * to the form's current price field (진입 지정가, 감시가격 or 발동 시 지정가격).
+ */
+function FuturesBookColumn({ instrumentId, lastPrice, active, open }: { instrumentId: string; lastPrice: string; active: boolean; open: boolean }) {
+  const target = useOrderPriceFill();
+  return <FuturesOrderBookCard instrumentId={instrumentId} lastPrice={lastPrice} active={active} open={open} target={target} />;
+}
+
+/** 진입 지정가: the 지정가 entry's price, also filled from a tapped book row. */
+function FuturesLimitPriceField({ value, disabled, onChange, onInputFocus, onInputBlur }: {
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  onInputFocus?: (input: View | null) => void;
+  onInputBlur?: () => void;
+}) {
+  useOrderPriceTarget(disabled ? null : { label: '진입 지정가', fill: onChange });
+  return (
+    <View style={styles.group}>
+      <Text style={styles.label}>진입 지정가 (USD)</Text>
+      <OrderNumberInput
+        accessibilityLabel="선물 진입 지정가"
+        testID="futures-limit-price"
+        value={value}
+        onChangeText={onChange}
+        editable={!disabled}
+        keyboardType="decimal-pad"
+        placeholder="지정가 입력"
+        style={styles.input}
+        onFieldFocus={onInputFocus}
+        onBlur={onInputBlur}
+      />
+    </View>
+  );
+}
+
+/** The sticky footer: drawn when the form fills it (not while it loads or fails). */
+function FuturesFooter({ footerRef }: { footerRef: React.RefObject<View | null> }) {
+  const filled = useOrderAsideFilled('footer');
+  return filled ? (
+    <TradingFooter footerRef={footerRef} testID="futures-footer">
+      <OrderAsideSlot name="footer" />
+    </TradingFooter>
+  ) : null;
 }
 const directionLabel = { long: "롱(Long)", short: "숏(Short)" };
 const operationLabel = {
@@ -1454,48 +1633,29 @@ function hasNoFreeCollateral(value: string | null) {
 }
 
 const styles = StyleSheet.create({
-  // The amount field as one guide target; never wider than its column (RN Web).
-  screen: { flex: 1, backgroundColor: semantic.screen },
-  // The spot order screen's spacing (12px sides, 12px between sections).
-  content: {
-    ...getScreenContentStyle(Platform.OS),
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 32,
-    gap: 12,
-  },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  pairGroup: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
-  pairButton: { flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
-  pair: { fontSize: 20, fontWeight: '700', color: semantic.text },
-  badge: { fontSize: 11, color: semantic.muted, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: semantic.raised, borderRadius: 5 },
-  iconButton: { minWidth: 44, minHeight: 44, padding: 8, borderRadius: 8, backgroundColor: semantic.raised, alignItems: 'center', justifyContent: 'center' },
-  // Rows wrap; on narrow widths and large fonts each item takes a full line.
-  full: { flexBasis: '100%', width: '100%' },
-  // The spot order screen's row (OrderScreen tradingRow/orderColumn/priceColumn).
-  tradingRow: {
-    borderRadius: 12,
-    paddingTop: 14,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.surface,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-  },
-  compactTradingRow: { gap: 6 },
-  orderColumn: { flex: 1.15, minWidth: 0, gap: 12 },
-  priceColumn: { flex: 1, minWidth: 0, overflow: 'hidden' },
-  pendingResult: { gap: 10, padding: 12, borderRadius: 10, backgroundColor: semantic.warningSurface, minWidth: 0 },
+  screen: { flex: 1, backgroundColor: semantic.surface },
+  body: { flex: 1 },
+  pane: { flex: 1 },
+  hidden: { display: 'none' },
+  scroll: { flex: 1 },
+  // 12px sides (the book and the form share the width), 12px between sections.
+  content: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24, gap: 12 },
+  list: { paddingHorizontal: 16, paddingTop: 4, gap: 0 },
+  caption: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
+  captionText: { fontSize: 12, lineHeight: 17, color: semantic.muted, flexShrink: 1 },
+  badge: { fontSize: 11, lineHeight: 15, color: semantic.secondary, paddingHorizontal: 6, paddingVertical: 1, backgroundColor: semantic.raised, borderRadius: 4, overflow: 'hidden' },
+  tradingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minWidth: 0 },
+  bookColumn: { flex: 38, minWidth: 0, overflow: 'hidden' },
+  orderColumn: { flex: 1, minWidth: 0, gap: 12 },
+  orderBesideBook: { flex: 62 },
+  pendingResult: { gap: 10, padding: 12, borderRadius: 8, backgroundColor: semantic.warningSurface, minWidth: 0 },
   group: { gap: 4, minWidth: 0 },
-  // 1-row 2-column chip layout for margin mode and leverage; stacks when the order column is narrow.
+  // `[격리 · 10x ▾] [주문 유형 ▾]`: two equal halves; stacked in a narrow column.
   controls: { gap: 8, minWidth: 0 },
-  controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
+  controlsRow: { flexDirection: 'row', alignItems: 'stretch', gap: 6, minWidth: 0 },
   controlsRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
   fullSlot: { width: '100%', minWidth: 0 },
-  marginSlot: { flex: 1.6, minWidth: 0 },
-  leverageSlot: { flex: 1, minWidth: 0 },
+  triggerSlot: { flex: 1, flexBasis: 0, minWidth: 0 },
   label: { fontSize: 12, color: semantic.muted },
   helper: { fontSize: 12, color: semantic.secondary },
   input: { ...orderInputStyle },
@@ -1503,12 +1663,13 @@ const styles = StyleSheet.create({
   warning: { color: semantic.warning, fontSize: 13, lineHeight: 20 },
   notice: { fontSize: 14, lineHeight: 23, color: semantic.text },
   card: { padding: 14, borderRadius: 12, backgroundColor: semantic.surface, gap: 10, minWidth: 0 },
+  // An open block under the positions: a thin rule above, no card.
+  openBlock: { borderTopWidth: 1, paddingTop: 16, marginTop: 8, paddingBottom: 8, gap: 10 },
   unbound: { margin: 16 },
   heading: { fontSize: 16, fontWeight: "700", lineHeight: 24, color: semantic.text },
   muted: { color: semantic.secondary, fontSize: 13, lineHeight: 20, flexShrink: 1 },
+  empty: { color: semantic.secondary, fontSize: 14, lineHeight: 21, paddingVertical: 24, textAlign: 'center' },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 10 },
   metric: { minWidth: 0, gap: 2 },
   value: { fontSize: 15, lineHeight: 23, color: semantic.text, flexShrink: 1, fontVariant: ["tabular-nums"] },
-  section: { borderTopWidth: 1, borderColor: semantic.border, paddingTop: 16, marginTop: 8, gap: 12, minWidth: 0 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: semantic.text },
 });

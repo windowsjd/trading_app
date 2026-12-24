@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ScrollView, Text, View } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import { useAppearance } from '../../theme/appearance';
+import { orderChipStyle, useOrderTones } from './orderTones';
 import ActionPressable from '../../components/common/ActionPressable';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
 import InlineBottomSheet from '../../components/common/InlineBottomSheet';
@@ -55,7 +56,7 @@ const GUIDE_TARGET: Partial<Record<OrderMethod, 'order-method-market' | 'order-m
  * field opens a list. The sheet lists names, availability and operating
  * reasons only; how each method fills lives in 전체 > 공지사항.
  */
-export default function OrderTypeSelect({ method, options, disabled, open, onOpen, onClose, onSelect, learningHints }: {
+export default function OrderTypeSelect({ method, options, disabled, open, onOpen, onClose, onSelect, learningHints, compact = false }: {
   method: OrderMethod;
   options: OrderMethodOption[];
   disabled: boolean;
@@ -65,8 +66,11 @@ export default function OrderTypeSelect({ method, options, disabled, open, onOpe
   onSelect: (method: OrderMethod) => void;
   /** Beginner learning locks per method, shown on the row. */
   learningHints?: Partial<Record<OrderMethod, string | null>>;
+  /** The futures trigger row's half-width chip (`[격리 · 10x ▾] [시장가 ▾]`). */
+  compact?: boolean;
 }) {
   const label = ORDER_METHOD_LABEL[method];
+  const tones = useOrderTones();
   return (
     <>
       <ActionPressable
@@ -77,11 +81,11 @@ export default function OrderTypeSelect({ method, options, disabled, open, onOpe
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
         onPress={onOpen}
-        style={[styles.field, disabled && styles.disabled]}
+        style={[styles.field, orderChipStyle(tones, false), compact && styles.compactField, disabled && styles.disabled]}
       >
-        <Text testID="order-type-select-value" style={styles.fieldValue}>{label}</Text>
-        <View style={styles.chevron} accessible={false} importantForAccessibility="no-hide-descendants">
-          <DisclosureTriangle testID="order-type-select-chevron" direction="down" color={semantic.text} large />
+        <Text testID="order-type-select-value" style={[styles.fieldValue, compact && styles.compactValue]} numberOfLines={compact ? 1 : undefined}>{label}</Text>
+        <View style={[styles.chevron, compact && styles.compactChevron]} accessible={false} importantForAccessibility="no-hide-descendants">
+          <DisclosureTriangle testID="order-type-select-chevron" direction="down" color={semantic.text} large={!compact} />
         </View>
       </ActionPressable>
       <SheetPortal>
@@ -153,14 +157,14 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: 12,
-    minHeight: 52,
+    minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.raised,
   },
+  // Half of the futures trigger row: tight enough for 360dp beside the book.
+  compactField: { minHeight: 44, paddingHorizontal: 8, columnGap: 4 },
+  compactValue: { fontSize: 14, lineHeight: 20 },
+  compactChevron: { width: 14 },
   disabled: { opacity: 0.5 },
   fieldValue: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 21, fontWeight: '700', color: semantic.text },
   // A fixed touch-free box keeps the triangle centred at every font scale.

@@ -86,9 +86,12 @@ for (const [side, id] of [
     await h.update();
     assert.ok(h.node(TEST_IDS.order.screen));
     assert.ok(h.node('asset-trading-columns'));
-    assert.ok(h.node('account-holdings'));
+    // The order screen opens on 주문; the holdings are its 보유 tab (2026-12-24).
+    assert.equal(h.node('order-tab-order').props.accessibilityState.selected, true);
     assert.equal(h.node(side === 'buy' ? TEST_IDS.assetDetail.buyButton : TEST_IDS.assetDetail.sellButton)
       .props.accessibilityState.selected, true);
+    await h.press('order-tab-holdings');
+    assert.equal(h.node('account-holdings') !== undefined, true);
   });
 }
 
@@ -115,7 +118,9 @@ test('an Order route keeps its account when selection changes', async (t) => {
   assert.equal(h.routeAccountId, 'general');
   assert.equal(h.node(TEST_IDS.order.quantityInput) === undefined, true);
   assert.equal(h.requests.length, 0);
-  assert.ok(h.node('account-holdings'));
+  await h.press('order-tab-holdings');
+  assert.equal(h.node('account-holdings') !== undefined, true);
+  assert.equal(h.routeAccountId, 'general');
 });
 
 test('320px and large text keep both order actions flexible below the chart', async (t) => {

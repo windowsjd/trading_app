@@ -5,12 +5,15 @@ const require = createRequire(import.meta.url);
 const { futuresHarness, deferred } = require('../../../test/futuresHarness.cjs');
 const { COLLATERAL_SHORT, MAINTENANCE_SHORT } = require('../../features/futures/orderFeedback.ts');
 const text = (h: any, id: string) => [h.node(id)?.props.children].flat().join('');
-const slider = (h: any) => h.renderer.root.findAll((n: any) => n.type === 'input' && n.props['data-testid'] === 'futures-amount-slider')[0];
+// The order form's quick ratios (2026-12-24: chips, no slider): all off, and which one is chosen.
+const ratioChips = (h: any) => [25, 50, 75, 100].map((ratio) => h.node(`futures-ratio-${ratio}`));
+const ratiosOff = (h: any) => ratioChips(h).every((chip: any) => chip.props.disabled === true);
+const chosenRatios = (h: any) => ratioChips(h).filter((chip: any) => chip.props.accessibilityState?.selected === true).map((chip: any) => chip.props.testID);
 const refresh = async (h: any) => { await h.client.invalidateQueries(); await h.flush(); };
 const refused = (code = 'INSUFFICIENT_FUTURES_FREE_COLLATERAL') => ({ response: { status: 409, data: { success: false, error: { code } } } });
 
 for (const method of ['market', 'limit']) for (const free of ['0', '70'])
-  test(`${method}: certain collateral shortage gives feedback below an enabled button with zero requests (${free})`, async t => {
+  test(`${method}: certain collateral shortage gives feedback in the form, the footer's button staying enabled, with zero requests (${free})`, async t => {
     const h = futuresHarness({ freeCollateral: free, crossBase: free, liquidationBuffer: free });
     await h.start(); t.after(h.close);
     if (method === 'limit') { await h.selectMethod('limit'); await h.change('futures-limit-price', '100'); }
@@ -22,7 +25,9 @@ for (const method of ['market', 'limit']) for (const free of ['0', '70'])
     await h.press(submit); await h.press(submit);
     assert.equal(h.requests.length, 0);
     assert.equal(text(h, notice), COLLATERAL_SHORT);
-    assert.equal(h.text().indexOf(`"testID":"${submit}"`) < h.text().indexOf(`"testID":"${notice}"`), true);
+    // The refusal reads in the form; the one main button stays in the sticky footer (2026-12-24).
+    assert.equal(h.node('futures-trade').findAll((n: any) => n.props.testID === notice).length > 0, true, 'in the form');
+    assert.equal(h.node('futures-footer').findAll((n: any) => n.props.testID === submit).length > 0, true, 'button in the footer');
     assert.equal(h.node(submit).props.state, 'enabled');
     assert.equal(h.node('futures-amount').props.editable, true);
     if (free === '70') {
@@ -95,7 +100,6 @@ for (const method of ['market', 'limit'])
       // Limits are quantity-priced at the user's limit, so their registration
       // still does not acquire a new Last requirement.
       const disabled = !!markMissing || (method === 'market' && !!options.missingReference);
-      assert.equal(slider(h).props.disabled, disabled);
       for (const ratio of [25, 50, 75, 100]) assert.equal(h.node(`futures-ratio-${ratio}`).props.disabled, disabled);
       assert.equal(h.node(method === 'market' ? 'futures-submit' : 'futures-limit-submit').props.state, disabled ? 'disabled' : 'enabled');
       // A member's screen calls a just-missing Mark 확인 중; the technical wording waits for a lasting gap
@@ -105,22 +109,32 @@ for (const method of ['market', 'limit'])
       if (disabled) {
         await h.press(method === 'market' ? 'futures-submit' : 'futures-limit-submit');
         assert.equal(h.requests.length, 0);
-        assert.equal(text(h, 'futures-amount-ratio'), '0%');
+        // A press on a disabled chip neither picks it nor rewrites the typed amount.
+        await h.press('futures-ratio-50');
+        assert.deepEqual(chosenRatios(h), [], 'no quick ratio stands for the amount');
+        assert.equal(h.node('futures-amount').props.value, '51');
+        assert.equal(h.requests.length, 0);
       }
     });
 
 test('expiry discards old capacity; recovery recomputes using current balance and leverage without clearing manual amount', async t => {
   const h = futuresHarness(); await h.start(); t.after(h.close);
-  await h.press('futures-ratio-50'); await h.amount('51');
+  await h.press('futures-ratio-50');
+  const picked = h.node('futures-amount').props.value;
+  assert.deepEqual(chosenRatios(h), ['futures-ratio-50'], 'the pick stands before the expiry');
   h.options.expiredMark = true; await refresh(h);
-  assert.equal(slider(h).props.disabled, true);
-  assert.equal(text(h, 'futures-amount-ratio'), '0%');
+  assert.equal(ratiosOff(h), true);
+  assert.deepEqual(chosenRatios(h), [], 'an expired capacity no longer backs the pick');
+  assert.equal(h.node('futures-amount').props.value, picked, 'the amount it wrote stays as written');
+  // A manual amount while the ratios are off; a press on a disabled chip changes nothing.
+  await h.amount('51');
   await h.press('futures-ratio-100');
   assert.equal(h.node('futures-amount').props.value, '51');
+  assert.deepEqual(chosenRatios(h), []);
   h.options.expiredMark = false;
   h.options.freeCollateral = h.options.crossBase = h.options.liquidationBuffer = '70';
   await h.setLeverage(2); await refresh(h);
-  assert.equal(slider(h).props.disabled, false);
+  assert.equal(ratioChips(h).every((chip: any) => chip.props.disabled === false), true);
   assert.equal(h.node('futures-amount').props.value, '51');
   await h.press('futures-ratio-100');
   assert.equal(h.node('futures-amount').props.value, '139.02');
@@ -133,10 +147,10 @@ test('position and contract changes during Mark recovery use the selected positi
   // The long position appeared: the long form now adds to it (and follows its 10x).
   assert.equal(h.node('futures-amount').props.accessibilityLabel, '추가 금액 (USD)');
   assert.equal(h.leverage(), '10x');
-  assert.equal(slider(h).props.disabled, true, 'an add needs a fresh 평가 기준가');
+  assert.equal(ratiosOff(h), true, 'an add needs a fresh 평가 기준가');
   await h.selectInstrument('hype');
   assert.equal(h.node('futures-amount').props.value, '');
-  assert.equal(slider(h).props.disabled, true);
+  assert.equal(ratiosOff(h), true);
   h.options.missingMark = false; await refresh(h);
   await h.amount('51'); await h.press('futures-submit');
   assert.equal(h.requests.length, 1);
@@ -148,8 +162,9 @@ test('position and contract changes during Mark recovery use the selected positi
 for (const marginMode of ['isolated', 'cross']) for (const missing of [{ missingMark: true }, { expiredMark: true }])
   test(`${marginMode}: Reduce/Close remain available without fresh Mark (${JSON.stringify(missing)})`, async t => {
     const h = futuresHarness({ position: true, marginMode, freeCollateral: '0', ...missing }); await h.start(); t.after(h.close);
-    assert.equal(slider(h).props.disabled, true, 'increase requires Mark');
-    // Reductions are the position card's 포지션 종료 (sized on Futures Last).
+    assert.equal(ratiosOff(h), true, 'increase requires Mark');
+    // Reductions are the position card's 포지션 종료 (sized on Futures Last), on the 포지션 tab.
+    await h.view('positions');
     await h.press('futures-position-A:position-close');
     await h.press('futures-close-amount-ratio-25'); await h.press('futures-close-submit');
     assert.equal(h.requests[0].body.quantity, '0.5');

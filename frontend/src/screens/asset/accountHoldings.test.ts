@@ -40,23 +40,29 @@ const ids = (h: any) =>
         typeof n.type === 'string' && n.props.testID?.startsWith('holding-') && !/-tp-sl(-summary)?$/.test(n.props.testID),
     )
     .map((n: any) => n.props.testID);
+/** 보유 (2026-12-24): this order's asset pinned at the top, or that it is not held. */
+const current = (h: any) => (h.node('order-holding-figures') !== undefined ? 'held'
+  : h.node('order-holding-empty') !== undefined ? 'none' : 'unknown');
 const empty = (h: any) =>
   h.renderer.root
     .findAllByType('InlineEmptyState')
     .map((n: any) => n.props.title)
     .join(' ');
 
-it('a holding card opens its 익절가/손절가 sheet (no inline editor); an existing spot OCO protection stays listed, cancelable and in history under 대기 목록 › TP/SL', async t => {
+it('a holding opens its 익절/손절 sheet (no inline editor); an existing spot OCO protection stays listed, cancelable and in history under 대기 › TP/SL', async t => {
   const h=inlineTradingHarness(); h.holdings={general:[holding('bnb')]};
   const {conditionalFixture}=require('../../../test/conditionalFixtures.cjs');
   h.protections=conditionalFixture('general',{domain:'spot',active:true});
   await h.mount(); t.after(h.close); await h.flush();
-  assert.equal(h.node('holding-bnb') !== undefined,true);
-  assert.equal(h.node('holding-bnb-tp-sl').props.label,'익절가/손절가 설정','one button on the card');
+  // The holdings are the 보유 tab (2026-12-24): this asset pinned at the top.
+  assert.equal(h.node('account-holdings') === undefined,true,'opens on 주문');
+  await h.press('order-tab-holdings');await h.flush();
+  assert.equal(current(h),'held');
+  assert.equal(h.node('holding-bnb-tp-sl').props.label,'익절/손절 설정','one button on the holding');
   assert.equal(h.node('holding-protection-bnb') === undefined,true,'no old OCO button');
   assert.equal(h.node('protection-panel') === undefined,true,'no inline TP/SL editor');
   assert.doesNotMatch(text(h.node('account-holdings')),/TP\/SL 설정·관리|남은 보유 수량 전체를 보호/);
-  await h.press('holdings-filter-pending');await h.flush();
+  await h.press('order-tab-pending');await h.flush();
   // A live whole-position OCO keeps its own section under the one pending list.
   assert.match(text(h.node('pending-protections')),/현물 · 포지션 보호 중/);
   const cancel=h.renderer.root.findAll((n:any)=>n.type==='CTAButton'&&n.props.label==='보호 조건 취소')[0];
@@ -73,14 +79,25 @@ it('a holding card opens its 익절가/손절가 sheet (no inline editor); an ex
 });
 
 it('pending separates Spot/Futures entries from active or holding Protection and honors cancellation capability', async t => {
-  const h=inlineTradingHarness();
   const {conditionalFixture}=require('../../../test/conditionalFixtures.cjs');
   const {futuresFixture}=require('../../../test/futuresFixtures.cjs');
-  h.pendingEntries={general:[{id:'entry',instrument:futuresFixture('general').catalog.instruments[0],direction:'short',marginMode:'cross',leverage:37,limitPrice:'100',quantity:'1',reservedAmount:'3'}]};
-  h.protections=conditionalFixture('general',{domain:'futures',holding:true});
-  h.protections.groups.push({...h.protections.groups[0],id:'finished',status:'completed',asset:{name:'SHOULD NOT DISPLAY'}});
-  await h.mount();t.after(h.close);await h.flush();
-  await h.press('holdings-filter-pending');await h.flush();
+  const setup=()=>{
+    const h=inlineTradingHarness();
+    h.pendingEntries={general:[{id:'entry',instrument:futuresFixture('general').catalog.instruments[0],direction:'short',marginMode:'cross',leverage:37,limitPrice:'100',quantity:'1',reservedAmount:'3'}]};
+    h.protections=conditionalFixture('general',{domain:'futures',holding:true});
+    h.protections.groups.push({...h.protections.groups[0],id:'finished',status:'completed',asset:{name:'SHOULD NOT DISPLAY'}});
+    return h;
+  };
+  // The stock / Spot order screen's 대기 tab lists no Futures entry or protection (2026-12-24)…
+  const spot=setup();
+  await spot.mount();t.after(spot.close);await spot.press('order-tab-pending');
+  for(let i=0;i<10;i+=1)await spot.flush();
+  assert.equal(spot.node('pending-item-futures_limit-entry')===undefined,true);
+  assert.equal(spot.node('pending-protections')===undefined,true);
+  assert.match(empty(spot),/대기 중인 주문이 없습니다/);
+  // …the futures screen's list does.
+  const h=setup();h.Screen=h.pendingList('futures');
+  await h.mount();t.after(h.close);await h.flush();await h.flush();
   assert.match(text(h.node('pending-item-futures_limit-entry')),/숏 진입 · 교차 37x/);
   assert.match(text(h.node('pending-protections')),/진입 체결 대기/);
   assert.doesNotMatch(text(h.node('pending-protections')),/SHOULD NOT DISPLAY/);
@@ -97,8 +114,9 @@ it('pending keeps Futures protection visible but paused when only Futures mode i
   const h = inlineTradingHarness();
   const { conditionalFixture } = require('../../../test/conditionalFixtures.cjs');
   h.protections = conditionalFixture('general', { domain: 'futures', active: true, mode: 'DISABLED' });
-  await h.mount(); t.after(h.close); await h.flush();
-  await h.press('holdings-filter-pending'); await h.flush();
+  // Futures protections are listed on the futures screen (2026-12-24).
+  h.Screen = h.pendingList('futures');
+  await h.mount(); t.after(h.close); await h.flush(); await h.flush();
   const content = text(h.node('pending-protections'));
   assert.match(content, /보호 감시 중지/);
   assert.equal(content.match(/조건 감시 중지/g)?.length, 2);
@@ -111,7 +129,7 @@ it('pending keeps Futures protection visible but paused when only Futures mode i
 });
 
 describe('holdings in Order with real React Query and order invalidation', () => {
-  it('all/current filters, missing asset and zero positions; changing asset resets filter/input/KRW', async (t) => {
+  it('보유: this asset pinned, the others by purchase (KRW and USD apart without a rate); zero positions; a new asset keeps 보유 with fresh input/KRW', async (t) => {
     const h = inlineTradingHarness();
     h.assetId = 'btc';
     h.holdings = {
@@ -125,15 +143,28 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     await h.mount();
     t.after(h.close);
     await h.flush();
-    assert.equal(h.node('holdings-filter-current').props.accessibilityState.selected, true);
-    assert.deepEqual(ids(h), ['holding-btc']);
-    await h.press('holdings-filter-all');
-    assert.deepEqual(ids(h), ['holding-btc', 'holding-eth', 'holding-samsung']);
-    assert.equal(text(h.node('holdings-count')), '보유 종목 3');
-    await h.press('holdings-filter-current');
-    assert.deepEqual(ids(h), ['holding-btc']);
+    // The order screen opens on 주문; 보유 mounts on its first visit.
+    assert.equal(h.node('order-tab-order').props.accessibilityState.selected, true);
+    assert.equal(h.node('account-holdings') === undefined, true);
+    await h.press('order-tab-holdings');
+    await h.flush();
+    assert.equal(h.node('order-tab-holdings').props.accessibilityState.selected, true);
+    assert.equal(current(h), 'held');
+    // No usable USD/KRW rate: the KRW and USD purchases are not compared.
+    assert.deepEqual(ids(h), ['holding-samsung', 'holding-eth']);
+    assert.equal(h.node('holdings-fx-note') !== undefined, true);
+    assert.equal(text(h.node('holdings-count')), '다른 보유 종목 2');
+    // A usable rate compares them: 720.3 USD outweighs 720.3 KRW.
+    h.fxRate = { baseCurrency: 'USD', quoteCurrency: 'KRW', rate: '1400', state: 'available',
+      validUntil: new Date(Date.now() + 600_000).toISOString(), capturedAt: new Date().toISOString() };
+    await h.update();
+    await h.flush();
+    assert.deepEqual(ids(h), ['holding-eth', 'holding-samsung']);
+    assert.equal(h.node('holdings-fx-note') === undefined, true);
+    await h.press('order-tab-order');
     await h.input(TEST_IDS.order.quantityInput, '0.125');
     await h.press('asset-krw-toggle');
+    await h.press('order-tab-holdings');
     h.assets.xrp = {
       ...h.assets.bnb,
       id: 'xrp',
@@ -143,19 +174,19 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     h.assetId = 'xrp';
     await h.update();
     await h.flush();
-    assert.equal(
-      h.node('holdings-filter-current').props.accessibilityState.selected,
-      true,
-    );
+    // A new asset is a new order screen: it opens on 주문.
+    assert.equal(h.node('order-tab-order').props.accessibilityState.selected, true);
     // The new asset's form starts without a method or draft.
     assert.equal(h.freshForm(), true);
     assert.equal(
       h.node('asset-krw-toggle').props.accessibilityState.selected,
       false,
     );
-    await h.press('holdings-filter-current');
-    assert.deepEqual(ids(h), []);
-    assert.match(empty(h), /현재 종목을 보유하고 있지 않습니다/);
+    await h.press('order-tab-holdings');
+    await h.flush();
+    assert.equal(current(h), 'none');
+    assert.match(text(h.node('order-holding-empty')), /이 종목을 보유하고 있지 않아요/);
+    assert.deepEqual(ids(h), ['holding-btc', 'holding-eth', 'holding-samsung']);
   });
   it('renders every page without publishing a partial count or nesting a vertical list', async (t) => {
     const h = inlineTradingHarness();
@@ -165,9 +196,11 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     await h.mount();
     t.after(h.close);
     await h.flush();
-    await h.press('holdings-filter-all');
+    await h.press('order-tab-holdings');
+    await h.flush();
+    // bnb (this order's asset) is not held: all 205 are the other holdings.
     assert.equal(ids(h).length, 205);
-    assert.equal(text(h.node('holdings-count')), '보유 종목 205');
+    assert.equal(text(h.node('holdings-count')), '다른 보유 종목 205');
     assert.deepEqual(
       h.holdingsReads.map((read: any) => read.offset),
       [0, 100, 200],
@@ -192,7 +225,8 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     await h.mount();
     t.after(h.close);
     await h.flush();
-    await h.press('holdings-filter-all');
+    await h.press('order-tab-holdings');
+    await h.flush();
     assert.equal(ids(h).length, 3);
     h.holdingsGate = { general: deferred(), season: deferred() };
     let pending: Promise<unknown>;
@@ -202,25 +236,36 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     h.accountId = 'season';
     h.routeAccountId = 'season';
     await h.update();
+    // Another account is another order screen (it opens on 주문).
+    assert.equal(h.node('order-tab-order').props.accessibilityState.selected, true);
+    await h.press('order-tab-holdings');
     assert.deepEqual(ids(h), []);
+    assert.equal(current(h), 'unknown');
     assert.equal(h.renderer.root.findAllByType('SectionSkeleton').length, 1);
     await act(async () => h.holdingsGate.general.resolve());
     await pending!;
     await h.flush();
     assert.deepEqual(ids(h), []);
+    assert.equal(current(h), 'unknown');
     await act(async () => h.holdingsGate.season.resolve());
     await h.flush();
-    assert.deepEqual(ids(h), ['holding-bnb']);
+    // The season's bnb is this order's asset: pinned at the top.
+    assert.equal(current(h), 'held');
+    assert.deepEqual(ids(h), []);
     h.accountId = 'general';
     h.routeAccountId = 'general';
     await h.update();
     await h.flush();
-    await h.press('holdings-filter-all');
-    assert.deepEqual(ids(h), ['holding-btc', 'holding-eth', 'holding-samsung']);
+    await h.press('order-tab-holdings');
+    await h.flush();
+    assert.equal(current(h), 'none');
+    // No USD/KRW rate here: KRW first, then USD in the server's order.
+    assert.deepEqual(ids(h), ['holding-samsung', 'holding-btc', 'holding-eth']);
+    assert.equal(h.node('holdings-fx-note') !== undefined, true);
   });
   for (const accountId of ['general', 'season'])
-    for (const filter of ['all', 'current']) {
-      it(`${accountId}/${filter}: first buy, add buy, partial sell and full sell update through real create invalidation`, async (t) => {
+    for (const visitedFirst of [true, false]) {
+      it(`${accountId}/${visitedFirst ? '보유 visited first' : '보유 first visited after the order'}: first buy, add buy, partial sell and full sell update through real create invalidation`, async (t) => {
         const h = inlineTradingHarness();
         h.assetId = 'btc';
         h.accountId = accountId;
@@ -228,19 +273,24 @@ describe('holdings in Order with real React Query and order invalidation', () =>
         await h.mount();
         t.after(h.close);
         await h.flush();
-        await h.press(`holdings-filter-${filter}`);
-        assert.deepEqual(ids(h), []);
-        for (const [side, quantity, after] of [
+        if (visitedFirst) {
+          await h.press('order-tab-holdings');
+          await h.flush();
+          assert.equal(current(h), 'none');
+          assert.deepEqual(ids(h), []);
+        }
+        for (const [step, [side, quantity, after]] of [
           ['buy', '1', '1'],
           ['buy', '1', '2'],
           ['sell', '1', '1'],
           ['sell', '1', '0'],
-        ]) {
+        ].entries()) {
           h.positions[accountId] = side === 'sell' ? '2' : '0';
           h.onCreate = () => {
             h.holdings[accountId] = [holding('btc', after)];
           };
           await h.update();
+          if (h.node('order-tab-order').props.accessibilityState.selected !== true) await h.press('order-tab-order');
           await h.press(
             side === 'buy'
               ? TEST_IDS.assetDetail.buyButton
@@ -250,20 +300,29 @@ describe('holdings in Order with real React Query and order invalidation', () =>
           await h.press(TEST_IDS.order.executeSubmit);
           await h.flush();
           assert.equal(h.success().visible, true);
-          assert.deepEqual(ids(h), after === '0' ? [] : ['holding-btc']);
+          await act(async () => h.success().onClose());
+          // The create invalidated this account's holdings: the list cached
+          // while 보유 is hidden is already marked stale, so the read on 보유 is
+          // that invalidation's refetch, not only the tab re-enabling its query.
+          // (보유 first visited after the order has no cached list on step 0.)
+          if (visitedFirst || step > 0) {
+            assert.equal(h.client.getQueryState(QUERY_KEYS.tradingAccount.holdings(accountId))?.isInvalidated, true,
+              'the create invalidated the cached holdings');
+          }
+          // 보유 shows the server's holding after the order (read on its tab).
+          await h.press('order-tab-holdings');
+          await h.flush();
+          assert.equal(current(h), after === '0' ? 'none' : 'held');
+          if (after !== '0') assert.equal(text(h.node('order-holding-quantity-value')), `${after} BTC`);
+          assert.deepEqual(ids(h), [], 'this asset is pinned, never listed again below');
           const cached = h.client.getQueryData(
             QUERY_KEYS.tradingAccount.holdings(accountId),
           );
           assert.equal(cached.positions[0]?.quantity ?? '0', after);
-          await act(async () => h.success().onClose());
         }
-        assert.match(
-          empty(h),
-          filter === 'all'
-            ? /보유 중인 종목이 없습니다/
-            : /현재 종목을 보유하고 있지 않습니다/,
-        );
-        assert.ok(h.holdingsReads.length >= 5);
+        assert.match(text(h.node('order-holding-empty')), /이 종목을 보유하고 있지 않아요/);
+        assert.match(text(h.node('holdings-empty')), /다른 보유 종목이 없어요/);
+        assert.ok(h.holdingsReads.length >= (visitedFirst ? 5 : 4));
         assert.ok(
           h.invalidations.every(
             (key: any[]) =>
@@ -277,11 +336,14 @@ describe('holdings in Order with real React Query and order invalidation', () =>
       const h = inlineTradingHarness();
       h.accounts[0].status = status;
       h.assetId = 'btc';
-      h.holdings = { general: [holding('btc')] };
+      h.holdings = { general: [holding('btc'), holding('eth')] };
       await h.mount();
       t.after(h.close);
       await h.flush();
-      assert.deepEqual(ids(h), ['holding-btc']);
+      await h.press('order-tab-holdings');
+      await h.flush();
+      assert.equal(current(h), 'held');
+      assert.deepEqual(ids(h), ['holding-eth']);
     });
   }
   for (const integrity of [false, true]) {
@@ -299,18 +361,23 @@ describe('holdings in Order with real React Query and order invalidation', () =>
       await h.mount();
       t.after(h.close);
       await h.flush();
+      await h.press('order-tab-holdings');
+      await h.flush();
       assert.match(
         empty(h),
         integrity
           ? /보유 내역을 안전하게 표시할 수 없습니다/
           : /보유 종목을 불러오지 못했습니다/,
       );
-      assert.doesNotMatch(empty(h), /보유 중인 종목이 없습니다/);
-      assert.equal(text(h.node('holdings-count')), '보유 종목');
+      // A failed read is never shown as "not held" or as a count.
+      assert.equal(current(h), 'unknown');
+      assert.equal(h.node('holdings-count') === undefined, true);
+      assert.equal(h.node('holdings-empty') === undefined, true);
       h.holdingsError = null;
       await h.press('holdings-retry');
       await h.flush();
-      assert.match(empty(h), /현재 종목을 보유하고 있지 않습니다/);
+      assert.equal(current(h), 'none');
+      assert.match(text(h.node('holdings-empty')), /다른 보유 종목이 없어요/);
     });
   }
   it('uses canonical valuation including unavailable/stale, signs, zero and high returns; KRW toggle leaves holdings intact', async (t) => {
@@ -336,14 +403,17 @@ describe('holdings in Order with real React Query and order invalidation', () =>
     await h.mount();
     t.after(h.close);
     await h.flush();
-    await h.press('holdings-filter-all');
+    await h.press('order-tab-holdings');
+    await h.flush();
     const before = text(h.node('account-holdings'));
     assert.match(before, /123\.45%/);
     assert.match(before, /-99\.50%/);
     assert.match(before, /1\.12345678/);
     assert.match(before, /시세 조회 불가/);
     assert.match(before, /이전 시세/);
-    assert.equal(ids(h).length, 5);
+    // bnb (this order's asset) is pinned at the top; the other four below.
+    assert.equal(current(h), 'held');
+    assert.equal(ids(h).length, 4);
     for (const [id, color] of [
       ['btc', financial.rise],
       ['eth', financial.fall],
@@ -353,7 +423,9 @@ describe('holdings in Order with real React Query and order invalidation', () =>
       const rate = h.node(`spot-card-${id}-return`);
       assert.equal(rate.props.style[1]?.color ?? null, color);
     }
+    await h.press('order-tab-order');
     await h.press('asset-krw-toggle');
+    await h.press('order-tab-holdings');
     assert.equal(text(h.node('account-holdings')), before);
   });
   for (const assetType of ['domestic_stock', 'us_stock'])
@@ -413,7 +485,7 @@ describe('pending limit orders in the real trading screen', () => {
       const h = inlineTradingHarness();
       h.orders = { general: [usRow] };
       h.entryTpSlList = entryTpSlList;
-      await h.mount(); t.after(h.close); await h.press('holdings-filter-pending');
+      await h.mount(); t.after(h.close); await h.press('order-tab-pending');
       for (let i = 0; i < 20 && pendingIds(h).length === 0; i += 1) await h.flush();
       for (let i = 0; i < 5; i += 1) await h.flush();
       const find = (pattern: RegExp) => h.renderer.root.findAll((n: any) => typeof n.type === 'string' && pattern.test(n.props.testID ?? ''));
@@ -446,12 +518,12 @@ describe('pending limit orders in the real trading screen', () => {
       asset: { id: 'bnb', symbol: 'BNBUSDT', name: 'BNB', market: 'BINANCE', assetType: 'crypto' }, instrumentId: null, direction: 'long',
       executionType: 'limit', entryPrice: '700', triggerPrice: null, limitPrice: '700', expectedQuantity: '100', amount: null, currencyCode: 'USD',
       leverage: null, legacyProtection: false, childOrderId: null });
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending');
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending');
     // The plan's own card (a fixture read) shows before the real Spot read lands: wait for the order.
     for (let i = 0; i < 20 && !h.node('pending-item-spot_limit-buy-1'); i += 1) await h.flush();
     const button = h.renderer.root.findAll((n: any) => typeof n.type === 'string' && /^pending-item-.*-tp-sl$/.test(n.props.testID ?? ''));
     assert.equal(button.length, 1, 'only the ordinary BUY limit');
-    assert.equal(button[0].props.label, '손절가/익절가 설정');
+    assert.equal(button[0].props.label, '익절/손절 설정');
     const summary = h.renderer.root.findAll((n: any) => typeof n.type === 'string' && /^pending-item-.*-tp-sl-summary$/.test(n.props.testID ?? ''));
     assert.equal([summary[0]?.props.children].flat().join(''), '손절 1건');
     await act(async () => button[0].props.onPress()); await h.flush();
@@ -470,49 +542,65 @@ describe('pending limit orders in the real trading screen', () => {
   });
 
   for (const [spot, futures] of [[0, 1], [1, 0], [0, 0]])
-    it(`one list for Spot ${spot}/Futures ${futures}; a live OCO keeps its section and is never "nothing pending"`, async t => {
-      const h = inlineTradingHarness();
+    it(`Spot ${spot}/Futures ${futures}: each order screen lists its own; a live Futures OCO keeps its section there and is never "nothing pending"`, async t => {
       const { futuresFixture } = require('../../../test/futuresFixtures.cjs');
       const { conditionalFixture } = require('../../../test/conditionalFixtures.cjs');
-      h.orders = { general: spot ? [pendingOrder('spot-only', 'buy')] : [] };
-      h.pendingEntries = { general: futures ? [{ id: 'futures-only', instrument: futuresFixture('general').catalog.instruments[0], direction: 'long', marginMode: 'isolated', leverage: 10, limitPrice: '100', quantity: '1', reservedAmount: '10', createdAt: '2026-09-28T00:00:00.000Z' }] : [] };
-      h.protections = conditionalFixture('general', { domain: 'futures', holding: true });
-      await h.mount(); t.after(h.close); await h.press('holdings-filter-pending');
-      const deadline = Date.now() + 1000;
-      while (Date.now() < deadline && (pendingIds(h).length !== spot + futures || !h.node('pending-protections'))) await h.flush();
-      assert.deepEqual(pendingIds(h), [...(futures ? ['pending-item-futures_limit-futures-only'] : []), ...(spot ? ['pending-item-spot_limit-spot-only'] : [])]);
+      const setup = () => {
+        const h = inlineTradingHarness();
+        h.orders = { general: spot ? [pendingOrder('spot-only', 'buy')] : [] };
+        h.pendingEntries = { general: futures ? [{ id: 'futures-only', instrument: futuresFixture('general').catalog.instruments[0], direction: 'long', marginMode: 'isolated', leverage: 10, limitPrice: '100', quantity: '1', reservedAmount: '10', createdAt: '2026-09-28T00:00:00.000Z' }] : [] };
+        h.protections = conditionalFixture('general', { domain: 'futures', holding: true });
+        return h;
+      };
+      const settle = async (h: any, ready: () => boolean) => {
+        const deadline = Date.now() + 1000;
+        while (Date.now() < deadline && !ready()) await h.flush();
+        for (let i = 0; i < 3; i += 1) await h.flush();
+      };
+      // The stock / Spot order screen's 대기 tab (2026-12-24): Spot rows only.
+      const order = setup();
+      await order.mount(); t.after(order.close); await order.press('order-tab-pending');
+      await settle(order, () => pendingIds(order).length === spot);
+      assert.deepEqual(pendingIds(order), spot ? ['pending-item-spot_limit-spot-only'] : []);
+      assert.equal(order.node('pending-protections') === undefined, true);
+      assert.equal(/대기 중인 주문이 없습니다/.test(empty(order)), !spot);
+      // The futures screen's 대기 tab: Futures rows and the Futures OCO.
+      const h = setup(); h.Screen = h.pendingList('futures');
+      await h.mount(); t.after(h.close);
+      await settle(h, () => pendingIds(h).length === futures && !!h.node('pending-protections'));
+      assert.deepEqual(pendingIds(h), futures ? ['pending-item-futures_limit-futures-only'] : []);
       assert.match(text(h.node('pending-protections')), /진입 체결 대기/);
       assert.doesNotMatch(empty(h), /대기 중인 주문이 없습니다/);
       // No kind groups or filters remain.
-      assert.equal(h.renderer.root.findAll((n: any) => /^pending-(kind|group)-/.test(n.props?.testID ?? '')).length, 0);
+      for (const screen of [order, h]) assert.equal(screen.renderer.root.findAll((n: any) => /^pending-(kind|group)-/.test(n.props?.testID ?? '')).length, 0);
     });
   it('대기 목록 is one list without kind filters: every kind once, oldest registration first', async (t) => {
     const h = inlineTradingHarness();
     h.orders = { general: [pendingOrder('late', 'buy', { submittedAt: '2026-09-29T02:00:00.000Z', createdAt: '2026-09-29T02:00:00.000Z' }),
       pendingOrder('early', 'sell', { submittedAt: '2026-09-29T01:00:00.000Z', createdAt: '2026-09-29T01:00:00.000Z' })] };
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-early', 'pending-item-spot_limit-late']);
     assert.equal(h.renderer.root.findAll((n: any) => /^pending-(kind|group)-/.test(n.props?.testID ?? '')).length, 0);
     // Oldest first as before, without saying so.
     assert.equal(text(h.node('pending-count')), '대기 2건');
   });
 
-  it('keeps holdings filters and shows a distinct empty pending state', async (t) => {
+  it('보유 and 대기 are their own tabs: a distinct empty pending state, and 보유 kept as it was', async (t) => {
     const h = inlineTradingHarness();
     h.holdings = { general: [holding('btc')] };
     h.orders = { general: [] };
     await h.mount(); t.after(h.close); await h.flush();
-    assert.deepEqual(ids(h), []);
-    await h.press('holdings-filter-all');
+    // Neither list is read before its tab is opened.
+    assert.equal((h.orderReads ?? []).length, 0);
+    await h.press('order-tab-holdings'); await h.flush();
     assert.deepEqual(ids(h), ['holding-btc']);
-    await h.press('holdings-filter-current');
-    assert.deepEqual(ids(h), []);
-    await h.press('holdings-filter-pending'); await h.flush();
-    assert.equal(h.node('holdings-filter-pending').props.accessibilityState.selected, true);
+    await h.press('order-tab-pending'); await h.flush();
+    assert.equal(h.node('order-tab-pending').props.accessibilityState.selected, true);
+    assert.equal(h.node('order-tab-holdings').props.accessibilityState.selected, false);
     assert.deepEqual(pendingIds(h), []);
     assert.match(empty(h), /대기 중인 주문이 없습니다/);
     assert.deepEqual(h.orderReads.map((read: any) => [read.id, read.status, read.offset]), [['general', 'submitted', 0]]);
-    await h.press('holdings-filter-all');
+    await h.press('order-tab-holdings');
     assert.deepEqual(ids(h), ['holding-btc']);
   });
 
@@ -528,7 +616,7 @@ describe('pending limit orders in the real trading screen', () => {
       pendingOrder('cancel', 'sell', { status: 'canceled' }),
       pendingOrder('reject', 'buy', { status: 'rejected' }),
     ] };
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-buy', 'pending-item-spot_limit-sell']);
     const buy = h.node('pending-item-spot_limit-buy');
     const sell = h.node('pending-item-spot_limit-sell');
@@ -543,14 +631,15 @@ describe('pending limit orders in the real trading screen', () => {
     assert.equal(h.dimensions.width, 320);
   });
 
-  it('keeps all three filters accessible at 430px', async (t) => {
+  it('keeps all three tabs accessible at 430px', async (t) => {
     const h = inlineTradingHarness();
     h.dimensions.width = 430;
     h.orders = { general: [pendingOrder('buy', 'buy')] };
     await h.mount(); t.after(h.close); await h.flush();
-    for (const value of ['all', 'current', 'pending']) {
-      await h.press(`holdings-filter-${value}`);
-      assert.equal(h.node(`holdings-filter-${value}`).props.accessibilityState.selected, true);
+    for (const value of ['holdings', 'order', 'pending']) {
+      await h.press(`order-tab-${value}`);
+      assert.equal(h.node(`order-tab-${value}`).props.accessibilityState.selected, true);
+      assert.equal(h.node(`order-tab-${value}`).props.accessibilityRole, 'tab');
     }
     await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-buy']);
@@ -559,13 +648,13 @@ describe('pending limit orders in the real trading screen', () => {
   it('switches General to Season without ever showing the old account row', async (t) => {
     const h = inlineTradingHarness();
     h.orders = { general: [pendingOrder('a', 'buy')], season: [pendingOrder('b', 'sell')] };
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-a']);
     h.orderGate = { season: deferred() };
     h.accountId = 'season';
     h.routeAccountId = 'season'; await h.update();
     assert.deepEqual(pendingIds(h), []);
-    await h.press('holdings-filter-pending');
+    await h.press('order-tab-pending');
     assert.deepEqual(pendingIds(h), []);
     await act(async () => h.orderGate.season.resolve()); await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-b']);
@@ -575,7 +664,7 @@ describe('pending limit orders in the real trading screen', () => {
   it('refreshes create, matcher execution and cancellation from the account-scoped key', async (t) => {
     const h = inlineTradingHarness();
     h.orders = { general: [pendingOrder('buy', 'buy')] };
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.deepEqual(pendingIds(h), ['pending-item-spot_limit-buy']);
     h.orders.general.push(pendingOrder('sell', 'sell'));
     await act(async () => invalidateAfterOrderCreate(h.client, 'general')); await h.flush();
@@ -599,7 +688,7 @@ describe('pending limit orders in the real trading screen', () => {
   it('reads every submitted page before displaying the list', async (t) => {
     const h = inlineTradingHarness();
     h.orders = { general: Array.from({ length: 205 }, (_, i) => pendingOrder(`o${i}`, i % 2 ? 'sell' : 'buy')) };
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.equal(pendingIds(h).length, 205);
     assert.deepEqual(h.orderReads.map((read: any) => read.offset), [0, 100, 200]);
     assert.match(text(h.node('pending-count')), /대기 205건/);
@@ -609,7 +698,7 @@ describe('pending limit orders in the real trading screen', () => {
     const h = inlineTradingHarness();
     h.orders = { general: [] };
     h.orderError = integrity ? { response: { status: 409, data: { error: { code: 'TRADING_ACCOUNT_INTEGRITY' } } } } : new Error('offline');
-    await h.mount(); t.after(h.close); await h.press('holdings-filter-pending'); await h.flush();
+    await h.mount(); t.after(h.close); await h.press('order-tab-pending'); await h.flush();
     assert.match(text(h.node('pending-source-error-spot')), integrity ? /현물 지정가 주문을 안전하게 표시할 수 없어요/ : /현물 지정가 주문을 불러오지 못했어요/);
     assert.doesNotMatch(empty(h), /대기 중인 주문이 없습니다/);
     h.orderError = null; await h.press('pending-source-retry-spot'); await h.flush();
@@ -624,7 +713,7 @@ describe('설정 변경 / 설정 취소 on the one pending list', () => {
   const sheetOpen = (h: any) => h.node('pending-edit-sheet')?.props.pointerEvents === 'auto';
   const open = async (h: any, rows: unknown[]) => {
     h.orders = { general: rows };
-    await h.mount(); await h.press('holdings-filter-pending');
+    await h.mount(); await h.press('order-tab-pending');
     for (let i = 0; i < 20 && pendingIds(h).length === 0; i += 1) await h.flush();
   };
   const bnb = () => pendingOrder('buy-1', 'buy', { quantity: '100', limitPrice: '700', revision: 2,
@@ -743,7 +832,7 @@ describe('익절가/손절가 설정 변경: 수량 비율 (현물, 2026-11-05)'
     h.sellList = sells(rows);
     h.holdings = { general: positions };
     h.orders = { general: [] };
-    await h.mount(); await h.press('holdings-filter-pending');
+    await h.mount(); await h.press('order-tab-pending');
     for (let i = 0; i < 20 && pendingIds(h).length === 0; i += 1) await h.flush();
   };
   const edit = async (h: any, key = 'spot_stop_loss-cs-stop_loss') => {
@@ -892,14 +981,17 @@ describe('익절가/손절가 설정 변경: 수량 비율 (현물, 2026-11-05)'
 
   it('a SELL condition and a Futures stop-loss keep their sheets: no holding share; Futures keep 감시가격', async (t) => {
     const h = inlineTradingHarness(); t.after(h.close);
-    h.futuresTpSl = { general: { open: [{ id: 'ft-1', tradingAccountId: 'general', instrumentId: 'i', positionId: 'pos', direction: 'long',
+    const futuresTpSl = { general: { open: [{ id: 'ft-1', tradingAccountId: 'general', instrumentId: 'i', positionId: 'pos', direction: 'long',
       instrument: { underlying: { symbol: 'BTCUSDT', name: 'BTC', displayPriceDecimals: 2 } }, kind: 'stop_loss', triggerCondition: 'at_or_below',
       triggerPrice: '60000.00000000', quantity: '0.01000000', status: 'watching', state: 'watching', position: null, execution: null,
       quantityLimited: false, trigger: null, entryPlanId: null, attemptCount: 0, lastAttemptAt: null, failureCode: null, terminalReason: null,
       createdAt: '2026-11-05T00:00:00.000Z', endedAt: null, updatedAt: '2026-11-05T00:00:00.000Z', revision: 1 }] } };
+    h.futuresTpSl = futuresTpSl;
     await open(h, [setting('stop_loss', { id: 'c-1', kind: 'condition', triggerCondition: 'at_or_above', quantity: '2.50000000' })],
       [holding('samsung', '6.328252')]);
-    for (let i = 0; i < 20 && !h.node('pending-item-futures_stop_loss-ft-1'); i += 1) await h.flush();
+    // The stock / Spot order screen lists the SELL condition, never the Futures setting (2026-12-24).
+    for (let i = 0; i < 5; i += 1) await h.flush();
+    assert.equal(h.node('pending-item-futures_stop_loss-ft-1') === undefined, true);
     assert.equal(text(h.node('pending-item-conditional_sell-c-1-type')), '조건주문');
     assert.match(text(h.node('pending-item-conditional_sell-c-1-condition')), /매도 기준가 199,000원 이상/);
     await h.press('pending-item-conditional_sell-c-1-edit');
@@ -907,14 +999,22 @@ describe('익절가/손절가 설정 변경: 수량 비율 (현물, 2026-11-05)'
     assert.equal(h.node('pending-edit-direction') !== undefined, true);
     assert.equal(value(h, 'pending-edit-quantity'), '2.5');
     await h.press('pending-edit-sheet-close');
-    assert.equal(text(h.node('pending-item-futures_stop_loss-ft-1-type')), '선물 손절가');
-    assert.match(text(h.node('pending-item-futures_stop_loss-ft-1-amount')), /최대 0\.01 BTC/);
-    await h.press('pending-item-futures_stop_loss-ft-1-edit');
-    assert.equal(h.node('pending-edit-quantity-ratio') === undefined, true);
-    assert.equal(h.node('pending-edit-trigger-hint') === undefined, true);
-    assert.equal(h.node('pending-edit-trigger-price').props.accessibilityLabel, '감시가격');
-    assert.match(label(h, 'pending-edit-direction-fixed'), /이하 도달 시 실행 · 손절가는 방향이 정해져 있어요/);
-    assert.match(label(h, 'pending-edit-execution-fixed'), /시장가 · 이 선물 손절가의 실행 유형은 바꿀 수 없어요/);
+    // The futures screen's 대기 tab lists the Futures stop-loss.
+    const f = inlineTradingHarness(); t.after(f.close);
+    f.futuresTpSl = futuresTpSl;
+    f.sellList = h.sellList;
+    f.Screen = f.pendingList('futures');
+    await f.mount();
+    for (let i = 0; i < 20 && !f.node('pending-item-futures_stop_loss-ft-1'); i += 1) await f.flush();
+    assert.equal(f.node('pending-item-conditional_sell-c-1') === undefined, true);
+    assert.equal(text(f.node('pending-item-futures_stop_loss-ft-1-type')), '선물 손절가');
+    assert.match(text(f.node('pending-item-futures_stop_loss-ft-1-amount')), /최대 0\.01 BTC/);
+    await f.press('pending-item-futures_stop_loss-ft-1-edit');
+    assert.equal(f.node('pending-edit-quantity-ratio') === undefined, true);
+    assert.equal(f.node('pending-edit-trigger-hint') === undefined, true);
+    assert.equal(f.node('pending-edit-trigger-price').props.accessibilityLabel, '감시가격');
+    assert.match(label(f, 'pending-edit-direction-fixed'), /이하 도달 시 실행 · 손절가는 방향이 정해져 있어요/);
+    assert.match(label(f, 'pending-edit-execution-fixed'), /시장가 · 이 선물 손절가의 실행 유형은 바꿀 수 없어요/);
   });
 
   it('a double save is one change (one key); a setting that fired or ended meanwhile is refused, offering only 닫기', async (t) => {
@@ -972,7 +1072,7 @@ describe('조건부 매수 설정 변경: 주식 소수 수량 (시장가 6자�
       capabilities: { enabled: true, canCreate: true, canCancel: true, canUseLimit: true, markets: ['KRX', 'CRYPTO_SPOT'], maxLivePerAccount: 20 },
       conditionalOrders: rows, pagination: { limit: 100, offset: 0, total: rows.length, returned: rows.length, nextOffset: null } };
     h.orders = { general: [] };
-    await h.mount(); await h.press('holdings-filter-pending');
+    await h.mount(); await h.press('order-tab-pending');
     for (let i = 0; i < 20 && pendingIds(h).length === 0; i += 1) await h.flush();
   };
   const id = 'pending-item-conditional_buy-cb-krx';
@@ -1058,9 +1158,11 @@ describe('order screen holdings switch the order in place', () => {
     h.holdings = { general: [holding('bnb', '2'), holding('btc', '3')] };
     await h.mount(); t.after(h.close); await h.flush();
     await h.input(TEST_IDS.order.quantityInput, '5');
-    await h.press('holdings-filter-all');
-    // The current asset's own row is not a navigation target.
-    assert.equal(h.node('spot-card-bnb').props.onPress, undefined);
+    await h.press('order-tab-holdings');
+    await h.flush();
+    // The current asset is pinned as this order's own holding, not a row to switch to.
+    assert.equal(current(h), 'held');
+    assert.equal(h.node('spot-card-bnb') === undefined, true);
     const other = h.node('spot-card-btc');
     assert.equal(typeof other.props.onPress, 'function');
     assert.equal(other.props.accessibilityRole, 'button');
@@ -1070,6 +1172,8 @@ describe('order screen holdings switch the order in place', () => {
     assert.deepEqual(h.navigation.at(-1), ['setParams', { assetId: 'btc', side: 'buy' }]);
     await h.update(); await h.flush();
     assert.equal(h.routeAccountId, h.accountId, 'the account is never changed');
+    // It opens on 주문 for the new asset.
+    assert.equal(h.node('order-tab-order').props.accessibilityState.selected, true);
     assert.equal(h.freshForm(), true, 'the previous asset method and input do not carry over');
   });
 });

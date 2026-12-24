@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { questProgress, questPayload, questProgressInProgress } from '../../../test/questFixtures.ts';
 import { BEGINNER_QUEST_KEYS, canStartQuest, parseBeginnerQuests } from './questProgress.ts';
-import { startGuideSession, followGuideFocus, claimGuideCommand, settleGuideVerification, observeGuideProgress, resolveGuideView } from './questGuideModel.ts';
+import { startGuideSession, followGuideFocus, claimGuideCommand, settleGuideVerification, observeGuideProgress, resolveGuideView, guideStepTab } from './questGuideModel.ts';
 import { TRADING_GUIDE_STEPS } from './tradingGuideSteps.ts';
 import { QUEST_CARDS } from './questContent.ts';
 const account='beginner-1';
@@ -72,7 +72,7 @@ test('marketSell: 매도하기 on the detail, then holdings and the sell form on
   assert.equal(holdings.kind,'spotlight');if(holdings.kind==='spotlight')assert.deepEqual(holdings.targets,['asset-holdings']);
   assert.equal(followGuideFocus({...atOrder,step:3},'order').step,3);
 });
-test('protection: the practiced holding card’s 익절가/손절가 설정, then its sheet editor and 등록하기',()=>{
+test('protection: the practiced holding’s 익절/손절 설정 on 보유, then its sheet editor and 등록하기',()=>{
   const session=startGuideSession(6,account,'protection',questProgress(3))!;
   assert.equal(followGuideFocus(session,'order').step,0);
   const holdings={screen:'holdings' as const,accountId:account,assetId:session.assetId,holdingsVisible:true};
@@ -82,8 +82,14 @@ test('protection: the practiced holding card’s 익절가/손절가 설정, the
   for(const order of [{orderType:'market'},{orderType:'market',methodSheetOpen:true},{side:'buy',orderType:'market'},{orderType:'market',blocked:true}]){
     const view=resolveGuideView(session,'order',facts(order));
     assert.equal(view.kind,'spotlight');
-    if(view.kind==='spotlight'){assert.deepEqual(view.targets,['asset-protection']);assert.match(view.card.body,/보유종목 카드에서 익절가\/손절가 설정을 눌러/);assert.equal(view.card.next??null,null,'pressing the button moves on, not 다음');}
+    if(view.kind==='spotlight'){assert.deepEqual(view.targets,['asset-protection']);assert.match(view.card.body,/보유 탭의 현재 종목에서 익절\/손절 설정을 눌러/);assert.equal(view.card.next??null,null,'pressing the button moves on, not 다음');}
   }
+  // The holdings are on 보유 (2026-12-24): from 주문 the guide points at that tab first.
+  const onOrder=resolveGuideView(session,'order',facts({orderType:'market',tab:'order'}));
+  assert.equal(onOrder.kind==='spotlight'&&onOrder.targets.join(),'order-tab-holdings');
+  if(onOrder.kind==='spotlight')assert.match(onOrder.card.body,/위쪽의 보유 탭을 눌러 주세요/);
+  const onHoldings=resolveGuideView(session,'order',facts({orderType:'market',tab:'holdings'}));
+  assert.equal(onHoldings.kind==='spotlight'&&onHoldings.targets.join(),'asset-protection');
   // The open sheet mounts the editor: its readiness gates 다음, then 등록하기.
   for(const ready of [false,true]){
     const editor=resolveGuideView(session,'order',facts({orderType:'market'},{protectionEditing:true,tpSlReady:ready}));
@@ -145,11 +151,33 @@ test('futures close step: the card is pointed at, and the guide steps aside whil
   const view=(form:Record<string,unknown>)=>resolveGuideView(session,'futures',{wallet:null,fx:null,transfer:null,
     practice:{futures:{screen:'futures' as const,accountId:account,direction:'long',marginMode:'isolated',leverage:2,positionId:'lifetime-1',...form}}});
   const card=view({});
-  if(card.kind==='spotlight'){assert.deepEqual(card.targets,['futures-position']);assert.match(card.card.body,/포지션 카드의 포지션 종료를 누르고, 열린 화면에서 100%로 포지션 종료를 실행해 주세요/);assert.doesNotMatch(card.card.body,/전량 종료를 선택/);}
+  if(card.kind==='spotlight'){assert.deepEqual(card.targets,['futures-position']);assert.match(card.card.body,/포지션 탭에서 같은 포지션의 미실현손익과 청산가격을 확인해 주세요\. 포지션 종료를 누르고, 열린 화면에서 100%로 포지션 종료를 실행해 주세요/);assert.doesNotMatch(card.card.body,/전량 종료를 선택/);}
   else assert.fail('the position card is pointed at');
   // 포지션 종료 (or 손절가/익절가) over the screen is the user's: no card covers its controls.
   assert.equal(view({positionSheetOpen:true}).kind,'none');
   assert.equal(view({positionSheetOpen:false}).kind,'spotlight');
+  // The order screen's tabs (2026-12-24): the position is listed on 포지션; from
+  // 주문 the guide points at that tab first, then at the same card there.
+  const onOrder=view({tab:'order'});
+  assert.equal(onOrder.kind,'spotlight');
+  if(onOrder.kind==='spotlight'){assert.deepEqual(onOrder.targets,['futures-tab-positions']);assert.match(onOrder.card.body,/위쪽의 포지션 탭을 눌러 주세요/);assert.equal(onOrder.card.stepLabel,'6/'+TRADING_GUIDE_STEPS.futuresLong.length);}
+  const onPositions=view({tab:'positions'});
+  assert.equal(onPositions.kind==='spotlight'&&onPositions.targets.join(),'futures-position');
+  // A step drawn on 주문 (the amount and 진입) points back at 주문 from 포지션.
+  const amount=resolveGuideView({...session,step:TRADING_GUIDE_STEPS.futuresLong.findIndex(s=>s.target==='futures-submit')},'futures',{wallet:null,fx:null,transfer:null,
+    practice:{futures:{screen:'futures' as const,accountId:account,direction:'long',marginMode:'isolated',leverage:2,tab:'positions'}}});
+  assert.equal(amount.kind==='spotlight'&&amount.targets.join(),'futures-tab-order');
+});
+test('trading steps live on one tab each: holdings on 보유, positions on 포지션, the form on 주문, the header on none',()=>{
+  assert.equal(guideStepTab('order','asset-protection'),'holdings');
+  assert.equal(guideStepTab('order','asset-holdings'),'holdings');
+  assert.equal(guideStepTab('order','order-quantity'),'order');
+  assert.equal(guideStepTab('order','limit-review'),'order');
+  assert.equal(guideStepTab('futures','futures-position'),'positions');
+  for(const target of ['futures-funding','futures-direction','futures-margin','futures-amount','futures-ratio','futures-submit'])assert.equal(guideStepTab('futures',target),'order',target);
+  // The fixed header (종목 바꾸기) is on every tab.
+  assert.equal(guideStepTab('futures','futures-instrument'),null);
+  assert.equal(guideStepTab('market','order-quantity'),null);
 });
 // Two-way positions (2026-11-06): a contract holds its LONG and SHORT apart and
 // a same-direction entry adds to the open one. The guide says so, and keeps the

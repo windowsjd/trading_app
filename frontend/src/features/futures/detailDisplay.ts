@@ -74,11 +74,15 @@ export function futuresPreviousDayChange(input: {
   return last.minus(input.previousClose).div(input.previousClose).times(100);
 }
 
+/** The signed rate alone (`+0.99%`, `-`), for a line that already says 전일대비. */
+export function futuresPreviousDayChangeValue(change: Decimal | null): string {
+  if (!change) return '-';
+  return `${change.gt(0) ? '+' : ''}${formatPercent(change.toString())}%`;
+}
+
 /** `전일대비 +2.35%` in the asset detail's words and percent format, or `전일대비 -` while unknown. */
 export function futuresPreviousDayChangeLabel(change: Decimal | null): string {
-  if (!change) return '전일대비 -';
-  const text = formatPercent(change.toString());
-  return `전일대비 ${change.gt(0) ? '+' : ''}${text}%`;
+  return `전일대비 ${futuresPreviousDayChangeValue(change)}`;
 }
 
 function positiveDecimal(value: string | null): Decimal | null {

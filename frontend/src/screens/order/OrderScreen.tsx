@@ -1,22 +1,18 @@
 import { questGuideTarget, registerQuestGuideReveal } from '../../features/quest/questGuideBridge';
-import { financial } from '../../theme/financialColors';
+import { useQuestGuide } from '../../features/quest/QuestGuideProvider';
+import QuestLimitReview from '../../features/quest/QuestLimitReview';
 import { semantic } from '../../theme/tokens';
 import { useAdminDiagnostics } from '../../features/auth/useAdminDiagnostics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   ScrollView,
-  StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from '../../theme/native';
-import { SafeAreaView } from '../../theme/safeArea';
-import { useHeaderHeight } from '@react-navigation/elements';
+import { SafeAreaView, useSafeAreaInsets } from '../../theme/safeArea';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import Svg, { Path } from 'react-native-svg';
-import { useAppearance } from '../../theme/appearance';
 import type { OrderScreenProps } from '../../app/navigation/types';
 import { useRootNavigation } from '../../app/navigation/navigationHooks';
 import { getAssetDetail } from '../../features/asset/api';
@@ -30,6 +26,7 @@ import {
 import { supportsLiveOrderBook } from '../../features/asset/assetOrderBookPolicy';
 import { useAssetOrderBook } from '../../features/asset/useAssetOrderBook';
 import AssetOrderLadder from '../../features/asset/AssetOrderLadder';
+import type { AssetOrderBook } from '../../features/asset/orderBook';
 import { useAssetEstimatedQuote } from '../../features/asset/useAssetEstimatedQuote';
 import AssetEstimatedQuoteCard from '../../features/asset/AssetEstimatedQuoteCard';
 import {
@@ -40,6 +37,7 @@ import { getLastSessionCloseLabel } from '../../features/asset/lastSessionClose'
 import { getExtendedHoursPriceLabel } from '../../features/asset/extendedHours';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import AccountHoldings from '../asset/AccountHoldings';
+import PendingOrders from '../asset/PendingOrders';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
 import { buildWsUrl } from '../../constants/env';
@@ -47,17 +45,19 @@ import {
   formatAssetPrice,
   formatKrw,
   formatPercent,
+  getAssetNameDisplay,
   getUnavailablePriceText,
 } from '../../utils/format';
-import ActionPressable from '../../components/common/ActionPressable';
 import FullPageLoading from '../../components/states/FullPageLoading';
 import ErrorState from '../../components/states/ErrorState';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
 import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
 import OrderPanel from './OrderPanel';
 import OrderAssetSheet from './OrderAssetSheet';
-import { OrderAsideProvider, OrderAsideSlot } from './OrderAside';
-import { fitPriceFontSize } from './stockOrderSummary';
+import { FooterInsetSpacer, OrderAsideProvider, OrderAsideSlot, useOrderAsideFilled, useOrderPriceFill } from './OrderAside';
+import {
+  ChartToolIcon, HeaderTool, OrderBookToolIcon, TradingFooter, TradingHeader, TradingStatusFrame, TradingTabs, revealOutside,
+} from './TradingFrame';
 import type { OrderSide } from './OrderSideSegment';
 import { useFocusedInputScroll } from '../../hooks/useFocusedInputScroll';
 import { safeRuntimeCode } from '../../services/ws/runtimeDiagnostics';
@@ -107,6 +107,22 @@ export default function OrderScreen(props: OrderScreenProps) {
   );
 }
 
+export type OrderTab = 'order' | 'holdings' | 'pending';
+
+const ORDER_TABS = [
+  { key: 'order', label: '주문', testID: 'order-tab-order', target: 'order-tab-order' },
+  { key: 'holdings', label: '보유', testID: 'order-tab-holdings', target: 'order-tab-holdings' },
+  { key: 'pending', label: '대기', testID: 'order-tab-pending', target: 'order-tab-pending' },
+] as const;
+
+/**
+ * The stock / crypto Spot order screen (2026-12-24): a fixed header (back, the
+ * asset and its price), the 주문 · 보유 · 대기 tabs and, on 주문, the sticky
+ * order footer. Stocks order in one full-width column; crypto Spot keeps its
+ * live order book at the left (38:62), which the header's 호가 toggle hides
+ * (the subscription ends with it). Switching tabs or folding the book keeps
+ * every input, quote and request of the form: the form stays mounted, hidden.
+ */
 export function OrderTradingScreen({
   route,
   navigation,
@@ -125,20 +141,39 @@ export function OrderTradingScreen({
   const rootNavigation = useRootNavigation();
   const isFocused = useIsFocused();
   const isAdmin = useAdminDiagnostics();
-  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const inputScroll = useFocusedInputScroll();
+  // The 보유 / 대기 lists scroll on their own (each tab keeps its place).
+  const listScroll = useFocusedInputScroll();
+  const [tab, setTab] = useState<OrderTab>('order');
+  // A list tab mounts on its first visit and stays (hidden) afterwards.
+  const [visited, setVisited] = useState<ReadonlySet<OrderTab>>(() => new Set(['order']));
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const chromeRef = useRef<View>(null);
+  const footerRef = useRef<View>(null);
   const { revealView } = inputScroll;
-  useEffect(() => { registerQuestGuideReveal('order', node => revealView(node, 'start')); return () => registerQuestGuideReveal('order', null); }, [revealView]);
-  const { width, fontScale } = useWindowDimensions();
-  const { colors } = useAppearance();
-  const compact = width < 600;
+  const revealList = listScroll.revealView;
+  useEffect(() => {
+    // The guide's spotlight scrolls the open tab's list; the fixed header,
+    // tabs and footer never move, so their targets are not scrolled to.
+    registerQuestGuideReveal('order', (node) => revealOutside(node, [chromeRef, footerRef],
+      (target) => (tabRef.current === 'order' ? revealView : revealList)(target, 'start')));
+    return () => registerQuestGuideReveal('order', null);
+  }, [revealView, revealList]);
+  const selectTab = (next: OrderTab) => {
+    setTab(next);
+    setVisited((previous) => (previous.has(next) ? previous : new Set([...previous, next])));
+  };
   const [showKrw, setShowKrw] = useState(false);
-  // The stock card's 시세 section (A-2): open by default, folded by the user.
-  const [quoteOpen, setQuoteOpen] = useState(true);
-  const [quoteWidth, setQuoteWidth] = useState(0);
+  // Crypto Spot's order book: shown by default, folded from the header.
+  const [bookOpen, setBookOpen] = useState(true);
   const wsUrl = useMemo(() => buildWsUrl('/api/v1/ws'), []);
   const { accounts } = useTradingAccount();
   const account = accounts.find((item) => item.id === accountId) ?? null;
+  const guide = useQuestGuide();
+  const reviewOrderId = guide?.active?.quest === 'limitBuy' && guide.active.accountId === accountId && guide.active.assetId === assetId
+    ? guide.active.orderId : undefined;
   const detailQuery = useQuery({
     queryKey: QUERY_KEYS.asset.detail(assetId),
     queryFn: () => getAssetDetail(assetId),
@@ -150,10 +185,12 @@ export function OrderTradingScreen({
       enabled: isFocused && !!wsUrl,
     });
   const liveOrderBookEnabled = supportsLiveOrderBook(detailQuery.data?.asset);
+  // Subscribed only while drawn: this screen in front, the 주문 tab, the book open.
+  const bookShown = liveOrderBookEnabled && bookOpen && tab === 'order';
   const { latestOrderBook, statusMessage, runtime: orderBookRuntime } = useAssetOrderBook({
     assetId,
     wsUrl: wsUrl ?? '',
-    enabled: liveOrderBookEnabled && isFocused,
+    enabled: bookShown && isFocused,
   });
   // US equities may have a provider's ESTIMATED best bid/ask (separate from
   // the order-book ladder). The server decides support; unsupported assets
@@ -169,18 +206,29 @@ export function OrderTradingScreen({
   } = useAssetEstimatedQuote({
     assetId,
     wsUrl: wsUrl ?? '',
-    enabled: estimatedQuoteEnabled && isFocused,
+    // Drawn in the 주문 form only: off on 보유/대기, as the order book is.
+    enabled: estimatedQuoteEnabled && isFocused && tab === 'order',
   });
+  const goBack = () => {
+    if (navigation.canGoBack?.() === false) navigation.navigate('Market');
+    else navigation.goBack();
+  };
   if (detailQuery.isLoading)
-    return <FullPageLoading message="종목 정보를 불러오는 중입니다." />;
+    return (
+      <TradingStatusFrame onBack={goBack} title="주문">
+        <FullPageLoading message="종목 정보를 불러오는 중입니다." />
+      </TradingStatusFrame>
+    );
   if (detailQuery.isError || !detailQuery.data)
     return (
-      <ErrorState
-        title="종목 정보를 불러오지 못했습니다."
-        message="잠시 후 다시 시도해주세요."
-        onRetry={() => void detailQuery.refetch()}
-        diagnosticError={detailQuery.error}
-      />
+      <TradingStatusFrame onBack={goBack} title="주문">
+        <ErrorState
+          title="종목 정보를 불러오지 못했습니다."
+          message="잠시 후 다시 시도해주세요."
+          onRetry={() => void detailQuery.refetch()}
+          diagnosticError={detailQuery.error}
+        />
+      </TradingStatusFrame>
     );
   const ticker = latestTicker?.assetId === assetId ? latestTicker : null;
   const asset = applyTickerMarketState(detailQuery.data.asset, ticker);
@@ -216,9 +264,8 @@ export function OrderTradingScreen({
       : getUnavailablePriceText(asset);
   const changeRate = formatPercent(displayPrice.changeRate);
   const pair = getTradingPair(asset);
-  // Domestic and US stocks: the A-2 card (order inputs left; 시세, 내 보유 and
-  // 예상 주문 right). Crypto keeps its form beside the live order book.
   const stock = asset.assetType === 'domestic_stock' || asset.assetType === 'us_stock';
+  const name = stock ? getAssetNameDisplay(asset).primary : pair;
   const changeDirection = Number(displayPrice.changeRate) > 0 ? 'up' : Number(displayPrice.changeRate) < 0 ? 'down' : null;
   const changeText = changeRate === '-'
     ? '-'
@@ -250,48 +297,17 @@ export function OrderTradingScreen({
       }
     />
   ) : null;
+  // The book's middle row: the same price as the header, never the book's own.
   const currentPrice = (
     <View style={styles.currentPrice} testID="asset-current-price">
-      <Text style={styles.priceLabel}>
+      <Text style={styles.currentLabel}>
         {lastCloseLabel ?? '현재가'} {converted ? 'KRW' : asset.priceCurrency}
       </Text>
-      <Text style={styles.price} selectable>
+      <Text style={styles.currentValue} selectable>
         {priceText}
       </Text>
-      {isTrialPriceSource(displayPrice.priceSource) ? (
-        <Text testID="asset-trial-price-notice" style={styles.trialNotice}>
-          {TRIAL_ORDER_NOTICE}
-        </Text>
-      ) : null}
-      {priceDiagnostic}
     </View>
   );
-  // The A-2 시세 section: current price, change (only the rate exists in the
-  // price contract; no amount or day range is derived from it), US estimate.
-  const stockQuote = stock ? (
-    <View style={styles.stockQuote} testID="asset-current-price">
-      <Text testID="order-price-label" style={styles.quoteLabel}>
-        {lastCloseLabel ?? '현재가'} · {converted ? 'KRW' : asset.priceCurrency}
-      </Text>
-      <Text style={[styles.stockPriceText, { fontSize: fitPriceFontSize(priceText, quoteWidth, fontScale) }]} selectable>
-        {priceText}
-      </Text>
-      <Text testID="order-change-rate" style={styles.changeLabel}
-        accessibilityLabel={changeText === '-' ? '전일대비 정보 없음' : `전일대비 ${changeDirection === 'up' ? '상승 ' : changeDirection === 'down' ? '하락 ' : ''}${changeText}`}>
-        전일대비{' '}
-        <Text style={[styles.changeValue, changeDirection === 'up' ? styles.up : changeDirection === 'down' ? styles.down : null]}>
-          {changeDirection === 'up' ? '▲ ' : changeDirection === 'down' ? '▼ ' : ''}{changeText}
-        </Text>
-      </Text>
-      {priceDiagnostic}
-    </View>
-  ) : null;
-  // Folding 시세 never hides what the order's amounts are based on.
-  const trialNotice = isTrialPriceSource(displayPrice.priceSource) ? (
-    <Text testID="asset-trial-price-notice" style={styles.trialNotice}>
-      {TRIAL_ORDER_NOTICE}
-    </Text>
-  ) : null;
   const orderPanel = account ? (
     <OrderPanel
       key={`${assetId}:${accountId}:${side}`}
@@ -299,12 +315,12 @@ export function OrderTradingScreen({
       accountId={accountId}
       initialSide={side}
       enabled={isFocused}
+      guideTab={tab}
       showAssetPriceDiagnostic={false}
       onInputFocus={inputScroll.onInputFocus}
       onInputBlur={inputScroll.onInputBlur}
-      submitRef={inputScroll.submitRef}
       onSideChange={onSideChange}
-      onReturnToAsset={onReturnToAsset ?? (() => navigation.goBack())}
+      onReturnToAsset={onReturnToAsset ?? goBack}
     />
   ) : (
     <InlineEmptyState
@@ -312,364 +328,240 @@ export function OrderTradingScreen({
       message="계정을 개설하면 주문할 수 있습니다."
     />
   );
-  const holdings = (
-    <AccountHoldings
-      onInputFocus={inputScroll.onInputFocus}
-      onInputBlur={inputScroll.onInputBlur}
-      isFocused={isFocused}
-      key={accountId}
-      accountId={accountId}
-      account={account}
-      assetId={assetId}
-      onSelectAsset={onSelectAsset}
-      currentInAside={stock}
-    />
-  );
-  return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.container}>
-      {/* Android draws edge to edge, so the keyboard no longer resizes the
-          window (adjustResize): pad for it on both platforms. */}
-      <KeyboardAvoidingView
-        style={styles.container}
-        keyboardVerticalOffset={headerHeight}
-        behavior="padding"
-      >
-      <View ref={questGuideTarget('order-viewport')} collapsable={false} style={{ flex: 1 }}>
-        <ScrollView
-          ref={inputScroll.scrollRef}
-          style={styles.scroll}
-          onLayout={inputScroll.revealFocusedInput}
-          onContentSizeChange={inputScroll.revealFocusedInput}
-          onScroll={inputScroll.onScroll}
-          scrollEventThrottle={16}
-          testID={TEST_IDS.order.screen}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="none"
-          contentContainerStyle={styles.content}
+  const tools = (
+    <>
+      {asset.priceCurrency !== 'KRW' ? (
+        <HeaderTool
+          testID="asset-krw-toggle"
+          accessibilityLabel="현재가 KRW 환산 표시"
+          selected={showKrw}
+          disabled={!krwAvailable && !showKrw}
+          onPress={() => setShowKrw((value) => !value)}
         >
-          <View style={styles.header}>
-            <View style={styles.pairGroup} testID="asset-pair-header">
-              <ActionPressable
-                testID="asset-change-pair"
-                style={styles.pairButton}
-                accessibilityRole="button"
-                accessibilityLabel={`종목 변경, ${pair}`}
-                accessibilityHint="종목 검색 창을 엽니다"
-                onPress={() => onOpenAssetSheet?.()}
-              >
-                <Text style={styles.pair}>{pair} ▾</Text>
-              </ActionPressable>
-              {asset.assetType === 'domestic_stock' ||
-              asset.assetType === 'us_stock' ? (
+          <Text style={[styles.toolText, showKrw && styles.toolTextActive]}>KRW</Text>
+        </HeaderTool>
+      ) : null}
+      <HeaderTool testID="asset-open-chart" accessibilityLabel="전체화면 차트 열기"
+        onPress={() => rootNavigation.navigate('AssetChart', { assetId })}>
+        <ChartToolIcon />
+      </HeaderTool>
+      {liveOrderBookEnabled ? (
+        <HeaderTool testID="asset-order-book-toggle" accessibilityLabel={bookOpen ? '호가 접기' : '호가 펼치기'}
+          expanded={bookOpen} disabled={tab !== 'order'} onPress={() => setBookOpen((open) => !open)}>
+          <OrderBookToolIcon open={bookOpen} />
+        </HeaderTool>
+      ) : null}
+    </>
+  );
+  const listPadding = { paddingBottom: insets.bottom + 32 };
+  return (
+    <OrderAsideProvider>
+    <SafeAreaView edges={['left', 'right']} style={styles.container}>
+      <View ref={chromeRef} collapsable={false}>
+        <TradingHeader
+          onBack={goBack}
+          name={name}
+          nameTestID="asset-change-pair"
+          nameAccessibilityLabel={`종목 변경, ${name}`}
+          nameAccessibilityHint="종목 검색 창을 엽니다"
+          onNamePress={onOpenAssetSheet}
+          caption={
+            <View style={styles.caption} testID="asset-pair-header">
+              <Text style={styles.captionText}>{stock ? asset.symbol : getAssetNameDisplay(asset).primary}</Text>
+              {stock ? (
                 <Text testID="asset-market-status" style={styles.marketBadge}>
                   {getStockMarketStatus(asset.marketStatus, asset.extendedHoursSession)}
                 </Text>
               ) : null}
             </View>
-            <View style={styles.tools}>
-              {asset.priceCurrency !== 'KRW' ? (
-                <ActionPressable
-                  testID="asset-krw-toggle"
-                  style={[styles.iconButton, showKrw && styles.toggleActive]}
-                  accessibilityRole="button"
-                  accessibilityLabel="현재가 KRW 환산 표시"
-                  accessibilityState={{
-                    selected: showKrw,
-                    disabled: !krwAvailable && !showKrw,
-                  }}
-                  disabled={!krwAvailable && !showKrw}
-                  onPress={() => setShowKrw((value) => !value)}
-                >
-                  <Text
-                    style={[
-                      styles.toggleText,
-                      showKrw && styles.toggleTextActive,
-                      !krwAvailable && !showKrw && styles.muted,
-                    ]}
-                  >
-                    KRW
-                  </Text>
-                </ActionPressable>
-              ) : null}
-              <ActionPressable
-                testID="asset-open-chart"
-                style={styles.iconButton}
-                accessibilityRole="button"
-                accessibilityLabel="전체화면 차트 열기"
-                onPress={() =>
-                  rootNavigation.navigate('AssetChart', { assetId })
-                }
-              >
-                <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
-                  <Path
-                    d="M5 3v18M2 8h6v7H2zM12 2v17M9 5h6v8H9zM19 6v16M16 11h6v7h-6z"
-                    fill="none"
-                    stroke={colors.secondary}
-                    strokeWidth={1.5}
-                  />
-                </Svg>
-              </ActionPressable>
-            </View>
-          </View>
-          {!stock ? <View style={styles.subheader}>
-            <Text
-              style={[
-                styles.changeRate,
-                Number(displayPrice.changeRate) > 0
-                  ? styles.up
-                  : Number(displayPrice.changeRate) < 0
-                    ? styles.down
-                    : null,
-              ]}
-            >
-              {changeRate === '-'
-                ? '전일대비 -'
-                : `전일대비 ${Number(displayPrice.changeRate) > 0 ? '+' : ''}${changeRate}%`}
+          }
+          price={priceText}
+          priceTestID="order-price"
+          priceLabel={`${lastCloseLabel ?? '현재가'} · ${converted ? 'KRW' : asset.priceCurrency}`}
+          change={{
+            // Stocks keep the ▲/▼ before the signed rate (stock card A-2);
+            // crypto keeps the plain signed rate, as beside its order book.
+            text: changeText === '-' || !stock ? changeText
+              : `${changeDirection === 'up' ? '▲ ' : changeDirection === 'down' ? '▼ ' : ''}${changeText}`,
+            direction: changeDirection,
+            testID: 'order-change-rate',
+            accessibilityLabel: changeText === '-' ? '전일대비 정보 없음'
+              : `전일대비 ${changeDirection === 'up' ? '상승 ' : changeDirection === 'down' ? '하락 ' : ''}${changeText}`,
+          }}
+          tools={tools}
+        >
+          {isTrialPriceSource(displayPrice.priceSource) ? (
+            <Text testID="asset-trial-price-notice" style={styles.trialNotice}>
+              {TRIAL_ORDER_NOTICE}
             </Text>
-          </View> : null}
+          ) : null}
+          {priceDiagnostic}
           {isAdmin && showReconnectBanner ? (
-            <Text
-              testID={TEST_IDS.assetDetail.reconnectBanner}
-              style={styles.bannerText}
-            >
+            <Text testID={TEST_IDS.assetDetail.reconnectBanner} style={styles.bannerText}>
               실시간 연결 복구 중 · 마지막 시세
             </Text>
           ) : null}
-          {isAdmin && showReconnectBanner ? (
-            <AdminDiagnosticPanel
-              runtime={tickerRuntime}
-            />
-          ) : null}
+          {isAdmin && showReconnectBanner ? <AdminDiagnosticPanel runtime={tickerRuntime} /> : null}
           {isAdmin && isStale ? (
             <Text style={styles.bannerText}>
               실시간 시세 최신성이 낮습니다. 서버 견적에서 최종 확인됩니다.
             </Text>
           ) : null}
-          {isAdmin && isStale ? (
-            <AdminDiagnosticPanel
-              runtime={tickerRuntime}
-            />
-          ) : null}
-          {stock ? (
-            <OrderAsideProvider>
-              {/* A-2: one card, two columns at every width. The right column
-                  shows 시세, then the holding and the expected order, which
-                  AccountHoldings and the order form draw into its slots. */}
-              <View style={[styles.stockCard, compact && styles.compactStockCard]} testID="asset-trading-columns">
-                <View style={styles.stockOrderColumn} testID="asset-order-column">
-                  {orderPanel}
-                </View>
-                <View style={styles.stockQuoteColumn} testID="asset-price-column"
-                  onLayout={(event) => {
-                    const next = Math.round(event.nativeEvent.layout.width);
-                    setQuoteWidth((previous) => (previous === next ? previous : next));
-                  }}>
-                  <View style={styles.quoteHeader}>
-                    <Text style={styles.quoteTitle} accessibilityRole="header">시세</Text>
-                    <ActionPressable
-                      testID="order-quote-toggle"
-                      style={styles.quoteToggle}
-                      accessibilityRole="button"
-                      accessibilityLabel={quoteOpen ? '시세 접기' : '시세 펼치기'}
-                      accessibilityState={{ expanded: quoteOpen }}
-                      aria-expanded={quoteOpen}
-                      onPress={() => setQuoteOpen((open) => !open)}
-                    >
-                      <Text style={styles.quoteToggleText}>{quoteOpen ? '접기' : '펼치기'}</Text>
-                    </ActionPressable>
-                  </View>
-                  {quoteOpen ? (
-                    <>
-                      {stockQuote}
-                      {estimateSupported ? (
-                        <AssetEstimatedQuoteCard
-                          estimate={
-                            latestEstimate?.assetId === assetId
-                              ? latestEstimate
-                              : null
-                          }
-                          statusMessage={estimateStatus}
-                        />
-                      ) : null}
-                      {isAdmin && estimateSupported && estimateStatus ? (
-                        <AdminDiagnosticPanel runtime={estimateRuntime} />
-                      ) : null}
-                    </>
-                  ) : null}
-                  {trialNotice}
-                  <OrderAsideSlot name="holding" />
-                  <OrderAsideSlot name="preview" />
-                </View>
-              </View>
-              {holdings}
-            </OrderAsideProvider>
-          ) : (
-            <>
-              {/* The quote column stays beside the order inputs for every order type:
-                  stacking it under a limit buy's TP/SL editor pushed the order book
-                  below the whole form, so it looked gone. */}
-              <View style={[styles.tradingRow, compact && styles.compactTradingRow]} testID="asset-trading-columns">
-                <View style={styles.orderColumn} testID="asset-order-column">
-                  {orderPanel}
-                </View>
-                <View style={styles.priceColumn} testID="asset-price-column">
-                  {liveOrderBookEnabled ? (
-                    <>
-                      <AssetOrderLadder
-                        book={latestOrderBook?.assetId === assetId ? latestOrderBook : null}
-                        statusMessage={statusMessage}
-                        currentPrice={currentPrice}
-                      />
-                      {isAdmin && statusMessage ? (
-                        <AdminDiagnosticPanel runtime={orderBookRuntime} />
-                      ) : null}
-                    </>
-                  ) : (
-                    <View style={styles.stockPrice}>
-                      {currentPrice}
-                      {estimateSupported ? (
-                        <AssetEstimatedQuoteCard
-                          estimate={
-                            latestEstimate?.assetId === assetId
-                              ? latestEstimate
-                              : null
-                          }
-                          statusMessage={estimateStatus}
-                        />
-                      ) : null}
-                      {isAdmin && estimateSupported && estimateStatus ? (
-                        <AdminDiagnosticPanel runtime={estimateRuntime} />
-                      ) : null}
-                    </View>
-                  )}
-                </View>
-              </View>
-              {holdings}
-            </>
-          )}
-        </ScrollView>
+          {isAdmin && isStale ? <AdminDiagnosticPanel runtime={tickerRuntime} /> : null}
+        </TradingHeader>
+        <TradingTabs testID="order-tabs" value={tab} onChange={selectTab}
+          tabs={ORDER_TABS.map((item) => ({ ...item, targetRef: isFocused ? questGuideTarget(item.target) : undefined }))} />
       </View>
-    </KeyboardAvoidingView>
+      {/* Android draws edge to edge, so the keyboard no longer resizes the
+          window (adjustResize): pad for it on both platforms. The header is
+          inside this screen (no stack header), so no offset. */}
+      <KeyboardAvoidingView style={styles.container} keyboardVerticalOffset={0} behavior="padding">
+        <View ref={questGuideTarget('order-viewport')} collapsable={false} style={styles.body}>
+          <View style={[styles.pane, tab !== 'order' && styles.hidden]} testID="order-tab-order-body">
+            <ScrollView
+              ref={inputScroll.scrollRef}
+              style={styles.scroll}
+              onLayout={inputScroll.revealFocusedInput}
+              onContentSizeChange={inputScroll.revealFocusedInput}
+              onScroll={inputScroll.onScroll}
+              scrollEventThrottle={16}
+              testID={TEST_IDS.order.screen}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="none"
+              contentContainerStyle={styles.content}
+            >
+              {reviewOrderId && account ? (
+                <QuestLimitReview key={`${accountId}:${reviewOrderId}`} accountId={accountId} orderId={reviewOrderId}
+                  focused={isFocused && tab === 'order'} />
+              ) : null}
+              {estimateSupported ? (
+                <AssetEstimatedQuoteCard
+                  estimate={latestEstimate?.assetId === assetId ? latestEstimate : null}
+                  statusMessage={estimateStatus}
+                />
+              ) : null}
+              {isAdmin && estimateSupported && estimateStatus ? (
+                <AdminDiagnosticPanel runtime={estimateRuntime} />
+              ) : null}
+              {/* Crypto: the book left (38%), the form right (62%); folded, the
+                  form takes the whole width at once. Stocks: one column. */}
+              <View style={styles.tradingRow} testID="asset-trading-columns">
+                {bookShown ? (
+                  <View style={styles.bookColumn} testID="asset-price-column">
+                    <OrderBookColumn assetId={assetId} book={latestOrderBook} statusMessage={statusMessage} currentPrice={currentPrice} />
+                    {isAdmin && statusMessage ? (
+                      <AdminDiagnosticPanel runtime={orderBookRuntime} />
+                    ) : null}
+                  </View>
+                ) : null}
+                <View style={[styles.orderColumn, bookShown && styles.orderBesideBook]} testID="asset-order-column">
+                  {orderPanel}
+                </View>
+              </View>
+              <FooterInsetSpacer />
+            </ScrollView>
+          </View>
+          {visited.has('holdings') ? (
+            <View style={[styles.pane, tab !== 'holdings' && styles.hidden]} testID="order-tab-holdings-body">
+              <ScrollView ref={tab === 'holdings' ? listScroll.scrollRef : undefined} style={styles.scroll} onScroll={listScroll.onScroll}
+                scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, listPadding]}>
+                <AccountHoldings
+                  isFocused={isFocused && tab === 'holdings'}
+                  key={accountId}
+                  accountId={accountId}
+                  account={account}
+                  assetId={assetId}
+                  onSelectAsset={onSelectAsset}
+                />
+              </ScrollView>
+            </View>
+          ) : null}
+          {visited.has('pending') ? (
+            <View style={[styles.pane, tab !== 'pending' && styles.hidden]} testID="order-tab-pending-body">
+              <ScrollView ref={tab === 'pending' ? listScroll.scrollRef : undefined} style={styles.scroll} onScroll={listScroll.onScroll}
+                scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, listPadding]}>
+                {account ? (
+                  <PendingOrders key={accountId} accountId={accountId} scope="spot" isFocused={isFocused && tab === 'pending'}
+                    seasonUi={account.mode === 'season'} />
+                ) : (
+                  <InlineEmptyState title="계정이 없습니다." message="계정을 개설하면 대기 주문을 볼 수 있습니다." />
+                )}
+              </ScrollView>
+            </View>
+          ) : null}
+        </View>
+        {tab === 'order' ? <OrderFooter footerRef={footerRef} /> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
+    </OrderAsideProvider>
   );
 }
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: semantic.screen },
+
+/**
+ * The crypto book with its price fill: a tapped row goes to the form's current
+ * price field, only while the book shown is this asset's and live (a stale,
+ * reconnecting or failed stream offers no rows to tap).
+ */
+function OrderBookColumn({ assetId, book, statusMessage, currentPrice }: {
+  assetId: string;
+  book: AssetOrderBook | null;
+  statusMessage: string | null;
+  currentPrice: React.ReactNode;
+}) {
+  const target = useOrderPriceFill();
+  const own = book?.assetId === assetId ? book : null;
+  const fillable = !!target && !!own && statusMessage === null;
+  return (
+    <AssetOrderLadder
+      book={own}
+      statusMessage={statusMessage}
+      currentPrice={currentPrice}
+      onSelectPrice={fillable ? target.fill : undefined}
+      selectLabel={target?.label}
+    />
+  );
+}
+
+/** The sticky footer: drawn when the form fills it (not while it loads or fails). */
+function OrderFooter({ footerRef }: { footerRef: React.RefObject<View | null> }) {
+  const filled = useOrderAsideFilled('footer');
+  return filled ? (
+    <TradingFooter footerRef={footerRef} testID="order-footer">
+      <OrderAsideSlot name="footer" />
+    </TradingFooter>
+  ) : null;
+}
+
+// Plain objects: the order harnesses load this with minimal native mocks.
+const styles = {
+  container: { flex: 1, backgroundColor: semantic.surface },
+  body: { flex: 1 },
+  pane: { flex: 1 },
+  hidden: { display: 'none' },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 32, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  pairGroup: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: 8,
-  },
-  pairButton: {
-    flexShrink: 1,
-    minWidth: 0,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  pair: { fontSize: 20, fontWeight: '700', color: semantic.text },
-  tools: { flexDirection: 'row', gap: 4, flexShrink: 0 },
-  iconButton: {
-    minWidth: 44,
-    minHeight: 44,
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: semantic.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  toggleActive: { backgroundColor: semantic.selected },
-  toggleText: { fontSize: 11, fontWeight: '700', color: semantic.secondary },
-  toggleTextActive: { color: semantic.onAccent },
-  muted: { opacity: 0.4 },
-  subheader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-  },
-  changeRate: { fontSize: 13, color: semantic.muted, fontVariant: ['tabular-nums'] },
-  up: { color: financial.rise },
-  down: { color: financial.fall },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 },
+  list: { paddingHorizontal: 16, paddingTop: 12, gap: 12 },
+  caption: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
+  captionText: { flexShrink: 1, fontSize: 12, lineHeight: 17, color: semantic.muted },
   marketBadge: {
     fontSize: 11,
-    color: semantic.muted,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    lineHeight: 15,
+    color: semantic.secondary,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
     backgroundColor: semantic.raised,
-    borderRadius: 5,
+    borderRadius: 4,
+    overflow: 'hidden',
   },
-  tradingRow: {
-    borderRadius: 12, paddingBottom: 14,
-    backgroundColor: semantic.surface,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-    borderTopWidth: 1,
-    borderColor: semantic.border,
-    paddingTop: 14,
-  },
-  compactTradingRow: { gap: 6 },
-  orderColumn: { flex: 1.15, minWidth: 0 },
-  priceColumn: { flex: 1, minWidth: 0, overflow: 'hidden' },
-  currentPrice: { paddingVertical: 14, gap: 4, minWidth: 0 },
-  priceLabel: { fontSize: 11, color: semantic.muted },
-  price: {
-    fontSize: 19,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    color: semantic.text,
-  },
-  stockPrice: { flex: 1, justifyContent: 'center', minHeight: 280 },
-  // A-2 stock card: the inputs left, 시세/내 보유/예상 주문 right.
-  stockCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.surface,
-  },
-  compactStockCard: { gap: 10, padding: 10 },
-  stockOrderColumn: { flex: 1.2, minWidth: 0 },
-  stockQuoteColumn: { flex: 1, minWidth: 0, gap: 12 },
-  quoteHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: 6,
-    rowGap: 4,
-    minHeight: 44,
-  },
-  quoteTitle: { flexShrink: 1, fontSize: 17, lineHeight: 24, fontWeight: '700', color: semantic.text },
-  quoteToggle: {
-    marginLeft: 'auto',
-    minWidth: 44,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: semantic.raised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quoteToggleText: { fontSize: 13, fontWeight: '600', color: semantic.secondary },
-  stockQuote: { gap: 4, minWidth: 0 },
-  quoteLabel: { fontSize: 12, color: semantic.muted },
-  stockPriceText: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    color: semantic.text,
-  },
-  changeLabel: { fontSize: 12, lineHeight: 18, color: semantic.muted },
-  changeValue: { fontSize: 13, fontWeight: '600', color: semantic.secondary, fontVariant: ['tabular-nums'] },
+  toolText: { fontSize: 11, fontWeight: '700', color: semantic.secondary },
+  toolTextActive: { color: semantic.text },
+  tradingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minWidth: 0 },
+  bookColumn: { flex: 38, minWidth: 0, overflow: 'hidden' },
+  orderColumn: { flex: 1, minWidth: 0 },
+  orderBesideBook: { flex: 62 },
+  currentPrice: { paddingVertical: 12, gap: 2, minWidth: 0 },
+  currentLabel: { fontSize: 11, color: semantic.muted },
+  currentValue: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[], color: semantic.text },
   bannerText: { fontSize: 12, color: semantic.warning },
-  trialNotice: { fontSize: 10, color: semantic.warning },
-});
+  trialNotice: { fontSize: 11, color: semantic.warning },
+} as const;

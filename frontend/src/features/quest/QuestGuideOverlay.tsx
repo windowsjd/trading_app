@@ -28,6 +28,7 @@ import {
 } from './questGuideBridge';
 import { QUEST_CARDS, QUEST_GUIDE_COPY, QUEST_TARGET_NAMES } from './questContent';
 import {
+  CHROME_TARGETS,
   HEADER_TARGET,
   VIEWPORT_TARGET,
   clipBelow,
@@ -224,11 +225,10 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
         return true;
       }
       const local = (rect: GuideRect) => ({ ...rect, x: rect.x - root.x, y: rect.y - root.y });
-      let area = viewport
-        ? local(viewport)
-        : { x: 0, y: insets.top, width: root.width, height: Math.max(0, root.height - insets.top - insets.bottom) };
       const keyboard = keyboardTop.current - root.y;
-      if (keyboard < area.y + area.height) area = { ...area, height: Math.max(0, keyboard - area.y) };
+      const aboveKeyboard = (rect: GuideRect) => keyboard < rect.y + rect.height ? { ...rect, height: Math.max(0, keyboard - rect.y) } : rect;
+      const screenArea = aboveKeyboard({ x: 0, y: insets.top, width: root.width, height: Math.max(0, root.height - insets.top - insets.bottom) });
+      let area = viewport ? aboveKeyboard(local(viewport)) : screenArea;
       // What of the target can be seen: the screen's area, or its sheet's.
       const clip = sheet ? intersectRects(local(sheet), area) : area;
       let hole: GuideRect | null = null;
@@ -236,17 +236,25 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
       targets.forEach((id, index) => { if (rects[index]) targetTops.current[id] = rects[index].y; });
       const top = rects.reduce((best, rect, index) => rect.y < rects[best].y ? index : best, 0);
       topTarget.current = targets[top] ?? null;
-      let union = unionRects(rects);
+      // A target in the screen's fixed chrome (tabs, sticky footer) is seen
+      // against the whole screen; the rest against the scrolling viewport.
+      const pinned = rects.filter((_, index) => !sheet && CHROME_TARGETS.has(targets[index]));
+      const scrolled = rects.filter((_, index) => sheet || !CHROME_TARGETS.has(targets[index]));
+      if (pinned.length) area = screenArea;
+      let union = unionRects(scrolled);
       if (union && header) union = clipBelow(union, local(header), MIN_LIST_HEIGHT);
-      if (union) {
-        const visible = clip ? intersectRects(union, clip) : null;
-        if ((!visible || !sameRect(visible, union)) && !revealed) {
+      if (union || pinned.length) {
+        const seen = union ? clip ? intersectRects(union, clip) : null : null;
+        const seenPinned = pinned.map(rect => intersectRects(rect, screenArea));
+        const whole = (!union || (!!seen && sameRect(seen, union))) && seenPinned.every((rect, index) => sameRect(rect, pinned[index]));
+        if (!whole && !revealed) {
           // Let the screen scroll its own content once, then measure again.
           revealed = true;
           last = null;
           revealQuestGuideTarget(screen, targets[top]);
           return false;
         }
+        const visible = unionRects([seen, ...seenPinned].filter((rect): rect is GuideRect => !!rect));
         hole = visible ? intersectRects(inflateRect(visible, HOLE_PADDING), area) : null;
         if (!hole) {
           last = null;

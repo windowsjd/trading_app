@@ -73,7 +73,8 @@ it('the order-method notice is newest and states how each method fills', () => {
   // The replaced wording is gone, not kept beside the reviewed copy.
   for (const replaced of ['미국 주식의 프리마켓·애프터마켓에도 시장가 주문은 체결되지 않습니다', '암호화폐 현물은 매도도 금액(USD)으로 입력합니다',
     '현물 매수와 한국·미국 주식 매도는 주문방식에서 지정가를 선택할 수 있습니다', '서비스가 미국 주식 확장시간 체결을 운영하는 동안에는',
-    '확장시간 체결은 그 시간에 받은 최신 시세(10초 이내)로만 판단합니다']) {
+    '확장시간 체결은 그 시간에 받은 최신 시세(10초 이내)로만 판단합니다',
+    '보유종목 카드의 「익절가/손절가 설정」', '「손절가/익절가 설정」 버튼']) {
     assert.equal(text.includes(replaced), false, replaced);
   }
   // 2026-11-07 (3): the stock SELL limit is chosen again, only while limits are matched; crypto Spot still has none.
@@ -88,8 +89,8 @@ it('the order-method notice is newest and states how each method fills', () => {
     '주식 지정가 매도는 1주 단위로만 주문할 수 있습니다',
     '암호화폐 현물 매도 주문방식에서는 새 지정가 매도를 선택할 수 없습니다',
     '이미 접수된 지정가 매도 주문은 대기 목록에서 그대로 확인·변경·취소할 수 있고',
-    '보유종목 카드의 「익절가/손절가 설정」',
-    '선물 포지션 카드와 체결을 기다리는 매수·진입 주문의 「손절가/익절가 설정」',
+    // 2026-12-24: the order screen's 보유/포지션 tabs and pending entries share one 「익절/손절 설정」 button.
+    '주문 화면 보유 탭의 종목, 포지션 탭의 선물 포지션, 체결을 기다리는 매수·진입 주문의 「익절/손절 설정」 버튼에서 등록하고 확인·취소합니다',
     '정규장 외 시간(주말·휴장일 포함)에도 조건주문을 등록할 수 있습니다',
     '감시 방향을 직접 선택해야 하며, 선택한 방향은 바뀌지 않습니다',
     '정규장 외 가격이나 이전 종가로는 발동하지 않습니다',

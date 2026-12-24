@@ -95,6 +95,15 @@ export const VIEWPORT_TARGET: Record<QuestGuideScreen, QuestGuideTargetId> = {
   fx: 'fx-viewport',
   transfer: 'transfer-viewport',
 };
+/**
+ * Targets in an order screen's fixed chrome (2026-12-24): its tabs and the
+ * sticky footer's main button. They never scroll, so they are seen against
+ * the whole screen rather than the scrolling viewport between them.
+ */
+export const CHROME_TARGETS: ReadonlySet<QuestGuideTargetId> = new Set<QuestGuideTargetId>([
+  'order-tab-order', 'order-tab-holdings', 'order-tab-pending', 'order-submit',
+  'futures-tab-order', 'futures-tab-positions', 'futures-tab-pending', 'futures-submit', 'futures-instrument', 'futures-funding',
+]);
 /** A list target whose own header scrolls with it: the spotlight starts below that header. */
 export const HEADER_TARGET: Partial<Record<QuestGuideTargetId, QuestGuideTargetId>> = {
   'market-assets': 'market-list-header',
@@ -294,6 +303,26 @@ export function resolveGuideView(session: GuideSession | null, focused: FocusedG
   return session.quest === 'exchange' ? exchangeView(session, facts.fx) : transferView(session, facts.transfer);
 }
 
+const GUIDE_TAB = { order: '주문', holdings: '보유', positions: '포지션' } as const;
+
+/**
+ * The tab a trading step's target is drawn on (null: the fixed header, or a
+ * sheet over the screen). Holdings and their 익절/손절 설정 are on 보유, a
+ * futures position on 포지션, the form and its limit review on 주문.
+ */
+export function guideStepTab(screen: TradeGuideScreen, target: string): keyof typeof GUIDE_TAB | null {
+  if (screen === 'order') {
+    if (target === 'asset-holdings' || target === 'asset-protection') return 'holdings';
+    return target.startsWith('order-') || target === 'limit-review' ? 'order' : null;
+  }
+  if (screen === 'futures') {
+    if (target === 'futures-position') return 'positions';
+    return ['futures-funding', 'futures-direction', 'futures-margin', 'futures-amount', 'futures-ratio', 'futures-submit'].includes(target)
+      ? 'order' : null;
+  }
+  return null;
+}
+
 /** Starting needs a known baseline; QUEST 02 also needs QUEST 01 proven. */
 function tradingGuideView(session: GuideSession, focused: FocusedGuideScreen, facts: GuideFacts): GuideView {
   if (!isTradingQuest(session.quest) || !['market', 'asset', 'order', 'futures'].includes(focused)) return NONE;
@@ -320,13 +349,23 @@ function tradingGuideView(session: GuideSession, focused: FocusedGuideScreen, fa
   }
   const holding = facts.practice?.holdings;
   const review = facts.practice?.limitReview;
-  // Holdings (and the TP/SL button on them) are listed under the order form;
-  // without a visible holding the practice quantity is prepared here with a
-  // normal market buy.
+  // The order screens' tabs (2026-12-24): a step drawn on a tab the user is
+  // not on points at that tab first, and resumes on it.
+  const wantedTab = guideStepTab(screen, step.target);
+  if (wantedTab && form.tab && form.tab !== wantedTab) {
+    const tab = GUIDE_TAB[wantedTab];
+    const view = spotlight(session, screen, index, `tab:${wantedTab}`, [`${screen === 'futures' ? 'futures' : 'order'}-tab-${wantedTab}` as QuestGuideTargetId],
+      card({ title: `${tab} 탭`, body: `위쪽의 ${tab} 탭을 눌러 주세요. 이어서 ${step.title} 단계를 진행해요.` }));
+    if (view.kind === 'spotlight') view.card.stepLabel = `${index + 1}/${steps.length}`;
+    return view;
+  }
+  // Holdings (and the TP/SL button on them) are listed on the 보유 tab;
+  // without a visible holding the practice quantity is prepared on 주문 with
+  // a normal market buy.
   const holdingStep = ['asset-holdings', 'asset-protection'].includes(step.target);
   if (screen === 'order' && ['protection', 'marketSell'].includes(session.quest) && holdingStep
     && holding?.accountId === session.accountId && holding.assetId === session.assetId && holding.holdingsVisible === false) {
-    return message(session, screen, 'prepare-holding', card({ title: '실습 수량 준비', body: '아래 보유종목에서 현재 종목의 보유수량과 수익률을 확인해 주세요. 보유수량이 없다면 매수를 선택해 시장가로 다시 매수한 뒤 이어서 진행할 수 있어요.' }));
+    return message(session, screen, 'prepare-holding', card({ title: '실습 수량 준비', body: '보유 탭에서 현재 종목의 보유수량과 수익률을 확인해 주세요. 보유수량이 없다면 주문 탭에서 매수를 선택해 시장가로 다시 매수한 뒤 이어서 진행할 수 있어요.' }));
   }
   // The TP/SL practice runs in the holding's sheet and is gated by the sheet's
   // own state; the order form above it belongs to another method.
