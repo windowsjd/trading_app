@@ -33,7 +33,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladder?.contains(el)) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -122,6 +124,8 @@ async function run() {
       const card = 'futures-position-account-fixture:position';
 
       await page.goto(`${base}/?screen=futures&viewport=1&fontScale=${fontScale}&futuresPosition=1`);
+      // Positions are the futures screen's 포지션 tab (2026-12-24).
+      await id('futures-tab-positions').click();
       await id(card).waitFor();
       await id(`${card}-close`).scrollIntoViewIfNeeded();
       // The card: L box, the fee where 보유 수량 was, two actions only.

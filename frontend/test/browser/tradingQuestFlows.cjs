@@ -60,7 +60,10 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
    await id('quest-card-marketBuy-start').click();
    await page.getByTestId('quest-guide-ring').waitFor();
   }
-  await id(`market-item-${asset}`).click();await next();await id('asset-detail-open-buy-order').click();
+  // The guide has switched the list to this quest's market and settled.
+  await page.getByTestId('quest-guide-ring').waitFor();await page.waitForTimeout(700);
+  // On the row's logo: its middle may be the 관심종목 star.
+  await id(`market-item-${asset}`).click({position:{x:24,y:24}});await next();await id('asset-detail-open-buy-order').click();
   if(key==='limitBuy')await pick('limit');else await marketDefault();
   if(key==='limitBuy'){await id('order-limit-price-input').fill('90');}
   await next();await id('order-quantity-input').fill(asset==='BTC'?'100':'1');await next();await next();
@@ -70,7 +73,8 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   assert.equal(clipped,false,'guide card remains inside the viewport');
   await page.screenshot({path:path.join(out,`${key}-submit.png`)});
   await id('order-execute-submit').click(); await id('order-confirm-submit').click();
-  if(key==='limitBuy')await id('quest-limit-cancel').click();
+  // After a fill the guide asks for the 보유 tab, then reads the holding there (2026-12-24).
+  if(key==='limitBuy')await id('quest-limit-cancel').click();else await id('order-tab-holdings').click();
   await next();await finish(key);
  };
  if (process.env.QUEST_COMPACT === '1') { await page.setViewportSize({ width: 320, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' }); }
@@ -80,13 +84,14 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
  await buy('marketBuy','BTC');
  // TP/SL is set from the practiced holding's card under the order form, in its sheet (since 2026-10-16,
  // no 주문방식): one take-profit with a share of the holding, then 등록하기 (one setting is enough).
- await start('protection');
+ await start('protection');await id('order-tab-holdings').click();
  const holdingTpSl=page.locator('[data-testid^="holding-"][data-testid$="-tp-sl"]').filter({visible:true}).first();
  await holdingTpSl.waitFor();await holdingTpSl.scrollIntoViewIfNeeded();await holdingTpSl.click();await id('tp-sl-spot-holding').waitFor();
  await id('tp-sl-take-profit-toggle').click();await id('tp-sl-take-profit-trigger-price').fill('120');await id('tp-sl-take-profit-ratio-50').click();
  await next();await id('tp-sl-submit').click();await finish('protection');
  // 매도하기 on the detail, then holdings below the sell form, then the form steps.
- await start('marketSell');await id('asset-detail-open-sell-order').click();await next();await marketDefault();await next();
+ await start('marketSell');await id('asset-detail-open-sell-order').click();
+ await id('order-tab-holdings').click();await next();await id('order-tab-order').click();await marketDefault();await next();
  await id('order-quantity-input').fill('1');await next();await next();await id('order-execute-submit').click(); await id('order-confirm-submit').click();await finish('marketSell');
  await buy('limitBuy','BTC');
  for(const key of ['krStock','usStock','futuresLong','futuresShort'])assert.notEqual(await id(`quest-card-${key}-start`).getAttribute('aria-disabled'),'true');
@@ -94,12 +99,10 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
  for(const [key,direction] of [['futuresShort','숏(Short)'],['futuresLong','롱(Long)']]){
   await start(key);
   if(key==='futuresShort'){
-   // Funding may use the Wallet tab; its unrelated screens and Home stay held; the guide waits on Futures.
-   await id('futures-screen').waitFor();await tab('지갑').click();await id('wallet-screen').waitFor();
-   await id('wallet-ledger').click();await id('quest-guide-notice').waitFor();
-   assert.equal(await drawn(null,'지갑 원장'),false);
-   await tab('홈').click();assert.equal(await onScreen('home-account-title'),false);
-   await tab('마켓').click();await id('futures-screen').waitFor();
+   // The futures screen owns the whole window (no bottom tabs, like the spot order): the
+   // guide waits there, and 이체 is the screen's own sheet.
+   await id('futures-screen').waitFor();await id('quest-guide-card').waitFor();
+   assert.equal(await tab('지갑').isVisible(),false,'no bottom tabs over the futures practice');
   }
   await next();await next();await page.getByRole('tab',{name:direction,exact:true}).click();await next();
   // 2x from the leverage sheet (the guide points into it), then $102 = 1 contract at Last 102.
@@ -107,7 +110,8 @@ module.exports=async function({page,open,id,tab,out,errors,expectSteady}){
   await page.screenshot({path:path.join(out,`${key}-leverage-spotlight.png`)});await id('futures-leverage-option-2').click(); await id('futures-leverage-apply').click();
   await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-leverage-sheet"]'));
   await next();await id('futures-amount').fill('102');await id('futures-submit').click(); await id('order-confirm-submit').click();
-  // 포지션 종료 on the card opens its sheet at 100% (the guide steps aside there); its confirm closes the lifetime.
+  // The position is on the 포지션 tab. 포지션 종료 on the card opens its sheet at 100% (the guide steps aside there); its confirm closes the lifetime.
+  await id('futures-tab-positions').click();
   await page.getByRole('button',{name:'포지션 종료',exact:true}).filter({visible:true}).first().click();
   await id('futures-close-submit').waitFor();await page.waitForTimeout(450);
   assert.equal(await page.locator('[data-testid="quest-guide-overlay"]').count(),0,'no guide card over the sheet');

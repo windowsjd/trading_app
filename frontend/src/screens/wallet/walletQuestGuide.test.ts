@@ -105,9 +105,23 @@ describe('FX screen and the quest guide', () => {
     assert.doesNotMatch(source, /AccountSwitcher/);
     assert.match(source, /testID="wallet-fx-no-account"/);
     assert.match(source, /환전할 투자 계정이 없습니다\./);
-    // Account-bound reset and request scope are untouched.
-    assert.match(source, /\}, \[accountId, clearInputFocus\]\);/);
+    // The request scope is untouched.
     assert.match(source, /isFxResponseInScope\(request\.scope, readScope\(\)\)/);
+  });
+
+  it('another account never inherits the typed amount or the direction', () => {
+    const h = fxHarness();
+    h.control(h.render(), TEST_IDS.walletFx.directionUsdKrw).props.onPress();
+    h.control(h.render(), TEST_IDS.walletFx.usdAmountInput).props.onChangeText('50');
+    assert.equal(h.control(h.render(), TEST_IDS.walletFx.usdAmountInput).props.value, '50');
+    const first = h.account;
+    // The other account, then the first one again: the draft was dropped, not only hidden.
+    for (const account of [{ ...first, id: 'account-2' }, first]) {
+      h.account = account;
+      h.render();
+      assert.equal(h.control(h.render(), TEST_IDS.walletFx.usdAmountInput).props.value, '', account.id);
+      assert.deepEqual([bridge.getQuestGuideFacts('fx').accountId, bridge.getQuestGuideFacts('fx').fromCurrency], [account.id, 'KRW']);
+    }
   });
 
   it('shows no invented rate: the estimate says "-" and the retry lives outside it', () => {

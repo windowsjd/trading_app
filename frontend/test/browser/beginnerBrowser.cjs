@@ -44,6 +44,8 @@ async function run() {
     // Bottom tabs are links; in-screen segmented controls are also tablists.
     const tab = label => page.locator('a[role="tab"]').filter({ has: page.getByText(label, { exact: true }) });
     const heading = label => page.getByRole('heading', { name: label, exact: true }).filter({ visible: true }).first();
+    // The quest list has no bottom tab of its own (2026-12): Home's header button opens this same place.
+    const openQuests = () => page.evaluate(() => window.fixture.navigationRef.navigate('MainTabs', { screen: 'QuestTab', params: { screen: 'Guide', pop: true } }));
     async function waitForQuestCompletion(quest) {
       await page.waitForFunction(quest => document.querySelector(`[data-testid="quest-card-${quest}-status"]`)?.textContent === '완료', quest, { timeout: 8000 });
     }
@@ -103,7 +105,9 @@ async function run() {
           const hit = button.getBoundingClientRect();
           const range = document.createRange(); range.selectNodeContents(button);
           const glyph = range.getBoundingClientRect();
-          if (hit.height < 44 || glyph.left < hit.left - 1 || glyph.right > hit.right + 1 || glyph.bottom > hit.bottom + 1) found.push(`button:${button.textContent.slice(0, 24)}`);
+          // Ratio picks are 32px with 6pt of hitSlop above and below, which the DOM does not show.
+          const height = /-ratio-\d+$/u.test(button.dataset.testid ?? '') ? hit.height + 12 : hit.height;
+          if (height < 44 || glyph.left < hit.left - 1 || glyph.right > hit.right + 1 || glyph.bottom > hit.bottom + 1) found.push(`button:${button.textContent.slice(0, 24)}`);
         }
         return found;
       }, testId);
@@ -162,7 +166,18 @@ async function run() {
       return { ring, card, target };
     }
 
-    async function checkEntryHighlight(button, { ring, target }) {
+    // An amount step points at the field and its ratio together, or — where the two leave the
+    // card no room — at the field first, with 다른 항목 보기 moving on to the other.
+    async function shownTargets(...targets) {
+      await settled('quest-guide-card');
+      return await page.getByTestId('quest-guide-show-next').filter({ visible: true }).count() ? targets.slice(0, 1) : targets;
+    }
+
+    async function checkEntryHighlight(button) {
+      // Measured together once the tab has come to rest (its enter motion still moves by parts of a pixel).
+      await page.waitForTimeout(300);
+      const ring = await box(page.getByTestId('quest-guide-ring'));
+      const target = union([await box(id(`${button}-surface`)), await box(id(`${button}-label`))]);
       const margins = [target.left - ring.left, ring.right - target.right, target.top - ring.top, ring.bottom - target.bottom];
       assert.ok(Math.abs(margins[0] - margins[1]) <= 1 && Math.abs(margins[2] - margins[3]) <= 1, `symmetric padding ${JSON.stringify(margins)}`);
       const group = await box(id(`${button}-guide-target`)), item = await box(id(`${button}-item`));
@@ -287,7 +302,12 @@ async function run() {
       await require('./tradingQuestFlows.cjs')({page,open,id,tab,out,errors,expectSteady});
       return;
     }
+    // `BEGINNER_PARTS=A,B` runs only those parts (letters below), so the parts can run side by side;
+    // `BEGINNER_CASES=0,2` picks part B's screens.
+    const parts = process.env.BEGINNER_PARTS?.split(',');
+    const runs = part => !parts || parts.includes(part);
     // A: quest list, header and tab icon at small widths, both themes, large fonts.
+    if (runs('A')) {
     const headerOf = label => heading(label).evaluate(el => {
       const row = el.parentElement, icon = row.querySelector('svg'), s = getComputedStyle(el);
       const r = el.getBoundingClientRect(), i = icon.getBoundingClientRect();
@@ -302,7 +322,7 @@ async function run() {
       assert.equal(await id('home-account-title').textContent(), '초보모드');
       await tab('지갑').click(); await heading('지갑').waitFor();
       const walletHeader = await headerOf('지갑');
-      await tab('퀘스트').click(); await id('quest-card-exchange').waitFor();
+      await openQuests(); await id('quest-card-exchange').waitFor();
       await settled('beginner-quest-list');
       const questHeader = await headerOf('퀘스트');
       for (const key of ['weight', 'size', 'family', 'color', 'iconWidth', 'gap', 'stroke']) {
@@ -310,9 +330,7 @@ async function run() {
       }
       assert.ok(questHeader.centerDelta < 1);
       assert.ok(questHeader.paths.some(d => d.includes('M5 21V3')), 'quest flag in the header');
-      const tabIcon = await tab('퀘스트').evaluate(el => [...el.querySelectorAll('path')].map(p => p.getAttribute('d')).join('|'));
-      assert.ok(tabIcon.includes('M4 3h2v18H4z'), 'filled quest flag on the selected tab');
-      assert.doesNotMatch(tabIcon, /M3 3h6c1\.3/, 'not the guide book');
+      assert.equal(await tab('퀘스트').count(), 0, 'the quest list has no bottom tab');
       assert.equal(await page.locator('a[role="tab"]').count(), 5, 'five bottom tabs');
       const list = await text('beginner-quest-list');
       assert.doesNotMatch(list, /실제 거래 기능을 직접 사용해 보며 단계별로 배워요/);
@@ -329,14 +347,16 @@ async function run() {
       await id('beginner-segment-quests').click(); await id('beginner-quest-list').waitFor();
       results.push({ width, fontScale, theme, quest: level, header: 'matches 지갑', list: 'pass' });
     }
+    }
 
     // B: both practices end to end on the real Wallet screens.
+    if (runs('B')) {
     async function practiceExchange(context) {
-      await tab('퀘스트').click(); await id('quest-card-exchange-start').waitFor();
+      await openQuests(); await id('quest-card-exchange-start').waitFor();
       await id('quest-card-exchange-start').click();
       await id('wallet-screen').waitFor();
       const entry = await expectSpotlight([id('wallet-exchange-surface'), id('wallet-exchange-label')], { body: '환전하기에서는 KRW와 USD 환전을 할 수 있어요.', stepLabel: '1/6', context: `${context} entry` });
-      await checkEntryHighlight('wallet-exchange', entry);
+      await checkEntryHighlight('wallet-exchange');
       if (context.endsWith('390')) assert.ok(page.viewportSize().width - entry.card.right <= 13, 'entry card sits top-right');
       await page.screenshot({ path: path.join(out, `fx-1-entry-${context}.png`) });
       await id('wallet-exchange').click(); // the real button, through the overlay
@@ -345,7 +365,7 @@ async function run() {
       await expectSpotlight([id('wallet-fx-direction-row')], { stepLabel: '2/6', context: `${context} direction` });
       await page.screenshot({ path: path.join(out, `fx-2-direction-${context}.png`) });
       await id('quest-guide-next').click();
-      await expectSpotlight([id('wallet-fx-krw-amount-input')], { stepLabel: '3/6', context: `${context} amount` });
+      await expectSpotlight(await shownTargets(id('wallet-fx-krw-amount-input'), id('wallet-fx-ratio')), { stepLabel: '3/6', context: `${context} amount` });
       assert.equal(await id('quest-guide-next').getAttribute('aria-disabled'), 'true', 'no amount, no next');
       // Idle, then typing (the form and the card update under the spotlight).
       await expectSteady(`${context} amount`, 1500, () => id('wallet-fx-krw-amount-input').fill('135000'));
@@ -380,8 +400,8 @@ async function run() {
     async function practiceTransfer(context) {
       await id('quest-card-transfer-start').click();
       await id('wallet-screen').waitFor();
-      const entry = await expectSpotlight([id('wallet-transfer-surface'), id('wallet-transfer-label')], { body: '이체하기에서는 같은 통화를 내 지갑 사이에서 옮길 수 있어요.', stepLabel: '1/6', context: `${context} transfer entry` });
-      await checkEntryHighlight('wallet-transfer', entry);
+      await expectSpotlight([id('wallet-transfer-surface'), id('wallet-transfer-label')], { body: '이체하기에서는 같은 통화를 내 지갑 사이에서 옮길 수 있어요.', stepLabel: '1/6', context: `${context} transfer entry` });
+      await checkEntryHighlight('wallet-transfer');
       await page.screenshot({ path: path.join(out, `tr-1-entry-${context}.png`) });
       await id('wallet-transfer').click();
       await id('wallet-transfer-screen').waitFor();
@@ -390,7 +410,7 @@ async function run() {
       await id('quest-guide-next').click();
       await expectSpotlight([id('wallet-transfer-destination-card')], { stepLabel: '3/6', context: `${context} destination` });
       await id('quest-guide-next').click();
-      await expectSpotlight([id('wallet-transfer-amount-field')], { stepLabel: '4/6', context: `${context} amount` });
+      await expectSpotlight(await shownTargets(id('wallet-transfer-amount-field'), id('wallet-transfer-ratio')), { stepLabel: '4/6', context: `${context} amount` });
       await id('wallet-transfer-amount').fill('10');
       await page.waitForFunction(() => document.querySelector('[data-testid="quest-guide-next"]')?.getAttribute('aria-disabled') !== 'true');
       await page.screenshot({ path: path.join(out, `tr-4-amount-${context}.png`) });
@@ -415,7 +435,7 @@ async function run() {
     }
     for (const [width, height, fontScale, theme, motion] of [
       [390, 844, 1, 'light', 'no-preference'], [320, 640, 2, 'dark', 'no-preference'], [360, 740, 1, 'dark', 'reduce'],
-    ]) {
+    ].filter((_, index) => !process.env.BEGINNER_CASES || process.env.BEGINNER_CASES.split(',').includes(String(index)))) {
       const context = `${theme}-${fontScale}x-${motion}-${width}`;
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: motion });
@@ -426,12 +446,14 @@ async function run() {
       assert.deepEqual(posts.map(p => p.replace(/^\/trading-accounts\/[^/]+/, '')), ['/fx/quote', '/fx/execute', '/wallet-transfers'], 'exactly one user command per practice');
       flows.push({ context, exchange: 'pass', transfer: 'pass', posts: posts.length });
     }
+    }
 
     // Completed quests perform new real commands, retain timestamps, and return without confetti.
+    if (runs('R')) {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await open('practice=1&fxState=available&quest=2&fontScale=2&theme=dark');
-    await tab('퀘스트').click();
+    await openQuests();
     const original = await page.evaluate(() => ({ fxAt: window.beginnerFixture.ledger.fxAt, transferAt: window.beginnerFixture.ledger.transferAt }));
     for (const quest of ['exchange', 'transfer']) {
       assert.equal(await id(`quest-card-${quest}-start`).getAttribute('aria-label'), '다시하기');
@@ -460,8 +482,10 @@ async function run() {
     assert.deepEqual(await page.evaluate(() => ({ fxAt: window.beginnerFixture.ledger.fxAt, transferAt: window.beginnerFixture.ledger.transferAt })), original);
     assert.equal((await page.evaluate(() => window.beginnerFixture.posts)).length, 3);
     flows.push({ context: 'replays', noConfetti: true, timestampsPreserved: true, realCommands: 2 });
+    }
 
     // The shared finance forms also validate cash reservations in every account mode.
+    if (runs('V')) {
     await page.setViewportSize({ width: 320, height: 640 });
     for (const account of ['general', 'season', 'beginner']) {
       await open(`account=${account}&holdings=1&practice=1&quest=2&fxState=available&fontScale=2&theme=dark`);
@@ -507,12 +531,14 @@ async function run() {
       assert.equal((await page.evaluate(() => window.beginnerFixture.posts)).length, 0, 'validation never sends a financial command');
     }
     flows.push({ context: 'balance-validation', accounts: 3, directions: 2, reservations: true, exactBalance: true, commands: 0 });
+    }
 
     // C: Reduced Motion keeps the guidance and the completion, without motion.
+    if (runs('C')) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open('practice=1&fxState=available');
-    await tab('퀘스트').click(); await id('quest-card-exchange-start').click();
+    await openQuests(); await id('quest-card-exchange-start').click();
     await page.getByTestId('quest-guide-ring').waitFor();
     await id('wallet-exchange').click();
     await page.getByTestId('quest-guide-ring').waitFor();
@@ -531,10 +557,12 @@ async function run() {
     await waitForQuestCompletion('exchange');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     flows.push({ context: 'reduced-motion', confetti: 0, returned: true });
+    }
 
     // D: an unconfirmed completion is never shown as done; retry confirms it.
+    if (runs('D')) {
     await open('practice=1&fxState=available');
-    await tab('퀘스트').click(); await id('quest-card-exchange-start').click();
+    await openQuests(); await id('quest-card-exchange-start').click();
     await id('wallet-exchange').click();
     await id('quest-guide-next').click();
     await id('wallet-fx-krw-amount-input').fill('13500');
@@ -555,15 +583,17 @@ async function run() {
     await waitForQuestCompletion('exchange');
     assert.deepEqual((await page.evaluate(() => window.beginnerFixture.posts)).map(p => p.replace(/^\/trading-accounts\/[^/]+/, '')), ['/fx/quote', '/fx/execute'], 'retry re-reads progress, never re-executes');
     flows.push({ context: 'unconfirmed-then-retry', pass: true });
+    }
 
     // E: a guide holds the list, other tabs and unrelated screens with one short notice; Back inside the
     // practice stays open; 안내 종료 lifts the hold at once, never resumes, and account switching carries nothing.
+    if (runs('E')) {
     await open('practice=1&fxState=available');
-    await tab('퀘스트').click(); await id('quest-card-exchange-start').click();
+    await openQuests(); await id('quest-card-exchange-start').click();
     await page.getByTestId('quest-guide-ring').waitFor();
     await id('quest-guide-exit').click();
     assert.equal(await page.getByTestId('quest-guide-card').count(), 0);
-    await tab('퀘스트').click();
+    await openQuests();
     assert.equal(await text('quest-card-exchange-status'), '미시작');
     await id('quest-card-exchange-start').click();
     await id('wallet-exchange').click();
@@ -577,10 +607,10 @@ async function run() {
       for (const other of ['home-account-title', 'beginner-quest-list', 'market-screen', 'wallet-transfer-screen']) {
         assert.equal(await onScreen(other), false, `${label}: ${other} did not open`);
       }
-      for (const other of ['지갑 원장', '거래 내역']) assert.equal(await headingOnScreen(other), false, `${label}: ${other} did not open`);
+      for (const other of ['자금 내역', '거래 내역']) assert.equal(await headingOnScreen(other), false, `${label}: ${other} did not open`);
       assert.equal(await text('quest-guide-step'), '1/6', `${label}: the guide stays`);
     };
-    for (const label of ['퀘스트', '홈', 'MY', '마켓']) {
+    for (const label of ['커뮤니티', '홈', 'MY', '마켓']) {
       await tab(label).click();
       await id('quest-guide-notice').waitFor();
       await stillOnWallet(label);
@@ -599,7 +629,7 @@ async function run() {
     await tab('홈').click(); await id('quest-guide-notice-exit').click();
     assert.equal(await page.getByTestId('quest-guide-card').count(), 0);
     assert.equal(await page.getByTestId('quest-guide-notice').count(), 0);
-    await tab('퀘스트').click();
+    await openQuests();
     assert.equal(await text('quest-card-exchange-status'), '미시작');
     assert.equal(await id('quest-card-exchange-start').getAttribute('aria-label'), '퀘스트 시작하기');
     assert.equal(await page.getByText('이어하기').count(), 0, 'no resume anywhere');
@@ -607,7 +637,7 @@ async function run() {
     assert.equal(await page.getByTestId('quest-guide-card').count(), 0);
     await tab('지갑').click(); await id('wallet-screen').waitFor(); await page.waitForTimeout(400);
     assert.equal(await page.getByTestId('quest-guide-card').count(), 0, 'the ended guide does not come back on its tab');
-    await id('wallet-ledger').click(); await heading('지갑 원장').waitFor();
+    await id('wallet-ledger').click(); await heading('자금 내역').waitFor();
     assert.equal(await page.getByTestId('quest-guide-notice').count(), 0, 'nothing is held after 안내 종료');
     await page.getByLabel(/back|뒤로/i).filter({ visible: true }).first().click(); await id('wallet-screen').waitFor();
     await tab('홈').click();
@@ -620,13 +650,15 @@ async function run() {
     await id('trading-account-switcher-trigger').click();
     await id('trading-account-switcher-option-beginner-account').click();
     await page.waitForFunction(() => document.querySelector('[data-testid="home-account-title"]')?.textContent === '초보모드');
-    await tab('퀘스트').click();
+    await openQuests();
     assert.equal(await text('quest-card-exchange-status'), '미시작', 'the old session did not survive the switch');
     assert.equal(await page.evaluate(() => window.beginnerFixture.posts.length), 0);
     flows.push({ context: 'held-moves-exit-back-switch', held: 7, notices: 1, noResume: true, pass: true });
+    }
 
     // F: the FX sheet for every mode: no account switcher; the KRW wallet on
     // top, the two arrows, the USD wallet below; nothing clipped.
+    if (runs('F')) {
     for (const [account, width, fontScale, theme] of [['general', 320, 2, 'light'], ['season', 360, 1, 'dark'], ['beginner', 320, 1, 'dark']]) {
       await page.setViewportSize({ width, height: 844 });
       await open(`account=${account}&fxState=available&fontScale=${fontScale}&theme=${theme}${account === 'beginner' ? '&practice=1' : '&holdings=1'}`);
@@ -654,11 +686,13 @@ async function run() {
     assert.match(await text('fx-preview-rate'), /-$/u, 'no invented rate');
     await contentFits('fx-rate-unavailable');
     await page.screenshot({ path: path.join(out, 'fx-rate-unavailable.png'), fullPage: true });
+    }
 
     // G: delayed answers and switching keep every account's data separate.
+    if (runs('G')) {
     await page.setViewportSize({ width: 390, height: 844 });
     await open();
-    for (const [account, title, third] of [['general-account', '일반모드', '가이드'], ['season-account', 'Season 1', '랭킹'], ['beginner-account', '초보모드', '퀘스트']]) {
+    for (const [account, title, third] of [['general-account', '일반모드', '커뮤니티'], ['season-account', 'Season 1', '리그'], ['beginner-account', '초보모드', '커뮤니티']]) {
       await id('trading-account-switcher-trigger').click();
       await id(`trading-account-switcher-option-${account}`).click();
       await page.waitForFunction(title => document.querySelector('[data-testid="home-account-title"]')?.textContent === title, title);
@@ -711,23 +745,25 @@ async function run() {
     assert.match(await id('wallet-cash-KRW').textContent(), /8,800,000/);
     assert.equal(await page.evaluate(() => window.beginnerFixture.posts.length), 0);
     // A quest answer that arrives after switching away never paints elsewhere.
-    await open('quest=2');
+    // (Home's 퀘스트 badge reads the progress first, so the delay starts before the switch.)
+    await open('account=general&quest=2');
     await page.evaluate(() => { window.beginnerFixture.questDelay = true; });
-    await tab('퀘스트').click(); await id('quest-card-loading').waitFor();
+    await switchTo('beginner');
+    await openQuests(); await id('quest-card-loading').waitFor();
     await page.waitForFunction(() => window.beginnerFixture.pending.length > 0);
     await tab('홈').click(); await switchTo('general');
     await page.evaluate(() => { window.beginnerFixture.questDelay = false; window.beginnerFixture.release(); });
     await page.waitForFunction(() => window.beginnerFixture.responses.includes('/trading-accounts/beginner-account/quests'));
-    await tab('가이드').waitFor();
+    await tab('커뮤니티').waitFor();
     assert.equal(await page.locator('[data-testid^="quest-"]').filter({ visible: true }).count(), 0);
     await switchTo('beginner');
-    await tab('퀘스트').click();
+    await openQuests();
     await id('quest-summary-progress').waitFor();
     assert.equal(await text('quest-summary-progress'), '퀘스트 2/10 완료');
     // Unknown progress is shown as unknown at the narrowest, largest layout.
     await page.setViewportSize({ width: 320, height: 844 });
     await open('quest=error&fontScale=2&theme=dark');
-    await tab('퀘스트').click(); await id('quest-card-error').waitFor();
+    await openQuests(); await id('quest-card-error').waitFor();
     await settled('beginner-quest-list');
     assert.equal(await text('quest-card-exchange-status'), '확인 불가');
     assert.equal(await id('quest-card-exchange-start').getAttribute('aria-disabled'), 'true');
@@ -745,7 +781,9 @@ async function run() {
     await id('beginner-account-start').click();
     await page.waitForFunction(() => document.querySelector('[data-testid="home-account-title"]')?.textContent === '초보모드');
     assert.deepEqual(await page.evaluate(() => window.beginnerFixture.posts), ['/trading-accounts/beginner']);
-    await tab('퀘스트').waitFor();
+    // Home's own button is the way to the quests of the new account.
+    await id('home-quest-button').click(); await id('beginner-quest-list').waitFor();
+    }
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ results, flows, compactSteps, accountSwitching: 'pass', delayedFinancialIsolation: 'pass', explicitCreation: 'pass', errors }, null, 2));
     console.log(`beginner browser checks passed: ${results.length} layouts, ${flows.length} guided flows (spotlight geometry, real presses, celebration, smooth return, Reduced Motion, unconfirmed retry, exit/back/switch), FX summary for three modes, account isolation and explicit creation`);

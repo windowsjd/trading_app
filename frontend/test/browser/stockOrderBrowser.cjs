@@ -1,7 +1,8 @@
-// Optional real RN Web check of the stock order card (A-2 시안): the two
-// columns at every width, 시세 / 내 보유 / 예상 주문 in the right column, the
-// card's figures following the inputs, and no clipped or overlapping text at
-// 320/360/390/430px, light/dark and 1x/1.5x fonts. Crypto keeps its order book.
+// Optional real RN Web check of the stock order screen: one full-width form
+// (a stock has no order book here), the price in the header, 예상 주문 and the
+// footer following the inputs, the holding on the 보유 tab, and no clipped or
+// overlapping text at 320/360/390/430px, light/dark and 1x/1.5x fonts. Crypto
+// keeps its order book beside the form.
 // Requires external esbuild and Playwright (see README). `STOCK_ORDER_QUICK=1`
 // runs 360/light/1x and 320/dark/1.5x only.
 const path = require('node:path');
@@ -31,7 +32,9 @@ async function textIssues(page, testId) {
       const own = [...el.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own.length || !visible(el)) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       // Each text node's glyph runs (\S+), so a hanging trailing space never counts.
       for (const node of own) {
         const range = document.createRange();
@@ -98,11 +101,11 @@ async function run() {
   // Each scenario: fixture query, the order it fills in, and what the card must say.
   const scenarios = [
     { name: 'krx-limit-buy', query: 'krx=1&asset=SAMSUNG&stock=1&holding=12', method: 'limit', price: '69000', quantity: '2',
-      expect: { badge: '체결 대기', total: '138,138원', after: '7,161,936원', max: '105주', holding: '12주' } },
+      expect: { badge: '체결 대기', total: '138,138원', after: '7,161,936원', max: '105주', footer: '주문 가능 7,300,074 KRW', holding: '12주' } },
     { name: 'krx-closed-limit', query: 'krx=1&krxClosed=1&asset=SAMSUNG&stock=1&holding=12&otherHolding=1', method: 'limit', price: '70000', quantity: '2',
       expect: { badge: '정규장 대기', total: '140,140원', holding: '12주', others: true } },
-    { name: 'krx-market-sell', query: 'krx=1&asset=SAMSUNG&stock=1&holding=12', side: 'sell', quantity: '3',
-      expect: { badge: '즉시 체결', total: '209,790원', after: '9주', holding: '12주' } },
+    { name: 'krx-market-sell', query: 'krx=1&asset=SAMSUNG&stock=1&holding=12&reserved=0', side: 'sell', quantity: '3',
+      expect: { badge: '즉시 체결', total: '209,790원', after: null, footer: '매도 가능 12주', holding: '12주' } },
     { name: 'krx-no-holding', query: 'krx=1&asset=SAMSUNG&stock=1&holding=0', method: 'market', quantity: '1',
       expect: { badge: '즉시 체결', total: '70,070원', empty: true } },
     { name: 'krx-long-values', query: 'krx=1&asset=SAMSUNG&stock=1&holding=1234&krxPrice=12720000&longName=1&krwBalance=987654321098', method: 'limit', price: '12720000', quantity: '7654',
@@ -135,39 +138,36 @@ async function run() {
         }
         if (scenario.price) await page.getByTestId('order-limit-price-input').fill(scenario.price);
         await page.getByTestId('order-quantity-input').fill(scenario.quantity);
-        await page.waitForFunction(() => document.querySelector('[data-testid="order-holding-quantity-value"], [data-testid="order-holding-empty"]'));
         await page.waitForTimeout(150);
         const where = `${scenario.name} ${tag}`;
-        // Two columns side by side at every width.
-        const left = await page.getByTestId('asset-order-column').boundingBox(), right = await page.getByTestId('asset-price-column').boundingBox();
-        assert.ok(right.x >= left.x + left.width - 1 && Math.abs(right.y - left.y) < 2, `two columns (${where})`);
-        for (const id of ['asset-current-price', 'order-holding-summary', 'order-indicative-preview']) {
-          const box = await page.getByTestId(id).boundingBox();
-          assert.ok(box.x >= right.x - 1 && box.x + box.width <= right.x + right.width + 1, `${id} in the right column (${where})`);
-        }
+        // One form the width of the row; the price stands in the header above it.
+        const row = await page.getByTestId('asset-trading-columns').boundingBox(), form = await page.getByTestId('asset-order-column').boundingBox();
+        assert.equal(await page.getByTestId('asset-order-book').count(), 0, `no order book (${where})`);
+        assert.ok(form.width >= row.width - 48, `the form spans the row (${where}): ${form.width}/${row.width}`);
+        const price = await page.getByTestId('order-price').boundingBox();
+        assert.ok(price && price.y + price.height <= form.y + 1, `the price above the form (${where})`);
         assert.equal(await page.getByTestId('order-summary-badge').innerText(), scenario.expect.badge, `badge (${where})`);
         if (scenario.expect.total) assert.equal(await text('order-summary-total-value'), scenario.expect.total, `total (${where})`);
+        // 주문 후 사용 가능 is a BUY row only (2026-10-18).
+        if (scenario.expect.after === null) assert.equal(await page.getByTestId('order-summary-after').count(), 0, `no after row on SELL (${where})`);
         if (scenario.expect.after) assert.equal(await text('order-summary-after-value'), scenario.expect.after, `after (${where})`);
         if (scenario.expect.max) assert.equal(await text('order-max-quantity-value'), scenario.expect.max, `max (${where})`);
-        if (scenario.expect.holding) assert.equal(await text('order-holding-quantity-value'), scenario.expect.holding, `holding (${where})`);
-        if (scenario.expect.empty) assert.equal(await page.getByTestId('order-holding-empty').count(), 1, `no holding (${where})`);
-        if (scenario.expect.others) {
-          assert.equal(await page.getByTestId('holding-SAMSUNG').count(), 0, `the current holding is not listed twice (${where})`);
-          assert.equal(await page.getByTestId('holding-HYNIX').count(), 1, `other holdings listed (${where})`);
-        }
+        // The footer repeats 예상 주문's total beside the capacity.
+        assert.equal(await text('order-footer-total-value'), await text('order-summary-total-value'), `footer total (${where})`);
+        if (scenario.expect.footer) assert.equal(await text(scenario.side === 'sell' ? 'order-sell-capacity' : 'order-available-amount'), scenario.expect.footer, `footer capacity (${where})`);
         if (scenario.expect.usd) assert.match(await text('order-summary-total-value'), /^\$\d/u, `USD figures (${where})`);
         // The unit sits inside the quantity field, clear of the typed value.
         const unit = await page.getByTestId('order-quantity-input-unit').boundingBox();
         const field = await page.getByTestId('order-quantity-input').boundingBox();
         const padding = await page.getByTestId('order-quantity-input').evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
         assert.ok(unit.x + unit.width <= field.x + field.width && padding >= unit.width + 4, `unit inside the field (${where})`);
-        const issues = [...await textIssues(page, 'asset-trading-columns'), ...await textIssues(page, 'asset-pair-header')];
+        const issues = [...await textIssues(page, 'asset-trading-columns'), ...await textIssues(page, 'trading-header'), ...await textIssues(page, 'order-footer')];
         if (!selfTested && !issues.length) {
           // Negative controls: the detector must fire on a forced overflow and a forced overlap.
           await page.evaluate(() => {
             const total = document.querySelector('[data-testid="order-summary-total-value"]');
             total.dataset.saved = total.textContent;
-            total.textContent = '999,999,999,999,999,999,999,999원';
+            total.textContent = `${'999,'.repeat(24)}999원`;
             total.style.whiteSpace = 'nowrap';
           });
           const forcedCut = await textIssues(page, 'asset-trading-columns');
@@ -188,17 +188,25 @@ async function run() {
         report.push({ shot: `${scenario.name}-${tag}`, issues, errors: [...errors] });
         const card = await page.getByTestId('asset-trading-columns').boundingBox();
         await page.screenshot({ path: path.join(out, `${scenario.name}-${tag}.png`), clip: { x: 0, y: 0, width, height: Math.min(card.y + card.height + 16, 900) } });
+        // The holding is the 보유 tab's: this one on top, the others listed once below.
+        await page.getByTestId('order-tab-holdings').click();
+        await page.getByTestId('account-holdings').waitFor();
+        await page.waitForTimeout(300);
+        if (scenario.expect.holding) assert.equal(await text('order-holding-quantity-value'), scenario.expect.holding, `holding (${where})`);
+        if (scenario.expect.empty) assert.equal(await page.getByTestId('order-holding-empty').count(), 1, `no holding (${where})`);
+        if (scenario.expect.others) {
+          assert.equal(await page.getByTestId('holding-SAMSUNG').count(), 0, `the current holding is not listed twice (${where})`);
+          assert.equal(await page.getByTestId('holding-HYNIX').count(), 1, `other holdings listed (${where})`);
+        }
+        report.push({ shot: `${scenario.name}-holdings-${tag}`, issues: await textIssues(page, 'account-holdings'), errors: [...errors] });
+        await page.screenshot({ path: path.join(out, `${scenario.name}-holdings-${tag}.png`) });
+        // Back on 주문, the input is as it was.
+        await page.getByTestId('order-tab-order').click();
+        assert.equal(await page.getByTestId('order-quantity-input').inputValue(), scenario.quantity, `the input is kept (${where})`);
       }
-      // 접기 folds 시세 only.
-      await page.goto(`${base}/?screen=order&viewport=1&fontScale=${fontScale}&krx=1&asset=SAMSUNG&stock=1&holding=12`);
-      await page.getByTestId('order-quote-toggle').click();
-      assert.deepEqual([await page.getByTestId('asset-current-price').count(), await page.getByTestId('order-holding-summary').count(),
-        await page.getByTestId('order-indicative-preview').count()], [0, 1, 1], `fold (${tag})`);
-      report.push({ shot: `folded-${tag}`, issues: await textIssues(page, 'asset-trading-columns'), errors: [...errors] });
       // Crypto keeps its form beside the order book.
       await page.goto(`${base}/?screen=order&viewport=1&fontScale=${fontScale}&asset=SUI`);
       await page.getByTestId('order-type-select').waitFor();
-      assert.equal(await page.getByTestId('order-quote-toggle').count(), 0, `crypto has no stock card (${tag})`);
       assert.equal(await page.getByTestId('asset-order-book').count() > 0, true, `crypto order book (${tag})`);
       await page.close();
     }

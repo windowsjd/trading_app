@@ -43,8 +43,9 @@ export function useRatioChipGrid(fontScale: number, fontSize: number) {
     const next = Math.floor(event.nativeEvent.layout.width);
     setWidth((previous) => (previous === next ? previous : next));
   }, []);
-  // "100%" is about 2.2em wide; 2.4em + 4 leaves slack for other fonts.
-  const grid = width > 0 && (width - 3 * RATIO_CHIP_GAP) / 4 < fontSize * Math.max(fontScale, 1) * 2.4 + 4;
+  // Bold "100%" is up to 2.93em wide, depending on the device's font: any
+  // narrower quarter lets it stick out of its chip (360dp at 1.3x, 430dp at 1.5x).
+  const grid = width > 0 && (width - 3 * RATIO_CHIP_GAP) / 4 < fontSize * Math.max(fontScale, 1) * 2.95;
   return { grid, onLayout };
 }
 

@@ -36,7 +36,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladder?.contains(el) || pnl.some((value) => value.contains(el))) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -108,9 +110,11 @@ async function run() {
         await page.goto(`${base}/?screen=order&viewport=1&fontScale=${fontScale}&longName=1&sell=enabled&sellRows=1&holding=2469134.246912${stock}`);
         await id('order-type-select').waitFor();
         const holdingButton = market === 'krx' ? 'holding-SAMSUNG-tp-sl' : 'holding-SUI-tp-sl';
+        // Holdings and pending orders are the order screen's own tabs (2026-12-24).
+        await id('order-tab-holdings').click();
         await id(holdingButton).first().waitFor();
-        assert.equal((await id(holdingButton).first().innerText()).trim(), '익절가/손절가 설정', `holding button (${tag})`);
-        await id('holdings-filter-pending').click();
+        assert.equal((await id(holdingButton).first().innerText()).trim(), '익절/손절 설정', `holding button (${tag})`);
+        await id('order-tab-pending').click();
         const card = 'pending-item-spot_stop_loss-stop_loss-watching';
         await id(card).waitFor();
         await id(card).scrollIntoViewIfNeeded();

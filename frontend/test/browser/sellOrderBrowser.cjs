@@ -31,7 +31,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladder?.contains(el)) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -55,7 +57,8 @@ async function controls(page) {
       if (!['button', 'radio', 'checkbox', 'tab'].includes(role ?? '')) continue;
       const box = el.getBoundingClientRect();
       if (box.width === 0 && box.height === 0) continue;
-      if (box.height < 31.5) issues.push(`small target ${el.dataset.testid}: ${Math.round(box.height)}px`);
+      // The 24px ⓘ mark has a 44pt target through its hitSlop, which the DOM does not show.
+      if (box.height < 31.5 && !el.dataset.testid.endsWith('-info')) issues.push(`small target ${el.dataset.testid}: ${Math.round(box.height)}px`);
       if (!(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()) issues.push(`no name ${el.dataset.testid}`);
       if (role === 'checkbox' && el.getAttribute('aria-checked') === null) issues.push(`no checked state ${el.dataset.testid}`);
     }
@@ -94,7 +97,8 @@ async function run() {
   try {
     const quick = process.env.SELL_ORDER_QUICK === '1';
     const combos = [];
-    for (const width of [320, 360, 390, 430]) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 2]) combos.push([width, appearance, fontScale]);
+    // `SELL_ORDER_WIDTHS=320,390` splits the full run into parts that can run side by side.
+    for (const width of (process.env.SELL_ORDER_WIDTHS ?? '320,360,390,430').split(',').map(Number)) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 2]) combos.push([width, appearance, fontScale]);
     for (const [width, appearance, fontScale] of quick ? [[360, 'light', 1], [320, 'dark', 2]] : combos) {
       const page = await browser.newPage({ viewport: { width, height: 760 } });
       await page.addInitScript(() => localStorage.setItem('trading-app:appearance', 'system'));
@@ -136,26 +140,29 @@ async function run() {
         }
       };
 
-      // 1. KRX SELL sheet: 시장가 + three server-gated methods, never a new 지정가.
-      await go('krx=1&asset=SAMSUNG&longName=1&sell=enabled&locSell=enabled&holding=10&reserved=6');
+      // 1. KRX SELL sheet: 시장가 + three server-gated methods (지정가 while limits are
+      //    matched, 2026-11-07); 손절가/익절가 is set on the holding, never here.
+      await go('krx=1&asset=SAMSUNG&longName=1&sell=enabled&locSell=enabled&limitSell=enabled&holding=10&reserved=6');
       await field().click();
-      for (const method of ['market', 'conditional', 'loc', 'protection']) await row(method).waitFor();
-      assert.equal(await row('limit').count(), 0, `no new sell limit (${tag})`);
-      for (const method of ['conditional', 'loc', 'protection'])
+      for (const method of ['market', 'limit', 'conditional', 'loc']) await row(method).waitFor();
+      assert.equal(await row('protection').count(), 0, `no 손절가/익절가 주문방식 (${tag})`);
+      for (const method of ['limit', 'conditional', 'loc'])
         assert.equal(await page.getByTestId(`order-method-${method}-badge`).count(), 0, `${method} available (${tag})`);
       await shot('krx-sell-sheet');
-      await reachable(['market', 'conditional', 'loc', 'protection']);
+      await reachable(['market', 'limit', 'conditional', 'loc']);
       await page.getByTestId('order-method-sheet-close').click();
 
       // 2. SELL condition: watch vs limit price, target above the unreserved part.
       await pick('conditional');
       await page.getByTestId('sell-condition-form').waitFor();
-      await page.getByTestId('sell-trigger-at_or_below').click();
       await page.getByTestId('sell-condition-trigger-price').fill('123456789.12345678');
+      // The direction follows the price (above the current one): never chosen in session.
+      assert.equal(await page.getByTestId('sell-trigger-at_or_below').count(), 0, `no chosen direction (${tag})`);
+      assert.ok((await page.getByTestId('sell-trigger-direction').innerText()).includes('이상 도달 시'), `auto direction (${tag})`);
       await page.getByTestId('sell-condition-execution-limit').click();
       await page.getByTestId('sell-condition-limit-price').fill('123456788.12345678');
-      await page.getByTestId('sell-condition-all').click();
-      assert.equal(await page.getByTestId('sell-condition-quantity').inputValue(), '10', `보유 전량 fills the holding (${tag})`);
+      await page.getByTestId('sell-condition-ratio-100').click();
+      assert.equal(await page.getByTestId('sell-condition-quantity').inputValue(), '10', `100% fills the holding (${tag})`);
       await page.getByTestId('sell-condition-quantity-notice').waitFor();
       await page.getByTestId('sell-condition-form').scrollIntoViewIfNeeded();
       await shot('krx-sell-condition');
@@ -166,42 +173,36 @@ async function run() {
       assert.ok(registered.includes('감시 중입니다') && !registered.includes('체결됐어요'), `registration is not a sale (${tag})`);
       await shot('krx-sell-condition-registered');
 
-      // 3. 손절가/익절가 설정: 익절 then 손절, each a share of the holding, market only
-      //    (crypto, tiny decimals, a large reservation elsewhere).
-      await go('asset=SUI&longName=1&sell=enabled&holding=1234567.123456&reserved=1000000');
-      await pick('protection');
-      await page.getByTestId('sell-protection-form').waitFor();
-      assert.equal(await page.getByTestId('sell-take-profit-execution-limit').count() + await page.getByTestId('sell-stop-loss-execution-limit').count(), 0, `no execution choice (${tag})`);
-      const sections = await page.locator('[data-testid$="-section"]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
-      assert.deepEqual(sections, ['sell-take-profit-section', 'sell-stop-loss-section'], `익절 first (${tag})`);
-      await page.getByTestId('sell-take-profit-toggle').click();
-      assert.equal(await page.getByTestId('sell-take-profit-toggle').getAttribute('aria-checked'), 'true', `toggle state (${tag})`);
-      await page.getByTestId('sell-take-profit-trigger-price').fill('98765.12345678');
-      await page.getByTestId('sell-take-profit-ratio-25').click();
-      await page.getByTestId('sell-stop-loss-toggle').click();
-      await page.getByTestId('sell-stop-loss-trigger-price').fill('0.00000381');
-      await page.getByTestId('sell-stop-loss-slider').fill('100');
-      const stopQuantity = await page.getByTestId('sell-stop-loss-quantity').innerText();
-      assert.ok(stopQuantity.includes('1234567.123456'), `100% is the whole holding (${tag}): ${stopQuantity}`);
-      assert.equal(await page.getByTestId('sell-stop-loss-percent').innerText(), '100%', `share shown (${tag})`);
-      assert.ok((await page.getByTestId('sell-take-profit-quantity').innerText()).includes('308641.780864'), `25% floors to 6 decimals (${tag})`);
-      await page.getByTestId('sell-stop-loss-quantity-notice').waitFor();
-      await page.getByTestId('sell-protection-form').scrollIntoViewIfNeeded();
+      // 3. 손절가/익절가 on the holding card (its only place since 2026-10-16): 익절 then 손절, each
+      //    a share of the holding, market only (crypto, tiny decimals, a large reservation elsewhere).
+      await go('asset=SUI&longName=1&sell=enabled&holding=1234567.123456&reserved=1000000&valuation=1&plans=enabled');
+      const protect = async () => {
+        await page.getByTestId('order-tab-holdings').click();
+        await page.getByTestId('holding-SUI-tp-sl').scrollIntoViewIfNeeded();
+        await page.getByTestId('holding-SUI-tp-sl').click();
+        await page.getByTestId('tp-sl-spot-holding').waitFor();
+      };
+      await protect();
+      const sections = await page.locator('[data-testid^="tp-sl-"][data-testid$="-section"]').evaluateAll((nodes) => nodes.map((node) => node.dataset.testid));
+      assert.deepEqual(sections, ['tp-sl-take-profit-section', 'tp-sl-stop-loss-section'], `익절 first (${tag})`);
+      assert.equal(await page.locator('[data-testid^="tp-sl-"][data-testid*="execution"]').count(), 0, `no execution choice (${tag})`);
+      await page.getByTestId('tp-sl-take-profit-toggle').click();
+      assert.equal(await page.getByTestId('tp-sl-take-profit-toggle').getAttribute('aria-checked'), 'true', `toggle state (${tag})`);
+      await page.getByTestId('tp-sl-take-profit-trigger-price').fill('98765.12345678');
+      await page.getByTestId('tp-sl-take-profit-ratio-25').click();
+      await page.getByTestId('tp-sl-stop-loss-toggle').click();
+      await page.getByTestId('tp-sl-stop-loss-trigger-price').fill('0.00000381');
+      await page.getByTestId('tp-sl-stop-loss-ratio-100').click();
+      await page.getByTestId('tp-sl-take-profit-section').scrollIntoViewIfNeeded();
       await shot('crypto-sell-protection');
-      await page.getByTestId('sell-intent-submit').scrollIntoViewIfNeeded();
-      assert.equal(await page.getByTestId('sell-intent-submit').innerText(), '확인', `확인 label (${tag})`);
-      await shot('crypto-sell-protection-policy');
-      await page.getByTestId('sell-intent-submit').click();
-      await page.getByTestId('sell-intent-registered').waitFor();
-      await page.getByTestId('sell-intent-registered').scrollIntoViewIfNeeded();
+      await page.getByTestId('tp-sl-submit').scrollIntoViewIfNeeded();
+      await page.getByTestId('tp-sl-submit').click();
+      await page.getByTestId('tp-sl-registered').waitFor();
+      const legs = (await page.evaluate(() => window.fixture.state.requests)).filter((r) => r.path.endsWith('/conditional-sell-orders')).map((r) => r.body);
+      const leg = (kind) => legs.map((body) => body[kind]).find(Boolean);
+      assert.deepEqual([leg('takeProfit')?.quantity, leg('stopLoss')?.quantity], ['308641.780864', '1234567.123456'], `25% floors to 6 decimals, 100% is the whole holding (${tag}): ${JSON.stringify(legs)}`);
+      await page.getByTestId('tp-sl-registered').scrollIntoViewIfNeeded();
       await shot('crypto-sell-protection-registered');
-      // 3b. A live whole-position OCO on the asset is explained before registration.
-      await go('asset=SUI&longName=1&sell=enabled&holding=10&protection=active');
-      await pick('protection');
-      await page.getByTestId('sell-intent-blocked').waitFor();
-      assert.ok((await page.getByTestId('sell-intent-blocked').innerText()).includes('(OCO)'), `OCO conflict explained (${tag})`);
-      await page.getByTestId('sell-intent-blocked').scrollIntoViewIfNeeded();
-      await shot('crypto-sell-protection-oco');
 
       // 4. KRX LOC SELL: 10 asked with 6 reserved elsewhere → 4 accepted, both shown.
       await go('krx=1&asset=SAMSUNG&longName=1&locSell=enabled&holding=10&reserved=6');
@@ -225,22 +226,25 @@ async function run() {
       await page.getByTestId('order-quantity-input').fill('7');
       await page.getByTestId('order-available-helper').scrollIntoViewIfNeeded();
       const helper = await page.getByTestId('order-available-helper').innerText();
-      assert.ok(helper.includes('매도 가능 4'), `unreserved part shown (${tag})`);
+      assert.ok(helper.includes('보유 수량') && helper.includes('10주') && helper.includes('6주'), `holding and reserved part shown (${tag}): ${helper}`);
+      assert.equal((await page.getByTestId('order-sell-capacity-value').innerText()).trim(), '4주', `unreserved part in the footer (${tag})`);
       await shot('krx-sell-market-reserved');
 
-      // 6. The SELL pending lists (condition tab and TP/SL tab).
+      // 6. SELL settings in the one 대기 list (2026-11-05): live rows of both families, ended ones only in 종료 이력.
       await go('asset=SUI&longName=1&sell=enabled&sellRows=1&conditional=enabled');
-      await page.getByTestId('holdings-filter-pending').click();
-      await page.getByTestId('pending-kind-conditional').click();
-      await page.getByTestId('sell-orders-condition-open').waitFor();
-      await page.getByTestId('sell-orders-condition').scrollIntoViewIfNeeded();
-      await shot('sell-condition-list');
-      await page.getByTestId('sell-orders-condition-ended').scrollIntoViewIfNeeded();
-      await shot('sell-condition-history');
-      await page.getByTestId('pending-kind-protection').click();
-      await page.getByTestId('sell-orders-protection-open').waitFor();
-      await page.getByTestId('sell-orders-protection').scrollIntoViewIfNeeded();
-      await shot('sell-protection-list');
+      await page.getByTestId('order-tab-pending').click();
+      for (const kind of ['conditional_sell', 'spot_take_profit', 'spot_stop_loss'])
+        await page.locator(`[data-testid^="pending-item-${kind}-"]`).first().waitFor();
+      await page.getByTestId('pending-list').scrollIntoViewIfNeeded();
+      await shot('sell-pending-list');
+      const live = await page.getByTestId('pending-list').innerText();
+      assert.equal(/체결 완료|취소됨/u.test(live), false, `ended settings are not pending (${tag})`);
+      await page.getByTestId('pending-history-toggle').scrollIntoViewIfNeeded();
+      await page.getByTestId('pending-history-toggle').click();
+      await page.getByTestId('pending-history').waitFor();
+      assert.ok(await page.locator('[data-testid^="pending-history-conditional_sell-"]').count() > 0, `ended conditions in the history (${tag})`);
+      await page.getByTestId('pending-history').scrollIntoViewIfNeeded();
+      await shot('sell-pending-history');
 
       // 7. A stop-loss sale announced by the top banner.
       await page.goto(`${base}/?screen=order&viewport=1&fontScale=${fontScale}&krx=1&asset=SAMSUNG&fillBanner=sell&longName=1`);

@@ -107,15 +107,16 @@ async function run() {
           }
           // 2. Market search: 애플 finds the listing; its row keeps the English line under the name.
           await page.goto(`${base}/?screen=search&viewport=1&usOfficial=1&fontScale=${fontScale}`);
+          // The search covers the market on screen (국내 주식 first); 애플 is a US listing.
+          await page.getByTestId('market-tab-us').click();
           await page.getByTestId('market-search-input').fill('애플');
-          // The search starts in the market on screen (국내 주식); 애플 is a US listing.
-          await page.getByTestId('market-search-scope-all').click();
           await page.getByTestId('market-name-AAPL').waitFor();
           assert.equal(await text('market-name-AAPL'), '애플', `search name (${tag})`);
           assert.equal(await text('market-subtitle-AAPL'), '(Apple Inc.) · AAPL', `search English line (${tag})`);
           await check('search', 'market-item-AAPL');
-          // 3. Holding row (other holdings under the order form): the same two lines above the quantity.
+          // 3. Holding row (other holdings on the order screen's 보유 tab): the same two lines above the quantity.
           await page.goto(`${base}/?screen=order&viewport=1&usOfficial=1&asset=AAPL&stock=1&otherHolding=us&fontScale=${fontScale}`);
+          await page.getByTestId('order-tab-holdings').click();
           await page.getByTestId('spot-card-MSFT-name').waitFor();
           assert.equal(await text('spot-card-MSFT-name'), '마이크로소프트', `holding name (${tag})`);
           assert.equal(await text('spot-card-MSFT-english-name'), '(Microsoft Corporation) · MSFT', `holding English line (${tag})`);

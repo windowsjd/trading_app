@@ -312,7 +312,7 @@ const styles = {
   identity: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0, gap: 2 },
   name: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: semantic.text },
   valueBox: { flexShrink: 1, minWidth: 0, marginLeft: 'auto', alignItems: 'flex-end', gap: 2 },
-  value: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: semantic.text, fontVariant: TABULAR_NUMS, textAlign: 'right' },
+  value: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: semantic.text, fontVariant: TABULAR_NUMS, textAlign: 'right', maxWidth: '100%' },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 10, paddingTop: 12, borderTopWidth: 1, minWidth: 0 },
   metric: { flexGrow: 1, flexShrink: 1, flexBasis: 0, gap: 2 },
   metricValue: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: semantic.text, fontVariant: TABULAR_NUMS },

@@ -110,7 +110,7 @@ async function run() {
   const quick = process.env.ORDER_REVAMP_QUICK === '1';
   let selfTested = false;
   const combos = [];
-  for (const width of [320, 360, 390, 430]) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 2]) combos.push([width, appearance, fontScale]);
+  for (const width of (process.env.ORDER_REVAMP_WIDTHS ?? '320,360,390,430').split(',').map(Number)) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 2]) combos.push([width, appearance, fontScale]);
   const stocks = [
     { name: 'krx', query: 'krx=1&asset=SAMSUNG&stock=1&holding=12&otherHolding=1', method: 'limit', price: '69000', quantity: '2' },
     { name: 'krx-long', query: 'krx=1&asset=SAMSUNG&stock=1&holding=1234&krxPrice=12720000&longName=1&krwBalance=987654321098', method: 'limit', price: '12720000', quantity: '7654' },

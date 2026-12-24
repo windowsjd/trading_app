@@ -554,6 +554,15 @@ test('[격리 · 10x ▾] [주문 유형 ▾] stay 1-row on normal phones and st
   await scaled.start(); t.after(scaled.close);
   assert.equal(flat(scaled.node('futures-margin-leverage-row').props.style).flexDirection, 'column');
   assert.equal(scaled.node('futures-leverage-value').props.numberOfLines, undefined);
+
+  // The label's own width in the device's font decides once it is measured: never cut to `10…`.
+  const label = normal.renderer.root.findAll((n: any) => n.type === 'Text' && typeof n.props.onLayout === 'function'
+    && [n.props.children].flat()[0] === '격리');
+  assert.equal(label.length, 1);
+  for (const [width, direction] of [[110, 'column'], [62, 'row']] as const) {
+    await act(async () => label[0].props.onLayout({ nativeEvent: { layout: { width } } }));
+    assert.equal(flat(normal.node('futures-margin-leverage-row').props.style).flexDirection, direction, String(width));
+  }
 });
 
 const positionsKey = QUERY_KEYS.tradingAccount.futures.positions('A');
@@ -773,12 +782,14 @@ test('the 25/50/75/100% chips beside the book become two rows of two at large fo
   };
   const wraps = () => flat(row().props.style).flexWrap === 'wrap';
   assert.equal(wraps(), false, 'one row before the first layout');
-  // 320dp beside the 38% book: a 172 row; "100%" at 2x needs 2.4em × 26 + 4 = 66.4 a chip.
+  // 320dp beside the 38% book: a 172 row; bold "100%" at 2x needs 2.95em × 26 = 76.7 a chip.
   await act(async () => row().props.onLayout({ nativeEvent: { layout: { width: 172 } } }));
   assert.equal(wraps(), true);
   assert.deepEqual([25, 50, 75, 100].map((p) => flat(h.node(`futures-ratio-${p}`).props.style).flexBasis), ['40%', '40%', '40%', '40%']);
-  // Folded (the form takes the row): four fit again.
+  // Folded (the form takes the row): 67.5 a chip still cannot hold the glyphs at 320dp; 360dp's 328 row can.
   await act(async () => row().props.onLayout({ nativeEvent: { layout: { width: 288 } } }));
+  assert.equal(wraps(), true);
+  await act(async () => row().props.onLayout({ nativeEvent: { layout: { width: 328 } } }));
   assert.equal(wraps(), false);
   await h.press('futures-ratio-50');
   assert.equal(h.node('futures-ratio-50').props['aria-pressed'], true);

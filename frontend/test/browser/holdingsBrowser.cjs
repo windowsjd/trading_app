@@ -6,7 +6,10 @@ const root = path.resolve(__dirname, '../..'), out = process.env.HOLDINGS_BROWSE
 async function overflow(page) {
   return page.evaluate(() => [...document.querySelectorAll('#root div, #root span')].flatMap(el => {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-    if (!r.width || !r.height) return [];
+    // Not drawn: the total's hidden measuring row is wider than any screen on purpose.
+    if (!r.width || !r.height || !el.checkVisibility({ opacityProperty: true })) return [];
+    // The tier emblem's moving light is a clipped, text-free decoration.
+    if (el.closest('[data-testid="tier-stage"]')) return [];
     if (r.left < -1 || r.right > innerWidth + 1) return [{ text: el.textContent.slice(0, 100), reason: 'box', bounds: [r.left, r.right] }];
     if (el.childNodes.length !== 1 || el.firstChild.nodeType !== Node.TEXT_NODE) return [];
     return [...el.textContent.matchAll(/\S+/gu)].flatMap(m => {
@@ -54,28 +57,33 @@ async function main() {
       const toggle = page.getByTestId('home-holdings-toggle'); if (await toggle.count()) await toggle.click(); }
     else if (screen === 'wallet') await page.getByTestId('wallet-holdings-title').waitFor();
     else if (screen === 'portfolio') await page.getByText('보유종목', { exact: true }).waitFor();
-    else if (screen === 'market-holdings') { await page.getByTestId('holdings-filter-all').click(); await page.getByTestId('spot-card-btc').waitFor(); }
+    else if (screen === 'market-holdings') await page.getByTestId('order-holding-summary').waitFor(); // this symbol's own card on top
     else if (screen === 'friend') await page.getByTestId('friend-spot-btc').waitFor();
-    else await page.getByTestId(/futures-position-.*:position$/).waitFor();
+    else { await page.getByTestId('futures-tab-positions').click(); await page.getByTestId(/futures-position-.*:position$/).waitFor(); }
     await page.waitForTimeout(60);
   }
   try {
-    for (const width of [320, 360, 390, 430]) for (const theme of ['light', 'dark']) for (const fontScale of [1, 2])
+    // HOLDINGS_BROWSER_WIDTHS='' runs the flows only.
+    const widths = (process.env.HOLDINGS_BROWSER_WIDTHS ?? '320,360,390,430').split(',').filter(Boolean).map(Number);
+    for (const width of widths) for (const theme of ['light', 'dark']) for (const fontScale of [1, 2])
       for (const screen of ['home', 'wallet', 'portfolio', 'market-holdings', 'friend', 'futures']) {
         const modes = screen === 'home' ? ['general', 'season', 'beginner'] : ['general'];
         for (const mode of modes) {
           await visit({ screen, mode, width, theme, fontScale, long: 1, kind: 'mixed' }); await ready(screen);
-          if (['home', 'wallet', 'portfolio'].includes(screen)) await page.getByText('포지션', { exact: true }).waitFor();
+          // Home joins both under one heading; the others keep a 포지션 group.
+          if (screen === 'home') await page.getByText('보유종목 및 포지션', { exact: true }).waitFor();
+          else if (['wallet', 'portfolio'].includes(screen)) await page.getByText('포지션', { exact: true }).waitFor();
           if (screen === 'friend') {
             assert.equal(await page.getByTestId(/holding-protection-|futures-protection-|futures-submit|futures-position-.*-(increase|reduce|close|protection)$/).count(), 0);
             assert.equal(await page.getByText('자산 비중 33.33%', { exact: true }).count(), 3);
           }
-          if (screen === 'futures') assert.equal(await page.getByText('예상 청산가', { exact: true }).count(), 0);
+          // A Cross position has no liquidation price of its own: the card says so, never a number.
+          if (screen === 'futures') assert.equal(await page.getByTestId(/futures-position-.*:position-liquidation$/).innerText(), '해당 없음');
           assert.deepEqual(await overflow(page), [], `${screen}/${mode}/${width}/${theme}/${fontScale}`);
           const label = `${screen}-${mode}-${width}-${theme}-${fontScale}`; results.push(label);
           if (width === 320 && fontScale === 2) {
             const target = screen === 'home' ? page.getByTestId('home-holdings') : screen === 'wallet' ? page.getByTestId('wallet-futures')
-              : screen === 'portfolio' ? page.getByTestId('portfolio-futures') : screen === 'market-holdings' ? page.getByTestId('holding-btc')
+              : screen === 'portfolio' ? page.getByTestId('portfolio-futures') : screen === 'market-holdings' ? page.getByTestId('order-holding-summary')
                 : screen === 'friend' ? page.getByTestId('friend-futures-asset-btc') : page.getByTestId(/futures-position-.*:position$/);
             await target.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(out, label + '.png') });
           }
@@ -83,6 +91,15 @@ async function main() {
       }
     for (const screen of ['home', 'wallet', 'portfolio']) for (const kind of ['spot-error', 'futures-error', 'spot-delay', 'futures-delay']) {
       await visit({ screen, kind, fontScale: 2 });
+      if (screen === 'home' && kind.endsWith('delay')) {
+        // Home orders both kinds in one list (2026-12): while one is still being read it shows neither row nor empty line.
+        await page.getByTestId('home-holdings').waitFor(); await page.waitForTimeout(300);
+        for (const id of [/^home-futures-/, /^home-position-item-/, 'home-holdings-spot-empty', 'home-holdings-futures-empty'])
+          assert.equal(await page.getByTestId(id).count(), 0, `${screen}/${kind}: ${id}`);
+        assert.equal(await page.getByText('보유수량 12 주', { exact: true }).count(), 0, `${screen}/${kind}`);
+        assert.deepEqual(await overflow(page), [], `${screen}/${kind}`); flows.push(`${screen}/${kind}`);
+        continue;
+      }
       const future = page.getByTestId(new RegExp(`^${screen}-futures-.*:position$`));
       if (kind.startsWith('spot-')) { await future.waitFor(); assert.equal(await page.getByTestId('home-holdings-spot-empty').count(), 0); }
       else { await page.getByText('보유수량 12 주', { exact: true }).waitFor(); assert.equal(await future.count(), 0); }
@@ -101,7 +118,7 @@ async function main() {
     }
     for (const kind of ['mark-stale', 'spot-unavailable', 'spot-stale']) {
       await visit({ screen: 'wallet', kind }); await page.getByTestId('wallet-futures').waitFor();
-      if (kind === 'mark-stale') { await page.getByText('Mark 확인 불가 · 평가 대기', { exact: true }).waitFor();
+      if (kind === 'mark-stale') { await page.getByText('평가 기준가 확인 불가 · 평가 대기', { exact: true }).waitFor();
         assert.equal(await page.getByTestId('wallet-futures-general-account:position-notional').textContent(), '-'); }
       else await page.getByText(kind === 'spot-stale' ? '이전 시세 · 최신 시세 확인 불가' : '현재 시세 조회 불가', { exact: true }).first().waitFor();
       flows.push(kind);

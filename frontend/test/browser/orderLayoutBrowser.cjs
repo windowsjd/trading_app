@@ -49,23 +49,23 @@ async function run() {
       await page.goto(`${base}/?screen=home`);
       await page.getByText('총 자산', { exact: true }).waitFor();
       await theme.canvas(page, appearance);
-      // Borderless Home cards: Light Home paints the existing raised tone as its canvas.
-      const homeCanvas = appearance === 'light' ? 'raised' : 'screen';
-      await theme.background(page.getByTestId('trading-account-general-summary'), appearance, homeCanvas);
-      await theme.background(page.getByText('총 자산', { exact: true }), appearance, homeCanvas);
+      // The minimal Home (2026-12-12) draws its summary and sections open on the screen canvas.
+      await theme.background(page.getByTestId('trading-account-general-summary'), appearance, 'screen');
+      await theme.background(page.getByText('총 자산', { exact: true }), appearance, 'screen');
       await page.getByTestId('home-trend-toggle').click();
       await page.getByTestId('home-trend-chart').waitFor();
       assert.equal(await page.getByText('자금 구성', { exact: true }).count(), 0);
       for (const label of ['보유종목 및 포지션', 'HOT 🔥', '자산 추이']) {
-        await theme.background(page.getByText(label, { exact: true }), appearance, 'surface');
+        await theme.background(page.getByText(label, { exact: true }), appearance, 'screen');
       }
       await page.screenshot({ path: path.join(out, `home-${appearance}.png`), fullPage: true });
       await page.goto(`${base}/?screen=market`);
+      await page.getByTestId('market-tab-crypto').click();
       await page.getByTestId('market-item-SUI').waitFor();
       await theme.canvas(page, appearance);
       await theme.background(page.getByTestId('market-screen'), appearance, 'screen');
-      await theme.background(page.getByTestId('market-item-SUI'), appearance, 'surface');
-      await theme.background(page.getByText('종목명 또는 심볼 검색', { exact: true }), appearance, 'raised');
+      await theme.background(page.getByTestId('market-item-SUI'), appearance, 'screen');
+      await theme.background(page.getByTestId('market-search-input'), appearance, 'raised');
       await page.screenshot({ path: path.join(out, `market-${appearance}.png`), fullPage: true });
       await page.goto(`${base}/?screen=detail&asset=SUI`);
       await page.getByTestId('asset-settlement-currency').waitFor();
@@ -98,14 +98,15 @@ async function run() {
       await theme.background(byId('order-quantity-input'), appearance, 'raised');
       const columns = await page.evaluate(() => {
         const rect = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect();
-        const left = rect('asset-order-column'), right = rect('asset-price-column');
+        // The book is on the left and the form on the right (2026-12-24).
+        const left = rect('asset-price-column'), right = rect('asset-order-column');
         const row = rect('asset-trading-columns');
         return { left: { x: left.x, y: left.y, width: left.width }, right: { x: right.x, y: right.y, width: right.width }, row: { width: row.width }, background: getComputedStyle(document.querySelector('[data-testid="asset-order-column"]')).backgroundColor };
       });
       assert.ok(columns.left.width > 100 && columns.right.width > 100, `${appearance}/${width}: both columns have space`);
       assert.ok(Math.abs(columns.left.y - columns.right.y) < 2, `${appearance}/${width}: columns remain side by side`);
       assert.ok(columns.left.x + columns.left.width <= columns.right.x + 1, `${appearance}/${width}: no overlap`);
-      assert.ok(columns.right.x + columns.right.width <= width + 1, `${appearance}/${width}: quote stays onscreen`);
+      assert.ok(columns.right.x + columns.right.width <= width + 1, `${appearance}/${width}: form stays onscreen`);
       const input = byId('order-quantity-input');
       await input.fill('123456789.123456789');
       assert.equal(await input.inputValue(), '123456789.123456789');
@@ -130,7 +131,7 @@ async function run() {
       await byId('asset-detail-sell-button').click();
       await pick('market');
       const quantity = byId('order-quantity-input');
-      assert.equal(await quantity.getAttribute('placeholder'), '수량 입력');
+      assert.equal(await quantity.getAttribute('placeholder'), '매도 금액 입력');
       await quantity.fill(longDecimal);
       assert.equal(await quantity.inputValue(), longDecimal);
       await page.screenshot({ path: path.join(out, `order-${appearance}-${width}.png`), fullPage: true });

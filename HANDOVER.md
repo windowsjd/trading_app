@@ -1,5 +1,32 @@
 # 프로젝트 인수인계서
 
+## 2026-12-25 (2) — 관리자 신고내역 권한 재확인 · 기존 실패 테스트 3건 · 브라우저 회귀 스크립트 갱신 (`main`, 미커밋, 기준 `4f2ff80f`, 프런트만)
+
+**의도: 관리자 권한을 잃은 뒤에는 이미 읽은 신고 내용이 다시 보이지 않게 하고, 화면 개편 뒤로 멈춰 있던 테스트를 현재 제품 동작 기준으로 되살린다.** 주문·체결·예약·수수료·원장·청산·시즌 정책, 멱등성·재시도 정책, 신고 보존·개인정보 정책, DB 스키마, 백엔드 코드는 변경하지 않았다.
+
+- **관리자 신고내역 (`AdminReportParts.tsx`, 목록·상세 화면):**
+  - 실제 원인: 서버는 요청마다 DB의 역할을 다시 읽어 403을 주지만, 앱이 다시 묻지 않는 구간이 있었다. 상세는 다시 들어와도(focus) 읽지 않았고, 앱이 백그라운드에서 돌아와도 읽지 않았다. 전역 `retry: 1`이 403도 한 번 더 보내 그동안 이전 내용이 남았고, 캐시는 화면을 닫은 뒤 5분간 살아 있었다.
+  - 판정은 서버가 한다. 두 화면은 focus와 백그라운드→활성 복귀(iOS의 잠깐 `inactive`는 제외) 때 같은 조회를 다시 보낸다. 별도 권한 API나 폴링은 없다. 403이면 다음 그리기 전에 화면을 닫고 목록·상세 캐시를 모두 지운다. 뒤로 가도 다시 나오지 않는다.
+  - 4xx는 자동으로 다시 보내지 않는다. 연결 실패·5xx만 앱의 기본 1회 재시도를 쓰고, 이때는 권한 상실로 보지 않아 읽은 내용을 유지한다. 신고 캐시는 화면과 함께 사라진다(`gcTime: 0`). 서버에서 없어진 신고(404)도 이전 내용을 남기지 않는다.
+- **기존 실패 3건:**
+  - `FuturesOrderForm.test.ts` 2건은 실제 결함이었다. `9e5c802c`에서 `[격리 · 10x ▾]`가 주문방식 옆에 들어가는지를 글자 수로 추정해 레버리지가 `10…`으로 잘릴 수 있었다. 라벨의 실제 폭을 재서 배치하고 말줄임을 없앴다.
+  - `walletQuestGuide.test.ts` 1건은 제품이 옳고 검사가 낡았다(소스 문자열 정규식). 같은 의도를 실제 동작으로 확인하는 검사로 바꿨다.
+- **브라우저 스크립트를 돌리다 찾아 고친 결함:**
+  - 비율 칩의 굵은 `100%`가 360px·1.3배, 430px·1.5배에서 칩 밖으로 1~2px 나왔다. 줄바꿈 기준을 실제 글자 폭(2.95em)으로 바꿨다(`orderTones.tsx`).
+  - 퀘스트 안내의 `다른 항목 보기`로 스크롤된 입력란에 돌아가면 안내가 통째로 사라졌다. 12-24 개편의 `revealOutside`가 고정 헤더 밑으로 스크롤된 항목을 위치만 보고 헤더의 일부로 판정했기 때문이다. 위치 추정을 지우고 대상 이름(`CHROME_TARGETS`)으로 판정한다.
+  - 320×568·글꼴 2배에서 주문 폼 높이가 0이 될 수 있었다. RN Web은 크기를 한 박자 늦게 재므로, 축소된 헤더·하단 높이가 전체 높이로 기록되면 축소가 풀린 채 멈췄다. 콜백이 최신 상태를 보게 했다(`useCompactTradingChrome`).
+  - 아주 긴 값·이름이 웹에서 보유 카드, 선물 헤더, 마켓 행 밖으로 나가지 않게 최소·최대 폭을 지정했다.
+- **브라우저 회귀 스크립트 (`frontend/test/browser/`):** 우선순위 9개(homeMarket, futuresOrderLayout, orderLayout, trading, orderMethod, sellOrder, futures, beginner, orderFlows)와 stockOrder, tpSlSheet, pendingTpSlEdit, futuresCloseSheet, futuresTwoWay, futuresIntegration, holdings, usStockName, assetSearchSheet, guestBrowsing, questSpotlight, orderScreenRevamp를 현재 탭·칩·하단·확인 시트에 맞췄다. 마켓 정렬 드롭다운·즐겨찾기·검색 조합과 주문 11경로의 확인 시트 검사를 저장소에 넣었다. 폭·부분별 실행 방법은 `frontend/test/browser/README.md`.
+- **검증:**
+  - 프런트 전체 테스트 369개 파일 4,371건, typecheck, `lint:accounts:check`, `lint:guides:check`, 웹 export PASS.
+  - 위 브라우저 스크립트는 questSpotlight를 빼고 모두 PASS(폭 320/360/390/430). beginner는 전체 퀘스트(FULL_QUEST) 기본 설정까지 PASS.
+  - 백엔드(코드 변경 없음): 운영자 권한·커뮤니티 103건, 주문·인증·계정·즐겨찾기 1,049건 PASS. DB가 필요한 스위트는 건너뛰었다. `auth-email.service.spec.ts`는 로컬 의존성에서 `express`를 찾지 못해 시작하지 못했다.
+- **남은 것:**
+  - **퀘스트 안내 카드가 작은 화면에서 대상을 덮는다.** 고정 헤더와 하단 사이만 카드 자리로 쓰기 때문이다. 320×640(시스템 바 포함)에서는 `숏(Short)`, 320×740·글꼴 2배에서는 주문방식 버튼이 가려져 누를 수 없고, 360px·1.3배와 390px·1.5배에서는 포지션 카드 등의 일부를 덮는다. 카드가 고정 영역 위에도 놓이게 할지는 배치 결정이라 바꾸지 않았다. questSpotlight의 compact·small·mid·large 설정과 `QUEST_COMPACT=1`이 이 때문에 실패한다(base·nav3·wide는 PASS).
+  - 권한 재확인 응답이 오기 전이나 오프라인일 때는 이미 읽은 신고 내용이 화면에 남아 있다.
+  - 갱신하지 않은 스크립트. 12-22 소스(`2f0ffa18`) 사본에서도 실패해 이번 개편이 원인이 아닌 것: home, homeDiscovery, homeHero, homeTier, mainTabHeaders, rootTabs, wallet, profileFinancial, portfolioRecovery, settledPortfolio, motion, primaryButton, adminDiagnostic, brandGradientAudit, chartPriceLines, orderControls(없어진 주문 유형 메뉴), conditional(없어진 OCO 등록 화면), friends·uiCleanup·realtime(모의 모듈 누락), rankingSpotlightAnchor, rankingTier(시간 초과). 비교하지 못한 것: record, uiPolish, authEmail(11-13부터 알려진 실패), signupConsent·rankingSpotlight(별도 환경값 필요). marketExecution, tiingoTrial은 실행하지 않았다.
+  - 모두 RN Web 관찰이다. 실기기(iOS/Android)에서는 확인하지 않았다.
+
 ## 2026-12-25 — 주문 확인 단계 · 마켓 정렬 드롭다운과 즐겨찾기 · MY 계정변경 · 관리자 신고내역 조회 (`main`, 미커밋, 기준 `9e5c802c`)
 
 **의도: 주문이 버튼 한 번으로 바로 나가지 않도록 모든 신규 주문 경로에 공용 확인 시트를 하나 두고, 회원이 관심 종목만 모아 볼 수 있게 하며, 계정 전환을 MY에서도 하고, 관리자가 DB를 열지 않고 신고 내용을 읽을 수 있게 한다.** 주문·체결·예약·수수료·증거금·청산·조건주문·LOC·주식 소수점·시즌 정산·신고 접수·익명성 정책은 변경하지 않았다. 새 테이블은 `market_favorites` 하나이고 금융 도메인은 이 테이블을 읽지 않는다.

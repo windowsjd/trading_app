@@ -196,7 +196,8 @@ const styles = StyleSheet.create({
     borderBottomColor: semantic.border,
   },
   last: { borderBottomWidth: 0 },
-  itemSymbol: { flexShrink: 1, fontSize: 16, fontWeight: '700' },
+  // minWidth: a long one-word name breaks inside its column on the web too, as it does natively.
+  itemSymbol: { flexShrink: 1, minWidth: 0, fontSize: 16, fontWeight: '700' },
   itemPrice: { maxWidth: '100%', textAlign: 'right', fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Figures keep one column width as they tick.
   figure: { fontVariant: ['tabular-nums'] },

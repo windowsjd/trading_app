@@ -1,10 +1,20 @@
 # Trading UI browser regression
 
+2026-12-25 주문 확인 시트·탭 배치에 맞춘 갱신. 주문·마켓·보유 스크립트는 이제 주문/보유(포지션)/대기 탭, 비율 칩, 고정 하단, 확인 시트를 전제로 한다.
+- 긴 스크립트는 나눠서 동시에 돌릴 수 있다(출력 폴더를 각각 지정). 폭: `HOME_MARKET_WIDTHS`(+ `--home-only`/`--market-only`),
+  `FUTURES_BROWSER_WIDTHS`, `FUTURES_LAYOUT_WIDTHS`, `FUTURES_INTEGRATION_WIDTHS`, `TRADING_BROWSER_WIDTHS`(+ `TRADING_BROWSER_PART=layouts|flows`),
+  `ORDER_METHOD_WIDTHS`, `SELL_ORDER_WIDTHS`, `ORDER_FLOWS_WIDTHS`, `ORDER_REVAMP_WIDTHS`, `HOLDINGS_BROWSER_WIDTHS`(빈 값 = 흐름만).
+  부분: `BEGINNER_PARTS=A,B,R,V,C,D,E,F,G`, `BEGINNER_CASES=0,1,2`(B만).
+- `orderFlowsBrowser.cjs` 9번 흐름은 주문 11경로(국내 시장가·지정가·조건·매도 지정가, 암호화폐 시장가·지정가·조건·조건 매도, 선물 시장가·지정가·조건)마다
+  첫 누름 = 확인 시트만, 확인 전 요청 0건, 취소하면 입력 유지, 확인 버튼 두 번 연속 누름 = 주문 1건을 확인한다.
+- 마켓 행을 누를 때는 로고 쪽(`{ x: 24, y: 24 }`)을 누른다. 행 가운데에는 관심종목 별이 올 수 있다.
+- WSL처럼 시스템 시계가 뒤로 가는 환경에서는 `Animated.spring`이 `Date`를 써서 시트가 화면 밖(y ≈ 3×10⁷)에 남을 수 있다. 제품 결함이 아니다.
+- 12-22 이전 소스에서도 이미 멈추던 스크립트는 갱신하지 않았다(HANDOVER 2026-12-25 (2)의 목록).
+
 2026-12-24 주문 화면 통합 개편: `orderScreenRevampBrowser.cjs` (`ORDER_REVAMP_QUICK=1`, 출력 `ORDER_REVAMP_OUTPUT`)가
 `tradingFixture.jsx`(국내 주식·긴 값·미국 주식·암호화폐 현물·긴 이름)와 `futuresFixture.jsx`(포지션 없음·격리·교차)를 320/360/390/430px ×
 Light/Dark × 글꼴 1/2배 464화면으로 검사한다 — 헤더·밑줄 탭·고정 하단, 호가 38%/폼 62%와 접기, 주문 외 탭에서 하단 숨김·본문 전체 폭,
-탭 이동 후 입력 유지, 글자 잘림·겹침·가로 스크롤·숫자 중간 줄바꿈 없음(강제 넘침·줄바꿈 음성 대조). 이전 배치를 가정하는
-`stockOrderBrowser.cjs`·`futuresOrderLayoutBrowser.cjs`(두 열 주식 카드, 시세 접기, 보유가 주문 아래, 비율 슬라이더)는 이 개편 뒤로 갱신되지 않았다.
+탭 이동 후 입력 유지, 글자 잘림·겹침·가로 스크롤·숫자 중간 줄바꿈 없음(강제 넘침·줄바꿈 음성 대조). `ORDER_REVAMP_WIDTHS=320`으로 폭을 나눈다.
 
 2026-11-13 추가(공통: `NODE_PATH=<playwright@1.56·esbuild@0.25 설치 위치>/node_modules BROWSER_EXECUTABLE_PATH=<chrome-headless-shell>`;
 한글 글꼴은 `fonts-nanum`의 `NanumBarunGothic.ttf` — 이 Chromium 1243의 글꼴 검사기는 `NanumGothic.ttf`를 거부한다):

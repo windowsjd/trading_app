@@ -89,18 +89,36 @@ async function main() {
     return result.ok;
   };
   const sheetSettled = (testId) => page.waitForFunction((tid) => { const el = document.querySelector(`[data-testid="${tid}"]`); return !el; }, testId);
+  page.setDefaultTimeout(10000);
+  const tab = async (name) => { await id(`futures-tab-${name}`).click(); await page.waitForTimeout(80); };
+  // The chip whose share sized the amount; typing or another leverage clears it.
+  const pickedRatios = () => page.evaluate(() => [25, 50, 75, 100].filter((n) => document.querySelector(`[data-testid="futures-ratio-${n}"]`).getAttribute('aria-pressed') === 'true'));
   try {
-    const widths = process.env.FUTURES_LAYOUT_QUICK ? [320, 430] : [320, 360, 390, 430];
+    // `FUTURES_LAYOUT_WIDTHS=320,360` runs some of the widths (parts can run side by side).
+    const widths = process.env.FUTURES_LAYOUT_WIDTHS?.split(',').map(Number) ?? (process.env.FUTURES_LAYOUT_QUICK ? [320, 430] : [320, 360, 390, 430]);
     for (const width of widths) for (const fontScale of [1, 1.5, 2]) for (const theme of ['light', 'dark']) for (const kind of ['open', 'isolated']) {
       const label = `${width}-${fontScale}-${theme}-${kind}`;
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 }); await page.emulateMedia({ colorScheme: theme });
       await open(`kind=${kind}&fontScale=${fontScale}&account=${theme === 'dark' ? 'B' : 'A'}`, theme);
-      // Side by side: the form's right edge at or before the book's left edge, overlapping vertically.
+      // Side by side (2026-12-24): the book takes the left 38%, the form the rest, both on screen.
       const form = await box('futures-trade'), book = await box('futures-price-column');
       assert.ok(form && book && form.width > 80 && book.width > 60, `${label}: both columns laid out`);
-      assert.ok(form.x + form.width <= book.x + 1 && form.y < book.y + book.height && book.y < form.y + form.height, `${label}: form left of the book`);
-      assert.ok(book.x + book.width <= width + 1, `${label}: the book stays on screen`);
-      for (const full of ['futures-lists']) { const b = await box(full); assert.ok(b && b.width > width - 40, `${label}: ${full} full width`); }
+      assert.ok(book.x + book.width <= form.x + 1 && form.y < book.y + book.height && book.y < form.y + form.height, `${label}: the book left of the form`);
+      assert.ok(Math.abs(book.width / (book.width + form.width) - 0.38) < 0.03, `${label}: 38/62 (${book.width}/${form.width})`);
+      assert.ok(form.x + form.width <= width + 1, `${label}: the form stays on screen`);
+      // `[격리 · 1x ▾] [주문 유형 ▾]`: one row, or two full rows; the leverage is never cut.
+      const margin = await box('futures-leverage-select'), method = await box('order-type-select');
+      const beside = margin.x + margin.width <= method.x + 1 && Math.abs(margin.y - method.y) < 1;
+      assert.ok(beside || (margin.y + margin.height <= method.y + 1 && Math.abs(margin.width - method.width) < 1), `${label}: trigger row ${JSON.stringify([margin, method])}`);
+      if (width === 320 && fontScale === 2) assert.equal(beside, false, `${label}: stacked`);
+      assert.ok(await id('futures-leverage-select').evaluate((el) => [...el.querySelectorAll('*')].every((node) =>
+        getComputedStyle(node).textOverflow !== 'ellipsis' || node.scrollWidth <= node.clientWidth + 1)), `${label}: whole leverage shown`);
+      // Positions and pending orders have their own full-width tabs; the footer stays with 주문.
+      await tab('positions');
+      const lists = await box('futures-lists'); assert.ok(lists && lists.width > width - 40, `${label}: positions full width`);
+      assert.equal(await id('futures-footer').isVisible(), false, `${label}: no order footer over the positions`);
+      assert.deepEqual(await page.evaluate(clipped), [], `${label}: clipped positions text`);
+      await tab('order');
       // 2026-10-16: no 선물 지갑 summary card and no header description; Last and Mark keep their names.
       assert.equal(await id('futures-wallet').count(), 0, `${label}: no wallet card`);
       assert.equal(await page.getByText(/USD 가상 무기한 계약/).count(), 0, `${label}: no header description`);
@@ -109,21 +127,23 @@ async function main() {
       assert.equal(await page.getByTestId('futures-order-book-last').count(), 1, `${label}: the book's current price`);
       assert.deepEqual(await page.evaluate(clipped), [], `${label}: clipped text`);
       if (kind === 'open') {
-        for (const target of ['futures-amount', 'futures-ratio-25', 'futures-leverage-select', 'futures-margin-info']) assert.ok(await hittable(target), `${label}: ${target} tappable`);
-        assert.equal(await id('futures-available-collateral').textContent(), '주문가능 9,995 USD');
+        for (const target of ['futures-amount', 'futures-ratio-25', 'futures-ratio-100', 'futures-leverage-select', 'order-type-select']) assert.ok(await hittable(target), `${label}: ${target} tappable`);
+        // A short screen at a large font keeps only the button in the footer (useCompactTradingChrome).
+        if (await id('futures-available-collateral-value').count()) assert.equal(await id('futures-available-collateral-value').textContent(), '$9,995');
+        else assert.ok(width === 320 && fontScale > 1, `${label}: footer figures shown`);
         await id('futures-ratio-25').click();
         assert.notEqual(await id('futures-amount').inputValue(), '', `${label}: 25% writes an amount`);
         // Enabled by the amount, the submit takes the tap.
         assert.ok(await hittable('futures-submit'), `${label}: futures-submit tappable`);
-        // Local collateral preflight: the same error below an enabled button,
+        // Local collateral preflight: the error in the form over an enabled button,
         // with zero transport calls, even at the narrowest/largest font layout.
         await id('futures-amount').fill('99999999');
         assert.notEqual(await id('futures-submit').getAttribute('aria-disabled'), 'true');
         await id('futures-submit').click(); await id('futures-order-notice').waitFor();
         assert.equal(await id('futures-order-notice').textContent(), '사용 가능한 담보가 부족합니다. 주문 금액이나 레버리지를 조정해주세요.');
         assert.equal(await page.evaluate(() => window.futuresFixture.requests.length), 0);
-        const refusalButton = await box('futures-submit'), refusalText = await box('futures-order-notice');
-        assert.ok(refusalText.y >= refusalButton.y + refusalButton.height, `${label}: error below the button`);
+        assert.equal(await id('order-confirm-submit').count(), 0, `${label}: nothing to confirm for a refused draft`);
+        assert.ok(await hittable('futures-order-notice'), `${label}: the error is reachable above the footer`);
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: collateral error is not clipped`);
         if (width === 320 && fontScale === 2) {
           await id('futures-order-notice').scrollIntoViewIfNeeded();
@@ -133,7 +153,8 @@ async function main() {
         assert.equal(await id('futures-order-notice').count(), 0);
         await id('futures-ratio-100').click();
         assert.equal(await id('futures-collateral-insufficient').count(), 0, `${label}: 100% fits the collateral`);
-        assert.equal(await id('futures-amount-ratio').textContent(), '100%');
+        assert.deepEqual(await pickedRatios(), [100]);
+        const full = await id('futures-amount').inputValue();
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: clipped text with an amount`);
         // Leverage: a preset, then 직접 설정하기.
         // Sheets rise for 280ms: measure the settled sheet, not the motion.
@@ -146,7 +167,7 @@ async function main() {
         assert.equal(await page.evaluate(() => window.futuresFixture.requests.length), 0);
         await id('futures-leverage-apply').click(); await sheetSettled('futures-leverage-sheet');
         assert.equal(await id('futures-leverage-value').textContent(), '10x');
-        assert.equal(await id('futures-amount-ratio').textContent(), '10%', `${label}: 10x recomputes the ratio`);
+        assert.deepEqual([await id('futures-amount').inputValue(), await pickedRatios()], [full, []], `${label}: at 10x the same amount is no longer 100%`);
         await id('futures-leverage-select').click(); await id('futures-leverage-input').waitFor();
         await page.waitForTimeout(350);
         assert.equal(await id('futures-leverage-input').inputValue(), '10');
@@ -162,7 +183,8 @@ async function main() {
         if (width === 320 && fontScale === 2) await page.screenshot({ path: path.join(out, `${label}-leverage-custom.png`) });
         await id('futures-leverage-apply').click(); await sheetSettled('futures-leverage-sheet');
         assert.equal(await id('futures-leverage-value').textContent(), '37x');
-        // 증거금 모드 ⓘ: explanation only in its sheet.
+        // 증거금 모드 is switched in the same sheet; its ⓘ explains the modes only in its own.
+        await id('futures-leverage-select').click(); await id('futures-margin-info').waitFor(); await page.waitForTimeout(350);
         assert.equal(await page.getByText(/선물 지갑의 담보를 함께 사용하는/).count(), 0);
         await id('futures-margin-info').click(); await id('futures-margin-info-body').waitFor(); await page.waitForTimeout(350);
         assert.deepEqual((await id('futures-margin-info-body').innerText()).split('\n').filter(Boolean), [
@@ -172,6 +194,8 @@ async function main() {
         assert.deepEqual(await page.evaluate(clipped), [], `${label}: help sheet text`);
         if (width === 320 && fontScale === 2) await page.screenshot({ path: path.join(out, `${label}-margin-help.png`) });
         await id('futures-margin-info-sheet-close').click(); await sheetSettled('futures-margin-info-sheet');
+        await id('futures-leverage-sheet-close').click(); await sheetSettled('futures-leverage-sheet');
+        assert.equal(await id('futures-leverage-value').textContent(), '37x', `${label}: closing keeps the leverage`);
         // Both sides now fit without horizontal scrolling.
         for (const side of ['asks', 'bids']) {
           const fits = await id(`asset-order-book-${side}`).evaluate((el) =>
@@ -179,8 +203,10 @@ async function main() {
           assert.ok(fits, `${label}: ${side} fits the book`);
         }
         await id('futures-order-book-toggle').click(); await page.waitForFunction(() => !document.querySelector('[data-testid="asset-order-book"]'));
-        const collapsedForm = await box('futures-trade'), collapsedBook = await box('futures-price-column');
-        assert.ok(collapsedForm.x + collapsedForm.width <= collapsedBook.x + 1, `${label}: collapsed book keeps its column`);
+        const folded = await box('futures-trade');
+        assert.ok(folded.width > width - 40, `${label}: folded, the form takes the whole width`);
+        assert.equal(await id('futures-amount').inputValue(), full, `${label}: folding keeps the amount`);
+        assert.deepEqual(await page.evaluate(clipped), [], `${label}: folded form text`);
         await id('futures-order-book-toggle').click(); await id('asset-order-book').waitFor();
       } else {
         // Two-way (2026-11-06): the form only enters — on the held short's side it
@@ -190,6 +216,7 @@ async function main() {
         assert.equal(await id('futures-operation-reduce').count(), 0, `${label}: no reduce in the form`);
         assert.equal(await id('futures-amount').getAttribute('aria-label'), '추가 금액 (USD)');
         assert.match(await id('futures-submit').textContent(), /수량 추가/);
+        assert.match(await id('futures-position-add-hint').textContent(), /보유 숏 포지션에 추가 · 격리 100x/);
         await id('futures-amount').fill('51');
         // A focused amount keeps the screen on itself (useFocusedInputScroll): done typing.
         await id('futures-amount').evaluate((el) => el.blur());
@@ -228,8 +255,7 @@ async function main() {
       if (kind !== 'local') await id('order-confirm-submit').click();
       await id(noticeId).waitFor();
       assert.equal(await id(noticeId).textContent(), '사용 가능한 담보가 부족합니다. 주문 금액이나 레버리지를 조정해주세요.');
-      const submitBox = await box(submitId), noticeBox = await box(noticeId);
-      assert.ok(noticeBox.y >= submitBox.y + submitBox.height, `${label}: the reason reads under the button`);
+      assert.ok(await hittable(noticeId), `${label}: the reason is reachable above the footer`);
       assert.equal(await page.evaluate(() => window.futuresFixture.requests.length), kind === 'local' ? 0 : 1);
       await page.waitForTimeout(500);
       const state = await id(submitId).evaluate((submit) => {
@@ -252,14 +278,13 @@ async function main() {
       await open(`kind=open&mark=${mark}&last=${last}`, 'light');
       await id('futures-amount').fill('51');
       const disabled = mark !== 'fresh' || last === 'missing';
-      assert.equal(await id('futures-amount-slider').isDisabled(), disabled);
       for (const ratio of [25, 50, 75, 100]) assert.equal(await id(`futures-ratio-${ratio}`).getAttribute('aria-disabled') === 'true', disabled);
       assert.equal(await id('futures-submit').getAttribute('aria-disabled') === 'true', disabled);
-      if (disabled) assert.equal(await id('futures-amount-ratio').textContent(), '0%');
+      assert.deepEqual(await pickedRatios(), []);
       // A member's just-missing Mark is being checked; the technical wording waits for a lasting gap (FuturesScreen.test).
       if (mark !== 'fresh') assert.match(await id('futures-ratio-reason').textContent(), /가격을 확인하는 중입니다/);
       await page.evaluate(async () => { window.futuresFixture.options = { freeCollateral: '70', crossBase: '70', liquidationBuffer: '70' }; await window.refreshFuturesFixture(); });
-      await page.waitForFunction(() => !document.querySelector('[data-testid="futures-amount-slider"]').disabled);
+      await page.waitForFunction(() => !document.querySelector('[data-testid="futures-ratio-100"]').disabled);
       assert.equal(await id('futures-amount').inputValue(), '51');
       await id('futures-ratio-100').click();
       assert.equal(await id('futures-amount').inputValue(), '69.58');

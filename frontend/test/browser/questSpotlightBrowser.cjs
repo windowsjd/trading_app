@@ -277,7 +277,8 @@ async function runConfig(name, browser, base) {
   };
   const buy = async (key, asset) => {
     await start(key); await page.getByTestId('quest-guide-ring').waitFor(); await settle(); await shot(`${key}-market`);
-    await id(`market-item-${asset}`).click(); await settle(); await shot(`${key}-price`); await next(); await settle(); await shot(`${key}-buy`);
+    // On the row's logo: its middle may be the 관심종목 star.
+    await id(`market-item-${asset}`).click({ position: { x: 24, y: 24 } }); await settle(); await shot(`${key}-price`); await next(); await settle(); await shot(`${key}-buy`);
     await id('asset-detail-open-buy-order').click(); await settle(); await shot(`${key}-type`);
     if (key === 'limitBuy') await pick('limit', key);
     await next(); await settle(); await shot(`${key}-input-empty`);
@@ -286,18 +287,19 @@ async function runConfig(name, browser, base) {
     await next(); await settle(); await shot(`${key}-preview`); await next(); await settle(); await shot(`${key}-submit`);
     await id('order-execute-submit').click(); await id('order-confirm-submit').click();
     if (key === 'limitBuy') { await settle(); await shot(`${key}-review`); await id('quest-limit-cancel').click(); }
-    else { await settle(); await shot(`${key}-holdings`); }
+    else { await settle(); await shot(`${key}-holdings-tab`); await id('order-tab-holdings').click(); await settle(); await shot(`${key}-holdings`); }
     await next(); await finish(key); done.push(key);
   };
   await buy('marketBuy', 'BTC');
-  await start('protection');
+  await start('protection'); await settle(); await shot('protection-tab'); await id('order-tab-holdings').click();
   const holdingTpSl = page.locator('[data-testid^="holding-"][data-testid$="-tp-sl"]').filter({ visible: true }).first();
   await holdingTpSl.waitFor(); await settle(); await shot('protection-entry');
   await holdingTpSl.scrollIntoViewIfNeeded(); await holdingTpSl.click(); await id('tp-sl-spot-holding').waitFor(); await settle(900); await shot('protection-editor');
   await id('tp-sl-take-profit-toggle').click(); await id('tp-sl-take-profit-trigger-price').fill('120'); await id('tp-sl-take-profit-ratio-50').click(); await settle(); await shot('protection-editor-filled');
   await next(); await settle(900); await shot('protection-submit'); await id('tp-sl-submit').click(); await finish('protection'); done.push('protection');
   await start('marketSell'); await settle(); await shot('marketSell-sell');
-  await id('asset-detail-open-sell-order').click(); await settle(); await shot('marketSell-holdings'); await next(); await settle(); await shot('marketSell-type');
+  await id('asset-detail-open-sell-order').click(); await settle(); await shot('marketSell-holdings-tab'); await id('order-tab-holdings').click(); await settle(); await shot('marketSell-holdings');
+  await next(); await settle(); await shot('marketSell-order-tab'); await id('order-tab-order').click(); await settle(); await shot('marketSell-type');
   await next(); await settle(); await shot('marketSell-input-empty');
   // 매도 금액 (USD) since 2026-11-10.
   await id('order-quantity-input').fill('50'); await settle(); await shot('marketSell-input');
@@ -314,7 +316,7 @@ async function runConfig(name, browser, base) {
     await next(); await settle(); await shot(`${key}-submit-empty`);
     await id('futures-amount').fill('102'); await settle(); await shot(`${key}-submit`);
     await showControl('futures-submit'); await id('futures-submit').click(); await id('order-confirm-submit').click();
-    await settle(900); await shot(`${key}-position`);
+    await settle(900); await shot(`${key}-position-tab`); await id('futures-tab-positions').click(); await settle(900); await shot(`${key}-position`);
     // The position card can be taller than the screen: press as a keyboard user would (the guide card may sit over it).
     const close = page.getByRole('button', { name: '포지션 종료', exact: true }).filter({ visible: true }).first();
     await close.focus(); await page.keyboard.press('Enter');

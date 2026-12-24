@@ -34,7 +34,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladders.some((ladder) => ladder.contains(el))) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -127,14 +129,18 @@ async function run() {
 
       const page = await open('');
       const id = (testID) => page.getByTestId(testID);
-      await id(long).waitFor();
-      await id(short).waitFor();
+      await id('futures-trade').waitFor();
       // No Last / Mark row over the form; the book keeps the current price.
       assert.equal(await id('futures-prices').count(), 0, `no price row (${tag})`);
       assert.equal(await id('futures-order-book-last').count(), 1, `the book's price (${tag})`);
-      // The form keeps 롱/숏, 증거금 and 레버리지 with positions held.
-      for (const control of ['futures-direction', 'futures-margin-mode', 'futures-leverage-select', 'order-type-select'])
+      // The form keeps 롱/숏 and [증거금 · 레버리지] with positions held.
+      for (const control of ['futures-direction', 'futures-leverage-select', 'order-type-select'])
         assert.equal(await id(control).count() >= 1, true, `${control} (${tag})`);
+      await shot(page, 'form-long');
+      // Both positions on the 포지션 tab (2026-12-24).
+      await id('futures-tab-positions').click();
+      await id(long).waitFor();
+      await id(short).waitFor();
       for (const card of [long, short]) {
         const text = await id(card).innerText();
         for (const label of ['수익률', '평가 기준가']) assert.equal(text.includes(label), true, `${label} on ${card} (${tag})`);
@@ -144,7 +150,7 @@ async function run() {
         assert.ok(top && tpSl && top.y + top.height <= tpSl.y + 1, `top above the buttons (${tag})`);
         for (const button of [`${card}-protection`, `${card}-close`]) assert.deepEqual(await labelInside(page, button), [], tag);
       }
-      await shot(page, 'form-long');
+      await shot(page, 'positions');
       // The short card's top: the form on 숏 with the short's 10x; nothing ordered.
       const before = await requests(page);
       await id(`${short}-trade`).scrollIntoViewIfNeeded();
@@ -191,19 +197,28 @@ async function run() {
       assert.equal(request.body.leverage, 50);
       assert.equal(request.body.fromLeverage, 10);
       assert.equal(await id('futures-leverage-value').innerText(), '50x');
+      // The footer (주문 tab) and the card (포지션 tab) both wait for the re-read.
+      // On a short screen at large text the footer keeps only the submit button (2026-12-24).
+      const collateral = async (expected) => {
+        if (fontScale === 1 || await id('futures-available-collateral').count()) assert.match(await id('futures-available-collateral').innerText(), expected, tag);
+        else assert.equal(await id('futures-submit').isVisible(), true, `compact footer (${tag})`);
+      };
+      await collateral(/평가 대기/u);
+      await shot(page, 'leverage-refresh');
+      await id('futures-tab-positions').click();
       assert.equal(await id(`${short}-roi`).innerText(), '-');
       assert.doesNotMatch(await id(short).innerText(), /99\.5/u);
-      assert.match(await id('futures-available-collateral').innerText(), /평가 대기/u);
-      await shot(page, 'leverage-refresh');
       await page.evaluate(() => window.releasePositions());
       await id(short).getByText('$101.39', { exact: true }).waitFor();
       assert.match(await id(`${short}-roi`).innerText(), /-50\.00%/u);
-      assert.equal(await id('futures-available-collateral').innerText(), '주문가능 9,996 USD');
+      await id('futures-tab-order').click();
+      await collateral(/^가용 증거금\s+\$9,996$/u);
       assert.match(await id('futures-order-notice').innerText(), /10x → 50x 변경 완료/u);
       assert.equal(await requests(page), before + 1);
       await shot(page, 'leverage-updated');
 
       // A held position's other margin mode is explained, never sent.
+      await id('futures-leverage-select').click();
       await id('futures-margin-cross').scrollIntoViewIfNeeded();
       await id('futures-margin-cross').click();
       await id('futures-margin-locked').waitFor();
@@ -215,9 +230,7 @@ async function run() {
 
       const pending = await open('&pendingMix=1');
       const pid = (testID) => pending.getByTestId(testID);
-      await pid(long).waitFor();
-      await pid('futures-view-pending').scrollIntoViewIfNeeded();
-      await pid('futures-view-pending').click();
+      await pid('futures-tab-pending').click();
       await pid('pending-list').waitFor();
       await pending.waitForTimeout(800);
       const keys = await pending.evaluate(() => [...document.querySelectorAll('[data-testid^="pending-item-"]')]
@@ -230,7 +243,7 @@ async function run() {
 
       const refused = await open('&leverageRefused=1');
       const sid = (testID) => refused.getByTestId(testID);
-      await sid(long).waitFor();
+      await sid('futures-trade').waitFor();
       await sid('futures-leverage-select').click();
       await sid('futures-leverage-slider').fill('49');
       assert.equal(await sid('futures-leverage-input').inputValue(), '50');

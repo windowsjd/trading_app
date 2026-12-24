@@ -30,7 +30,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladder?.contains(el)) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -133,6 +135,7 @@ async function run() {
 
       // 2. Holding card → its sheet: 매도 가능 금액, both kinds, shares, register.
       await go('asset=SUI&sell=enabled&valuation=1&plans=enabled&longName=1');
+      await page.getByTestId('order-tab-holdings').click();
       await page.getByTestId('holding-SUI-tp-sl').scrollIntoViewIfNeeded();
       await page.getByTestId('holding-SUI-tp-sl').click();
       await page.getByTestId('tp-sl-spot-holding').waitFor();
@@ -148,6 +151,7 @@ async function run() {
 
       // 2b. A holding with many registered settings (every state): the list inside the sheet.
       await go('asset=SUI&sell=enabled&valuation=1&plans=enabled&sellRows=1&longName=1');
+      await page.getByTestId('order-tab-holdings').click();
       await page.getByTestId('holding-SUI-tp-sl').scrollIntoViewIfNeeded();
       await page.getByTestId('holding-SUI-tp-sl').click();
       await page.getByTestId('tp-sl-live').waitFor();
@@ -178,9 +182,9 @@ async function run() {
 
       // 4. A pending BUY limit: its sheet (expected fill, the plan on it) and the ended list.
       await go('asset=SUI&plans=enabled&pending=1&planRows=1&longName=1');
-      await page.getByTestId('holdings-filter-pending').click();
-      await page.getByTestId('pending-order-buy-tp-sl').scrollIntoViewIfNeeded();
-      await page.getByTestId('pending-order-buy-tp-sl').click();
+      await page.getByTestId('order-tab-pending').click();
+      await page.getByTestId('pending-item-spot_limit-buy-tp-sl').scrollIntoViewIfNeeded();
+      await page.getByTestId('pending-item-spot_limit-buy-tp-sl').click();
       await page.getByTestId('tp-sl-entry').waitFor();
       assert.match(await page.getByTestId('tp-sl-entry-quantity').innerText(), /^체결 예정 수량 /, `expected fill (${tag})`);
       await page.getByTestId('tp-sl-plan-plan-tp').waitFor();
@@ -190,11 +194,10 @@ async function run() {
       await shot('pending-entry-sheet');
       await sheetGeometry('tp-sl-take-profit-trigger-price');
       await page.getByTestId('tp-sl-sheet-close').click();
-      await page.getByTestId('pending-kind-protection').click();
-      await page.getByTestId('entry-tp-sl-history-toggle').click();
-      await page.getByTestId('entry-tp-sl-plan-failed').waitFor();
-      assert.equal(await page.getByTestId('entry-tp-sl-plan-failed-state').innerText(), '활성화 실패');
-      await page.getByTestId('entry-tp-sl-plan-failed').scrollIntoViewIfNeeded();
+      await page.getByTestId('pending-history-toggle').click();
+      await page.getByTestId('pending-history').waitFor();
+      assert.equal(await page.getByTestId('pending-history-entry_plan-plan-failed-state').innerText(), '활성화 실패');
+      await page.getByTestId('pending-history-entry_plan-plan-failed').scrollIntoViewIfNeeded();
       await shot('plans-activation-failed');
 
       // 5. Conditional BUY: 이상/이하 follows the watch price (never a selector).
@@ -212,6 +215,7 @@ async function run() {
       // 6. A Futures position card → its sheet (Long: reduce-only shares).
       await page.goto(`${base}/?screen=futures&viewport=1&fontScale=${fontScale}&futuresPosition=1&plans=enabled&futuresTpSlRows=1`);
       const card = page.getByTestId('futures-position-account-fixture:position-protection');
+      await page.getByTestId('futures-tab-positions').click();
       await card.waitFor();
       await card.scrollIntoViewIfNeeded();
       await card.click();

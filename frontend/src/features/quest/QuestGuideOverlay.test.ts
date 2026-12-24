@@ -420,6 +420,30 @@ describe('QuestGuideOverlay', () => {
       }
     });
 
+  it('scrolls back to a field that scrolled out above the viewport, under the fixed header', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = harness();
+    h.rects.orderViewport = { x: 0, y: 160, width: 390, height: 560 };
+    // Wholly inside the header's own area (0..160), where the tabs also lie.
+    h.rects.input = { x: 12, y: 90, width: 366, height: 52 };
+    const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+      const rect = h.rects[key];
+      callback(rect.x, rect.y, rect.width, rect.height);
+    } });
+    h.cleanups.push(bridge.questGuideTarget('order-viewport')(measured('orderViewport')),
+      bridge.questGuideTarget('order-input')(measured('input')));
+    let reveals = 0;
+    bridge.registerQuestGuideReveal('order', () => { reveals += 1; h.rects.input = { ...h.rects.input, y: 172 }; });
+    t.after(() => bridge.registerQuestGuideReveal('order', null));
+    await h.render(spotlight('1:order:4:ok', { anchor: '1:order:4:order-input', screen: 'order', step: 4, targets: ['order-input'] }));
+    t.after(h.close);
+    await tick(t);
+    await tick(t);
+    await tick(t);
+    assert.equal(reveals, 1);
+    assert.equal(h.has('quest-guide-ring'), true);
+  });
+
   it('draws nothing for a missing target and nothing at all without a session', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const h = harness();

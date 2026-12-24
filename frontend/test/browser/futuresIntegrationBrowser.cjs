@@ -25,13 +25,16 @@ async function main(){
  const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE_PATH,args:['--no-sandbox']}).catch(error=>{server.close();throw error;});let page;
  const base=`http://127.0.0.1:${server.address().port}`,errors=[],results=[];
  try{
- for(const width of [320,360,390,430]) for(const theme of ['light','dark']) for(const fontScale of [1,2]) for(const scenario of ['market','limit-long','limit-short','holdings','pending-limit','pending-protection','pending-futures-only','pending-spot-only','pending-empty','limit-long-sl-error','limit-long-tp-error','limit-short-sl-error','limit-short-tp-error']){
+ const widths=(process.env.FUTURES_INTEGRATION_WIDTHS??'320,360,390,430').split(',').map(Number);
+ for(const width of widths) for(const theme of ['light','dark']) for(const fontScale of [1,2]) for(const scenario of ['market','limit-long','limit-short','holdings','pending-limit','pending-protection','pending-futures-only','pending-spot-only','pending-empty','limit-long-sl-error','limit-long-tp-error','limit-short-sl-error','limit-short-tp-error']){
   // Dispose each owned context, including navigation history and renderer state,
   // so the expanded layout matrix stays inside the same memory budget.
   if(page) await page.close();
   page=await browser.newPage();page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
-  const screen=scenario==='market'?'market':scenario.startsWith('limit-')?'futures':'order';
+  // 대기 on the order screen lists Spot, on the futures screen Futures.
+  const futuresPending=scenario==='pending-futures-only';
+  const screen=scenario==='market'?'market':scenario.startsWith('limit-')||futuresPending?'futures':'order';
   // 지정가 through the 주문방식 sheet; the next steps start once it has closed.
   const pickLimit=async()=>{await page.getByTestId('order-type-select').click();await page.getByTestId('order-method-limit').click();
    await page.waitForFunction(()=>!document.querySelector('[data-testid="order-method-sheet"]'));};
@@ -44,7 +47,7 @@ async function main(){
    await page.getByTestId('crypto-product-futures').click();await page.getByTestId('futures-market-btc').waitFor();
    assert.deepEqual(await overflow(page),[],`${width}/${theme}/${fontScale}/market-selector`);
    // A row opens the contract's detail first (chart, 매도하기/매수하기), as a spot row does.
-   await page.getByTestId('futures-market-btc').click();await page.getByTestId('futures-detail-screen').waitFor();
+   await page.getByTestId('futures-market-btc').click({position:{x:24,y:24}});await page.getByTestId('futures-detail-screen').waitFor();
    assert.deepEqual(await overflow(page),[],`${width}/${theme}/${fontScale}/futures-detail`);
    await page.getByTestId('futures-detail-long').click();await page.getByTestId('futures-screen').waitFor();
    assert.equal(await page.evaluate(()=>window.fixture.state.instrumentId),'btc');
@@ -65,8 +68,10 @@ async function main(){
   }else if(scenario.startsWith('limit-')){
    await pickLimit();
    await page.getByRole('tab',{name:scenario==='limit-long'?'롱(Long)':'숏(Short)',exact:true}).click();
+   // 증거금 모드 is chosen in the [증거금 · 레버리지] sheet.
+   await page.getByTestId('futures-leverage-select').click();
    await page.getByRole('tab',{name:scenario==='limit-long'?'교차(Cross)':'격리(Isolated)',exact:true}).click();
-   await page.getByTestId('futures-leverage-select').click();await page.getByTestId('futures-leverage-option-100').click();
+   await page.getByTestId('futures-leverage-option-100').click();
    assert.equal(await page.evaluate(()=>window.fixture.state.requests.length),0);
    await page.getByTestId('futures-leverage-apply').click();
    await page.waitForFunction(()=>!document.querySelector('[data-testid="futures-leverage-sheet"]'));
@@ -87,14 +92,15 @@ async function main(){
    await page.getByTestId('tp-sl-sheet').waitFor({state:'detached'});
    assert.equal(await page.getByTestId('futures-limit-tp-sl-button-summary').innerText(),'익절 1건 · 손절 1건');
   }else if(scenario==='holdings'){
+   await page.getByTestId('order-tab-holdings').click();
    await page.getByTestId('holding-SUI-tp-sl').click();await page.getByTestId('tp-sl-spot-holding').waitFor();
-   assert.equal(await page.getByTestId('holdings-filter-current').getAttribute('aria-selected'),'true');
+   assert.equal(await page.getByTestId('order-tab-holdings').getAttribute('aria-selected'),'true');
   }else{
    // Limit orders and legacy protections now share the pending list.
-   await page.getByTestId('holdings-filter-pending').click();
+   await page.getByTestId(futuresPending?'futures-tab-pending':'order-tab-pending').click();
    await page.getByTestId('pending-list').waitFor();
    const spot=!['pending-futures-only','pending-empty'].includes(scenario);
-   const futures=!['pending-spot-only','pending-empty'].includes(scenario);
+   const futures=futuresPending;
    if(scenario==='pending-empty') await page.getByText('대기 중인 주문이 없습니다.',{exact:true}).waitFor();
    else await page.getByText(`대기 ${(spot?2:0)+(futures?2:0)}건`,{exact:true}).waitFor();
    for(const side of ['buy','sell'])assert.equal(await page.getByTestId('pending-item-spot_limit-'+side).count(),spot?1:0);

@@ -15,6 +15,8 @@
 // - the footer pinned with the scroll body ending above it (also scrolled to
 //   the end), keyboard (Tab) access to the inputs and the order button, and a
 //   keyboard-sized viewport keeping the focused input and the button reachable;
+// - 주문 확인 for every method of stock, crypto Spot and Futures orders: nothing
+//   sent before the confirm, 취소 keeping the inputs, one order for two presses;
 // at 360/light/1x, 320/dark/2x and 430/light/1.5x (long names, long amounts),
 // with no clipped/overlapping text or figure broken between its digits.
 // Requires external esbuild and Playwright (see README). `ORDER_FLOWS_QUICK=1`
@@ -38,8 +40,10 @@ async function run() {
   const report = [];
   const configs = [[360, 'light', 1], [320, 'dark', 2], [430, 'light', 1.5]];
   const flows = [];
+  // `ORDER_FLOWS_WIDTHS=360,320` runs only those widths (the parts can run side by side).
+  const widths = process.env.ORDER_FLOWS_WIDTHS?.split(',').map(Number);
   try {
-    for (const [width, appearance, fontScale] of process.env.ORDER_FLOWS_QUICK === '1' ? configs.slice(0, 2) : configs) {
+    for (const [width, appearance, fontScale] of (process.env.ORDER_FLOWS_QUICK === '1' ? configs.slice(0, 2) : configs).filter(([width]) => !widths || widths.includes(width))) {
       const height = 800;
       const page = await browser.newPage({ viewport: { width, height } });
       await page.addInitScript(() => localStorage.setItem('trading-app:appearance', 'system'));
@@ -60,9 +64,11 @@ async function run() {
       };
       const method = async (key) => {
         await id('order-type-select').click();
+        // Pressed once it has slid up: scrolling to a moving row would scroll the whole page.
+        await id(`order-method-${key}`).waitFor();
+        await settle(400);
         await id(`order-method-${key}`).click();
-        // The sheet slides down for ~300 ms.
-        await settle(450);
+        await page.waitForFunction(() => !document.querySelector('[data-testid="order-method-sheet"]'));
       };
       /** The footer is on screen, full width, and the visible body ends at its top. */
       const footerPinned = async (footerId, bodyId, where) => {
@@ -380,6 +386,83 @@ async function run() {
             '[data-testid="futures-footer"] [data-testid$="-value"]');
         }
         flows.push(where);
+      }
+
+      // 9. 주문 확인 (2026-12-24): the order button only opens the sheet — nothing is sent
+      // (not even a quote) until its own button is pressed; 취소 keeps every input; two
+      // presses in one frame send one order. Every method of the three order forms.
+      {
+        const tradingUrl = (query) => `${trading.base}/?screen=order&viewport=1&fontScale=${fontScale}&side=buy&${query}`;
+        const futuresUrl = `${futures.base}/?viewport=1&fontScale=${fontScale}&kind=open`;
+        const krx = tradingUrl('krx=1&asset=SAMSUNG&stock=1&holding=12&conditional=enabled&sell=enabled&limitSell=enabled&reserved=0');
+        const crypto = tradingUrl('asset=SUI&holding=3&reserved=0&conditional=enabled&sell=enabled');
+        // [name, url, sell?, method, inputs, submit, the request that places it, expected body]
+        const orders = [
+          ['krx-market', krx, false, 'market', { 'order-quantity-input': '2' }, 'order-execute-submit', '/orders', { side: 'buy', quantity: '2' }],
+          ['krx-limit', krx, false, 'limit', { 'order-limit-price-input': '69000', 'order-quantity-input': '2' }, 'order-execute-submit', '/orders', { side: 'buy', orderType: 'limit', limitPrice: '69000', quantity: '2' }],
+          ['krx-conditional', krx, false, 'conditional', { 'conditional-trigger-price': '69000', 'conditional-size': '3' }, 'conditional-submit', '/conditional-buy-orders', { triggerPrice: '69000', executionType: 'market', quantity: '3' }],
+          ['krx-sell-limit', krx, true, 'limit', { 'order-limit-price-input': '71000', 'order-quantity-input': '4' }, 'order-execute-submit', '/orders', { side: 'sell', orderType: 'limit', limitPrice: '71000', quantity: '4' }],
+          ['crypto-market', crypto, false, 'market', { 'order-quantity-input': '100' }, 'order-execute-submit', '/orders', { side: 'buy', amount: '100' }],
+          ['crypto-limit', crypto, false, 'limit', { 'order-limit-price-input': '0.8', 'order-quantity-input': '100' }, 'order-execute-submit', '/orders', { side: 'buy', orderType: 'limit', limitPrice: '0.8', amount: '100' }],
+          ['crypto-conditional', crypto, false, 'conditional', { 'conditional-trigger-price': '0.8', 'conditional-size': '100' }, 'conditional-submit', '/conditional-buy-orders', { triggerPrice: '0.8', amount: '100' }],
+          ['crypto-sell-conditional', crypto, true, 'conditional', { 'sell-condition-trigger-price': '0.9', 'sell-condition-quantity': '2' }, 'sell-intent-submit', '/conditional-sell-orders', { kind: 'condition', triggerPrice: '0.9', quantity: '2' }],
+          ['futures-market', futuresUrl, false, 'market', { 'futures-amount': '51' }, 'futures-submit', '/execute', { operation: 'open', direction: 'long' }],
+          ['futures-limit', futuresUrl, false, 'limit', { 'futures-limit-price': '100', 'futures-amount': '51' }, 'futures-limit-submit', '/limit-orders', { direction: 'long', limitPrice: '100' }],
+          ['futures-conditional', futuresUrl, false, 'conditional', { 'futures-conditional-trigger-price': '100', 'futures-amount': '51' }, 'futures-conditional-submit', '/conditional-entries', { direction: 'long', triggerPrice: '100' }],
+        ];
+        const requests = () => page.evaluate(() => (window.fixture?.state ?? window.futuresFixture).requests.map(({ path, body }) => ({ path, body })));
+        const sheetGone = () => page.waitForFunction(() => !document.querySelector('[data-testid="order-confirm"]'));
+        for (const [name, url, sell, key, inputs, submit, endpoint, expected] of orders) {
+          const where = `confirm-${name} ${tag}`;
+          await page.goto(url);
+          await id('order-type-select').waitFor();
+          await settle(300);
+          if (sell) { await id('asset-detail-sell-button').click(); await settle(); }
+          if (key !== 'market') await method(key);
+          for (const [field, text] of Object.entries(inputs)) await id(field).fill(text);
+          await settle();
+          const label = await id('order-type-select-value').innerText();
+          const kept = async () => {
+            const typed = {};
+            for (const field of Object.keys(inputs)) typed[field] = await id(field).inputValue();
+            return { typed, label: await id('order-type-select-value').innerText() };
+          };
+
+          // The first press asks; both buttons are on screen; nothing has been sent.
+          await id(submit).click();
+          await id('order-confirm-submit').waitFor();
+          await settle(400);
+          const sheet = await box('order-confirm');
+          for (const button of ['order-confirm-cancel', 'order-confirm-submit']) {
+            const b = await box(button);
+            assert.ok(b.x >= 0 && b.x + b.width <= width + 1 && b.y >= 0 && b.y + b.height <= height + 1 && b.height >= 40, `${button} reachable (${where}) ${JSON.stringify(b)}`);
+          }
+          assert.ok(sheet, `sheet open (${where})`);
+          assert.ok((await id('order-confirm-type').innerText()).includes(label), `the chosen method is asked (${where})`);
+          assert.deepEqual(await requests(), [], `nothing sent before the confirm (${where})`);
+          // The rows scroll under the fixed buttons (large fonts), so each part is read on its own.
+          await record(`confirm-${name}`, ['order-confirm-title', 'order-confirm-scroll', 'order-confirm-cancel', 'order-confirm-submit']);
+
+          await id('order-confirm-cancel').click();
+          await sheetGone();
+          assert.deepEqual(await kept(), { typed: inputs, label }, `취소 keeps the inputs (${where})`);
+          assert.deepEqual(await requests(), [], `취소 sends nothing (${where})`);
+
+          // Two presses before a render: one order.
+          await id(submit).click();
+          await id('order-confirm-submit').waitFor();
+          await settle(400);
+          await id('order-confirm-submit').evaluate((button) => { button.click(); button.click(); });
+          await page.waitForFunction((end) => (window.fixture?.state ?? window.futuresFixture).requests.some((r) => r.path.endsWith(end)), endpoint);
+          await sheetGone();
+          await settle(400);
+          const placed = (await requests()).filter((r) => r.path.endsWith(endpoint));
+          assert.equal(placed.length, 1, `one order for repeated presses (${where})`);
+          for (const [field, wanted] of Object.entries(expected))
+            assert.equal(String(placed[0].body[field]), wanted, `${field} sent as typed (${where})`);
+          assert.ok(placed[0].body.idempotencyKey, `idempotency key (${where})`);
+          flows.push(where);
+        }
       }
       await page.close();
     }

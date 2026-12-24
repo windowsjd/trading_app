@@ -583,15 +583,18 @@ test('the four ratio chips stay one row while 100% fits a quarter, else two rows
   const wraps = () => flatten(row().props.style).flexWrap === 'wrap';
   const basis = () => [25, 50, 75, 100].map((percent) => flatten(h.node(`order-ratio-${percent}`).props.style).flexBasis ?? null);
   assert.equal(wraps(), false, 'one row before the first layout');
-  // 320dp beside the book at 1x: a 172 row, 38.5 a chip; "100%" needs 2.4em × 13 + 4 = 35.2.
+  // 320dp beside the book at 1x: a 172 row, 38.5 a chip; bold "100%" needs 2.95em × 13 = 38.4.
   await layout(172);
   assert.deepEqual([wraps(), basis()], [false, [null, null, null, null]]);
-  // 1.3x: 44.6 no longer fits 38.5, so two rows of two.
+  // 1.3x: 49.9 no longer fits 38.5, so two rows of two.
   h.dimensions = { ...h.dimensions, fontScale: 1.3 };
   await h.update();
   assert.deepEqual([wraps(), basis()], [true, ['40%', '40%', '40%', '40%']]);
-  // A wider row holds four again at the same scale (360dp: 197 → 44.75 a chip).
+  // 360dp at the same scale (197 → 44.75 a chip): the 49dp glyphs would stick out of one row.
   await layout(197);
+  assert.equal(wraps(), true);
+  // A wider row holds four again (430dp: 241 → 55.75 a chip).
+  await layout(241);
   assert.equal(wraps(), false);
   // The picks still size the order in the grid.
   h.dimensions = { ...h.dimensions, fontScale: 2 };

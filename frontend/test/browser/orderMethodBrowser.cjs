@@ -30,7 +30,9 @@ async function clipped(page) {
       const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
       if (!own || !visible(el) || ladder?.contains(el)) continue;
       const style = getComputedStyle(el);
-      if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
+      // Actually cut: a one-line header name that fits is fine.
+      if ((style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+        || (style.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1)) issues.push(`ellipsis: ${el.textContent.slice(0, 40)}`);
       if (el.scrollWidth > el.clientWidth + 1 && style.overflowX !== 'visible') issues.push(`width: ${el.textContent.slice(0, 40)}`);
       const rect = el.getBoundingClientRect();
       for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -76,7 +78,8 @@ async function run() {
   try {
     const quick = process.env.ORDER_METHOD_QUICK === '1';
     const combos = [];
-    for (const width of [320, 360, 390, 430]) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 1.5, 2]) combos.push([width, appearance, fontScale]);
+    // `ORDER_METHOD_WIDTHS=320,390` splits the full run into parts that can run side by side.
+    for (const width of (process.env.ORDER_METHOD_WIDTHS ?? '320,360,390,430').split(',').map(Number)) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 1.5, 2]) combos.push([width, appearance, fontScale]);
     for (const [width, appearance, fontScale] of quick ? [[360, 'light', 1], [320, 'dark', 2]] : combos) {
       const page = await browser.newPage({ viewport: { width, height: 760 } });
       await page.addInitScript(() => localStorage.setItem('trading-app:appearance', 'system'));
@@ -231,25 +234,40 @@ async function run() {
       await page.getByTestId('order-quantity-input').fill('2');
       await shot('krx-loc');
 
-      // 4. KRX SELL: market plus the server-gated 조건주문 and LOC rows; no new
-      // 지정가 (2026-11-05) and no 손절가/익절가 row (it lives on the holding card).
+      // 4. KRX SELL: market plus the server-gated 지정가 (stocks again since 2026-11-07),
+      // 조건주문 and LOC rows; no 손절가/익절가 row (it lives on the holding card).
+      // While limits are registered but not matched, 지정가 is shown and cannot be chosen.
       await go('krx=1&asset=SAMSUNG&longName=1');
       await page.getByTestId('asset-detail-sell-button').click();
       await defaultField();
       await field().click();
       await row('loc').waitFor();
-      assert.equal(await row('limit').count(), 0, `no new SELL limit (${tag})`);
+      const limitUnavailable = async (what) => {
+        assert.equal(await page.getByTestId('order-method-limit-badge').innerText(), '이용 불가', `${what} is unavailable (${tag})`);
+        assert.equal(await row('limit').getAttribute('aria-disabled'), 'true', `${what} cannot be chosen (${tag})`);
+        assert.ok((await row('limit').innerText()).includes('자동 체결되지 않아'), `${what} says why (${tag})`);
+      };
+      await limitUnavailable('an unmatched SELL limit');
       assert.equal(await row('protection').count(), 0, 'no 손절가/익절가 주문방식');
       await shot('krx-sell-sheet');
-      await sheetReachable(['market', 'conditional', 'loc']);
+      await sheetReachable(['market', 'limit', 'conditional', 'loc']);
       await page.getByTestId('order-method-sheet-close').click();
 
-      // 4a. Limits registered AND matched still add no SELL 지정가 row.
+      // 4a. Limits registered AND matched: a stock SELL picks 지정가 and gets its price field.
       await go('krx=1&asset=SAMSUNG&longName=1&limitSell=enabled&stock=1&holding=10&reserved=4');
       await page.getByTestId('asset-detail-sell-button').click();
       await field().click();
       await row('loc').waitFor();
-      assert.equal(await row('limit').count(), 0, `no SELL limit with matching on (${tag})`);
+      assert.equal(await page.getByTestId('order-method-limit-badge').count(), 0, `the SELL limit is available with matching on (${tag})`);
+      await row('limit').click();
+      await page.getByTestId('order-limit-price-input').waitFor();
+      assert.equal(await page.getByTestId('order-type-select-value').innerText(), '지정가', `SELL limit chosen (${tag})`);
+      // 4a'. Crypto Spot has no SELL limit even with matching on.
+      await go('asset=SUI&limitSell=enabled&holding=10');
+      await page.getByTestId('asset-detail-sell-button').click();
+      await field().click();
+      await row('conditional').waitFor();
+      assert.equal(await row('limit').count(), 0, `no crypto SELL limit (${tag})`);
       await page.getByTestId('order-method-sheet-close').click();
 
       // 4b'. KRX closed: a conditional BUY takes a chosen 이상/이하 (none preselected);
@@ -259,8 +277,14 @@ async function run() {
       await field().click();
       await row('conditional').click();
       await page.getByTestId('conditional-buy-form').waitFor();
+      // The off-session note is read behind the price's ⓘ (2026-12-24); the form says to choose a direction.
+      await page.getByTestId('conditional-trigger-price-info').click();
+      await page.getByTestId('conditional-off-session-notice').waitFor();
       assert.equal(await page.getByTestId('conditional-off-session-notice').innerText(),
         '정규장 외 시간입니다. 감시 방향을 선택하면 조건주문을 등록할 수 있으며, 다음 정규장부터 감시합니다.', `off-session notice (${tag})`);
+      await shot('krx-closed-conditional-notice');
+      await page.getByTestId('conditional-trigger-price-info-sheet-close').click();
+      await page.waitForFunction(() => !document.querySelector('[data-testid="conditional-trigger-price-info-sheet"]'));
       for (const condition of ['at_or_above', 'at_or_below'])
         assert.equal(await page.getByTestId(`conditional-trigger-${condition}`).getAttribute('aria-checked'), 'false', `${condition} not preselected (${tag})`);
       await page.getByTestId('conditional-trigger-price').fill('72000');
@@ -334,23 +358,22 @@ async function run() {
         await row(method).waitFor();
         assert.equal(await page.getByTestId(`order-method-${method}-badge`).count(), 0, `US sell ${method} available (${tag})`);
       }
-      assert.equal(await row('limit').count(), 0, `no US sell limit (${tag})`);
+      await limitUnavailable('an unmatched US SELL limit');
       await shot('us-sell-sheet');
       await page.getByTestId('order-method-sheet-close').click();
 
-      // 5. 통합 대기목록 (2026-11-05; the per-kind tabs are gone): every kind in one list,
-      // oldest registration first, each card with its kind's badge and side.
+      // 5. 통합 대기목록 (2026-11-05; the per-kind tabs are gone): the order screen's 대기
+      // lists every Spot kind in one list (Futures ones live on the futures screen, 2026-12-24), oldest registration first, each card with its kind's badge and side.
       const cards = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="pending-item-"]')]
         .map((el) => el.getAttribute('data-testid')).filter((id) => document.querySelector(`[data-testid="${id}-registered"]`)));
       const asked = async (id) => (await page.getByTestId(`${id}-confirm`).innerText()).split('\n')[0].trim();
       const sent = (suffix) => page.evaluate((end) => window.fixture.state.requests.filter((r) => r.path.endsWith(end))
         .map((r) => ({ path: r.path, body: r.body ?? null })), suffix);
       await go('krx=1&asset=SAMSUNG&stock=1&holding=10&longName=1&pendingMix=1&conditional=enabled&sell=enabled');
-      await page.getByTestId('holdings-filter-pending').click();
+      await page.getByTestId('order-tab-pending').click();
       await page.getByTestId('pending-count').waitFor();
-      // [card, badge, side line, 설정 취소 question] in registration order (09:00–09:06 KST).
+      // [card, badge, side line, 설정 취소 question] in registration order (09:01–09:06 KST).
       const mix = [
-        ['futures_limit-mix-fl', '선물 지정가', '롱 진입 · 격리 5x', '선물 지정가 진입 주문을 취소할까요?'],
         ['spot_limit-mix-sell-limit', '지정가', '매도', '지정가 매도 주문을 취소할까요?'],
         ['conditional_buy-mix-cb', '조건주문', '매수', '조건부 매수 설정을 취소할까요?'],
         ['spot_take_profit-mix-tp', '익절가/손절가', '매도 · 익절가', '익절가 매도 설정을 취소할까요?'],
@@ -367,7 +390,7 @@ async function run() {
       assert.equal(await page.getByTestId('pending-item-spot_limit-mix-buy-limit').innerText().then((text) => text.includes('예약 금액')), false, `no 예약 금액 (${tag})`);
       for (const [index, [key, badge, side]] of mix.entries()) {
         assert.equal((await page.getByTestId(`pending-item-${key}-type`).innerText()).trim(), badge, `${key} badge (${tag})`);
-        assert.equal(await page.getByTestId(`pending-item-${key}-registered`).innerText(), `등록 2026-11-05 09:0${index}`, `${key} time (${tag})`);
+        assert.equal(await page.getByTestId(`pending-item-${key}-registered`).innerText(), `등록 2026-11-05 09:0${index + 1}`, `${key} time (${tag})`);
         assert.ok((await page.getByTestId(`pending-item-${key}`).innerText()).includes(side), `${key} side (${tag})`);
       }
       // Spot SELL settings read 매도 기준가; the BUY watch keeps 감시가격.
@@ -446,7 +469,7 @@ async function run() {
       // order_pending say why they cannot change; order_pending cancels the order it
       // placed), ended ones are only in 종료 이력.
       await go('asset=SUI&conditional=enabled&conditionalRows=1&longName=1');
-      await page.getByTestId('holdings-filter-pending').click();
+      await page.getByTestId('order-tab-pending').click();
       const watch = (s) => `pending-item-conditional_buy-cb-${s}`;
       for (const s of ['watching', 'triggered', 'order_pending']) await page.getByTestId(watch(s)).waitFor();
       for (const s of ['filled', 'failed', 'canceled', 'order_canceled', 'order_rejected'])
@@ -464,7 +487,7 @@ async function run() {
       // the one history has no further pages); a cancel that lost its race shows
       // reviewed copy, never the server's raw text.
       await go('asset=SUI&conditional=enabled&conditionalRows=many&longName=1&conditionalCancel=fail');
-      await page.getByTestId('holdings-filter-pending').click();
+      await page.getByTestId('order-tab-pending').click();
       for (const s of ['order_pending', 'triggered', 'watching']) await page.getByTestId(`pending-item-conditional_buy-old-${s}`).waitFor();
       assert.equal(await page.getByTestId('pending-count').innerText(), '대기 3건', `old open rows listed (${tag})`);
       await page.getByTestId('pending-history-toggle').scrollIntoViewIfNeeded();

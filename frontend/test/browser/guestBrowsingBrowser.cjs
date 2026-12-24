@@ -208,7 +208,7 @@ async function run() {
           // The contracts' market data: list → detail (Last, won, chart) → sign-in sheet.
           await page.getByTestId('futures-market-btc').waitFor();
           await check(context, 'market-futures');
-          await page.getByTestId('futures-market-btc').click();
+          await page.getByTestId('futures-market-btc').click({ position: { x: 24, y: 24 } });
           await page.getByTestId('futures-detail-screen').waitFor();
           assert.equal(await page.getByTestId('futures-detail-primary-price').innerText(), '$102');
           assert.equal(await page.getByTestId('futures-detail-unbound').count(), 0);

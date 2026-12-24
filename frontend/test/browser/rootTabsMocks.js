@@ -1,4 +1,4 @@
-import { futuresCandlesFixture } from '../futuresFixtures.cjs';
+import { futuresCandlesFixture, futuresFixture } from '../futuresFixtures.cjs';
 import { recordDetail, recordEquity } from '../recordFixtures';
 import cryptoContract from '../../../backend/src/assets/fixtures/binance-crypto-hot-contract.json';
 // The production screens, query observers and API mappers run unchanged.
@@ -18,7 +18,19 @@ const pagination = (offset, limit, total) => ({
 const tickerSnapshot = { tickersByAssetId: new Map(), staleAssetIds: new Set(), showReconnectBanner: false };
 export const useMarketTickers = () => tickerSnapshot;
 
+// The member's stars, set to a state as the server does (PUT/DELETE); spot and contracts apart.
+const stars = { assets: new Set(), futures: new Set() };
+transport.favoriteRequests = [];
+async function setStar(method, path) {
+  transport.favoriteRequests.push(`${method} ${path}`);
+  const [, kind, id] = /^\/market-favorites\/(assets|futures)\/(.+)$/.exec(path);
+  stars[kind][method === 'PUT' ? 'add' : 'delete'](decodeURIComponent(id));
+  return response({ favorited: method === 'PUT' });
+}
+
 export const apiClient = {
+  put: (path) => setStar('PUT', path),
+  delete: (path) => setStar('DELETE', path),
   async post(path, body) {
     if (path.endsWith('/wallet-transfers/quote')) {
       transport.postRequests ??= []; transport.postRequests.push({ path, body });
@@ -54,6 +66,7 @@ export const apiClient = {
   async get(path, config) {
     // Contract chart at the requested 봉 시간 (market data, not account-scoped).
     if (path.startsWith('/futures/instruments/') && path.includes('/candles')) return { data: { success: true, data: futuresCandlesFixture(decodeURIComponent(path.split('/')[3]), Date.now(), new URLSearchParams(path.split('?')[1] ?? '').get('interval') ?? '4h') } };
+    if (path.endsWith('/futures/instruments')) return response(futuresFixture(path.split('/')[2], { futuresOnly: true }).catalog);
     if (path.endsWith('/futures/positions')) {
       transport.requests.push(path);
       const accountId = path.split('/')[2];
@@ -65,7 +78,7 @@ export const apiClient = {
     const url = new URL(path, 'https://fixture.invalid');
     const offset = Number(url.searchParams.get('offset') ?? 0);
     const limit = Number(url.searchParams.get('limit') ?? 20);
-    if (url.pathname === '/market-favorites') return response({ assetIds: [], futuresInstrumentIds: [] });
+    if (url.pathname === '/market-favorites') return response({ assetIds: [...stars.assets], futuresInstrumentIds: [...stars.futures] });
     if (url.pathname === '/assets') {
       transport.requests.push(path);
       if (params.has('cryptoContract') && url.searchParams.get('assetType') === 'crypto') {
@@ -73,12 +86,17 @@ export const apiClient = {
           pagination: pagination(offset, limit, cryptoContract.assets.length),
           assets: cryptoContract.assets.slice(offset, offset + limit) });
       }
-      const page = pagination(offset, limit, 44);
-      return response({ sortSnapshot: url.searchParams.get('sortSnapshot') ?? `fixture-${url.searchParams.get('sortBy')}-${url.searchParams.get('sortOrder')}-${url.searchParams.get('assetType')}`, pagination: page, assets: Array.from({ length: page.returned }, (_, i) => ({
-        id: `asset-${offset + i}`, assetType: url.searchParams.get('assetType') ?? 'domestic_stock',
-        symbol: '005930', name: long ? '대한민국 미래산업 우량주 투자기업 우선주' : '삼성전자',
+      const name = long ? '대한민국 미래산업 우량주 투자기업 우선주' : '삼성전자';
+      const search = (url.searchParams.get('search') ?? '').toLowerCase();
+      // The server narrows by search and favorites before it pages.
+      const listed = Array.from({ length: 44 }, (_, i) => i)
+        .filter((i) => (!search || `005930 ${name}`.toLowerCase().includes(search))
+          && (url.searchParams.get('favoritesOnly') !== 'true' || stars.assets.has(`asset-${i}`)));
+      return response({ sortSnapshot: url.searchParams.get('sortSnapshot') ?? `fixture-${url.searchParams.get('sortBy')}-${url.searchParams.get('sortOrder')}-${url.searchParams.get('assetType')}`, pagination: pagination(offset, limit, listed.length), assets: listed.slice(offset, offset + limit).map((i) => ({
+        id: `asset-${i}`, assetType: url.searchParams.get('assetType') ?? 'domestic_stock',
+        symbol: '005930', name,
         market: 'KRX', priceCurrency: 'KRW', settlementCurrency: 'KRW',
-        turnover: String(1000000 - offset - i), turnoverPeriod: url.searchParams.get('assetType') === 'crypto' ? 'rolling_24h' : 'session',
+        turnover: String(1000000 - i), turnoverPeriod: url.searchParams.get('assetType') === 'crypto' ? 'rolling_24h' : 'session',
         isActive: true, marketStatus: url.searchParams.get('assetType') === 'crypto' ? 'always_open' : params.get('session') ?? 'open',
         tradable: params.get('session') !== 'closed', tradeBlockedReason: params.get('session') === 'closed' ? 'MARKET_CLOSED' : null,
         price: { state: 'available', currentPrice: params.has('hugePrice') ? '1234567890123456' : '70000', priceCurrency: 'KRW', changeRate: ['1.25', '-3.52', '0', null][i % 4] },

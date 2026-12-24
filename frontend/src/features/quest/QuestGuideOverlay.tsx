@@ -60,6 +60,14 @@ const HOLE_RADIUS = 14;
 const CARD_CHROME = 40;
 /** Gap between the quest label/title block and the instruction. */
 const TEXT_GAP = 6;
+/**
+ * Scrolls the screen to a target of its content; the fixed chrome is always in
+ * sight. Decided by which target it is, never by where it lies: content
+ * scrolled out above the viewport lies under the fixed header too.
+ */
+function revealScrolling(screen: QuestGuideScreen, id: QuestGuideTargetId) {
+  if (!CHROME_TARGETS.has(id)) revealQuestGuideTarget(screen, id);
+}
 /** Text the card shows at least before it scrolls: about two lines. */
 const MIN_TEXT_HEIGHT = 48;
 /** The bottom tab bar's height, grown with larger text as MainTabs does. */
@@ -180,7 +188,7 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
   const requestRoom = useCallback(() => {
     if (!layerKey || !screen || !firstTarget || roomRequested.current.has(layerKey)) return false;
     roomRequested.current.add(layerKey);
-    revealQuestGuideTarget(screen, topTarget.current ?? firstTarget);
+    revealScrolling(screen, topTarget.current ?? firstTarget);
     return true;
   }, [layerKey, screen, firstTarget]);
   const anchor = view.kind === 'spotlight' ? view.anchor : null;
@@ -251,7 +259,7 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
           // Let the screen scroll its own content once, then measure again.
           revealed = true;
           last = null;
-          revealQuestGuideTarget(screen, targets[top]);
+          revealScrolling(screen, targets[top]);
           return false;
         }
         const visible = unionRects([seen, ...seenPinned].filter((rect): rect is GuideRect => !!rect));

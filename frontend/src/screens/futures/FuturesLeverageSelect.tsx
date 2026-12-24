@@ -32,6 +32,7 @@ export default function FuturesLeverageSelect({
   onChange,
   marginMode,
   onMarginModeChange,
+  onTriggerLabelWidth,
   marginNotice = null,
   disabled,
   busy = false,
@@ -60,6 +61,8 @@ export default function FuturesLeverageSelect({
   /** The entry's margin mode, switched in the same sheet. */
   marginMode: MarginMode;
   onMarginModeChange: (mode: MarginMode) => void;
+  /** The trigger label's one-line width in the device's own font: whether it fits beside 주문방식. */
+  onTriggerLabelWidth: (width: number) => void;
   /** Why the chosen mode cannot add to the held position (shown in the sheet). */
   marginNotice?: string | null;
 }) {
@@ -78,13 +81,23 @@ export default function FuturesLeverageSelect({
         onPress={() => onSheetChange('list')}
         style={[styles.field, orderChipStyle(tones, false), (disabled || busy) && styles.disabled]}
       >
-        <Text style={styles.fieldValue} numberOfLines={1}>
+        {/* Never an ellipsis: a cut `10…` would misstate the leverage. Too wide, it wraps at its spaces. */}
+        <Text style={styles.fieldValue}>
           <Text testID="futures-margin-value">{modeLabel}</Text>
           <Text style={styles.separator}>{' · '}</Text>
           <Text testID="futures-leverage-value">{leverage}x</Text>
         </Text>
         <Text style={styles.chevron} accessible={false}>▾</Text>
       </ActionPressable>
+      {/* Laid out on one line, never drawn or spoken (as OrderSideSegment measures its names). */}
+      <View testID="futures-trigger-measure" pointerEvents="none" accessible={false} accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants" aria-hidden style={styles.measureClip}>
+        <View style={styles.measureRow}>
+          <Text style={styles.fieldValue} onLayout={(event) => onTriggerLabelWidth(event.nativeEvent.layout.width)}>
+            {modeLabel}<Text style={styles.separator}>{' · '}</Text>{leverage}x
+          </Text>
+        </View>
+      </View>
       <SheetPortal>
         <InlineBottomSheet
           testID="futures-leverage-sheet"
@@ -278,6 +291,8 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   fieldValue: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '700', color: semantic.text, fontVariant: ['tabular-nums'] },
   separator: { fontWeight: '400', color: semantic.muted },
+  measureClip: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden' },
+  measureRow: { position: 'absolute', left: 0, top: 0, width: 2000, flexDirection: 'row', alignItems: 'flex-start' },
   marginBlock: { gap: 8, minWidth: 0, paddingBottom: 14 },
   blockGap: { marginBottom: 14 },
   chevron: { flexShrink: 0, fontSize: 12, lineHeight: 16, fontWeight: '600', color: semantic.secondary },

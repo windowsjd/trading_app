@@ -139,12 +139,10 @@ import {
   TradingHeader,
   TradingStatusFrame,
   TradingTabs,
-  revealOutside,
   useCompactTradingChrome,
   type FooterFigure,
 } from '../order/TradingFrame';
 import { useOrderTones } from '../order/orderTones';
-import { FIT_SLACK, fitsOneLine } from '../order/stockOrderSummary';
 
 export default function FuturesScreen(props: FuturesScreenProps) {
   const { accountId, instrumentId, direction } = props.route.params;
@@ -168,10 +166,13 @@ const FUTURES_TABS = [
  * no longer fit one line (at 1x font): they stack, never clip.
  */
 const TRIGGER_ROW_MIN_WIDTH = 200;
-// The margin trigger beside 주문방식: the row's gap, then the chip's padding,
-// label-chevron gap and the ▾ (FuturesLeverageSelect) around its label.
+// The margin trigger beside 주문방식: the row's gap, then the chip's border,
+// padding and label-chevron gap, and the ▾ (which grows with the font).
 const TRIGGER_ROW_GAP = 6;
-const TRIGGER_CHROME = 8 * 2 + 4 + 10;
+const TRIGGER_CHROME = 1 * 2 + 8 * 2 + 4;
+const TRIGGER_CHEVRON = 12;
+/** `격리 · 10x` at 14px bold before the device has measured it: the words, then each digit. */
+const estimateTriggerLabel = (leverage: string, fontScale: number) => (3.3 + 0.65 * leverage.length) * 14 * fontScale;
 /** Longer than the screen's 1 s re-render: it was not on screen meanwhile. */
 const MARK_WATCH_GAP_MS = 3000;
 
@@ -229,18 +230,14 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   };
   // The contract's book: shown by default, folded from the header.
   const [bookOpen, setBookOpen] = useState(true);
-  const chromeRef = useRef<View>(null);
-  const footerRef = useRef<View>(null);
   // Small phones and large fonts with the keyboard up: the price line and the
   // footer's figures step aside for the field being typed.
   const chrome = useCompactTradingChrome();
   const { revealView } = inputScroll;
   const revealList = listScroll.revealView;
   useEffect(() => {
-    // The guide scrolls the open tab's own list; the fixed header, tabs and
-    // footer never move, so their targets are not scrolled to.
-    registerQuestGuideReveal('futures', (node) => revealOutside(node, [chromeRef, footerRef],
-      (target) => (tabRef.current === 'order' ? revealView : revealList)(target, 'start')));
+    // The guide scrolls the open tab's own list (never for the fixed header, tabs and footer).
+    registerQuestGuideReveal('futures', (node) => (tabRef.current === 'order' ? revealView : revealList)(node, 'start'));
     return () => { registerQuestGuideReveal('futures', null); };
   }, [revealView, revealList]);
   const goBack = () => {
@@ -264,6 +261,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [leverageChoice, setLeverageChoice] = useState<string | null>(null);
   const [leverageSheet, setLeverageSheet] = useState<FuturesLeverageSheet>(null);
   const [controlsWidth, setControlsWidth] = useState(0);
+  const [triggerLabelWidth, setTriggerLabelWidth] = useState(0);
   // A flat side is an explicit target too. Never re-bind an open draft to a fill.
   const leverageTarget = useRef<{
     epoch: number;
@@ -1147,9 +1145,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   // `[격리 · 10x ▾] [주문 유형 ▾]` on one line wherever both fit (360dp and up
   // beside the book at 1x); stacked, never clipped, in a narrower column — also
   // when the margin trigger's own label (a held 100x) would not fit its half.
-  const triggerLabelWidth = Math.floor(((effectiveControlsWidth - TRIGGER_ROW_GAP) / 2 - TRIGGER_CHROME * Math.max(fontScale, 1)) * FIT_SLACK);
+  const triggerLabelRoom = (effectiveControlsWidth - TRIGGER_ROW_GAP) / 2 - TRIGGER_CHROME - TRIGGER_CHEVRON * fontScale;
   const stackedTriggers = effectiveControlsWidth / fontScale < TRIGGER_ROW_MIN_WIDTH
-    || !fitsOneLine(`${marginMode === 'cross' ? '교차' : '격리'} · ${leverage}x`, triggerLabelWidth, fontScale, 14);
+    || (triggerLabelWidth || estimateTriggerLabel(leverage, fontScale)) > triggerLabelRoom;
   const lastText = instrument && referenceFresh ? price(reference, instrument) : "시세 확인 불가";
   // 전일대비 on the detail's policy: the fresh Futures Last against this
   // contract's settled previous UTC day close (unknown reads `전일대비 -`).
@@ -1186,7 +1184,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const listPadding = { paddingBottom: insets.bottom + 32 };
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
-      <View ref={chromeRef} collapsable={false} onLayout={chrome.onTopLayout}>
+      <View onLayout={chrome.onTopLayout}>
         <TradingHeader
           compact={chrome.compact}
           onBack={goBack}
@@ -1353,6 +1351,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                               onDraftChange={() => { if (leverageError) setLeverageError(null); }}
                               sheet={locked && !leverageMutation.isPending ? null : leverageSheet}
                               onSheetChange={handleLeverageSheetChange}
+                              onTriggerLabelWidth={setTriggerLabelWidth}
                               onChange={applyLeverage}
                             />
                           </View>
@@ -1559,7 +1558,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
             </View>
           ) : null}
         </View>
-        {tab === 'order' ? <FuturesFooter footerRef={footerRef} compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
+        {tab === 'order' ? <FuturesFooter compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
       </KeyboardAvoidingView>
       {method === 'market' ? (
         <OrderConfirmSheet
@@ -1641,14 +1640,13 @@ function FuturesLimitPriceField({ value, disabled, onChange, onInputFocus, onInp
 }
 
 /** The sticky footer: drawn when the form fills it (not while it loads or fails). */
-function FuturesFooter({ footerRef, compact, onLayout }: {
-  footerRef: React.RefObject<View | null>;
+function FuturesFooter({ compact, onLayout }: {
   compact: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const filled = useOrderAsideFilled('footer');
   return filled ? (
-    <TradingFooter footerRef={footerRef} testID="futures-footer" compact={compact} onLayout={onLayout}>
+    <TradingFooter testID="futures-footer" compact={compact} onLayout={onLayout}>
       <OrderAsideSlot name="footer" />
     </TradingFooter>
   ) : null;
@@ -1707,7 +1705,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24, gap: 12 },
   list: { paddingHorizontal: 16, paddingTop: 4, gap: 0 },
   caption: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minWidth: 0 },
-  captionText: { fontSize: 12, lineHeight: 17, color: semantic.muted, flexShrink: 1 },
+  captionText: { fontSize: 12, lineHeight: 17, color: semantic.muted, flexShrink: 1, minWidth: 0 },
   badge: { fontSize: 11, lineHeight: 15, color: semantic.secondary, paddingHorizontal: 6, paddingVertical: 1, backgroundColor: semantic.raised, borderRadius: 4, overflow: 'hidden' },
   tradingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minWidth: 0 },
   bookColumn: { flex: 38, minWidth: 0, overflow: 'hidden' },

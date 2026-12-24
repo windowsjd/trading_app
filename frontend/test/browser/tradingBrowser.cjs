@@ -131,10 +131,15 @@ async function run() {
       'order-ratio-75',
       'order-ratio-100',
       'order-execute-submit',
-      'holdings-filter-all',
-      'holdings-filter-current',
+      'order-tab-order',
+      'order-tab-holdings',
+      'order-tab-pending',
     ];
-    for (const appearance of ['light', 'dark']) for (const width of [320, 360, 390, 430])
+    // `TRADING_BROWSER_PART=layouts|flows` and `TRADING_BROWSER_WIDTHS=320,390` split the run
+    // into parts that can run side by side (each with its own TRADING_BROWSER_OUTPUT).
+    const part = process.env.TRADING_BROWSER_PART;
+    const layoutWidths = part === 'flows' ? [] : (process.env.TRADING_BROWSER_WIDTHS ?? '320,360,390,430').split(',').map(Number);
+    for (const appearance of ['light', 'dark']) for (const width of layoutWidths)
       for (const fontScale of [1, 1.5, 2]) for (const empty of [false, true]) {
         const height = empty ? 568 : 844;
         await page.setViewportSize({ width, height });
@@ -148,8 +153,13 @@ async function run() {
         const clipped = await id('asset-name-selector').evaluate(el => {
           const box = el.getBoundingClientRect();
           const text = el.querySelector('[data-testid="asset-detail-name"]');
-          const range = document.createRange(); range.selectNodeContents(text);
-          return [...range.getClientRects()].filter(r => r.width && (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1)).length;
+          // Letters only: a line's trailing space hangs past the box and draws nothing.
+          const range = document.createRange(), node = text.firstChild;
+          const rects = [...node.data.matchAll(/\S/gu)].flatMap((letter) => {
+            range.setStart(node, letter.index); range.setEnd(node, letter.index + letter[0].length);
+            return [...range.getClientRects()];
+          });
+          return rects.filter(r => r.width && (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1)).length;
         });
         assert.equal(clipped, 0, 'complete long asset name remains inside its selector');
         await id('asset-timeframe-selector').scrollIntoViewIfNeeded();
@@ -159,14 +169,14 @@ async function run() {
         assert.ok(Math.abs(after.y - footer.y) <= 1, 'actions stay fixed while content scrolls');
         if (fontScale === 1 && !empty) await page.screenshot({ path: path.join(out, `asset-bottom-${appearance}-${width}.png`) });
         await id('asset-name-selector').click();
-        await page.getByPlaceholder('종목명 또는 심볼 검색').fill('BTC');
-        await page.getByText('Bitcoin', { exact: true }).first().click();
+        await id('order-asset-search-input').fill('BTC');
+        await id('market-item-BTC').click();
         await id('asset-name-selector').waitFor();
         await page.waitForFunction(() => document.querySelector('[data-testid="asset-detail-name"]')?.textContent === 'Bitcoin');
         records.push({ kind: 'detail-bottom-selector', appearance, width, fontScale, empty, height });
       }
     await page.emulateMedia({ colorScheme: 'light' });
-    for (const width of [320, 360, 390, 430])
+    for (const width of layoutWidths)
       for (const fontScale of [1, 1.5])
         for (const asset of ['BTC', 'BNB', 'PEPE', 'SUI', '币安人生']) {
           await page.setViewportSize({ width, height: 844 });
@@ -184,7 +194,7 @@ async function run() {
             /실시간 연결 복구|실시간 시세 최신성/,
           );
           assert.match(
-            await id('asset-pair-header').innerText(),
+            await id('asset-change-pair').innerText(),
             new RegExp(asset + ' / USD'),
           );
           for (const name of controls) {
@@ -208,14 +218,9 @@ async function run() {
               name + ' clipped at ' + width + '/' + fontScale,
             );
           }
-          const filter = await id('holdings-filter-all').boundingBox();
-          assert.ok(filter.width < width / 2, 'compact filter');
+          const tab = await id('order-tab-holdings').boundingBox();
+          assert.ok(tab.width < width / 2, 'three tabs share the row');
           await pick('limit');
-          await id('order-ratio-25').click();
-          assert.match(
-            await page.locator('body').innerText(),
-            /매수 금액 비율/,
-          );
           await id('order-limit-price-input').fill('100');
           await id('order-ratio-25').click();
           assert.ok(Number(await id('order-quantity-input').inputValue()) > 0);
@@ -226,7 +231,12 @@ async function run() {
           assert.equal(await id('order-quote-submit').count(), 0);
           assert.equal(await id('order-execute-submit').innerText(), '매도');
           await id('order-ratio-100').click();
-          assert.equal(await id('order-quantity-input').inputValue(), '4');
+          // A crypto market SELL is typed as an amount; 100% is the whole holding's worth.
+          // Four PEPE are worth less than the smallest order amount: the form says so and fills nothing.
+          if (asset === 'PEPE') {
+            assert.equal(await id('order-quantity-input').inputValue(), '');
+            assert.match(await page.locator('body').innerText(), /계산된 매도 금액이 너무 작습니다/);
+          } else assert.ok(Number(await id('order-quantity-input').inputValue()) > 0);
           if (asset === 'SUI')
             await page.screenshot({
               path: path.join(out, `detail-${width}-${fontScale}.png`),
@@ -234,6 +244,11 @@ async function run() {
             });
           records.push({ kind: 'layout', width, fontScale, asset });
         }
+    if (part === 'layouts') {
+      assert.deepEqual(errors, []);
+      console.log('BROWSER_LAYOUTS_PASSED', records.length);
+      return;
+    }
     for (const role of ['user', 'operator', 'admin', 'unknown', 'error']) {
       await open('screen=order&role=' + role);
       await id('inline-order-panel').waitFor();
@@ -261,10 +276,7 @@ async function run() {
         const boxes = await Promise.all(
           [25, 50, 75, 100].map((p) => id('order-ratio-' + p).boundingBox()),
         );
-        for (const box of [
-          ...boxes,
-          await id('order-quantity-slider').boundingBox(),
-        ]) {
+        for (const box of boxes) {
           assert.ok(
             box.x >= column.x - 1 &&
               box.x + box.width <= column.x + column.width + 1,
@@ -277,63 +289,49 @@ async function run() {
             1,
             'compact presets occupy one row',
           );
-        await id('order-ratio-50').click();
-        assert.equal(await id('order-quantity-slider').inputValue(), '50');
-        assert.equal(await id('order-quantity-input').inputValue(), '2');
-        assert.equal(
-          await id('order-ratio-50').evaluate(
-            (el) => getComputedStyle(el).backgroundColor,
-          ),
-          'rgb(32, 42, 53)',
-        );
-        await id('order-quantity-slider').focus();
-        await page.keyboard.press('ArrowRight');
-        assert.equal(await id('order-quantity-input').inputValue(), '2.04');
-        assert.equal(
-          await id('order-ratio-50').getAttribute('aria-pressed'),
-          'false',
-        );
-        await page.keyboard.press('End');
-        assert.equal(await id('order-quantity-input').inputValue(), '4');
-        await page.keyboard.press('Home');
-        assert.equal(await id('order-quantity-input').inputValue(), '');
-        const bar = await id('order-quantity-slider').boundingBox();
-        await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
-        assert.equal(await id('order-quantity-input').inputValue(), '2');
-        await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(bar.x + bar.width + 20, bar.y + bar.height / 2, {
-          steps: 4,
-        });
-        assert.equal(
-          await id('order-quantity-input').inputValue(),
-          '4',
-          'quantity changes during drag',
-        );
-        await page.mouse.move(bar.x - 20, bar.y + bar.height / 2, { steps: 4 });
-        await page.mouse.up();
-        assert.equal(await id('order-quantity-input').inputValue(), '');
+        // Four chips and the − / + beside the field size the order (2026-12-24; no slider).
+        // A crypto SELL is an amount: each pick is that share of the holding's worth.
+        const typed = async () => Number(await id('order-quantity-input').inputValue());
+        const pressed = async () => {
+          const on = [];
+          for (const p of [25, 50, 75, 100])
+            if ((await id('order-ratio-' + p).getAttribute('aria-pressed')) === 'true') on.push(p);
+          return on;
+        };
+        const chipColor = (p) => id('order-ratio-' + p).evaluate((el) => getComputedStyle(el).backgroundColor);
+        const amounts = {};
+        for (const p of [25, 50, 75, 100]) {
+          await id('order-ratio-' + p).click();
+          amounts[p] = await typed();
+          assert.deepEqual(await pressed(), [p], 'only the pressed chip is chosen');
+        }
+        // BNB 763.79 USD, 4 held.
+        assert.ok(Math.abs(amounts[100] - 4 * 763.79) < 1, 'all of the holding: ' + amounts[100]);
+        for (const p of [25, 50, 75])
+          assert.ok(Math.abs(amounts[p] - (amounts[100] * p) / 100) < 0.05, `${p}% of it: ${amounts[p]}`);
+        assert.notEqual(await chipColor(100), await chipColor(50), 'the chosen chip is told by its color');
         await id('order-quantity-input').fill('1.48');
-        assert.equal(await id('order-quantity-slider').inputValue(), '37');
-        for (const p of [25, 50, 75, 100])
-          assert.equal(
-            await id('order-ratio-' + p).getAttribute('aria-pressed'),
-            'false',
-          );
+        assert.deepEqual(await pressed(), [], 'typing drops the chosen chip');
+        await id('order-quantity-input-increase').click();
+        const increased = await typed();
+        assert.ok(increased > 1.48, '+ raises the amount');
+        await id('order-quantity-input-decrease').click();
+        assert.ok((await typed()) < increased, '− lowers the amount');
         await id('order-ratio-75').click();
         if (width === 320)
           await page.screenshot({
             path: path.join(out, `quantity-${width}-${fontScale}.png`),
             fullPage: true,
           });
-        records.push({ kind: 'quantity-slider', width, fontScale });
+        records.push({ kind: 'quantity-chips', width, fontScale });
       }
     for (const asset of ['BTC', 'BNB', 'PEPE', 'SUI', '币安人生'])
       for (const side of ['buy', 'sell'])
         for (const type of ['market', 'limit']) {
-          // A new sell limit is not offered any more.
+          // Crypto Spot offers no new sell limit.
           if (side === 'sell' && type === 'limit') continue;
-          await open('screen=order&asset=' + encodeURIComponent(asset));
+          // Enough of the coin to sell $1 of it, whatever its price.
+          await open('screen=order&holding=2000000&asset=' + encodeURIComponent(asset));
           await id('inline-order-panel').waitFor();
           if (side === 'sell') await id('asset-detail-sell-button').click();
           await pick(type);
@@ -368,19 +366,22 @@ async function run() {
       records.push({ kind: 'asset-chart', asset });
     }
     await open('screen=market');
-    await page.getByText('币安人生', { exact: true }).first().click();
+    await id('market-tab-crypto').click();
+    await id('market-item-币安人生').click();
     await id('asset-detail-open-buy-order').click();
     await id('asset-pair-header').waitFor();
     assert.match(await id('asset-pair-header').innerText(), /币安人生/);
     records.push({ kind: 'han-market-detail' });
     await open('screen=search');
-    await page.getByPlaceholder('종목명 또는 심볼 검색').fill('币安人生');
-    // The search starts in the market on screen (국내 주식); this is a coin.
-    await id('market-search-scope-all').click();
-    await page.getByText('币安人生', { exact: true }).first().click();
+    // A search covers the market on screen (국내 주식 first); this is a coin.
+    await id('market-tab-crypto').click();
+    await id('market-search-input').fill('币安人生');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid^="market-item-"]').length > 0
+      && !document.querySelector('[data-testid="market-item-BTC"]'));
+    await id('market-item-币安人生').click();
     await id('asset-detail-open-buy-order').click();
     await id('asset-pair-header').waitFor();
-    assert.match(await id('asset-pair-header').innerText(), /币安人生 \/ USD/);
+    assert.match(await id('asset-change-pair').innerText(), /币安人生 \/ USD/);
     assert.ok(
       (await page.evaluate(() => window.fixture.state.reads)).some((p) =>
         p.includes('%E5%B8%81'),
@@ -452,7 +453,9 @@ async function run() {
             ? 'pointercancel'
             : terminal === 'capture'
               ? 'lostpointercapture'
-              : 'pointerleave',
+              // Out of the window: no element is entered. (Crossing the chart's own
+              // edge keeps a captured drag, 2026-11-13.)
+              : 'pointerout',
           { pointerId: 1, bubbles: true },
         );
       await pause();

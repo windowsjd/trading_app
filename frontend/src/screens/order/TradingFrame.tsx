@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { Text, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type View as ViewType, type ViewStyle } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from '../../theme/safeArea';
 import { useKeyboardCover } from '../../hooks/useKeyboardCover';
 import ActionPressable from '../../components/common/ActionPressable';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
-import type { QuestGuideMeasurable } from '../../features/quest/questGuideBridge';
 import { FIT_SLACK, fitFontSize, fitsOneLine } from './stockOrderSummary';
 import { useOrderTones } from './orderTones';
 
@@ -45,8 +44,12 @@ export function useCompactTradingChrome() {
   const keyboard = useKeyboardCover(true, insets.bottom);
   const [full, setFull] = useState({ top: 0, footer: 0 });
   const compact = full.top > 0 && height - keyboard - full.top - full.footer < MIN_BODY * Math.max(1, fontScale);
+  // The latest render's answer: a measurement that arrives late (React Native
+  // Web reads it a task later) may already be of the compact layout.
+  const compactRef = useRef(compact);
+  compactRef.current = compact;
   const measure = (part: 'top' | 'footer') => (event: LayoutChangeEvent) => {
-    if (compact) return;
+    if (compactRef.current) return;
     const next = Math.ceil(event.nativeEvent.layout.height);
     setFull((previous) => (previous[part] === next ? previous : { ...previous, [part]: next }));
   };
@@ -176,30 +179,6 @@ export function TradingStatusFrame({ onBack, title, children }: { onBack: () => 
   );
 }
 
-/**
- * Reveals a guide target unless it lies in one of the screen's fixed regions
- * (header, tabs, footer), which never scroll.
- */
-export function revealOutside(
-  node: QuestGuideMeasurable,
-  fixed: ReadonlyArray<React.RefObject<ViewType | null>>,
-  reveal: (node: QuestGuideMeasurable) => void,
-) {
-  node.measureInWindow((_x, y, _width, height) => {
-    const regions = fixed.map((ref) => ref.current).filter((region): region is ViewType => !!region);
-    let left = regions.length;
-    let inside = false;
-    if (!left) return reveal(node);
-    for (const region of regions) {
-      region.measureInWindow((_rx, top, _rw, regionHeight) => {
-        if (regionHeight > 0 && y >= top - 1 && y + height <= top + regionHeight + 1) inside = true;
-        left -= 1;
-        if (left === 0 && !inside) reveal(node);
-      });
-    }
-  });
-}
-
 /** A 40dp icon or text tool in the header's name row (44dp target with its slop). */
 export function HeaderTool({ testID, accessibilityLabel, accessibilityHint, selected, expanded, disabled = false, onPress, children }: {
   testID: string;
@@ -277,10 +256,9 @@ export function TradingTabs<Key extends string>({ tabs, value, onChange, testID 
  * what this order would take or return) and its one main button. It sits under
  * the scrolling form, above the bottom inset, at the full screen width.
  */
-export function TradingFooter({ children, testID = 'trading-footer', footerRef, compact = false, onLayout }: {
+export function TradingFooter({ children, testID = 'trading-footer', compact = false, onLayout }: {
   children: React.ReactNode;
   testID?: string;
-  footerRef?: React.Ref<ViewType>;
   /** No room (useCompactTradingChrome): only the button stays. */
   compact?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -288,7 +266,7 @@ export function TradingFooter({ children, testID = 'trading-footer', footerRef, 
   const insets = useSafeAreaInsets();
   const tones = useOrderTones();
   return (
-    <View ref={footerRef} collapsable={false} testID={testID} onLayout={onLayout}
+    <View testID={testID} onLayout={onLayout}
       style={[styles.footer, { borderTopColor: tones.divider, paddingBottom: Math.max(insets.bottom, 8) + 8 }]}>
       <CompactFooterContext.Provider value={compact}>{children}</CompactFooterContext.Provider>
     </View>

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyStackParamList } from '../../app/navigation/types';
@@ -14,28 +14,31 @@ import { getAdminReport, REPORT_STATE_LABEL, REPORT_TARGET_LABEL, REPORT_TEXT_ER
 import CTAButton from '../../components/common/CTAButton';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import WhaleLoader from '../../components/states/WhaleLoader';
-import { AdminReportGate, ReportChips, type ReportAccess } from './AdminReportParts';
+import { AdminReportGate, REPORT_READ_OPTIONS, ReportChips, useReportRevalidation, type ReportAccess } from './AdminReportParts';
 
 type Props = NativeStackScreenProps<MyStackParamList, 'AdminReport'>;
 
 /** 신고내역 관리 › one report: why it was filed, the reported text, and the target's other reports. */
-export default function AdminReportScreen({ route }: Props) {
-  return <AdminReportGate>{(access) => <ReportDetail access={access} reportId={route.params.reportId} />}</AdminReportGate>;
+export default function AdminReportScreen({ navigation, route }: Props) {
+  return <AdminReportGate>{(access) => <ReportDetail access={access} navigation={navigation} reportId={route.params.reportId} />}</AdminReportGate>;
 }
 
-function ReportDetail({ access, reportId }: { access: ReportAccess; reportId: string }) {
+function ReportDetail({ access, navigation, reportId }: { access: ReportAccess; navigation: Props['navigation']; reportId: string }) {
   const { userId, onReadError } = access;
   const query = useQuery({
     queryKey: QUERY_KEYS.adminReports.detail(userId, reportId),
     queryFn: ({ signal }) => getAdminReport(reportId, signal),
+    ...REPORT_READ_OPTIONS,
   });
   const { error, refetch } = query;
-  useEffect(() => onReadError(error), [error, onReadError]);
+  useReportRevalidation(navigation, query, onReadError);
   const refresh = usePullToRefresh([query]);
-  const failure = getApiErrorInfo(error).status === 404 ? '신고 내역을 찾을 수 없습니다.' : '신고 내역을 불러오지 못했습니다.';
+  // A report the server no longer has is not kept on screen either.
+  const missing = getApiErrorInfo(error).status === 404;
+  const failure = missing ? '신고 내역을 찾을 수 없습니다.' : '신고 내역을 불러오지 못했습니다.';
   return (
     <ScrollView testID="admin-report-screen" style={styles.screen} contentContainerStyle={styles.content} refreshControl={refresh.refreshControl}>
-      {query.data ? <ReportBody detail={query.data} /> : query.isError ? (
+      {query.data && !missing ? <ReportBody detail={query.data} /> : query.isError ? (
         <View style={styles.section}>
           <ErrorNotice testID="admin-report-error" error={error} style={styles.error} message={failure} />
           <CTAButton testID="admin-report-retry" variant="neutral" label="다시 시도" onPress={() => void refetch()} />

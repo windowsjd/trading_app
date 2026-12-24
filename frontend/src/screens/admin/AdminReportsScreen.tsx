@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyStackParamList } from '../../app/navigation/types';
@@ -14,7 +14,7 @@ import CTAButton from '../../components/common/CTAButton';
 import RowChevron from '../../components/common/RowChevron';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import WhaleLoader from '../../components/states/WhaleLoader';
-import { AdminReportGate, ReportChips, type ReportAccess } from './AdminReportParts';
+import { AdminReportGate, REPORT_READ_OPTIONS, ReportChips, useReportRevalidation, type ReportAccess } from './AdminReportParts';
 
 type Props = NativeStackScreenProps<MyStackParamList, 'AdminReports'>;
 
@@ -34,11 +34,11 @@ function ReportList({ access, navigation }: { access: ReportAccess; navigation: 
     queryFn: ({ pageParam, signal }) => getAdminReports(pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (page) => page.nextOffset ?? undefined,
+    ...REPORT_READ_OPTIONS,
   });
-  const { refetch, error } = query;
-  useEffect(() => onReadError(error), [error, onReadError]);
+  const { refetch } = query;
   // Back from a report: the list the server has now (new reports, a state changed since).
-  useEffect(() => navigation.addListener('focus', () => { void refetch({ cancelRefetch: false }); }), [navigation, refetch]);
+  useReportRevalidation(navigation, query, onReadError);
   const refresh = usePullToRefresh([query]);
   // A report filed while paging moves the offsets: one seen on two pages is listed once.
   const reports = useMemo(() => [...new Map(query.data?.pages.flatMap((page) => page.reports).map((report) => [report.id, report])).values()], [query.data]);

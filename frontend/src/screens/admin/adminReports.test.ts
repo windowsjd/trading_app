@@ -24,11 +24,15 @@ const detail = (id: string, patch: Record<string, unknown> = {}) => ({
 function harness(t: TestContext) {
   const ui = interactionHarness('android');
   ui.dimensions = { width: 360, height: 800, fontScale: 1 };
+  const appListeners = new Set<(state: string) => void>();
+  ui.native.AppState = { currentState: 'active', addEventListener: (_type: string, listener: (state: string) => void) => {
+    appListeners.add(listener); return { remove: () => { appListeners.delete(listener); } }; } };
   const h: any = { requests: [] as string[], navigations: [] as unknown[][], refuse: null, reports: [] as unknown[], details: {} as Record<string, unknown>, total: null };
   ui.native.FlatList = (props: any) => React.createElement('FlatList', props, props.ListHeaderComponent,
     props.data.length ? props.data.map((item: any) => React.createElement(React.Fragment, { key: item.id }, props.renderItem({ item }))) : props.ListEmptyComponent, props.ListFooterComponent);
   const get = async (path: string) => {
     h.requests.push(path);
+    if (h.hold) await h.hold;
     if (h.refuse) throw h.refuse;
     const url = new URL(path, 'https://fixture.invalid');
     const id = /\/operator\/community\/reports\/(.+)$/.exec(url.pathname)?.[1];
@@ -53,23 +57,33 @@ function harness(t: TestContext) {
     list: ui.load('src/screens/admin/AdminReportsScreen.tsx', { ...mocks, './AdminReportParts': parts }).default,
     detail: ui.load('src/screens/admin/AdminReportScreen.tsx', { ...mocks, './AdminReportParts': parts }).default,
   };
-  h.client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  h.client = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 1, staleTime: 5000 } } });
   h.signIn = (id: string, role: string) => act(() => { h.client.setQueryData(['me'], { id, role }); });
   h.client.setQueryData(['me'], { id: 'admin-1', role: 'admin' });
-  const focus = new Set<() => void>();
-  const navigation = { navigate: (...args: unknown[]) => { h.navigations.push(args); },
-    addListener: (_type: string, listener: () => void) => { focus.add(listener); return () => { focus.delete(listener); }; } };
+  h.front = 'list';
+  const route = (name: 'list' | 'detail') => {
+    const focus = new Set<() => void>();
+    return { focus, navigate: (...args: unknown[]) => { h.navigations.push(args); }, isFocused: () => h.front === name,
+      addListener: (_type: string, listener: () => void) => { focus.add(listener); return () => { focus.delete(listener); }; } };
+  };
+  const navigation = { list: route('list'), detail: route('detail') };
   h.settle = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((done) => setTimeout(done, 5)); }); };
   // `opened`: a report pushed over the list, which stays mounted under it as in the real stack.
   const tree = (opened: string | null) => React.createElement(QueryClientProvider, { client: h.client },
-    React.createElement(screens.list, { navigation, route: {} }),
-    opened ? React.createElement(screens.detail, { navigation, route: { params: { reportId: opened } } }) : null);
+    React.createElement(screens.list, { navigation: navigation.list, route: {} }),
+    opened ? React.createElement(screens.detail, { navigation: navigation.detail, route: { params: { reportId: opened } } }) : null);
   h.mount = async (opened: string | null = null) => {
+    h.front = opened ? 'detail' : 'list';
     if (h.renderer) act(() => h.renderer.update(tree(opened))); else h.renderer = ui.render(tree(opened));
     await h.settle();
   };
   t.after(() => { act(() => h.renderer.unmount()); h.client.clear(); });
-  h.focus = async () => { act(() => { [...focus].forEach((listener) => listener()); }); await h.settle(); };
+  h.focus = async (name: 'list' | 'detail' = h.front) => { h.front = name; act(() => { [...navigation[name].focus].forEach((listener) => listener()); }); await h.settle(); };
+  h.app = async (...states: string[]) => { for (const state of states) act(() => { ui.native.AppState.currentState = state; [...appListeners].forEach((listener) => listener(state)); }); await h.settle(); };
+  /** Leaves both report screens, as going back to the console does. */
+  h.leave = async () => { act(() => h.renderer.update(React.createElement(React.Fragment))); await h.settle(); };
+  h.stored = () => h.client.getQueryCache().findAll({ queryKey: ['admin', 'reports'] }).filter((query: any) => query.state.data !== undefined).length;
+  h.blocked = () => h.nodes((id: string) => id === 'admin-reports-blocked').length;
   h.nodes = (match: (id: string) => boolean) => h.renderer.root.findAll((node: any) => typeof node.type === 'string' && match(node.props.testID ?? ''));
   h.has = (id: string) => h.nodes((testID: string) => testID === id).length > 0;
   const read = (node: any): string => (typeof node === 'string' ? node : (node?.children ?? []).map(read).join(''));
@@ -188,9 +202,99 @@ describe('who may read reports', () => {
     await h.settle();
     assert.equal(h.nodes((id: string) => id === 'admin-reports-blocked').length, 2);
     assert.doesNotMatch(h.all(), /본문|욕설|반복해서/);
-    const kept = h.client.getQueryCache().findAll({ queryKey: ['admin', 'reports'] }).filter((query: any) => query.state.data !== undefined).length;
-    assert.equal(kept, 0);
+    assert.equal(h.stored(), 0);
     assert.equal(h.client.getQueryState(['me']).isInvalidated, true, 'the role is read again');
+  });
+
+  for (const [how, back] of [
+    ['focus', (h: any) => h.focus('detail')],
+    ['the app back from the background', (h: any) => h.app('inactive', 'background', 'active')],
+  ] as const) {
+    it(`an open report is read again on ${how}: one request, and a lost role closes it without a retry`, async (t) => {
+      const h = harness(t);
+      h.reports = [row('r9')];
+      h.details.r9 = detail('r9');
+      await h.mount('r9');
+      h.requests.length = 0;
+      await back(h);
+      assert.deepEqual([h.requests, h.has('admin-report-post-body')], [['/operator/community/reports/r9'], true], 'only the screen in front');
+      h.requests.length = 0;
+      h.refuse = httpError(403, 'ADMIN_FORBIDDEN');
+      await back(h);
+      assert.equal(h.requests.filter((path: string) => path.endsWith('/r9')).length, 1, 'a refusal is final');
+      assert.deepEqual([h.blocked(), h.stored()], [2, 0]);
+      // Going back to the list, then the app again: nothing returns and nothing more is asked.
+      const asked = h.requests.length;
+      await h.mount(null);
+      await h.focus('list'); await h.app('background', 'active');
+      assert.deepEqual([h.requests.length, h.blocked(), h.rows(), h.stored()], [asked, 1, [], 0]);
+      assert.doesNotMatch(h.all(), /본문|욕설|반복해서/);
+      // Opening the screens anew (the role not read again yet) asks the server before showing anything.
+      await h.leave(); await h.mount('r9');
+      assert.deepEqual([h.blocked(), h.stored()], [2, 0]);
+    });
+  }
+
+  it('the list in front is read again from the background, not after a momentary inactive', async (t) => {
+    const h = harness(t);
+    h.reports = [row('r5')];
+    await h.mount();
+    h.requests.length = 0;
+    await h.app('inactive', 'active');
+    assert.deepEqual(h.requests, []);
+    h.front = 'another tab';
+    await h.app('background', 'active');
+    assert.deepEqual(h.requests, [], 'read when it is in front again');
+    h.front = 'list';
+    h.refuse = httpError(403, 'ADMIN_FORBIDDEN');
+    await h.app('background', 'active');
+    assert.deepEqual([h.requests.length, h.blocked(), h.rows(), h.stored()], [1, 1, [], 0]);
+  });
+
+  it('a lost connection or a server fault is not a lost role: what was read stays, with the usual one retry', async (t) => {
+    const h = harness(t);
+    h.reports = [row('r9')];
+    h.details.r9 = detail('r9');
+    await h.mount('r9');
+    for (const failure of [Object.assign(new Error('Network Error'), { isAxiosError: true }), httpError(503, 'DATABASE_UNAVAILABLE')]) {
+      h.refuse = failure; h.requests.length = 0;
+      await h.app('background', 'active');
+      assert.deepEqual([h.requests.length, h.blocked(), h.has('admin-report-post-body')], [2, 0, true]);
+    }
+    h.refuse = null;
+    await h.app('background', 'active');
+    assert.deepEqual([h.blocked(), h.has('admin-report-post-body')], [0, true]);
+    // The report itself is gone: its old text does not stay.
+    delete h.details.r9;
+    await h.app('background', 'active');
+    assert.deepEqual([h.text('admin-report-error'), h.has('admin-report-post-body'), h.blocked()], ['신고 내역을 찾을 수 없습니다.', false, 0]);
+  });
+
+  it('a report read before the role was lost cannot bring its text back when it answers late', async (t) => {
+    const h = harness(t);
+    h.reports = [row('r9')];
+    h.details.r9 = detail('r9');
+    await h.mount('r9');
+    let answer!: () => void;
+    const gate = new Promise<void>((done) => { answer = done; });
+    h.hold = gate;
+    act(() => { void h.client.refetchQueries({ queryKey: ['admin', 'reports', 'admin-1', 'detail', 'r9'] }); });
+    h.hold = null;
+    h.signIn('admin-1', 'user'); await h.settle();
+    answer(); await h.settle();
+    assert.deepEqual([h.blocked(), h.stored()], [2, 0]);
+  });
+
+  it('no report stays in the cache once its screen is closed', async (t) => {
+    const h = harness(t);
+    h.reports = [row('r9')];
+    h.details.r9 = detail('r9');
+    await h.mount('r9');
+    assert.equal(h.stored(), 2);
+    await h.mount(null);
+    assert.equal(h.stored(), 1, 'the closed report is gone, the list under it stays');
+    await h.leave();
+    assert.equal(h.stored(), 0);
   });
 
   it('a role change seen by the app, another administrator and an ended session show none of the previous reports', async (t) => {

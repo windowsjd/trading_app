@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { StyleSheet, Text, View } from '../../theme/native';
+import { AppState, StyleSheet, Text, View } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { getApiErrorInfo } from '../../services/api/errorMapper';
@@ -37,6 +37,46 @@ export function AdminReportGate({ children }: { children: (access: ReportAccess)
     );
   }
   return <React.Fragment key={userId}>{children({ userId, onReadError })}</React.Fragment>;
+}
+
+/**
+ * How a report is read: a refused or missing one is not asked for again (only
+ * a lost connection or a server fault gets the app's one retry, so a 403 closes
+ * the screen at once), and no report outlives its screen in the cache.
+ */
+export const REPORT_READ_OPTIONS = {
+  gcTime: 0,
+  retry: (failures: number, error: unknown) => {
+    const status = getApiErrorInfo(error).status ?? 0;
+    return failures < 1 && !(status >= 400 && status < 500);
+  },
+};
+
+type ReportNavigation = { isFocused: () => boolean; addListener: (type: 'focus', listener: () => void) => () => void };
+type ReportRead = { error: unknown; refetch: (options?: { cancelRefetch?: boolean }) => Promise<unknown> };
+
+/**
+ * The server decides again whether this account may read reports each time the
+ * screen comes back in front, and when the app returns from the background to
+ * it (not after iOS's momentary `inactive`). The read itself is that check: a
+ * 403 closes the screens, any other failure keeps what was already read.
+ */
+export function useReportRevalidation(navigation: ReportNavigation, { error, refetch }: ReportRead, onReadError: ReportAccess['onReadError']) {
+  // Before the next paint, so a refused read never shows its old content again.
+  useLayoutEffect(() => onReadError(error), [error, onReadError]);
+  // The first focus joins the read the mount started.
+  useEffect(() => navigation.addListener('focus', () => { void refetch({ cancelRefetch: false }); }), [navigation, refetch]);
+  useEffect(() => {
+    let left = AppState.currentState === 'background';
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') left = true;
+      if (state !== 'active' || !left) return;
+      left = false;
+      // A screen under another one is read when it is focused again.
+      if (navigation.isFocused()) void refetch();
+    });
+    return () => subscription.remove();
+  }, [navigation, refetch]);
 }
 
 /** 게시글/댓글 and 정상/삭제/숨김, as the notice list's chips. */

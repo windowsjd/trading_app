@@ -167,7 +167,7 @@ async function run() {
       await page.evaluate((value) => window.tradingAppearance.setPreference(value), theme);
       await page.getByRole('tab', { name: '암호화폐', exact: true }).click();
       await page.getByTestId('crypto-product-futures').click();
-      await page.getByTestId('futures-market-btc').click();
+      await page.getByTestId('futures-market-btc').click({ position: { x: 24, y: 24 } });
       await page.getByTestId('futures-detail-actions').waitFor();
       const futuresActions = await page.evaluate(buttonLines, ['futures-detail-short', 'futures-detail-long']);
       assert.deepEqual(futuresActions.map((a) => [a.label, a.lines, a.inside]), [['숏(Short)', 1, true], ['롱(Long)', 1, true]], futuresTag);
