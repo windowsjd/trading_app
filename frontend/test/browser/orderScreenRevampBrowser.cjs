@@ -73,8 +73,8 @@ async function brokenFigures(page, selector) {
   }), selector);
 }
 
-async function bundle(name, entry, mocks, filter) {
-  const target = path.join(out, name);
+async function bundle(name, entry, mocks, filter, outRoot = out) {
+  const target = path.join(outRoot, name);
   fs.mkdirSync(target, { recursive: true });
   await esbuild.build({
     entryPoints: [path.join(dir, entry)], outfile: path.join(target, 'bundle.js'), bundle: true, minify: true,
@@ -285,4 +285,6 @@ async function run() {
   process.exit(bad.length ? 1 : 0);
 }
 
-run().catch((error) => { console.error(error); process.exit(1); });
+// orderFlowsBrowser.cjs reuses the detectors and the fixture bundler.
+module.exports = { textIssues, brokenFigures, bundle };
+if (require.main === module) run().catch((error) => { console.error(error); process.exit(1); });

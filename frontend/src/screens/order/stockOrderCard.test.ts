@@ -190,6 +190,8 @@ describe('stock order screen (2026-12-24: one column, header price, 보유 tab, 
     const h = inlineTradingHarness();
     stock(h);
     h.krwBalance = '100000';
+    // The server reports what a new sell can use (the footer shows only that).
+    h.positionAvailable = { general: '4' };
     await h.mount(); t.after(h.close);
     await h.selectOrderType('limit');
     await h.input(limitPrice, '69000');
@@ -229,6 +231,28 @@ describe('stock order screen (2026-12-24: one column, header price, 보유 tab, 
     await h.input(qty, '11');
     assert.equal(h.node(TEST_IDS.order.executeSubmit).props.state, 'disabled', 'above the holding itself is still refused');
   });
+
+  // 2026-12-24 follow-up: the footer's 매도 가능 is the server's sellable
+  // quantity alone; the ratio and the checks keep their basis.
+  for (const [layout, reported, footer] of [
+    ['stock', undefined, '-'], ['stock', '0', '0주'], ['stock', '6', '6주'],
+    ['crypto', undefined, '-'], ['crypto', '0', '0 BNB'], ['crypto', '0.5', '0.5 BNB'],
+  ] as const)
+    it(`footer 매도 가능 (${layout}, server sellable ${reported ?? 'unknown'}): ${footer}, never the holding`, async (t) => {
+      const h = inlineTradingHarness();
+      if (layout === 'stock') stock(h);
+      h.positions.general = '10';
+      if (reported !== undefined) h.positionAvailable = { general: reported };
+      await h.mount(); t.after(h.close);
+      await h.press(sell);
+      await h.flush();
+      assert.equal(value(h, 'order-sell-capacity'), footer);
+      if (layout === 'stock' && reported === undefined) {
+        // An older server's holding-only read still sizes the ratio as before.
+        await h.press('order-ratio-100');
+        assert.equal(h.node(qty).props.value, '10');
+      }
+    });
 
   it('a side change or a moved account never leaves the previous form\'s 예상 주문', async (t) => {
     const h = inlineTradingHarness();

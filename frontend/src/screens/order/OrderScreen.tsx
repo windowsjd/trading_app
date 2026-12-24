@@ -9,6 +9,7 @@ import {
   ScrollView,
   Text,
   View,
+  type LayoutChangeEvent,
 } from '../../theme/native';
 import { SafeAreaView, useSafeAreaInsets } from '../../theme/safeArea';
 import { useIsFocused } from '@react-navigation/native';
@@ -57,6 +58,7 @@ import OrderAssetSheet from './OrderAssetSheet';
 import { FooterInsetSpacer, OrderAsideProvider, OrderAsideSlot, useOrderAsideFilled, useOrderPriceFill } from './OrderAside';
 import {
   ChartToolIcon, HeaderTool, OrderBookToolIcon, TradingFooter, TradingHeader, TradingStatusFrame, TradingTabs, revealOutside,
+  useCompactTradingChrome,
 } from './TradingFrame';
 import type { OrderSide } from './OrderSideSegment';
 import { useFocusedInputScroll } from '../../hooks/useFocusedInputScroll';
@@ -151,6 +153,9 @@ export function OrderTradingScreen({
   const tabRef = useRef(tab);
   tabRef.current = tab;
   const chromeRef = useRef<View>(null);
+  // Small phones and large fonts with the keyboard up: the price line and the
+  // footer's figures step aside for the field being typed.
+  const chrome = useCompactTradingChrome();
   const footerRef = useRef<View>(null);
   const { revealView } = inputScroll;
   const revealList = listScroll.revealView;
@@ -357,8 +362,9 @@ export function OrderTradingScreen({
   return (
     <OrderAsideProvider>
     <SafeAreaView edges={['left', 'right']} style={styles.container}>
-      <View ref={chromeRef} collapsable={false}>
+      <View ref={chromeRef} collapsable={false} onLayout={chrome.onTopLayout}>
         <TradingHeader
+          compact={chrome.compact}
           onBack={goBack}
           name={name}
           nameTestID="asset-change-pair"
@@ -490,7 +496,7 @@ export function OrderTradingScreen({
             </View>
           ) : null}
         </View>
-        {tab === 'order' ? <OrderFooter footerRef={footerRef} /> : null}
+        {tab === 'order' ? <OrderFooter footerRef={footerRef} compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
     </OrderAsideProvider>
@@ -523,10 +529,14 @@ function OrderBookColumn({ assetId, book, statusMessage, currentPrice }: {
 }
 
 /** The sticky footer: drawn when the form fills it (not while it loads or fails). */
-function OrderFooter({ footerRef }: { footerRef: React.RefObject<View | null> }) {
+function OrderFooter({ footerRef, compact, onLayout }: {
+  footerRef: React.RefObject<View | null>;
+  compact: boolean;
+  onLayout: (event: LayoutChangeEvent) => void;
+}) {
   const filled = useOrderAsideFilled('footer');
   return filled ? (
-    <TradingFooter footerRef={footerRef} testID="order-footer">
+    <TradingFooter footerRef={footerRef} testID="order-footer" compact={compact} onLayout={onLayout}>
       <OrderAsideSlot name="footer" />
     </TradingFooter>
   ) : null;

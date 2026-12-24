@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { buyAmountAtRatio } from '../tradingAccount/indicativePreview.ts';
+import { buyAmountAtRatio, estimatedAmountForQuantity } from '../tradingAccount/indicativePreview.ts';
 
 /**
  * Ratio picks (slider and 25/50/75/100%) of the conditional BUY/SELL forms
@@ -122,4 +122,29 @@ export function ratioOfCapacity(value: string, capacity: string | null): number 
   const total = positive(capacity);
   if (!entered || !total) return 0;
   return Math.min(1, entered.div(total).toNumber());
+}
+
+/**
+ * The footer's 발동 시 예상 주문금액 / 예상 매도대금 of a conditional BUY/SELL
+ * (2026-12-24 follow-up). Display only, BEFORE fees: a watch reserves
+ * nothing, and the server sizes and prices the order when it fires. A
+ * quantity is priced where the trigger would order it: at the limit price for
+ * a limit execution, at the watch price (매도 기준가) for a market one, whose
+ * fill price is only known when it fires (the existing proceeds estimate:
+ * cents, rounded down). A crypto BUY is sized by its fee-exclusive principal,
+ * which is the amount itself. The caller passes only a draft its form
+ * accepts; anything else, or a size that rounds to nothing, is null — never
+ * a guess.
+ */
+export function conditionalExpectedAmount(input: {
+  executionType: 'market' | 'limit';
+  triggerPrice: string;
+  limitPrice: string;
+  /** A quantity, or (`sizeIsAmount`) a crypto BUY's principal amount. */
+  size: string;
+  sizeIsAmount: boolean;
+}): string | null {
+  if (input.sizeIsAmount) return positive(input.size)?.toFixed() ?? null;
+  const price = input.executionType === 'limit' ? input.limitPrice : input.triggerPrice;
+  return estimatedAmountForQuantity(input.size.trim(), price.trim());
 }

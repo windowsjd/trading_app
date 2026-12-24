@@ -1354,9 +1354,12 @@ export function OrderForm({
     : (stockMarketClosed && orderMethod === 'market') || inputInvalidReason ? null : preview;
   const footerTotal = footerPreview ? formatPreviewMoney(footerPreview.totalAmount, asset.settlementCurrency) : '-';
   const quantityUnitLabel = asset.assetType === 'crypto' ? (asset.symbol ?? '').replace(/USDT$/u, '') : '';
-  const sellCapacityText = positionQuery.isLoading || positionUnavailable ? '-'
-    : stockLayout ? `${formatEnteredAmount(sellCapacity, null)}주`
-      : `${formatDisplayDecimal(sellCapacity)} ${quantityUnitLabel}`.trim();
+  // 매도 가능 is the server's own figure (holding − other orders'
+  // reservations): '-' while it is unknown, never the holding in its place,
+  // and a known 0 reads 0. The ratio and checks keep their sellCapacity basis.
+  const sellCapacityText = positionQuery.isLoading || positionUnavailable || positionAvailable === null ? '-'
+    : stockLayout ? `${formatEnteredAmount(positionAvailable, null)}주`
+      : `${formatDisplayDecimal(positionAvailable)} ${quantityUnitLabel}`.trim();
   const capacityFigure: FooterFigure = side === 'buy'
     ? { label: '주문 가능', testID: 'order-available-amount',
       value: `${walletsQuery.isError ? '-' : formatCurrency(buyAvailable, settlementCurrency)} ${settlementCurrency ?? ''}`.trim() }

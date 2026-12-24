@@ -5,6 +5,7 @@ import {
   RATIO_PICKS,
   conditionalBuyRatioPrice,
   conditionalBuySizeAtRatio,
+  conditionalExpectedAmount,
   conditionalSellQuantityAtRatio,
   getConditionalBuyRatioBlock,
   getConditionalSellRatioBlock,
@@ -103,5 +104,25 @@ describe('conditional ratio picks (2026-10-18)', () => {
     assert.equal(ratioOfCapacity('', '10'), 0);
     assert.equal(ratioOfCapacity('abc', '10'), 0);
     assert.equal(ratioOfCapacity('5', null), 0);
+  });
+});
+
+describe('conditionalExpectedAmount (the footer estimate, before fees)', () => {
+  const base = { executionType: 'market' as const, triggerPrice: '69000', limitPrice: '', size: '3', sizeIsAmount: false };
+  it('a market execution is priced at the watch price, a limit one at its limit price', () => {
+    assert.equal(conditionalExpectedAmount(base), '207000.00');
+    assert.equal(conditionalExpectedAmount({ ...base, executionType: 'limit', limitPrice: '68500' }), '205500.00');
+    assert.equal(conditionalExpectedAmount({ ...base, executionType: 'limit', limitPrice: '' }), null, 'no limit price, no amount');
+  });
+  it('cents, rounded down (the existing proceeds estimate); fractional quantities', () => {
+    assert.equal(conditionalExpectedAmount({ ...base, triggerPrice: '187.333', size: '0.123456' }), '23.12');
+    assert.equal(conditionalExpectedAmount({ ...base, triggerPrice: '0.01', size: '0.5' }), null, 'rounds to nothing');
+  });
+  it('a crypto BUY principal is the amount itself; anything not positive is null', () => {
+    assert.equal(conditionalExpectedAmount({ ...base, size: '150.5', sizeIsAmount: true }), '150.5');
+    for (const size of ['', '0', '-1', 'abc']) {
+      assert.equal(conditionalExpectedAmount({ ...base, size, sizeIsAmount: true }), null);
+      assert.equal(conditionalExpectedAmount({ ...base, size }), null);
+    }
   });
 });

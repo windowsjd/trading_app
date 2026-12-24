@@ -39,10 +39,12 @@ import {
   shouldRefreshAfterRegistrationError,
 } from '../../features/conditional/directionMode';
 import {
+  conditionalExpectedAmount,
   conditionalSellQuantityAtRatio,
   getConditionalSellRatioBlock,
   ratioOfCapacity,
 } from '../../features/conditional/conditionalRatio';
+import { formatPreviewMoney } from '../../features/tradingAccount/indicativePreview';
 import { useTriggerDirection } from '../../features/conditional/useTriggerDirection';
 import { emitOrderFillEvent } from '../../features/order/fillEvents';
 import { SELL_COLOR } from '../../features/order/sideColors';
@@ -65,6 +67,14 @@ const ID = 'sell-condition';
 
 const UNCERTAIN_CREATE = '등록 결과를 확인하지 못했어요. 대기 목록의 매도 설정을 먼저 확인해 주세요. 같은 내용으로 다시 누르면 중복 없이 다시 확인해요.';
 export const SELL_WATCH_NOTICE = '감시 중에는 수량을 예약하지 않아요. 발동할 때 다른 주문이 예약하지 않은 수량만 매도해요.';
+// The footer's 발동 시 예상 매도대금 (2026-12-24 follow-up): the line under the
+// figures keeps 감시 중 예약 없음 and says the amount is before fees; the form's
+// notice gives its price basis and that it is no fill.
+export const SELL_FOOTER_NOTE = '감시 중 예약 없음 · 예상 금액은 수수료 차감 전';
+export const SELL_EXPECTED_NOTICE = {
+  market: '발동 시 예상 매도대금은 매도 기준가로 계산했어요. 시장가로 발동하면 체결가격에 따라 달라질 수 있어요.',
+  limit: '발동 시 예상 매도대금은 발동 시 지정가격으로 계산했어요. 실제 체결금액과 다를 수 있어요.',
+} as const;
 
 /**
  * A new SELL condition on an open KRX/US/crypto Spot holding (조건주문 매도):
@@ -216,6 +226,13 @@ export default function SellIntentForm({
   const crossed = !manual && !!condition && !!currentPrice && !isTriggerDirectionValid(condition, leg.triggerPrice, currentPrice);
   const createBlocked = !family?.canCreate ? '현재 조건주문 매도를 새로 등록할 수 없어요.' : null;
   const canSubmit = !blockedReason && !createBlocked && !draftError && !pending;
+  // The footer's estimate of an accepted setting only (the direction does not
+  // change it), at the setting's quantity like the ordinary SELL preview; '-'
+  // otherwise, never a guessed amount.
+  const expectedAmount = legError ? null : conditionalExpectedAmount({
+    executionType: leg.executionType, triggerPrice: leg.triggerPrice, limitPrice: leg.limitPrice, size: leg.quantity, sizeIsAmount: false,
+  });
+  const expectedText = expectedAmount ? formatPreviewMoney(expectedAmount, currency) : '-';
   const typed = !!(leg.triggerPrice.trim() || leg.quantity.trim() || leg.limitPrice.trim());
   const result = registered ? getConditionalSellResultNotice(registered) : null;
   // Ratio picks: a share of the HOLDING (nothing is reserved while watching;
@@ -441,6 +458,9 @@ export default function SellIntentForm({
         {available !== null ? ` · 매도 가능 ${formatDisplayDecimal(available)}` : ''}
         {reserved !== null && Number(reserved) > 0 ? ` (다른 주문 예약 ${formatDisplayDecimal(reserved)})` : ''}
       </Text>
+      {expectedAmount ? (
+        <Text testID="sell-intent-expected-notice" style={styles.helper}>{SELL_EXPECTED_NOTICE[leg.executionType]}</Text>
+      ) : null}
       {blockedReason || createBlocked ? (
         <Text testID="sell-intent-blocked" style={styles.error}>{blockedReason ?? createBlocked}</Text>
       ) : null}
@@ -474,10 +494,13 @@ export default function SellIntentForm({
       {/* The sticky footer: a watch registration, not a reservation. */}
       <OrderAsidePortal name="footer">
         <FooterFigures figures={[
+          // The server's sellable quantity only: '-' while it is unknown (never
+          // the holding in its place), and a known 0 reads 0.
           { label: '매도 가능', testID: 'sell-intent-available',
-            value: (available ?? holding) !== null ? `${formatDisplayDecimal(available ?? holding)}${stock ? '주' : ` ${quantityUnit}`}`.trim() : '-' },
-          { label: '감시 중 예약', testID: 'sell-intent-reservation', value: '없음', tone: 'muted' },
-        ]} />
+            value: available !== null ? `${formatDisplayDecimal(available)}${stock ? '주' : ` ${quantityUnit}`}`.trim() : '-' },
+          { label: '발동 시 예상 매도대금', testID: 'sell-intent-expected-amount', value: expectedText,
+            tone: expectedAmount ? undefined : 'muted' },
+        ]} note={{ text: SELL_FOOTER_NOTE, testID: 'sell-intent-reservation' }} />
         <CTAButton
           testID="sell-intent-submit"
           label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 매도 등록'}

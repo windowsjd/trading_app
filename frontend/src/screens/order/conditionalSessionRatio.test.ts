@@ -364,7 +364,146 @@ describe('SELL condition: direction by market state and holding ratio', () => {
     await h.press('sell-condition-quantity-increase');
     assert.equal(h.node('sell-condition-quantity').props.value, '6');
     // The footer reads 매도 가능 in shares (no space before 주) and reserves nothing.
-    assert.deepEqual(['sell-intent-available-value', 'sell-intent-reservation-value'].map((id) => [h.node(id)?.props.children].flat().join('')),
-      ['6주', '없음']);
+    assert.deepEqual([[h.node('sell-intent-available-value')?.props.children].flat().join(''), panelText(h.node('sell-intent-reservation'))],
+      ['6주', '감시 중 예약 없음 · 예상 금액은 수수료 차감 전']);
+  });
+});
+
+/**
+ * The conditional footers (2026-12-24 follow-up): 발동 시 예상 주문금액 /
+ * 예상 매도대금 beside what can be used, and 감시 중 예약 없음 kept. An
+ * estimate before fees at the price the trigger orders at — never sent,
+ * reserved or shown for a draft the form refuses. 매도 가능 is the server's
+ * figure alone: unknown reads '-', a known 0 reads 0.
+ */
+describe('Conditional footers: 발동 시 예상 금액 and 매도 가능', () => {
+  const footerIds = (h: any): string[] => h.node('trading-footer-figures') === undefined ? []
+    : h.node('trading-footer-figures').findAll((n: any) => typeof n.type === 'string' && typeof n.props.testID === 'string')
+      .map((n: any) => n.props.testID).filter((id: string) => id !== 'trading-footer-figures' && !id.endsWith('-value'));
+  const shown = (h: any, id: string) => panelText(h.node(`${id}-value`));
+
+  it('KRX BUY: quantity × 감시가격 for a market execution, × 지정가격 for a limit one; a refused draft reads -', async (t) => {
+    const h = inlineTradingHarness();
+    stock(h, 'open');
+    h.conditionalList = buyList('general');
+    h.method = 'conditional';
+    await h.mount(); t.after(h.close);
+    // Two figures and, under them, the no-reservation line with the fee basis.
+    assert.deepEqual(footerIds(h), ['conditional-available', 'conditional-expected-amount']);
+    assert.deepEqual([shown(h, 'conditional-expected-amount'), panelText(h.node('conditional-reservation'))],
+      ['-', '감시 중 예약 없음 · 예상 금액은 수수료 제외']);
+    assert.equal(exists(h, 'conditional-expected-notice'), false, 'nothing to explain yet');
+    // 이하 (69,000 < the current 70,000): the watch price, not the current one.
+    await h.input('conditional-trigger-price', '69000');
+    await h.input('conditional-size', '3');
+    assert.equal(shown(h, 'conditional-expected-amount'), '207,000원');
+    assert.equal(panelText(h.node('conditional-expected-notice')),
+      '발동 시 예상 주문금액은 감시가격으로 계산했어요. 시장가로 발동하면 체결가격에 따라 달라질 수 있어요.');
+    assert.match(panelText(h.node('conditional-reservation')), /^감시 중 예약 없음/, 'the watch still reserves nothing');
+    // A limit execution: '-' until its price is typed, then priced there.
+    await h.press('conditional-execution-limit');
+    assert.equal(shown(h, 'conditional-expected-amount'), '-');
+    await h.input('conditional-limit-price', '68500');
+    assert.equal(shown(h, 'conditional-expected-amount'), '205,500원');
+    assert.match(panelText(h.node('conditional-expected-notice')), /발동 시 지정가격으로 계산했어요/);
+    // Whole shares only for a limit execution: no amount for a refused size.
+    await h.input('conditional-size', '2.5');
+    assert.deepEqual([shown(h, 'conditional-expected-amount'), exists(h, 'conditional-expected-notice')], ['-', false]);
+    // Display only: typing sent nothing, and the registration body is as before.
+    assert.equal(h.requests.length, 0);
+    await h.input('conditional-size', '3');
+    await h.press('conditional-submit'); await h.flush();
+    assert.equal(h.requests.length, 1);
+    assert.deepEqual(Object.keys(h.requests[0].body).sort(),
+      ['assetId', 'executionType', 'idempotencyKey', 'limitPrice', 'quantity', 'triggerCondition', 'triggerPrice']);
+    assert.deepEqual([h.requests[0].body.quantity, h.requests[0].body.limitPrice], ['3', '68500']);
+  });
+
+  it('closed KRX: the watch price still prices a market execution (no current price needed)', async (t) => {
+    const h = inlineTradingHarness();
+    stock(h, 'closed');
+    h.conditionalList = buyList('general');
+    h.method = 'conditional';
+    await h.mount(); t.after(h.close);
+    await h.input('conditional-trigger-price', '72000');
+    await h.input('conditional-size', '3');
+    assert.equal(shown(h, 'conditional-expected-amount'), '216,000원');
+    assert.match(panelText(h.node('conditional-reservation')), /^감시 중 예약 없음/);
+  });
+
+  it('crypto BUY: the fee-exclusive principal itself, in USD', async (t) => {
+    const h = inlineTradingHarness();
+    h.conditionalList = buyList('general');
+    h.method = 'conditional';
+    await h.mount(); t.after(h.close);
+    await h.input('conditional-trigger-price', '700');
+    await h.input('conditional-size', '150.5');
+    // The ordinary preview's money format (trailing zeros trimmed).
+    assert.equal(shown(h, 'conditional-expected-amount'), '$150.5');
+    assert.equal(panelText(h.node('conditional-expected-notice')),
+      '발동 시 예상 주문금액은 입력한 매수 원금이에요. 매수 수량은 발동할 때 체결가격으로 정해져요.');
+    await h.input('conditional-size', '0');
+    assert.equal(shown(h, 'conditional-expected-amount'), '-');
+  });
+
+  it('KRX SELL: quantity × 매도 기준가 or × 지정가격 before fees; above the holding reads -', async (t) => {
+    const h = inlineTradingHarness();
+    stock(h, 'open');
+    h.method = null;
+    h.positions.general = '10';
+    h.positionAvailable = { general: '6' };
+    h.positionReserved = { general: '4' };
+    h.sellList = sellList('general');
+    await h.mount(); t.after(h.close);
+    await h.press(sell);
+    await h.selectOrderType('conditional');
+    assert.deepEqual(footerIds(h), ['sell-intent-available', 'sell-intent-expected-amount']);
+    assert.deepEqual([shown(h, 'sell-intent-available'), shown(h, 'sell-intent-expected-amount'), panelText(h.node('sell-intent-reservation'))],
+      ['6주', '-', '감시 중 예약 없음 · 예상 금액은 수수료 차감 전']);
+    await h.input('sell-condition-trigger-price', '71000');
+    await h.input('sell-condition-quantity', '4');
+    assert.equal(shown(h, 'sell-intent-expected-amount'), '284,000원');
+    assert.equal(panelText(h.node('sell-intent-expected-notice')),
+      '발동 시 예상 매도대금은 매도 기준가로 계산했어요. 시장가로 발동하면 체결가격에 따라 달라질 수 있어요.');
+    await h.press('sell-condition-execution-limit');
+    assert.equal(shown(h, 'sell-intent-expected-amount'), '-');
+    await h.input('sell-condition-limit-price', '72000');
+    assert.equal(shown(h, 'sell-intent-expected-amount'), '288,000원');
+    assert.match(panelText(h.node('sell-intent-expected-notice')), /발동 시 지정가격으로 계산했어요/);
+    await h.input('sell-condition-quantity', '11');
+    assert.deepEqual([shown(h, 'sell-intent-expected-amount'), exists(h, 'sell-intent-expected-notice')], ['-', false]);
+    assert.equal(h.requests.length, 0, 'display only: nothing sent');
+  });
+
+  for (const [reported, footer] of [[undefined, '-'], ['0', '0주']] as const)
+    it(`SELL 매도 가능 with the server's sellable ${reported ?? 'unknown'}: ${footer}, never the holding; the ratio keeps its holding basis`, async (t) => {
+      const h = inlineTradingHarness();
+      stock(h, 'open');
+      h.method = null;
+      h.positions.general = '10';
+      if (reported !== undefined) h.positionAvailable = { general: reported };
+      h.sellList = sellList('general');
+      await h.mount(); t.after(h.close);
+      await h.press(sell);
+      await h.selectOrderType('conditional');
+      assert.equal(shown(h, 'sell-intent-available'), footer);
+      assert.match(panelText(h.node('sell-intent-holding')), /^보유\s+10\b/, 'the holding stays where it was');
+      await h.press('sell-condition-ratio-100');
+      assert.equal(h.node('sell-condition-quantity').props.value, '10', 'of the holding, as before');
+    });
+
+  it('crypto SELL: the unit after the sellable quantity, the estimate in USD', async (t) => {
+    const h = inlineTradingHarness();
+    h.method = null;
+    h.positions.general = '2';
+    h.positionAvailable = { general: '1.5' };
+    h.sellList = sellList('general');
+    await h.mount(); t.after(h.close);
+    await h.press(sell);
+    await h.selectOrderType('conditional');
+    assert.equal(shown(h, 'sell-intent-available'), '1.5 BNB');
+    await h.input('sell-condition-trigger-price', '800');
+    await h.input('sell-condition-quantity', '0.25');
+    assert.equal(shown(h, 'sell-intent-expected-amount'), '$200');
   });
 });

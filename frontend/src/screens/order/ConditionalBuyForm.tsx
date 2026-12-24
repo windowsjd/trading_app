@@ -34,9 +34,11 @@ import {
 } from '../../features/conditional/directionMode';
 import {
   conditionalBuySizeAtRatio,
+  conditionalExpectedAmount,
   getConditionalBuyRatioBlock,
   ratioOfCapacity,
 } from '../../features/conditional/conditionalRatio';
+import { formatPreviewMoney } from '../../features/tradingAccount/indicativePreview';
 import { useTriggerDirection } from '../../features/conditional/useTriggerDirection';
 import { emitOrderFillEvent } from '../../features/order/fillEvents';
 import { BUY_COLOR } from '../../features/order/sideColors';
@@ -58,6 +60,15 @@ type Request = { accountId: string; epoch: number; body: ConditionalBuyCreateDto
 
 const UNCERTAIN_CREATE = '등록 결과를 확인하지 못했어요. 대기 목록의 조건주문을 먼저 확인해 주세요. 같은 내용으로 다시 누르면 중복 없이 다시 확인해요.';
 export const BUY_WATCH_NOTICE = '감시 중에는 금액을 예약하지 않아요. 발동할 때 주문 가능 금액으로 다시 확인해요.';
+// The footer's 발동 시 예상 주문금액 (2026-12-24 follow-up): the line under the
+// figures keeps 감시 중 예약 없음 and says the amount is before fees; the form's
+// notice gives its price basis and that it is no fill.
+export const BUY_FOOTER_NOTE = '감시 중 예약 없음 · 예상 금액은 수수료 제외';
+export const BUY_EXPECTED_NOTICE = {
+  market: '발동 시 예상 주문금액은 감시가격으로 계산했어요. 시장가로 발동하면 체결가격에 따라 달라질 수 있어요.',
+  limit: '발동 시 예상 주문금액은 발동 시 지정가격으로 계산했어요. 실제 체결금액과 다를 수 있어요.',
+  crypto: '발동 시 예상 주문금액은 입력한 매수 원금이에요. 매수 수량은 발동할 때 체결가격으로 정해져요.',
+} as const;
 
 /**
  * New Conditional BUY (KRX/US stocks, crypto Spot). The watch price and the
@@ -196,10 +207,15 @@ export default function ConditionalBuyForm({
     : manual ? chosenCondition ? null : DIRECTION_REQUIRED
       : trigger.direction.state === 'no_reference' ? LIVE_PRICE_UNAVAILABLE
         : trigger.direction.state === 'equal' ? getTriggerDirectionText(trigger.direction, triggerPrice, currency) : null;
+  const inputError = getConditionalBuyDraftError({ assetType: asset.assetType, triggerPrice, executionType, limitPrice, size });
+  const limitBlocked = executionType === 'limit' && !canUseLimit;
   // A limit choice that became unavailable falls back to nothing, not to market.
-  const draftError = getConditionalBuyDraftError({
-    assetType: asset.assetType, triggerPrice, executionType, limitPrice, size,
-  }) ?? directionError ?? (executionType === 'limit' && !canUseLimit ? '지정가 발동은 현재 운영 상태에서 이용할 수 없어요.' : null);
+  const draftError = inputError ?? directionError ?? (limitBlocked ? '지정가 발동은 현재 운영 상태에서 이용할 수 없어요.' : null);
+  // The footer's estimate of an accepted draft only (the direction does not
+  // change it); '-' otherwise, never a guessed amount.
+  const expectedAmount = inputError || limitBlocked ? null
+    : conditionalExpectedAmount({ executionType, triggerPrice, limitPrice, size, sizeIsAmount: crypto });
+  const expectedText = expectedAmount ? formatPreviewMoney(expectedAmount, currency) : '-';
   // A chosen direction reads like an automatic one once a valid price is typed.
   const triggerEntered = trigger.direction.state !== 'empty' && trigger.direction.state !== 'invalid';
   const directionText = getTriggerDirectionText(manual && chosenCondition && triggerEntered
@@ -420,6 +436,11 @@ export default function ConditionalBuyForm({
         notice={ratioNotice}
         onChange={applyRatio}
       />
+      {expectedAmount ? (
+        <Text testID="conditional-expected-notice" style={styles.helper}>
+          {BUY_EXPECTED_NOTICE[crypto ? 'crypto' : executionType]}
+        </Text>
+      ) : null}
       {blockedReason || createBlocked ? (
         <Text testID="conditional-blocked" style={styles.error}>{blockedReason ?? createBlocked}</Text>
       ) : null}
@@ -447,8 +468,9 @@ export default function ConditionalBuyForm({
         <FooterFigures figures={[
           { label: '주문 가능', testID: 'conditional-available',
             value: buyAvailable !== null ? `${formatCurrency(buyAvailable, currency)} ${currency}`.trim() : '-' },
-          { label: '감시 중 예약', testID: 'conditional-reservation', value: '없음', tone: 'muted' },
-        ]} />
+          { label: '발동 시 예상 주문금액', testID: 'conditional-expected-amount', value: expectedText,
+            tone: expectedAmount ? undefined : 'muted' },
+        ]} note={{ text: BUY_FOOTER_NOTE, testID: 'conditional-reservation' }} />
         <CTAButton
           testID="conditional-submit"
           label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 등록'}

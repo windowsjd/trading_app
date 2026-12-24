@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { Text, View, useWindowDimensions, type StyleProp, type View as ViewType, type ViewStyle } from '../../theme/native';
+import { Text, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type View as ViewType, type ViewStyle } from '../../theme/native';
 import { semantic } from '../../theme/tokens';
 import { financial } from '../../theme/financialColors';
 import { useAppearance } from '../../theme/appearance';
 import { useSafeAreaInsets } from '../../theme/safeArea';
+import { useKeyboardCover } from '../../hooks/useKeyboardCover';
 import ActionPressable from '../../components/common/ActionPressable';
 import DisclosureTriangle from '../../components/common/DisclosureTriangle';
 import type { QuestGuideMeasurable } from '../../features/quest/questGuideBridge';
@@ -19,6 +20,41 @@ import { useOrderTones } from './orderTones';
  * dividers and tinted chips (orderTones), no bordered cards.
  */
 export type ChangeDirection = 'up' | 'down' | null;
+
+/**
+ * The least body (per font scale) the fixed chrome must leave: the focused
+ * field itself (≈ 48 plus its gaps, scaled with the font; the focus scroll
+ * brings it into view, its label may sit above). Merely cramped forms keep
+ * their figures: they matter while the order is reviewed.
+ */
+const MIN_BODY = 64;
+
+/**
+ * Room for the field being typed (2026-12-24 follow-up). When the window less
+ * the software keyboard cannot hold the full header, tabs and footer plus a
+ * minimal body (small phones, large fonts), the header drops its price line
+ * and the footer its figures; the name, the tabs and the order button stay,
+ * and everything returns once there is room. Decided on the FULL layout's
+ * measured heights (kept while compact), so collapsing never feeds back into
+ * the decision. `onTopLayout` goes on the view holding the header and tabs,
+ * `onFooterLayout` on the footer.
+ */
+export function useCompactTradingChrome() {
+  const { height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardCover(true, insets.bottom);
+  const [full, setFull] = useState({ top: 0, footer: 0 });
+  const compact = full.top > 0 && height - keyboard - full.top - full.footer < MIN_BODY * Math.max(1, fontScale);
+  const measure = (part: 'top' | 'footer') => (event: LayoutChangeEvent) => {
+    if (compact) return;
+    const next = Math.ceil(event.nativeEvent.layout.height);
+    setFull((previous) => (previous[part] === next ? previous : { ...previous, [part]: next }));
+  };
+  return { compact, onTopLayout: measure('top'), onFooterLayout: measure('footer') };
+}
+
+/** A compact footer (useCompactTradingChrome) keeps its button and drops the figures. */
+const CompactFooterContext = createContext(false);
 
 /**
  * The fixed header: back, the asset's name (its picker) and identity line,
@@ -41,6 +77,7 @@ export function TradingHeader({
   change,
   tools,
   children,
+  compact = false,
 }: {
   onBack: () => void;
   name: string;
@@ -61,6 +98,8 @@ export function TradingHeader({
   tools?: React.ReactNode;
   /** Header notices (a trial-data notice, admin diagnostics). */
   children?: React.ReactNode;
+  /** No room (useCompactTradingChrome): the price line steps aside; notices stay. */
+  compact?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { colors } = useAppearance();
@@ -88,9 +127,9 @@ export function TradingHeader({
         </View>
         {tools ? <View style={styles.tools}>{tools}</View> : null}
       </View>
-      <View style={styles.priceBlock}>
-        {caption ? <View style={styles.caption}>{caption}</View> : null}
-        <View style={styles.priceRow} onLayout={(event) => {
+      <View style={[styles.priceBlock, compact && !children && styles.priceBlockCompact]}>
+        {caption && !compact ? <View style={styles.caption}>{caption}</View> : null}
+        {compact ? null : <View style={styles.priceRow} onLayout={(event) => {
           const next = Math.floor(event.nativeEvent.layout.width);
           setPriceWidth((previous) => (previous === next ? previous : next));
         }}>
@@ -102,7 +141,7 @@ export function TradingHeader({
               {change.text}
             </Text>
           </Text>
-        </View>
+        </View>}
         {children}
       </View>
       <View style={[styles.rule, { backgroundColor: tones.divider }]} />
@@ -238,17 +277,20 @@ export function TradingTabs<Key extends string>({ tabs, value, onChange, testID 
  * what this order would take or return) and its one main button. It sits under
  * the scrolling form, above the bottom inset, at the full screen width.
  */
-export function TradingFooter({ children, testID = 'trading-footer', footerRef }: {
+export function TradingFooter({ children, testID = 'trading-footer', footerRef, compact = false, onLayout }: {
   children: React.ReactNode;
   testID?: string;
   footerRef?: React.Ref<ViewType>;
+  /** No room (useCompactTradingChrome): only the button stays. */
+  compact?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
   const tones = useOrderTones();
   return (
-    <View ref={footerRef} collapsable={false} testID={testID}
+    <View ref={footerRef} collapsable={false} testID={testID} onLayout={onLayout}
       style={[styles.footer, { borderTopColor: tones.divider, paddingBottom: Math.max(insets.bottom, 8) + 8 }]}>
-      {children}
+      <CompactFooterContext.Provider value={compact}>{children}</CompactFooterContext.Provider>
     </View>
   );
 }
@@ -268,13 +310,19 @@ const FIGURE_MIN_SIZE = 9;
  * column even then (huge amounts at large fonts), the figures stack as
  * label · value rows across the footer.
  */
-export function FooterFigures({ figures }: { figures: readonly FooterFigure[] }) {
+export function FooterFigures({ figures, note }: {
+  figures: readonly FooterFigure[];
+  /** One quiet line under the figures (a conditional order's 감시 중 예약 없음). */
+  note?: { text: string; testID: string };
+}) {
   const { fontScale } = useWindowDimensions();
+  const compact = useContext(CompactFooterContext);
   const [width, setWidth] = useState(0);
   const column = (width - FIGURE_GAP * (figures.length - 1)) / Math.max(figures.length, 1);
   const stacked = width > 0 && figures.some((figure) =>
     !fitsOneLine(figure.value, Math.floor(column * FIT_SLACK), fontScale, FIGURE_MIN_SIZE));
-  return (
+  if (compact) return null;
+  const row = (
     <View style={[styles.figures, stacked && styles.figuresStacked]} testID="trading-footer-figures" onLayout={(event) => {
       const next = Math.floor(event.nativeEvent.layout.width);
       setWidth((previous) => (previous === next ? previous : next));
@@ -282,6 +330,12 @@ export function FooterFigures({ figures }: { figures: readonly FooterFigure[] })
       {figures.map((figure) => <FigureColumn key={figure.testID} figure={figure} stacked={stacked} />)}
     </View>
   );
+  return note ? (
+    <View style={styles.figuresWithNote}>
+      {row}
+      <Text testID={note.testID} style={styles.figureLabel}>{note.text}</Text>
+    </View>
+  ) : row;
 }
 
 function FigureColumn({ figure, stacked }: { figure: FooterFigure; stacked: boolean }) {
@@ -341,6 +395,7 @@ const styles = {
   tool: { minWidth: 40, height: 40, paddingHorizontal: 6, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   toolDisabled: { opacity: 0.4 },
   priceBlock: { paddingLeft: 50, paddingRight: 8, paddingBottom: 10, gap: 2, minWidth: 0 },
+  priceBlockCompact: { paddingBottom: 4 },
   // A column, so the screen's own caption row wraps inside the header width.
   caption: { minWidth: 0 },
   priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, rowGap: 0, minWidth: 0 },
@@ -359,6 +414,7 @@ const styles = {
   footer: { backgroundColor: semantic.surface, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, gap: 10 },
   figures: { flexDirection: 'row', columnGap: FIGURE_GAP, minWidth: 0 },
   figuresStacked: { flexDirection: 'column', rowGap: 4 },
+  figuresWithNote: { gap: 4, minWidth: 0 },
   figure: { flex: 1, minWidth: 0, gap: 1 },
   // Stacked: the label on the left, the value at the right edge (its own line when it must).
   figureRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 8, minWidth: 0 },

@@ -6,6 +6,8 @@ export const useIsFocused = () => true;
 export const useHeaderHeight = () => 64;
 // navigationHooks (reached through shared screen components) reads the root navigator.
 export const useNavigation = () => ({ navigate() {}, goBack() {}, dispatch() {}, getParent: () => undefined });
+// Screens that reach the root stack (WalletFxSheet's 환전 내역) when a script aliases navigationHooks here.
+export const useRootNavigation = () => useNavigation();
 // Quest provider / root ref imports; inert in the isolated futures fixture.
 export const createNavigationContainerRef = () => ({ isReady: () => false, navigate() {}, reset() {}, dispatch() {},
   getCurrentRoute: () => undefined, getRootState: () => undefined, addListener: () => () => {} });

@@ -34,6 +34,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
 } from "../../theme/native";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "@react-navigation/native";
@@ -137,9 +138,11 @@ import {
   TradingStatusFrame,
   TradingTabs,
   revealOutside,
+  useCompactTradingChrome,
   type FooterFigure,
 } from '../order/TradingFrame';
 import { useOrderTones } from '../order/orderTones';
+import { FIT_SLACK, fitsOneLine } from '../order/stockOrderSummary';
 
 export default function FuturesScreen(props: FuturesScreenProps) {
   const { accountId, instrumentId, direction } = props.route.params;
@@ -163,6 +166,10 @@ const FUTURES_TABS = [
  * no longer fit one line (at 1x font): they stack, never clip.
  */
 const TRIGGER_ROW_MIN_WIDTH = 200;
+// The margin trigger beside 주문방식: the row's gap, then the chip's padding,
+// label-chevron gap and the ▾ (FuturesLeverageSelect) around its label.
+const TRIGGER_ROW_GAP = 6;
+const TRIGGER_CHROME = 8 * 2 + 4 + 10;
 /** Longer than the screen's 1 s re-render: it was not on screen meanwhile. */
 const MARK_WATCH_GAP_MS = 3000;
 
@@ -222,6 +229,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const [bookOpen, setBookOpen] = useState(true);
   const chromeRef = useRef<View>(null);
   const footerRef = useRef<View>(null);
+  // Small phones and large fonts with the keyboard up: the price line and the
+  // footer's figures step aside for the field being typed.
+  const chrome = useCompactTradingChrome();
   const { revealView } = inputScroll;
   const revealList = listScroll.revealView;
   useEffect(() => {
@@ -1104,8 +1114,11 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const estimatedOrderColumnWidth = bookShown ? Math.max(0, (width - 24 - 8) * 0.62) : Math.max(0, width - 24);
   const effectiveControlsWidth = controlsWidth > 0 ? controlsWidth : estimatedOrderColumnWidth;
   // `[격리 · 10x ▾] [주문 유형 ▾]` on one line wherever both fit (360dp and up
-  // beside the book at 1x); stacked, never clipped, in a narrower column.
-  const stackedTriggers = effectiveControlsWidth / fontScale < TRIGGER_ROW_MIN_WIDTH;
+  // beside the book at 1x); stacked, never clipped, in a narrower column — also
+  // when the margin trigger's own label (a held 100x) would not fit its half.
+  const triggerLabelWidth = Math.floor(((effectiveControlsWidth - TRIGGER_ROW_GAP) / 2 - TRIGGER_CHROME * Math.max(fontScale, 1)) * FIT_SLACK);
+  const stackedTriggers = effectiveControlsWidth / fontScale < TRIGGER_ROW_MIN_WIDTH
+    || !fitsOneLine(`${marginMode === 'cross' ? '교차' : '격리'} · ${leverage}x`, triggerLabelWidth, fontScale, 14);
   const lastText = instrument && referenceFresh ? price(reference, instrument) : "시세 확인 불가";
   // 전일대비 on the detail's policy: the fresh Futures Last against this
   // contract's settled previous UTC day close (unknown reads `전일대비 -`).
@@ -1142,8 +1155,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const listPadding = { paddingBottom: insets.bottom + 32 };
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.screen}>
-      <View ref={chromeRef} collapsable={false}>
+      <View ref={chromeRef} collapsable={false} onLayout={chrome.onTopLayout}>
         <TradingHeader
+          compact={chrome.compact}
           onBack={goBack}
           name={instrument?.underlying.symbol ?? '선물 상품'}
           nameTestID="futures-instrument-select"
@@ -1512,7 +1526,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
             </View>
           ) : null}
         </View>
-        {tab === 'order' ? <FuturesFooter footerRef={footerRef} /> : null}
+        {tab === 'order' ? <FuturesFooter footerRef={footerRef} compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
       </KeyboardAvoidingView>
       <TpSlSheet target={focused && tpSlTarget?.accountId === accountId ? tpSlTarget : null} onClose={() => setTpSlTarget(null)} />
       <FuturesCloseSheet
@@ -1580,10 +1594,14 @@ function FuturesLimitPriceField({ value, disabled, onChange, onInputFocus, onInp
 }
 
 /** The sticky footer: drawn when the form fills it (not while it loads or fails). */
-function FuturesFooter({ footerRef }: { footerRef: React.RefObject<View | null> }) {
+function FuturesFooter({ footerRef, compact, onLayout }: {
+  footerRef: React.RefObject<View | null>;
+  compact: boolean;
+  onLayout: (event: LayoutChangeEvent) => void;
+}) {
   const filled = useOrderAsideFilled('footer');
   return filled ? (
-    <TradingFooter footerRef={footerRef} testID="futures-footer">
+    <TradingFooter footerRef={footerRef} testID="futures-footer" compact={compact} onLayout={onLayout}>
       <OrderAsideSlot name="footer" />
     </TradingFooter>
   ) : null;
