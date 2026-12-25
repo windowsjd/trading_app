@@ -26,9 +26,11 @@ import type * as Prisma from "../internal/prismaNamespace.js"
  * after this reset; the continuity check against the latest snapshot proves
  * it on every read.
  * 
- * Every reset consumes one verified ad completion (adRewardClaimId, purpose
- * account_reset) and is serialized with every other money movement of the
- * account by the trading_accounts row lock.
+ * Before general seasons a reset consumes one verified ad completion
+ * (adRewardClaimId, purpose account_reset) and requires an empty account; a
+ * season reset (2026-12-25) clears the account in the same transaction. Both
+ * are serialized with every other money movement of the account by the
+ * trading_accounts row lock.
  */
 export type GeneralAccountResetModel = runtime.Types.Result.DefaultSelection<Prisma.$GeneralAccountResetPayload>
 
@@ -62,7 +64,10 @@ export type GeneralAccountResetMinAggregateOutputType = {
   id: string | null
   tradingAccountId: string | null
   userId: string | null
+  source: $Enums.GeneralAccountResetSource | null
   adRewardClaimId: string | null
+  generalSeasonId: string | null
+  idempotencyKey: string | null
   sequence: number | null
   resetAt: Date | null
   targetKrwBalance: runtime.Decimal | null
@@ -77,7 +82,10 @@ export type GeneralAccountResetMaxAggregateOutputType = {
   id: string | null
   tradingAccountId: string | null
   userId: string | null
+  source: $Enums.GeneralAccountResetSource | null
   adRewardClaimId: string | null
+  generalSeasonId: string | null
+  idempotencyKey: string | null
   sequence: number | null
   resetAt: Date | null
   targetKrwBalance: runtime.Decimal | null
@@ -92,7 +100,10 @@ export type GeneralAccountResetCountAggregateOutputType = {
   id: number
   tradingAccountId: number
   userId: number
+  source: number
   adRewardClaimId: number
+  generalSeasonId: number
+  idempotencyKey: number
   sequence: number
   resetAt: number
   targetKrwBalance: number
@@ -102,6 +113,7 @@ export type GeneralAccountResetCountAggregateOutputType = {
   closingInvestmentPnlKrw: number
   walletsBeforeJson: number
   positionsRebasedJson: number
+  clearedJson: number
   createdAt: number
   _all: number
 }
@@ -129,7 +141,10 @@ export type GeneralAccountResetMinAggregateInputType = {
   id?: true
   tradingAccountId?: true
   userId?: true
+  source?: true
   adRewardClaimId?: true
+  generalSeasonId?: true
+  idempotencyKey?: true
   sequence?: true
   resetAt?: true
   targetKrwBalance?: true
@@ -144,7 +159,10 @@ export type GeneralAccountResetMaxAggregateInputType = {
   id?: true
   tradingAccountId?: true
   userId?: true
+  source?: true
   adRewardClaimId?: true
+  generalSeasonId?: true
+  idempotencyKey?: true
   sequence?: true
   resetAt?: true
   targetKrwBalance?: true
@@ -159,7 +177,10 @@ export type GeneralAccountResetCountAggregateInputType = {
   id?: true
   tradingAccountId?: true
   userId?: true
+  source?: true
   adRewardClaimId?: true
+  generalSeasonId?: true
+  idempotencyKey?: true
   sequence?: true
   resetAt?: true
   targetKrwBalance?: true
@@ -169,6 +190,7 @@ export type GeneralAccountResetCountAggregateInputType = {
   closingInvestmentPnlKrw?: true
   walletsBeforeJson?: true
   positionsRebasedJson?: true
+  clearedJson?: true
   createdAt?: true
   _all?: true
 }
@@ -263,16 +285,20 @@ export type GeneralAccountResetGroupByOutputType = {
   id: string
   tradingAccountId: string
   userId: string
-  adRewardClaimId: string
+  source: $Enums.GeneralAccountResetSource
+  adRewardClaimId: string | null
+  generalSeasonId: string | null
+  idempotencyKey: string | null
   sequence: number
   resetAt: Date
   targetKrwBalance: runtime.Decimal
   lifetimeExternalFundingKrw: runtime.Decimal
-  closingTotalAssetKrw: runtime.Decimal
+  closingTotalAssetKrw: runtime.Decimal | null
   closingExternalFundingKrw: runtime.Decimal
-  closingInvestmentPnlKrw: runtime.Decimal
+  closingInvestmentPnlKrw: runtime.Decimal | null
   walletsBeforeJson: runtime.JsonValue
   positionsRebasedJson: runtime.JsonValue
+  clearedJson: runtime.JsonValue | null
   createdAt: Date
   _count: GeneralAccountResetCountAggregateOutputType | null
   _avg: GeneralAccountResetAvgAggregateOutputType | null
@@ -303,80 +329,103 @@ export type GeneralAccountResetWhereInput = {
   id?: Prisma.StringFilter<"GeneralAccountReset"> | string
   tradingAccountId?: Prisma.StringFilter<"GeneralAccountReset"> | string
   userId?: Prisma.StringFilter<"GeneralAccountReset"> | string
-  adRewardClaimId?: Prisma.StringFilter<"GeneralAccountReset"> | string
+  source?: Prisma.EnumGeneralAccountResetSourceFilter<"GeneralAccountReset"> | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
+  generalSeasonId?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
   sequence?: Prisma.IntFilter<"GeneralAccountReset"> | number
   resetAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
   targetKrwBalance?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonFilter<"GeneralAccountReset">
   positionsRebasedJson?: Prisma.JsonFilter<"GeneralAccountReset">
+  clearedJson?: Prisma.JsonNullableFilter<"GeneralAccountReset">
   createdAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
   tradingAccount?: Prisma.XOR<Prisma.TradingAccountScalarRelationFilter, Prisma.TradingAccountWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-  adRewardClaim?: Prisma.XOR<Prisma.AdRewardClaimScalarRelationFilter, Prisma.AdRewardClaimWhereInput>
+  adRewardClaim?: Prisma.XOR<Prisma.AdRewardClaimNullableScalarRelationFilter, Prisma.AdRewardClaimWhereInput> | null
+  generalSeason?: Prisma.XOR<Prisma.GeneralSeasonNullableScalarRelationFilter, Prisma.GeneralSeasonWhereInput> | null
+  seasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
 }
 
 export type GeneralAccountResetOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   tradingAccountId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  adRewardClaimId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  adRewardClaimId?: Prisma.SortOrderInput | Prisma.SortOrder
+  generalSeasonId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   sequence?: Prisma.SortOrder
   resetAt?: Prisma.SortOrder
   targetKrwBalance?: Prisma.SortOrder
   lifetimeExternalFundingKrw?: Prisma.SortOrder
-  closingTotalAssetKrw?: Prisma.SortOrder
+  closingTotalAssetKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   closingExternalFundingKrw?: Prisma.SortOrder
-  closingInvestmentPnlKrw?: Prisma.SortOrder
+  closingInvestmentPnlKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   walletsBeforeJson?: Prisma.SortOrder
   positionsRebasedJson?: Prisma.SortOrder
+  clearedJson?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   tradingAccount?: Prisma.TradingAccountOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   adRewardClaim?: Prisma.AdRewardClaimOrderByWithRelationInput
+  generalSeason?: Prisma.GeneralSeasonOrderByWithRelationInput
+  seasonEntries?: Prisma.GeneralSeasonEntryOrderByRelationAggregateInput
 }
 
 export type GeneralAccountResetWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   adRewardClaimId?: string
   tradingAccountId_sequence?: Prisma.GeneralAccountResetTradingAccountIdSequenceCompoundUniqueInput
+  tradingAccountId_idempotencyKey?: Prisma.GeneralAccountResetTradingAccountIdIdempotencyKeyCompoundUniqueInput
   AND?: Prisma.GeneralAccountResetWhereInput | Prisma.GeneralAccountResetWhereInput[]
   OR?: Prisma.GeneralAccountResetWhereInput[]
   NOT?: Prisma.GeneralAccountResetWhereInput | Prisma.GeneralAccountResetWhereInput[]
   tradingAccountId?: Prisma.StringFilter<"GeneralAccountReset"> | string
   userId?: Prisma.StringFilter<"GeneralAccountReset"> | string
+  source?: Prisma.EnumGeneralAccountResetSourceFilter<"GeneralAccountReset"> | $Enums.GeneralAccountResetSource
+  generalSeasonId?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
   sequence?: Prisma.IntFilter<"GeneralAccountReset"> | number
   resetAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
   targetKrwBalance?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonFilter<"GeneralAccountReset">
   positionsRebasedJson?: Prisma.JsonFilter<"GeneralAccountReset">
+  clearedJson?: Prisma.JsonNullableFilter<"GeneralAccountReset">
   createdAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
   tradingAccount?: Prisma.XOR<Prisma.TradingAccountScalarRelationFilter, Prisma.TradingAccountWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-  adRewardClaim?: Prisma.XOR<Prisma.AdRewardClaimScalarRelationFilter, Prisma.AdRewardClaimWhereInput>
-}, "id" | "adRewardClaimId" | "tradingAccountId_sequence">
+  adRewardClaim?: Prisma.XOR<Prisma.AdRewardClaimNullableScalarRelationFilter, Prisma.AdRewardClaimWhereInput> | null
+  generalSeason?: Prisma.XOR<Prisma.GeneralSeasonNullableScalarRelationFilter, Prisma.GeneralSeasonWhereInput> | null
+  seasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
+}, "id" | "adRewardClaimId" | "tradingAccountId_sequence" | "tradingAccountId_idempotencyKey">
 
 export type GeneralAccountResetOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   tradingAccountId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  adRewardClaimId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  adRewardClaimId?: Prisma.SortOrderInput | Prisma.SortOrder
+  generalSeasonId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   sequence?: Prisma.SortOrder
   resetAt?: Prisma.SortOrder
   targetKrwBalance?: Prisma.SortOrder
   lifetimeExternalFundingKrw?: Prisma.SortOrder
-  closingTotalAssetKrw?: Prisma.SortOrder
+  closingTotalAssetKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   closingExternalFundingKrw?: Prisma.SortOrder
-  closingInvestmentPnlKrw?: Prisma.SortOrder
+  closingInvestmentPnlKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   walletsBeforeJson?: Prisma.SortOrder
   positionsRebasedJson?: Prisma.SortOrder
+  clearedJson?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.GeneralAccountResetCountOrderByAggregateInput
   _avg?: Prisma.GeneralAccountResetAvgOrderByAggregateInput
@@ -392,115 +441,146 @@ export type GeneralAccountResetScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"GeneralAccountReset"> | string
   tradingAccountId?: Prisma.StringWithAggregatesFilter<"GeneralAccountReset"> | string
   userId?: Prisma.StringWithAggregatesFilter<"GeneralAccountReset"> | string
-  adRewardClaimId?: Prisma.StringWithAggregatesFilter<"GeneralAccountReset"> | string
+  source?: Prisma.EnumGeneralAccountResetSourceWithAggregatesFilter<"GeneralAccountReset"> | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.StringNullableWithAggregatesFilter<"GeneralAccountReset"> | string | null
+  generalSeasonId?: Prisma.StringNullableWithAggregatesFilter<"GeneralAccountReset"> | string | null
+  idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"GeneralAccountReset"> | string | null
   sequence?: Prisma.IntWithAggregatesFilter<"GeneralAccountReset"> | number
   resetAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralAccountReset"> | Date | string
   targetKrwBalance?: Prisma.DecimalWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.DecimalNullableWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.DecimalNullableWithAggregatesFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonWithAggregatesFilter<"GeneralAccountReset">
   positionsRebasedJson?: Prisma.JsonWithAggregatesFilter<"GeneralAccountReset">
+  clearedJson?: Prisma.JsonNullableWithAggregatesFilter<"GeneralAccountReset">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralAccountReset"> | Date | string
 }
 
 export type GeneralAccountResetCreateInput = {
   id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   tradingAccount: Prisma.TradingAccountCreateNestedOneWithoutGeneralAccountResetsInput
   user: Prisma.UserCreateNestedOneWithoutGeneralAccountResetsInput
-  adRewardClaim: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  adRewardClaim?: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  generalSeason?: Prisma.GeneralSeasonCreateNestedOneWithoutResetsInput
+  seasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetUncheckedCreateInput = {
   id?: string
   tradingAccountId: string
   userId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   tradingAccount?: Prisma.TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
-  adRewardClaim?: Prisma.AdRewardClaimUpdateOneRequiredWithoutGeneralAccountResetNestedInput
+  adRewardClaim?: Prisma.AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput
+  generalSeason?: Prisma.GeneralSeasonUpdateOneWithoutResetsNestedInput
+  seasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetCreateManyInput = {
   id?: string
   tradingAccountId: string
   userId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
 }
 
 export type GeneralAccountResetUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -508,16 +588,20 @@ export type GeneralAccountResetUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -541,11 +625,19 @@ export type GeneralAccountResetTradingAccountIdSequenceCompoundUniqueInput = {
   sequence: number
 }
 
+export type GeneralAccountResetTradingAccountIdIdempotencyKeyCompoundUniqueInput = {
+  tradingAccountId: string
+  idempotencyKey: string
+}
+
 export type GeneralAccountResetCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tradingAccountId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   adRewardClaimId?: Prisma.SortOrder
+  generalSeasonId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   sequence?: Prisma.SortOrder
   resetAt?: Prisma.SortOrder
   targetKrwBalance?: Prisma.SortOrder
@@ -555,6 +647,7 @@ export type GeneralAccountResetCountOrderByAggregateInput = {
   closingInvestmentPnlKrw?: Prisma.SortOrder
   walletsBeforeJson?: Prisma.SortOrder
   positionsRebasedJson?: Prisma.SortOrder
+  clearedJson?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -571,7 +664,10 @@ export type GeneralAccountResetMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tradingAccountId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   adRewardClaimId?: Prisma.SortOrder
+  generalSeasonId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   sequence?: Prisma.SortOrder
   resetAt?: Prisma.SortOrder
   targetKrwBalance?: Prisma.SortOrder
@@ -586,7 +682,10 @@ export type GeneralAccountResetMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   tradingAccountId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   adRewardClaimId?: Prisma.SortOrder
+  generalSeasonId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
   sequence?: Prisma.SortOrder
   resetAt?: Prisma.SortOrder
   targetKrwBalance?: Prisma.SortOrder
@@ -722,36 +821,108 @@ export type GeneralAccountResetUncheckedUpdateOneWithoutAdRewardClaimNestedInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.GeneralAccountResetUpdateToOneWithWhereWithoutAdRewardClaimInput, Prisma.GeneralAccountResetUpdateWithoutAdRewardClaimInput>, Prisma.GeneralAccountResetUncheckedUpdateWithoutAdRewardClaimInput>
 }
 
+export type EnumGeneralAccountResetSourceFieldUpdateOperationsInput = {
+  set?: $Enums.GeneralAccountResetSource
+}
+
+export type GeneralAccountResetCreateNestedManyWithoutGeneralSeasonInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput> | Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput[] | Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput[]
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput | Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput[]
+  createMany?: Prisma.GeneralAccountResetCreateManyGeneralSeasonInputEnvelope
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+}
+
+export type GeneralAccountResetUncheckedCreateNestedManyWithoutGeneralSeasonInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput> | Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput[] | Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput[]
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput | Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput[]
+  createMany?: Prisma.GeneralAccountResetCreateManyGeneralSeasonInputEnvelope
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+}
+
+export type GeneralAccountResetUpdateManyWithoutGeneralSeasonNestedInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput> | Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput[] | Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput[]
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput | Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput[]
+  upsert?: Prisma.GeneralAccountResetUpsertWithWhereUniqueWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpsertWithWhereUniqueWithoutGeneralSeasonInput[]
+  createMany?: Prisma.GeneralAccountResetCreateManyGeneralSeasonInputEnvelope
+  set?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  disconnect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  delete?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  update?: Prisma.GeneralAccountResetUpdateWithWhereUniqueWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpdateWithWhereUniqueWithoutGeneralSeasonInput[]
+  updateMany?: Prisma.GeneralAccountResetUpdateManyWithWhereWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpdateManyWithWhereWithoutGeneralSeasonInput[]
+  deleteMany?: Prisma.GeneralAccountResetScalarWhereInput | Prisma.GeneralAccountResetScalarWhereInput[]
+}
+
+export type GeneralAccountResetUncheckedUpdateManyWithoutGeneralSeasonNestedInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput> | Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput[] | Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput[]
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput | Prisma.GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput[]
+  upsert?: Prisma.GeneralAccountResetUpsertWithWhereUniqueWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpsertWithWhereUniqueWithoutGeneralSeasonInput[]
+  createMany?: Prisma.GeneralAccountResetCreateManyGeneralSeasonInputEnvelope
+  set?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  disconnect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  delete?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput | Prisma.GeneralAccountResetWhereUniqueInput[]
+  update?: Prisma.GeneralAccountResetUpdateWithWhereUniqueWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpdateWithWhereUniqueWithoutGeneralSeasonInput[]
+  updateMany?: Prisma.GeneralAccountResetUpdateManyWithWhereWithoutGeneralSeasonInput | Prisma.GeneralAccountResetUpdateManyWithWhereWithoutGeneralSeasonInput[]
+  deleteMany?: Prisma.GeneralAccountResetScalarWhereInput | Prisma.GeneralAccountResetScalarWhereInput[]
+}
+
+export type GeneralAccountResetCreateNestedOneWithoutSeasonEntriesInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedCreateWithoutSeasonEntriesInput>
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutSeasonEntriesInput
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput
+}
+
+export type GeneralAccountResetUpdateOneWithoutSeasonEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedCreateWithoutSeasonEntriesInput>
+  connectOrCreate?: Prisma.GeneralAccountResetCreateOrConnectWithoutSeasonEntriesInput
+  upsert?: Prisma.GeneralAccountResetUpsertWithoutSeasonEntriesInput
+  disconnect?: Prisma.GeneralAccountResetWhereInput | boolean
+  delete?: Prisma.GeneralAccountResetWhereInput | boolean
+  connect?: Prisma.GeneralAccountResetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.GeneralAccountResetUpdateToOneWithWhereWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUpdateWithoutSeasonEntriesInput>, Prisma.GeneralAccountResetUncheckedUpdateWithoutSeasonEntriesInput>
+}
+
 export type GeneralAccountResetCreateWithoutUserInput = {
   id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   tradingAccount: Prisma.TradingAccountCreateNestedOneWithoutGeneralAccountResetsInput
-  adRewardClaim: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  adRewardClaim?: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  generalSeason?: Prisma.GeneralSeasonCreateNestedOneWithoutResetsInput
+  seasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetUncheckedCreateWithoutUserInput = {
   id?: string
   tradingAccountId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetCreateOrConnectWithoutUserInput = {
@@ -787,49 +958,63 @@ export type GeneralAccountResetScalarWhereInput = {
   id?: Prisma.StringFilter<"GeneralAccountReset"> | string
   tradingAccountId?: Prisma.StringFilter<"GeneralAccountReset"> | string
   userId?: Prisma.StringFilter<"GeneralAccountReset"> | string
-  adRewardClaimId?: Prisma.StringFilter<"GeneralAccountReset"> | string
+  source?: Prisma.EnumGeneralAccountResetSourceFilter<"GeneralAccountReset"> | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
+  generalSeasonId?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
+  idempotencyKey?: Prisma.StringNullableFilter<"GeneralAccountReset"> | string | null
   sequence?: Prisma.IntFilter<"GeneralAccountReset"> | number
   resetAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
   targetKrwBalance?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.DecimalNullableFilter<"GeneralAccountReset"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonFilter<"GeneralAccountReset">
   positionsRebasedJson?: Prisma.JsonFilter<"GeneralAccountReset">
+  clearedJson?: Prisma.JsonNullableFilter<"GeneralAccountReset">
   createdAt?: Prisma.DateTimeFilter<"GeneralAccountReset"> | Date | string
 }
 
 export type GeneralAccountResetCreateWithoutTradingAccountInput = {
   id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutGeneralAccountResetsInput
-  adRewardClaim: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  adRewardClaim?: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  generalSeason?: Prisma.GeneralSeasonCreateNestedOneWithoutResetsInput
+  seasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetUncheckedCreateWithoutTradingAccountInput = {
   id?: string
   userId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetCreateOrConnectWithoutTradingAccountInput = {
@@ -860,34 +1045,44 @@ export type GeneralAccountResetUpdateManyWithWhereWithoutTradingAccountInput = {
 
 export type GeneralAccountResetCreateWithoutAdRewardClaimInput = {
   id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   tradingAccount: Prisma.TradingAccountCreateNestedOneWithoutGeneralAccountResetsInput
   user: Prisma.UserCreateNestedOneWithoutGeneralAccountResetsInput
+  generalSeason?: Prisma.GeneralSeasonCreateNestedOneWithoutResetsInput
+  seasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetUncheckedCreateWithoutAdRewardClaimInput = {
   id?: string
   tradingAccountId: string
   userId: string
+  source?: $Enums.GeneralAccountResetSource
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutBaselineResetInput
 }
 
 export type GeneralAccountResetCreateOrConnectWithoutAdRewardClaimInput = {
@@ -908,171 +1103,499 @@ export type GeneralAccountResetUpdateToOneWithWhereWithoutAdRewardClaimInput = {
 
 export type GeneralAccountResetUpdateWithoutAdRewardClaimInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   tradingAccount?: Prisma.TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
+  generalSeason?: Prisma.GeneralSeasonUpdateOneWithoutResetsNestedInput
+  seasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateWithoutAdRewardClaimInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetNestedInput
+}
+
+export type GeneralAccountResetCreateWithoutGeneralSeasonInput = {
+  id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
+  sequence: number
+  resetAt: Date | string
+  targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  tradingAccount: Prisma.TradingAccountCreateNestedOneWithoutGeneralAccountResetsInput
+  user: Prisma.UserCreateNestedOneWithoutGeneralAccountResetsInput
+  adRewardClaim?: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  seasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutBaselineResetInput
+}
+
+export type GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput = {
+  id?: string
+  tradingAccountId: string
+  userId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  idempotencyKey?: string | null
+  sequence: number
+  resetAt: Date | string
+  targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutBaselineResetInput
+}
+
+export type GeneralAccountResetCreateOrConnectWithoutGeneralSeasonInput = {
+  where: Prisma.GeneralAccountResetWhereUniqueInput
+  create: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput>
+}
+
+export type GeneralAccountResetCreateManyGeneralSeasonInputEnvelope = {
+  data: Prisma.GeneralAccountResetCreateManyGeneralSeasonInput | Prisma.GeneralAccountResetCreateManyGeneralSeasonInput[]
+  skipDuplicates?: boolean
+}
+
+export type GeneralAccountResetUpsertWithWhereUniqueWithoutGeneralSeasonInput = {
+  where: Prisma.GeneralAccountResetWhereUniqueInput
+  update: Prisma.XOR<Prisma.GeneralAccountResetUpdateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedUpdateWithoutGeneralSeasonInput>
+  create: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedCreateWithoutGeneralSeasonInput>
+}
+
+export type GeneralAccountResetUpdateWithWhereUniqueWithoutGeneralSeasonInput = {
+  where: Prisma.GeneralAccountResetWhereUniqueInput
+  data: Prisma.XOR<Prisma.GeneralAccountResetUpdateWithoutGeneralSeasonInput, Prisma.GeneralAccountResetUncheckedUpdateWithoutGeneralSeasonInput>
+}
+
+export type GeneralAccountResetUpdateManyWithWhereWithoutGeneralSeasonInput = {
+  where: Prisma.GeneralAccountResetScalarWhereInput
+  data: Prisma.XOR<Prisma.GeneralAccountResetUpdateManyMutationInput, Prisma.GeneralAccountResetUncheckedUpdateManyWithoutGeneralSeasonInput>
+}
+
+export type GeneralAccountResetCreateWithoutSeasonEntriesInput = {
+  id?: string
+  source?: $Enums.GeneralAccountResetSource
+  idempotencyKey?: string | null
+  sequence: number
+  resetAt: Date | string
+  targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  tradingAccount: Prisma.TradingAccountCreateNestedOneWithoutGeneralAccountResetsInput
+  user: Prisma.UserCreateNestedOneWithoutGeneralAccountResetsInput
+  adRewardClaim?: Prisma.AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput
+  generalSeason?: Prisma.GeneralSeasonCreateNestedOneWithoutResetsInput
+}
+
+export type GeneralAccountResetUncheckedCreateWithoutSeasonEntriesInput = {
+  id?: string
+  tradingAccountId: string
+  userId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
+  sequence: number
+  resetAt: Date | string
+  targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+}
+
+export type GeneralAccountResetCreateOrConnectWithoutSeasonEntriesInput = {
+  where: Prisma.GeneralAccountResetWhereUniqueInput
+  create: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedCreateWithoutSeasonEntriesInput>
+}
+
+export type GeneralAccountResetUpsertWithoutSeasonEntriesInput = {
+  update: Prisma.XOR<Prisma.GeneralAccountResetUpdateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedUpdateWithoutSeasonEntriesInput>
+  create: Prisma.XOR<Prisma.GeneralAccountResetCreateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedCreateWithoutSeasonEntriesInput>
+  where?: Prisma.GeneralAccountResetWhereInput
+}
+
+export type GeneralAccountResetUpdateToOneWithWhereWithoutSeasonEntriesInput = {
+  where?: Prisma.GeneralAccountResetWhereInput
+  data: Prisma.XOR<Prisma.GeneralAccountResetUpdateWithoutSeasonEntriesInput, Prisma.GeneralAccountResetUncheckedUpdateWithoutSeasonEntriesInput>
+}
+
+export type GeneralAccountResetUpdateWithoutSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sequence?: Prisma.IntFieldUpdateOperationsInput | number
+  resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tradingAccount?: Prisma.TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
+  adRewardClaim?: Prisma.AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput
+  generalSeason?: Prisma.GeneralSeasonUpdateOneWithoutResetsNestedInput
+}
+
+export type GeneralAccountResetUncheckedUpdateWithoutSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sequence?: Prisma.IntFieldUpdateOperationsInput | number
+  resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type GeneralAccountResetCreateManyUserInput = {
   id?: string
   tradingAccountId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
 }
 
 export type GeneralAccountResetUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   tradingAccount?: Prisma.TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
-  adRewardClaim?: Prisma.AdRewardClaimUpdateOneRequiredWithoutGeneralAccountResetNestedInput
+  adRewardClaim?: Prisma.AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput
+  generalSeason?: Prisma.GeneralSeasonUpdateOneWithoutResetsNestedInput
+  seasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type GeneralAccountResetCreateManyTradingAccountInput = {
   id?: string
   userId: string
-  adRewardClaimId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  generalSeasonId?: string | null
+  idempotencyKey?: string | null
   sequence: number
   resetAt: Date | string
   targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
 }
 
 export type GeneralAccountResetUpdateWithoutTradingAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
-  adRewardClaim?: Prisma.AdRewardClaimUpdateOneRequiredWithoutGeneralAccountResetNestedInput
+  adRewardClaim?: Prisma.AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput
+  generalSeason?: Prisma.GeneralSeasonUpdateOneWithoutResetsNestedInput
+  seasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateWithoutTradingAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetNestedInput
 }
 
 export type GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  adRewardClaimId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  generalSeasonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sequence?: Prisma.IntFieldUpdateOperationsInput | number
   resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingTotalAssetKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  closingInvestmentPnlKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type GeneralAccountResetCreateManyGeneralSeasonInput = {
+  id?: string
+  tradingAccountId: string
+  userId: string
+  source?: $Enums.GeneralAccountResetSource
+  adRewardClaimId?: string | null
+  idempotencyKey?: string | null
+  sequence: number
+  resetAt: Date | string
+  targetKrwBalance: runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+}
+
+export type GeneralAccountResetUpdateWithoutGeneralSeasonInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sequence?: Prisma.IntFieldUpdateOperationsInput | number
+  resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tradingAccount?: Prisma.TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput
+  adRewardClaim?: Prisma.AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput
+  seasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutBaselineResetNestedInput
+}
+
+export type GeneralAccountResetUncheckedUpdateWithoutGeneralSeasonInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sequence?: Prisma.IntFieldUpdateOperationsInput | number
+  resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetNestedInput
+}
+
+export type GeneralAccountResetUncheckedUpdateManyWithoutGeneralSeasonInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumGeneralAccountResetSourceFieldUpdateOperationsInput | $Enums.GeneralAccountResetSource
+  adRewardClaimId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sequence?: Prisma.IntFieldUpdateOperationsInput | number
+  resetAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targetKrwBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  lifetimeExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingTotalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  closingExternalFundingKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  closingInvestmentPnlKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  walletsBeforeJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  positionsRebasedJson?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  clearedJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type GeneralAccountResetCountOutputType
+ */
+
+export type GeneralAccountResetCountOutputType = {
+  seasonEntries: number
+}
+
+export type GeneralAccountResetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  seasonEntries?: boolean | GeneralAccountResetCountOutputTypeCountSeasonEntriesArgs
+}
+
+/**
+ * GeneralAccountResetCountOutputType without action
+ */
+export type GeneralAccountResetCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralAccountResetCountOutputType
+   */
+  select?: Prisma.GeneralAccountResetCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * GeneralAccountResetCountOutputType without action
+ */
+export type GeneralAccountResetCountOutputTypeCountSeasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GeneralSeasonEntryWhereInput
+}
 
 
 export type GeneralAccountResetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   tradingAccountId?: boolean
   userId?: boolean
+  source?: boolean
   adRewardClaimId?: boolean
+  generalSeasonId?: boolean
+  idempotencyKey?: boolean
   sequence?: boolean
   resetAt?: boolean
   targetKrwBalance?: boolean
@@ -1082,17 +1605,24 @@ export type GeneralAccountResetSelect<ExtArgs extends runtime.Types.Extensions.I
   closingInvestmentPnlKrw?: boolean
   walletsBeforeJson?: boolean
   positionsRebasedJson?: boolean
+  clearedJson?: boolean
   createdAt?: boolean
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
+  seasonEntries?: boolean | Prisma.GeneralAccountReset$seasonEntriesArgs<ExtArgs>
+  _count?: boolean | Prisma.GeneralAccountResetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["generalAccountReset"]>
 
 export type GeneralAccountResetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   tradingAccountId?: boolean
   userId?: boolean
+  source?: boolean
   adRewardClaimId?: boolean
+  generalSeasonId?: boolean
+  idempotencyKey?: boolean
   sequence?: boolean
   resetAt?: boolean
   targetKrwBalance?: boolean
@@ -1102,17 +1632,22 @@ export type GeneralAccountResetSelectCreateManyAndReturn<ExtArgs extends runtime
   closingInvestmentPnlKrw?: boolean
   walletsBeforeJson?: boolean
   positionsRebasedJson?: boolean
+  clearedJson?: boolean
   createdAt?: boolean
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
 }, ExtArgs["result"]["generalAccountReset"]>
 
 export type GeneralAccountResetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   tradingAccountId?: boolean
   userId?: boolean
+  source?: boolean
   adRewardClaimId?: boolean
+  generalSeasonId?: boolean
+  idempotencyKey?: boolean
   sequence?: boolean
   resetAt?: boolean
   targetKrwBalance?: boolean
@@ -1122,17 +1657,22 @@ export type GeneralAccountResetSelectUpdateManyAndReturn<ExtArgs extends runtime
   closingInvestmentPnlKrw?: boolean
   walletsBeforeJson?: boolean
   positionsRebasedJson?: boolean
+  clearedJson?: boolean
   createdAt?: boolean
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
 }, ExtArgs["result"]["generalAccountReset"]>
 
 export type GeneralAccountResetSelectScalar = {
   id?: boolean
   tradingAccountId?: boolean
   userId?: boolean
+  source?: boolean
   adRewardClaimId?: boolean
+  generalSeasonId?: boolean
+  idempotencyKey?: boolean
   sequence?: boolean
   resetAt?: boolean
   targetKrwBalance?: boolean
@@ -1142,24 +1682,30 @@ export type GeneralAccountResetSelectScalar = {
   closingInvestmentPnlKrw?: boolean
   walletsBeforeJson?: boolean
   positionsRebasedJson?: boolean
+  clearedJson?: boolean
   createdAt?: boolean
 }
 
-export type GeneralAccountResetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tradingAccountId" | "userId" | "adRewardClaimId" | "sequence" | "resetAt" | "targetKrwBalance" | "lifetimeExternalFundingKrw" | "closingTotalAssetKrw" | "closingExternalFundingKrw" | "closingInvestmentPnlKrw" | "walletsBeforeJson" | "positionsRebasedJson" | "createdAt", ExtArgs["result"]["generalAccountReset"]>
+export type GeneralAccountResetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tradingAccountId" | "userId" | "source" | "adRewardClaimId" | "generalSeasonId" | "idempotencyKey" | "sequence" | "resetAt" | "targetKrwBalance" | "lifetimeExternalFundingKrw" | "closingTotalAssetKrw" | "closingExternalFundingKrw" | "closingInvestmentPnlKrw" | "walletsBeforeJson" | "positionsRebasedJson" | "clearedJson" | "createdAt", ExtArgs["result"]["generalAccountReset"]>
 export type GeneralAccountResetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
+  seasonEntries?: boolean | Prisma.GeneralAccountReset$seasonEntriesArgs<ExtArgs>
+  _count?: boolean | Prisma.GeneralAccountResetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type GeneralAccountResetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
 }
 export type GeneralAccountResetIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  adRewardClaim?: boolean | Prisma.AdRewardClaimDefaultArgs<ExtArgs>
+  adRewardClaim?: boolean | Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>
+  generalSeason?: boolean | Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>
 }
 
 export type $GeneralAccountResetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1167,13 +1713,33 @@ export type $GeneralAccountResetPayload<ExtArgs extends runtime.Types.Extensions
   objects: {
     tradingAccount: Prisma.$TradingAccountPayload<ExtArgs>
     user: Prisma.$UserPayload<ExtArgs>
-    adRewardClaim: Prisma.$AdRewardClaimPayload<ExtArgs>
+    adRewardClaim: Prisma.$AdRewardClaimPayload<ExtArgs> | null
+    generalSeason: Prisma.$GeneralSeasonPayload<ExtArgs> | null
+    seasonEntries: Prisma.$GeneralSeasonEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     tradingAccountId: string
     userId: string
-    adRewardClaimId: string
+    /**
+     * What allowed this reset (docs/general-season-contract.md §7). SQL CHECK
+     * pairs each source with the columns below it must and must not carry.
+     */
+    source: $Enums.GeneralAccountResetSource
+    /**
+     * ad_reward only.
+     */
+    adRewardClaimId: string | null
+    /**
+     * season_free: the season whose one free reset this is. season_transition:
+     * the season that starts from it. A partial unique index allows one row per
+     * (account, season, source).
+     */
+    generalSeasonId: string | null
+    /**
+     * season_free only: the member's command key, replayed on a retry.
+     */
+    idempotencyKey: string | null
     /**
      * 1, 2, 3 … per account; the latest reset is the current epoch.
      */
@@ -1188,11 +1754,12 @@ export type $GeneralAccountResetPayload<ExtArgs extends runtime.Types.Extensions
      */
     lifetimeExternalFundingKrw: runtime.Decimal
     /**
-     * The ended epoch, valued at resetAt (cash only: nothing may be held).
+     * The ended epoch, valued at resetAt. NULL (with the PnL) when a season
+     * reset could not value what it cleared: never an estimate.
      */
-    closingTotalAssetKrw: runtime.Decimal
+    closingTotalAssetKrw: runtime.Decimal | null
     closingExternalFundingKrw: runtime.Decimal
-    closingInvestmentPnlKrw: runtime.Decimal
+    closingInvestmentPnlKrw: runtime.Decimal | null
     /**
      * The four wallets as they were (scope, currency, balance) before the reset.
      */
@@ -1202,6 +1769,11 @@ export type $GeneralAccountResetPayload<ExtArgs extends runtime.Types.Extensions
      * values they held (empty array when none).
      */
     positionsRebasedJson: runtime.JsonValue
+    /**
+     * Season resets: holdings, Futures positions, reservations and pending
+     * orders exactly as they were before they were cleared.
+     */
+    clearedJson: runtime.JsonValue | null
     createdAt: Date
   }, ExtArgs["result"]["generalAccountReset"]>
   composites: {}
@@ -1599,7 +2171,9 @@ export interface Prisma__GeneralAccountResetClient<T, Null = never, ExtArgs exte
   readonly [Symbol.toStringTag]: "PrismaPromise"
   tradingAccount<T extends Prisma.TradingAccountDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccountDefaultArgs<ExtArgs>>): Prisma.Prisma__TradingAccountClient<runtime.Types.Result.GetResult<Prisma.$TradingAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  adRewardClaim<T extends Prisma.AdRewardClaimDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdRewardClaimDefaultArgs<ExtArgs>>): Prisma.Prisma__AdRewardClaimClient<runtime.Types.Result.GetResult<Prisma.$AdRewardClaimPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  adRewardClaim<T extends Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.GeneralAccountReset$adRewardClaimArgs<ExtArgs>>): Prisma.Prisma__AdRewardClaimClient<runtime.Types.Result.GetResult<Prisma.$AdRewardClaimPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  generalSeason<T extends Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.GeneralAccountReset$generalSeasonArgs<ExtArgs>>): Prisma.Prisma__GeneralSeasonClient<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  seasonEntries<T extends Prisma.GeneralAccountReset$seasonEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.GeneralAccountReset$seasonEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1632,7 +2206,10 @@ export interface GeneralAccountResetFieldRefs {
   readonly id: Prisma.FieldRef<"GeneralAccountReset", 'String'>
   readonly tradingAccountId: Prisma.FieldRef<"GeneralAccountReset", 'String'>
   readonly userId: Prisma.FieldRef<"GeneralAccountReset", 'String'>
+  readonly source: Prisma.FieldRef<"GeneralAccountReset", 'GeneralAccountResetSource'>
   readonly adRewardClaimId: Prisma.FieldRef<"GeneralAccountReset", 'String'>
+  readonly generalSeasonId: Prisma.FieldRef<"GeneralAccountReset", 'String'>
+  readonly idempotencyKey: Prisma.FieldRef<"GeneralAccountReset", 'String'>
   readonly sequence: Prisma.FieldRef<"GeneralAccountReset", 'Int'>
   readonly resetAt: Prisma.FieldRef<"GeneralAccountReset", 'DateTime'>
   readonly targetKrwBalance: Prisma.FieldRef<"GeneralAccountReset", 'Decimal'>
@@ -1642,6 +2219,7 @@ export interface GeneralAccountResetFieldRefs {
   readonly closingInvestmentPnlKrw: Prisma.FieldRef<"GeneralAccountReset", 'Decimal'>
   readonly walletsBeforeJson: Prisma.FieldRef<"GeneralAccountReset", 'Json'>
   readonly positionsRebasedJson: Prisma.FieldRef<"GeneralAccountReset", 'Json'>
+  readonly clearedJson: Prisma.FieldRef<"GeneralAccountReset", 'Json'>
   readonly createdAt: Prisma.FieldRef<"GeneralAccountReset", 'DateTime'>
 }
     
@@ -2041,6 +2619,68 @@ export type GeneralAccountResetDeleteManyArgs<ExtArgs extends runtime.Types.Exte
    * Limit how many GeneralAccountResets to delete.
    */
   limit?: number
+}
+
+/**
+ * GeneralAccountReset.adRewardClaim
+ */
+export type GeneralAccountReset$adRewardClaimArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AdRewardClaim
+   */
+  select?: Prisma.AdRewardClaimSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AdRewardClaim
+   */
+  omit?: Prisma.AdRewardClaimOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AdRewardClaimInclude<ExtArgs> | null
+  where?: Prisma.AdRewardClaimWhereInput
+}
+
+/**
+ * GeneralAccountReset.generalSeason
+ */
+export type GeneralAccountReset$generalSeasonArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeason
+   */
+  select?: Prisma.GeneralSeasonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeason
+   */
+  omit?: Prisma.GeneralSeasonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonWhereInput
+}
+
+/**
+ * GeneralAccountReset.seasonEntries
+ */
+export type GeneralAccountReset$seasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeasonEntry
+   */
+  select?: Prisma.GeneralSeasonEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeasonEntry
+   */
+  omit?: Prisma.GeneralSeasonEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonEntryInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonEntryWhereInput
+  orderBy?: Prisma.GeneralSeasonEntryOrderByWithRelationInput | Prisma.GeneralSeasonEntryOrderByWithRelationInput[]
+  cursor?: Prisma.GeneralSeasonEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GeneralSeasonEntryScalarFieldEnum | Prisma.GeneralSeasonEntryScalarFieldEnum[]
 }
 
 /**

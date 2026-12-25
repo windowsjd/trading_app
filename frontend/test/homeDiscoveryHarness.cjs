@@ -26,6 +26,7 @@ function setup(mode = 'season', count = 7, screen = 'home', options = {}) {
   h.account = account(mode); h.requests = []; h.navigation = []; h.positions = {};
   h.positions[mode] = Array.from({ length: count }, (_, i) => position(i, mode));
   h.markets = Object.fromEntries(['domestic_stock', 'us_stock', 'crypto'].map(type => [type, Array.from({ length: 5 }, (_, i) => asset(i, type))]));
+  h.generalSeason = options.generalSeason;
   h.beforeRead = options.beforeRead ?? (async () => {});
   const focusListeners = new Set();
   h.focus = () => { act(() => focusListeners.forEach(listener => listener())); };
@@ -80,6 +81,14 @@ function setup(mode = 'season', count = 7, screen = 'home', options = {}) {
     './WalletFxSheet': { __esModule: true, default: 'WalletFxPanel' },
     // Home's 보상 sheet and header button have their own harness.
     './GeneralRewardSheet': { __esModule: true, default: 'GeneralRewardSheet', HomeRewardButton: 'HomeRewardButton' },
+    // The general season's sheets likewise; `h.generalSeason` (options.generalSeason) is the server's answer.
+    './SeasonResetSheet': { __esModule: true, default: 'SeasonResetSheet', HomeResetButton: 'HomeResetButton' },
+    './SeasonChoiceSheet': { __esModule: true, default: 'SeasonChoiceSheet' },
+    ...(options.generalSeason ? { '../../features/generalSeason/api': { getGeneralSeasonCurrent: async () => {
+      await read('generalSeason');
+      if (h.generalSeason instanceof Error) throw h.generalSeason;
+      return h.generalSeason;
+    } } } : {}),
     ...Object.fromEntries(['ErrorState', 'InlineEmptyState', 'SectionSkeleton', 'AdminDiagnosticPanel'].map(name => ['../../components/states/' + name, { __esModule: true, default: name }])),
   };
   mocks['./AdminDiagnosticPanel'] = mocks['../../components/states/AdminDiagnosticPanel'];

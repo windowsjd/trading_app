@@ -433,6 +433,10 @@ export const ModelName = {
   AdRewardClaim: 'AdRewardClaim',
   AdRewardSession: 'AdRewardSession',
   GeneralAccountReset: 'GeneralAccountReset',
+  GeneralSeason: 'GeneralSeason',
+  GeneralSeasonEntry: 'GeneralSeasonEntry',
+  GeneralSeasonChoice: 'GeneralSeasonChoice',
+  GeneralSeasonBoundaryPrice: 'GeneralSeasonBoundaryPrice',
   ExchangeTransaction: 'ExchangeTransaction',
   FxRateSnapshot: 'FxRateSnapshot',
   Quote: 'Quote',
@@ -492,7 +496,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "exchangeTransaction" | "fxRateSnapshot" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
+    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "generalSeason" | "generalSeasonEntry" | "generalSeasonChoice" | "generalSeasonBoundaryPrice" | "exchangeTransaction" | "fxRateSnapshot" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4119,6 +4123,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.GeneralAccountResetCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.GeneralAccountResetCountAggregateOutputType> | number
+        }
+      }
+    }
+    GeneralSeason: {
+      payload: Prisma.$GeneralSeasonPayload<ExtArgs>
+      fields: Prisma.GeneralSeasonFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GeneralSeasonFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GeneralSeasonFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        findFirst: {
+          args: Prisma.GeneralSeasonFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GeneralSeasonFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        findMany: {
+          args: Prisma.GeneralSeasonFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>[]
+        }
+        create: {
+          args: Prisma.GeneralSeasonCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        createMany: {
+          args: Prisma.GeneralSeasonCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GeneralSeasonCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>[]
+        }
+        delete: {
+          args: Prisma.GeneralSeasonDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        update: {
+          args: Prisma.GeneralSeasonUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        deleteMany: {
+          args: Prisma.GeneralSeasonDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GeneralSeasonUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GeneralSeasonUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>[]
+        }
+        upsert: {
+          args: Prisma.GeneralSeasonUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonPayload>
+        }
+        aggregate: {
+          args: Prisma.GeneralSeasonAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGeneralSeason>
+        }
+        groupBy: {
+          args: Prisma.GeneralSeasonGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GeneralSeasonCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonCountAggregateOutputType> | number
+        }
+      }
+    }
+    GeneralSeasonEntry: {
+      payload: Prisma.$GeneralSeasonEntryPayload<ExtArgs>
+      fields: Prisma.GeneralSeasonEntryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GeneralSeasonEntryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GeneralSeasonEntryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        findFirst: {
+          args: Prisma.GeneralSeasonEntryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GeneralSeasonEntryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        findMany: {
+          args: Prisma.GeneralSeasonEntryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>[]
+        }
+        create: {
+          args: Prisma.GeneralSeasonEntryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        createMany: {
+          args: Prisma.GeneralSeasonEntryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GeneralSeasonEntryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>[]
+        }
+        delete: {
+          args: Prisma.GeneralSeasonEntryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        update: {
+          args: Prisma.GeneralSeasonEntryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        deleteMany: {
+          args: Prisma.GeneralSeasonEntryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GeneralSeasonEntryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GeneralSeasonEntryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>[]
+        }
+        upsert: {
+          args: Prisma.GeneralSeasonEntryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonEntryPayload>
+        }
+        aggregate: {
+          args: Prisma.GeneralSeasonEntryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGeneralSeasonEntry>
+        }
+        groupBy: {
+          args: Prisma.GeneralSeasonEntryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonEntryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GeneralSeasonEntryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    GeneralSeasonChoice: {
+      payload: Prisma.$GeneralSeasonChoicePayload<ExtArgs>
+      fields: Prisma.GeneralSeasonChoiceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GeneralSeasonChoiceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GeneralSeasonChoiceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        findFirst: {
+          args: Prisma.GeneralSeasonChoiceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GeneralSeasonChoiceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        findMany: {
+          args: Prisma.GeneralSeasonChoiceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>[]
+        }
+        create: {
+          args: Prisma.GeneralSeasonChoiceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        createMany: {
+          args: Prisma.GeneralSeasonChoiceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GeneralSeasonChoiceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>[]
+        }
+        delete: {
+          args: Prisma.GeneralSeasonChoiceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        update: {
+          args: Prisma.GeneralSeasonChoiceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        deleteMany: {
+          args: Prisma.GeneralSeasonChoiceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GeneralSeasonChoiceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GeneralSeasonChoiceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>[]
+        }
+        upsert: {
+          args: Prisma.GeneralSeasonChoiceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonChoicePayload>
+        }
+        aggregate: {
+          args: Prisma.GeneralSeasonChoiceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGeneralSeasonChoice>
+        }
+        groupBy: {
+          args: Prisma.GeneralSeasonChoiceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonChoiceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GeneralSeasonChoiceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonChoiceCountAggregateOutputType> | number
+        }
+      }
+    }
+    GeneralSeasonBoundaryPrice: {
+      payload: Prisma.$GeneralSeasonBoundaryPricePayload<ExtArgs>
+      fields: Prisma.GeneralSeasonBoundaryPriceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GeneralSeasonBoundaryPriceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GeneralSeasonBoundaryPriceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        findFirst: {
+          args: Prisma.GeneralSeasonBoundaryPriceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GeneralSeasonBoundaryPriceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        findMany: {
+          args: Prisma.GeneralSeasonBoundaryPriceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>[]
+        }
+        create: {
+          args: Prisma.GeneralSeasonBoundaryPriceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        createMany: {
+          args: Prisma.GeneralSeasonBoundaryPriceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GeneralSeasonBoundaryPriceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>[]
+        }
+        delete: {
+          args: Prisma.GeneralSeasonBoundaryPriceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        update: {
+          args: Prisma.GeneralSeasonBoundaryPriceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        deleteMany: {
+          args: Prisma.GeneralSeasonBoundaryPriceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GeneralSeasonBoundaryPriceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GeneralSeasonBoundaryPriceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>[]
+        }
+        upsert: {
+          args: Prisma.GeneralSeasonBoundaryPriceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GeneralSeasonBoundaryPricePayload>
+        }
+        aggregate: {
+          args: Prisma.GeneralSeasonBoundaryPriceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGeneralSeasonBoundaryPrice>
+        }
+        groupBy: {
+          args: Prisma.GeneralSeasonBoundaryPriceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonBoundaryPriceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GeneralSeasonBoundaryPriceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GeneralSeasonBoundaryPriceCountAggregateOutputType> | number
         }
       }
     }
@@ -8466,7 +8766,10 @@ export const GeneralAccountResetScalarFieldEnum = {
   id: 'id',
   tradingAccountId: 'tradingAccountId',
   userId: 'userId',
+  source: 'source',
   adRewardClaimId: 'adRewardClaimId',
+  generalSeasonId: 'generalSeasonId',
+  idempotencyKey: 'idempotencyKey',
   sequence: 'sequence',
   resetAt: 'resetAt',
   targetKrwBalance: 'targetKrwBalance',
@@ -8476,10 +8779,93 @@ export const GeneralAccountResetScalarFieldEnum = {
   closingInvestmentPnlKrw: 'closingInvestmentPnlKrw',
   walletsBeforeJson: 'walletsBeforeJson',
   positionsRebasedJson: 'positionsRebasedJson',
+  clearedJson: 'clearedJson',
   createdAt: 'createdAt'
 } as const
 
 export type GeneralAccountResetScalarFieldEnum = (typeof GeneralAccountResetScalarFieldEnum)[keyof typeof GeneralAccountResetScalarFieldEnum]
+
+
+export const GeneralSeasonScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  startAt: 'startAt',
+  endAt: 'endAt',
+  choiceOpensAt: 'choiceOpensAt',
+  approvedAt: 'approvedAt',
+  activatedAt: 'activatedAt',
+  endedAt: 'endedAt',
+  settledAt: 'settledAt',
+  canceledAt: 'canceledAt',
+  rankingCapturedAt: 'rankingCapturedAt',
+  rankedCount: 'rankedCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GeneralSeasonScalarFieldEnum = (typeof GeneralSeasonScalarFieldEnum)[keyof typeof GeneralSeasonScalarFieldEnum]
+
+
+export const GeneralSeasonEntryScalarFieldEnum = {
+  id: 'id',
+  generalSeasonId: 'generalSeasonId',
+  tradingAccountId: 'tradingAccountId',
+  userId: 'userId',
+  baselineKrw: 'baselineKrw',
+  baselineAt: 'baselineAt',
+  baselineReason: 'baselineReason',
+  baselineResetId: 'baselineResetId',
+  totalAssetKrw: 'totalAssetKrw',
+  returnRate: 'returnRate',
+  valuedAt: 'valuedAt',
+  peakTotalKrw: 'peakTotalKrw',
+  maxDrawdown: 'maxDrawdown',
+  totalFillCount: 'totalFillCount',
+  reachedReturnAt: 'reachedReturnAt',
+  currentRank: 'currentRank',
+  closingTotalKrw: 'closingTotalKrw',
+  closingAt: 'closingAt',
+  finalPnlKrw: 'finalPnlKrw',
+  finalReturnRate: 'finalReturnRate',
+  finalRank: 'finalRank',
+  finalTier: 'finalTier',
+  finalizedAt: 'finalizedAt',
+  excludedAt: 'excludedAt',
+  excludedReason: 'excludedReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GeneralSeasonEntryScalarFieldEnum = (typeof GeneralSeasonEntryScalarFieldEnum)[keyof typeof GeneralSeasonEntryScalarFieldEnum]
+
+
+export const GeneralSeasonChoiceScalarFieldEnum = {
+  generalSeasonId: 'generalSeasonId',
+  tradingAccountId: 'tradingAccountId',
+  userId: 'userId',
+  choice: 'choice',
+  chosenAt: 'chosenAt'
+} as const
+
+export type GeneralSeasonChoiceScalarFieldEnum = (typeof GeneralSeasonChoiceScalarFieldEnum)[keyof typeof GeneralSeasonChoiceScalarFieldEnum]
+
+
+export const GeneralSeasonBoundaryPriceScalarFieldEnum = {
+  id: 'id',
+  boundaryAt: 'boundaryAt',
+  kind: 'kind',
+  refId: 'refId',
+  price: 'price',
+  policy: 'policy',
+  sourceName: 'sourceName',
+  snapshotId: 'snapshotId',
+  effectiveAt: 'effectiveAt',
+  capturedAt: 'capturedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type GeneralSeasonBoundaryPriceScalarFieldEnum = (typeof GeneralSeasonBoundaryPriceScalarFieldEnum)[keyof typeof GeneralSeasonBoundaryPriceScalarFieldEnum]
 
 
 export const ExchangeTransactionScalarFieldEnum = {
@@ -10037,6 +10423,76 @@ export type ListEnumAdRewardRedemptionStatusFieldRefInput<$PrismaModel> = FieldR
 
 
 /**
+ * Reference to a field of type 'GeneralAccountResetSource'
+ */
+export type EnumGeneralAccountResetSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralAccountResetSource'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralAccountResetSource[]'
+ */
+export type ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralAccountResetSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonStatus'
+ */
+export type EnumGeneralSeasonStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonStatus[]'
+ */
+export type ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonBaselineReason'
+ */
+export type EnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonBaselineReason'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonBaselineReason[]'
+ */
+export type ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonBaselineReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonTransitionChoice'
+ */
+export type EnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonTransitionChoice'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonTransitionChoice[]'
+ */
+export type ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonTransitionChoice[]'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonPriceKind'
+ */
+export type EnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonPriceKind'>
+    
+
+
+/**
+ * Reference to a field of type 'GeneralSeasonPriceKind[]'
+ */
+export type ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GeneralSeasonPriceKind[]'>
+    
+
+
+/**
  * Reference to a field of type 'FxRateSourceType'
  */
 export type EnumFxRateSourceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FxRateSourceType'>
@@ -10515,6 +10971,10 @@ export type GlobalOmitConfig = {
   adRewardClaim?: Prisma.AdRewardClaimOmit
   adRewardSession?: Prisma.AdRewardSessionOmit
   generalAccountReset?: Prisma.GeneralAccountResetOmit
+  generalSeason?: Prisma.GeneralSeasonOmit
+  generalSeasonEntry?: Prisma.GeneralSeasonEntryOmit
+  generalSeasonChoice?: Prisma.GeneralSeasonChoiceOmit
+  generalSeasonBoundaryPrice?: Prisma.GeneralSeasonBoundaryPriceOmit
   exchangeTransaction?: Prisma.ExchangeTransactionOmit
   fxRateSnapshot?: Prisma.FxRateSnapshotOmit
   quote?: Prisma.QuoteOmit

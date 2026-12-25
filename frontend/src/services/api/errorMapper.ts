@@ -602,6 +602,20 @@ export function getErrorMessageFromCode(
       return '이전에 시청한 광고의 처리가 아직 끝나지 않았습니다. 처리가 끝난 뒤 다시 시도해주세요.';
     case ERROR_CODE.AD_REWARD_REDEMPTION_CLOSED:
       return '이 광고로 요청한 처리는 완료되지 않았고 다시 진행되지 않습니다. 필요하면 처음부터 다시 시도해주세요.';
+    case ERROR_CODE.AD_REWARD_CLOSED_FOR_SEASON:
+      return '일반모드 시즌이 시작되어 광고 보상을 더 이상 받을 수 없습니다.';
+    case ERROR_CODE.GENERAL_SEASON_INVALID_REQUEST:
+      return '요청을 처리하지 못했습니다. 다시 시도해주세요.';
+    case ERROR_CODE.GENERAL_SEASON_NOT_FOUND:
+      return '시즌 정보를 찾을 수 없습니다. 새로고침한 뒤 다시 확인해주세요.';
+    case ERROR_CODE.GENERAL_ACCOUNT_NOT_FOUND:
+      return '일반 투자 계정이 필요합니다.';
+    case ERROR_CODE.GENERAL_SEASON_CHOICE_CLOSED:
+      return '지금은 선택할 수 있는 기간이 아닙니다.';
+    case ERROR_CODE.GENERAL_SEASON_RESET_UNAVAILABLE:
+      return '지금은 계정을 초기화할 수 없습니다. 잠시 후 다시 시도해주세요.';
+    case ERROR_CODE.GENERAL_SEASON_RESET_ALREADY_USED:
+      return '이번 시즌의 무료 초기화를 이미 사용했습니다.';
     case ERROR_CODE.GENERAL_ACCOUNT_RESET_BLOCKED:
       return '보유 종목, 선물 포지션, 미체결·조건 주문을 모두 정리한 뒤 초기화할 수 있습니다.';
     case ERROR_CODE.GENERAL_ACCOUNT_RESET_UNAVAILABLE:

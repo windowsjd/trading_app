@@ -6,7 +6,7 @@ First compare current implementation, tests and migrations with explicit current
 
 1. API contracts — the request/response contract for each surface:
    - `docs/launch-season0-operations.md` — season0 preparation, explicit arm/cutover, development suspension/visibility, allowlisted test cleanup; production apply requires separate approval
-   - `docs/season-schedule-operations.md` — regular seasons via `prepare-season`/`reschedule-season`, KST operating days with an explicit exclusive end or the default midnight boundary, dry run → approved apply → existing lifecycle activation
+   - `docs/season-schedule-operations.md` — season-mode regular seasons (not general-mode seasons) via `prepare-season`/`reschedule-season`, KST operating days with an explicit exclusive end or the default midnight boundary, dry run → approved apply → existing lifecycle activation
    - `docs/launch-season0-readiness-2026-10-21.md` — season0 pre-launch follow-up: CI failure classification, production ranking-scheduler state (read-only), cleanup/worker-drain limits, approvals still required
    - `docs/auth-api-contract.md`
    - `docs/account-deletion-contract.md` — 2026-10-18: self-service account deletion (app password / web email proof), one-transaction purge, anonymous settled final results, receipts and status, durable profile image cleanup, web page requirements for nanghwa.com
@@ -41,6 +41,7 @@ First compare current implementation, tests and migrations with explicit current
    - `docs/trading-accounts-api-contract.md`
    - `docs/trading-account-finance-api-contract.md`
    - `docs/trading-account-orders-api-contract.md`
+   - `docs/general-season-contract.md` — 2026-12-25: general-mode seasons (`general_seasons`, NOT the season-mode `seasons`): states, operator approval, carry-over/reset choice, free reset, season return vs personal return, ranking/tier, settlement, `/api/v1/general-seasons/*`, end of ad funding, CLI for official and development seasons; no approved season = general mode unchanged
    - `docs/general-account-and-ad-rewards-api-contract.md`
    - `docs/operator-api-contract.md`
    - `docs/app-release-contract.md` — 2026-11-05: public store-release manifest (operator-set env per platform) for the app's update notice; nothing set = no notice

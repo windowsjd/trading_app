@@ -23,9 +23,12 @@ import {
 } from '../trading-accounts/trading-account-access.service';
 import {
   adRewardErrorCodes,
+  throwAdRewardClosedForSeason,
   throwAdRewardError,
   type AdRewardLimitErrorCode,
 } from './ad-reward-error-policy';
+import { ADMOB_SESSION_TTL_MS } from './admob.config';
+import { isGeneralAdFundingClosed } from '../general-seasons/general-season-state';
 import {
   readAdRewardConfig,
   resolveAdRewardDayStart,
@@ -196,6 +199,23 @@ export class AdRewardService {
         config,
         eligible: false,
         reason: adRewardErrorCodes.AD_REWARD_DISABLED,
+      });
+    }
+
+    // Closed to the member as soon as no new ad may start. `enabled: false`
+    // is what earlier app versions already render as "not available".
+    if (
+      await isGeneralAdFundingClosed(
+        this.prisma,
+        new Date(),
+        ADMOB_SESSION_TTL_MS,
+      )
+    ) {
+      return this.eligibilityResponse({
+        account,
+        config: { enabled: false },
+        eligible: false,
+        reason: adRewardErrorCodes.AD_REWARD_CLOSED_FOR_SEASON,
       });
     }
 
@@ -665,6 +685,10 @@ export class AdRewardService {
         const now = new Date(
           Math.max(Date.now(), (latest?.capturedAt.getTime() ?? 0) + 1),
         );
+        // After the replays above: a payout already made stays answerable.
+        if (await isGeneralAdFundingClosed(tx, now)) {
+          throwAdRewardClosedForSeason();
+        }
         const usage = await this.readDailyUsage(tx, account.id, config, now);
         const limitViolation = this.evaluateLimits(usage, config, now);
 

@@ -27,13 +27,17 @@ import { getCurrentSeason } from '../../features/season/api';
 import {
   getRankingTier,
   getRankings,
+  type GetRankingsParams,
   type MyRankingDto,
   type RankingItemDto,
   type RankingRankType,
   type RankingScope,
+  type RankingsResponseDto,
 } from '../../features/ranking/api';
 import { useRankingInsights } from '../../features/ranking/useRankingInsights';
+import type { CurrentSeasonDto } from '../../models/dto/season';
 import { podiumEntries } from '../../features/ranking/podium';
+import { SEASON_FIGURE_LABELS } from '../../features/generalSeason/rules';
 import { ERROR_CODE } from '../../models/enums/errorCode';
 import { getApiErrorCode } from '../../services/api/errorMapper';
 
@@ -56,6 +60,50 @@ import RankingPodium from './RankingPodium';
 import StandingCard, { rankingFigureText } from './StandingCard';
 
 type Props = RankingScreenProps;
+
+/**
+ * Which season's leaderboard the screen draws. Season mode reads `/ranking`;
+ * the general account's season (GeneralRankingScreen) reads its own endpoint
+ * under its own cache keys. The list, my card, the podium and every loading,
+ * empty and error state are the same screen.
+ */
+export interface RankingSource {
+  /**
+   * The general account whose season this is; null in season mode. A general
+   * season has no join step, final-ranking criteria or 순위 안내, and its rate
+   * is the 시즌 수익률.
+   */
+  generalAccountId: string | null;
+  seasonQuery: {
+    /** `initialCapitalKrw` only feeds 순위 안내, which a general season has none of. */
+    data: (Pick<CurrentSeasonDto, 'id' | 'status' | 'joined'> & Partial<Pick<CurrentSeasonDto, 'initialCapitalKrw'>>) | undefined;
+    isLoading: boolean;
+    isFetching: boolean;
+    isError: boolean;
+    error: unknown;
+    refetch: () => Promise<unknown>;
+  };
+  /** There is no season to rank (an answer, not a failure). */
+  seasonNotConfigured: boolean;
+  read: (params: GetRankingsParams) => Promise<RankingsResponseDto>;
+  /** Why I have no rank now, in the season's own words. */
+  myNote?: string | null;
+}
+
+/** Season mode's leaderboard: the current season's `/ranking`. */
+export default function RankingScreen({ navigation }: Props) {
+  const seasonQuery = useQuery({
+    queryKey: QUERY_KEYS.season.current,
+    queryFn: getCurrentSeason,
+  });
+  const source: RankingSource = {
+    generalAccountId: null,
+    seasonQuery,
+    seasonNotConfigured: getApiErrorCode(seasonQuery.error) === ERROR_CODE.SEASON_NOT_FOUND,
+    read: getRankings,
+  };
+  return <RankingView navigation={navigation} source={source} />;
+}
 
 const TABS: Array<{ key: RankingScope; label: string }> = [
   { key: 'all', label: '전체' },
@@ -93,7 +141,9 @@ const JUMP_RIGHT = 6;
 const JUMP_CLEARANCE = JUMP_INSET + JUMP_SIZE * 2 + JUMP_GAP + 8;
 const FOLLOW_END_MS = 1500;
 
-export default function RankingScreen({ navigation }: Props) {
+export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & { source: RankingSource }) {
+  const { generalAccountId, seasonQuery, seasonNotConfigured, read, myNote = null } = source;
+  const general = generalAccountId !== null;
   const rootNavigation = useRootNavigation();
   const isFocused = useIsFocused();
   const queryClient = useQueryClient();
@@ -101,10 +151,6 @@ export default function RankingScreen({ navigation }: Props) {
   const [selectedTab, setSelectedTab] = React.useState<RankingScope>('all');
   const snapshotResetAttemptRef = React.useRef(0);
   const rankingLimit = selectedTab === 'top10' ? 10 : 50;
-  const seasonQuery = useQuery({
-    queryKey: QUERY_KEYS.season.current,
-    queryFn: getCurrentSeason,
-  });
   // The API defaults to daily, including settled seasons. Select final explicitly
   // after settlement, then pin every scope to this canonical publication. Its
   // rows are no longer drawn (the list shows the top rankers); it supplies the
@@ -112,8 +158,9 @@ export default function RankingScreen({ navigation }: Props) {
   const publicationRankType: RankingRankType = seasonQuery.data?.status === 'settled' ? 'final' : 'daily';
   const publicationParams = { scope: 'all' as const, seasonId: seasonQuery.data?.id, rankType: publicationRankType, limit: 3, offset: 0 };
   const topQuery = useQuery({
-    queryKey: QUERY_KEYS.ranking.list(publicationParams),
-    queryFn: () => getRankings(publicationParams),
+    queryKey: generalAccountId === null ? QUERY_KEYS.ranking.list(publicationParams)
+      : QUERY_KEYS.tradingAccount.generalSeason.ranking(generalAccountId, publicationParams),
+    queryFn: () => read(publicationParams),
     enabled: !!seasonQuery.data,
     // Only while the ranking is on screen: a mounted tab behind another one polled every minute.
     refetchInterval: (query) =>
@@ -126,7 +173,8 @@ export default function RankingScreen({ navigation }: Props) {
   const rankingDate = publication?.rankingDate;
   const capturedAt = publication?.capturedAt;
   // 순위 안내: always the whole daily ranking of this publication, whatever tab.
-  const insights = useRankingInsights({ publication, season: seasonQuery.data });
+  // Season mode only: its messages compare total assets, which start equal there and not in a general season.
+  const insights = useRankingInsights({ publication, season: general ? undefined : seasonQuery.data });
   const myRanking = publication?.myRanking ?? null;
   // TOP 3 시상대: the publication's own first three rows (scope all), on every tab.
   const podium = podiumEntries(publication, myRanking);
@@ -139,12 +187,15 @@ export default function RankingScreen({ navigation }: Props) {
     : allWindow.start === 'me' && myRanking?.state !== 'available' ? 'top' : allWindow.start;
   const publicationTotal = publication?.pagination?.total ?? 0;
   const firstOffset = windowStart === 'bottom' ? Math.max(0, publicationTotal - rankingLimit) : 0;
+  const listParams = useMemo(
+    () => ({ scope: selectedTab, limit: rankingLimit, offset: 0, seasonId, rankType, rankingDate, capturedAt }),
+    [selectedTab, rankingLimit, seasonId, rankType, rankingDate, capturedAt],
+  );
+  const listWindow = isAll ? `${windowStart}:${allWindow.nonce}` : undefined;
   const rankingQueryKey = useMemo(
-    () => QUERY_KEYS.ranking.infiniteList({
-      scope: selectedTab, limit: rankingLimit, offset: 0,
-      seasonId, rankType, rankingDate, capturedAt,
-    }, isAll ? `${windowStart}:${allWindow.nonce}` : undefined),
-    [selectedTab, rankingLimit, seasonId, rankType, rankingDate, capturedAt, isAll, windowStart, allWindow.nonce],
+    () => generalAccountId === null ? QUERY_KEYS.ranking.infiniteList(listParams, listWindow)
+      : QUERY_KEYS.tradingAccount.generalSeason.infiniteRanking(generalAccountId, listParams, listWindow),
+    [generalAccountId, listParams, listWindow],
   );
 
   const firstPageParam: RankingPageParam = {
@@ -159,7 +210,7 @@ export default function RankingScreen({ navigation }: Props) {
     queryKey: rankingQueryKey,
     enabled: publication?.state === 'available',
     queryFn: ({ pageParam }) =>
-      getRankings({
+      read({
         scope: selectedTab,
         seasonId,
         limit: pageParam.limit,
@@ -285,7 +336,6 @@ export default function RankingScreen({ navigation }: Props) {
 
   const hasNotJoined = myRanking?.state === 'not_joined' || seasonQuery.data?.joined === false;
   const rankingErrorCode = getApiErrorCode(rankingQuery.error);
-  const seasonNotConfigured = getApiErrorCode(seasonQuery.error) === ERROR_CODE.SEASON_NOT_FOUND;
 
   React.useEffect(() => {
     snapshotResetAttemptRef.current = 0;
@@ -442,17 +492,22 @@ export default function RankingScreen({ navigation }: Props) {
   if (viewState === 'ranking_unavailable') {
     // Settlement's answer, not a pending ranking: nobody met the final criteria.
     const noneQualified = publication?.reason === 'NO_QUALIFIED_PARTICIPANTS';
+    // A general season that has ended: its last live ranking is not its result.
+    const settling = publication?.reason === 'SEASON_SETTLING';
     return (
       <ScrollView refreshControl={refresh.refreshControl} style={styles.container} contentContainerStyle={styles.content}>
         <EmptyState
           title={seasonNotConfigured ? '현재 진행 중인 시즌이 없습니다.'
-            : noneQualified ? '최종 랭킹 참가 기준을 충족한 참가자가 없습니다.' : '랭킹 생성 대기 중입니다.'}
+            : noneQualified ? '최종 랭킹 참가 기준을 충족한 참가자가 없습니다.'
+              : settling ? '시즌 결과를 집계하고 있습니다.' : '랭킹 생성 대기 중입니다.'}
           message={seasonNotConfigured ? '시즌이 열리고 랭킹이 생성되면 이곳에 표시됩니다.'
-            : noneQualified ? '이번 시즌은 최종 순위와 티어가 확정된 참가자가 없습니다.' : '랭킹 스냅샷이 생성되면 이곳에 표시됩니다.'}
+            : noneQualified ? '이번 시즌은 최종 순위와 티어가 확정된 참가자가 없습니다.'
+              : settling ? '집계가 끝나면 최종 순위와 티어가 확정됩니다.'
+                : general ? '시즌 순위가 집계되면 이곳에 표시됩니다.' : '랭킹 스냅샷이 생성되면 이곳에 표시됩니다.'}
           actionLabel={hasNotJoined && !seasonNotConfigured ? '시즌 참가하기' : undefined}
           onAction={hasNotJoined && !seasonNotConfigured ? () => rootNavigation.navigate('SeasonJoin') : undefined}
         />
-        {seasonNotConfigured ? null : (
+        {seasonNotConfigured || general ? null : (
           <RankingQualificationNotice seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
             focused={isFocused} />
         )}
@@ -495,16 +550,20 @@ export default function RankingScreen({ navigation }: Props) {
               seasonId={seasonId}
               focused={isFocused}
               viewState={viewState}
+              seasonal={general}
+              note={myNote}
               onJoin={() => rootNavigation.navigate('SeasonJoin')}
             />
 
-            <RankingInsightSlot messages={insights} paused={!isFocused} />
+            {general ? null : <RankingInsightSlot messages={insights} paused={!isFocused} />}
 
-            {podium ? <RankingPodium entries={podium} rankType={rankType} style={styles.podium} /> : null}
+            {podium ? <RankingPodium entries={podium} rankType={rankType} rateLabel={general ? SEASON_FIGURE_LABELS.rate : undefined} style={styles.podium} /> : null}
 
             {/* 최종 랭킹 참가 기준 (2026-11-14): between 내 순위 and the list, right above its tabs. */}
-            <RankingQualificationNotice seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
-              focused={isFocused} />
+            {general ? null : (
+              <RankingQualificationNotice seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
+                focused={isFocused} />
+            )}
 
             <SegmentedControl testID="ranking-tabs" accessibilityLabel="랭킹 범위" value={selectedTab} onChange={selectTab}
               style={styles.tabs}
@@ -520,7 +579,7 @@ export default function RankingScreen({ navigation }: Props) {
             }} /> : selectedTab === 'friends' ? (
             <EmptyState
               title="현재 시즌 랭킹에 표시할 친구가 없습니다."
-              message="친구를 추가하거나 친구의 시즌 참가를 기다려주세요."
+              message={general ? '일반모드를 이용하는 친구를 추가하면 여기에 표시됩니다.' : '친구를 추가하거나 친구의 시즌 참가를 기다려주세요.'}
               actionLabel="친구 찾기"
               // `initial: false`: MY's 전체 stays under 친구 when MY was never opened (back returns there).
               onAction={() => navigation.navigate('MyTab', { screen: 'Friends', initial: false })}
@@ -536,10 +595,12 @@ export default function RankingScreen({ navigation }: Props) {
           <RankingRow
             item={item}
             rankType={rankType}
+            seasonal={general}
             mine={myRanking?.state === 'available' && item.seasonParticipantId === myRanking.seasonParticipantId}
             onPress={() =>
               navigation.navigate('UserSeasonSummary', {
                 userId: item.userId,
+                ...(general ? { general: true } : {}),
               })
             }
           />
@@ -590,6 +651,8 @@ function MyRankingCard({
   seasonId,
   focused,
   viewState,
+  seasonal,
+  note,
   onJoin,
 }: {
   me?: MeDto;
@@ -598,6 +661,8 @@ function MyRankingCard({
   seasonId?: string;
   focused: boolean;
   viewState: string;
+  seasonal: boolean;
+  note: string | null;
   onJoin: () => void;
 }) {
   if (myRanking?.state === 'not_joined' || viewState === 'ranking_partial_unjoined') {
@@ -620,14 +685,14 @@ function MyRankingCard({
       <View style={styles.card}>
         <Text style={styles.label}>내 순위</Text>
         <Text testID="ranking-my-unavailable" style={styles.helper}>
-          {notQualified ? FINAL_RANKING_NOT_QUALIFIED_LABEL : '내 랭킹 생성 대기 중입니다.'}
+          {note ?? (notQualified ? FINAL_RANKING_NOT_QUALIFIED_LABEL : '내 랭킹 생성 대기 중입니다.')}
         </Text>
       </View>
     );
   }
 
   const availableRanking = myRanking?.state === 'available' ? myRanking : null;
-  return <MyStandingCard me={me} ranking={availableRanking} rankType={rankType} seasonId={seasonId} focused={focused} />;
+  return <MyStandingCard me={me} ranking={availableRanking} rankType={rankType} seasonId={seasonId} focused={focused} seasonal={seasonal} />;
 }
 
 /**
@@ -635,12 +700,13 @@ function MyRankingCard({
  * profile, 내 순위 with the rank, then the return rate and total assets of my
  * ranking row, as the list shows them.
  */
-function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
+function MyStandingCard({ me, ranking, rankType, seasonId, focused, seasonal }: {
   me?: MeDto; ranking: Extract<MyRankingDto, { state: 'available' }> | null; rankType?: RankingRankType; seasonId?: string; focused: boolean;
+  seasonal: boolean;
 }) {
   return (
     <StandingCard testIDPrefix="ranking-my" tier={getRankingTier(ranking, rankType)} rankLabel="내 순위" rank={ranking?.rank}
-      settled={rankType === 'final'} figures={ranking}
+      settled={rankType === 'final'} figures={ranking} figureLabels={seasonal ? SEASON_FIGURE_LABELS : undefined}
       header={(foreground) => me ? (
         <View style={styles.profile}>
           <ProfileAvatar profileImageUrl={me.profileImageUrl} size={36} testID="ranking-my-avatar" />
@@ -657,11 +723,11 @@ function MyStandingCard({ me, ranking, rankType, seasonId, focused }: {
  * Return rate and total assets at the end of a row, in the app's financial
  * colors. The label also names my row and the tier.
  */
-function RankingFigures({ item, tierName, mine }: { item: RankingItemDto; tierName?: string; mine: boolean }) {
+function RankingFigures({ item, tierName, mine, seasonal }: { item: RankingItemDto; tierName?: string; mine: boolean; seasonal: boolean }) {
   const { rate, total } = rankingFigureText(item);
   return (
     <View testID={`ranking-figures-${item.userId}`} style={styles.figures}
-      accessible accessibilityLabel={`${mine ? '내 순위, ' : ''}${tierName ? `${tierName} 티어, ` : ''}수익률 ${rate.text}, 총자산 ${total}`}>
+      accessible accessibilityLabel={`${mine ? '내 순위, ' : ''}${tierName ? `${tierName} 티어, ` : ''}${seasonal ? SEASON_FIGURE_LABELS.rate : '수익률'} ${rate.text}, 총자산 ${total}`}>
       <Text testID={`ranking-return-${item.userId}`} style={[styles.returnValue, { color: rate.color }]}>{rate.text}</Text>
       <Text testID={`ranking-total-${item.userId}`} style={styles.totalAsset}>{total}</Text>
     </View>
@@ -696,11 +762,13 @@ function RankingRow({
   item,
   rankType,
   mine,
+  seasonal,
   onPress,
 }: {
   item: RankingItemDto;
   rankType?: RankingRankType;
   mine: boolean;
+  seasonal: boolean;
   onPress: () => void;
 }) {
   const { mode } = useAppearance();
@@ -743,7 +811,7 @@ function RankingRow({
         </View>
       </View>
 
-      <RankingFigures item={item} tierName={tier?.name} mine={mine} />
+      <RankingFigures item={item} tierName={tier?.name} mine={mine} seasonal={seasonal} />
     </ActionPressable>
   );
 }

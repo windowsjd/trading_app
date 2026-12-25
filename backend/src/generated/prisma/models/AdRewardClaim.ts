@@ -785,11 +785,6 @@ export type AdRewardClaimSumOrderByAggregateInput = {
   rewardAmountKrw?: Prisma.SortOrder
 }
 
-export type AdRewardClaimScalarRelationFilter = {
-  is?: Prisma.AdRewardClaimWhereInput
-  isNot?: Prisma.AdRewardClaimWhereInput
-}
-
 export type AdRewardClaimCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.AdRewardClaimCreateWithoutUserInput, Prisma.AdRewardClaimUncheckedCreateWithoutUserInput> | Prisma.AdRewardClaimCreateWithoutUserInput[] | Prisma.AdRewardClaimUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.AdRewardClaimCreateOrConnectWithoutUserInput | Prisma.AdRewardClaimCreateOrConnectWithoutUserInput[]
@@ -920,10 +915,12 @@ export type AdRewardClaimCreateNestedOneWithoutGeneralAccountResetInput = {
   connect?: Prisma.AdRewardClaimWhereUniqueInput
 }
 
-export type AdRewardClaimUpdateOneRequiredWithoutGeneralAccountResetNestedInput = {
+export type AdRewardClaimUpdateOneWithoutGeneralAccountResetNestedInput = {
   create?: Prisma.XOR<Prisma.AdRewardClaimCreateWithoutGeneralAccountResetInput, Prisma.AdRewardClaimUncheckedCreateWithoutGeneralAccountResetInput>
   connectOrCreate?: Prisma.AdRewardClaimCreateOrConnectWithoutGeneralAccountResetInput
   upsert?: Prisma.AdRewardClaimUpsertWithoutGeneralAccountResetInput
+  disconnect?: Prisma.AdRewardClaimWhereInput | boolean
+  delete?: Prisma.AdRewardClaimWhereInput | boolean
   connect?: Prisma.AdRewardClaimWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.AdRewardClaimUpdateToOneWithWhereWithoutGeneralAccountResetInput, Prisma.AdRewardClaimUpdateWithoutGeneralAccountResetInput>, Prisma.AdRewardClaimUncheckedUpdateWithoutGeneralAccountResetInput>
 }

@@ -36,10 +36,22 @@ export function homeAccountChangeWidth(fontScale: number) {
   return Math.ceil(chars * (HOME_ACCOUNT_CHANGE_FONT_SIZE * scale + GLYPH_SLACK)) + HOME_ACCOUNT_CHANGE_PADDING * 2 + CHIP_GAP;
 }
 
+/**
+ * The general account's second button: 보상 until its first season starts,
+ * 초기화 while a season runs, none between seasons (generalHomeAction).
+ */
+export type HomeHeaderAction = 'reward' | 'reset' | null;
+
 /** Characters of each button label. */
-export function homeHeaderButtons(mode: HomeHeaderMode): readonly number[] {
-  return mode === 'beginner' ? [3] : mode === 'general' ? [3, 2] : [];
+export function homeHeaderButtons(mode: HomeHeaderMode, action: HomeHeaderAction = 'reward'): readonly number[] {
+  if (mode === 'beginner') return [3];
+  if (mode !== 'general') return [];
+  return action === 'reward' ? [3, 2] : action === 'reset' ? [3, 3] : [3];
 }
+
+/** A button's own padding: 가이드 + 초기화 are a character longer, so both take 10 and keep their labels at 390dp. */
+export const homeHeaderButtonPadding = (mode: HomeHeaderMode, action: HomeHeaderAction = 'reward') =>
+  (mode === 'general' && action === 'reset' ? 10 : 12);
 
 export const HOME_TITLE_FONT_CAP = 1.6;
 
@@ -48,12 +60,13 @@ export function homeTitleMinWidth(scale: number) {
   return Math.ceil(TITLE_MIN_CHARS * (TITLE_SIZE * scale + GLYPH_SLACK));
 }
 
-export function homeHeaderLayout(width: number, fontScale: number, mode: HomeHeaderMode) {
+export function homeHeaderLayout(width: number, fontScale: number, mode: HomeHeaderMode, action: HomeHeaderAction = 'reward') {
   const scale = Math.min(Math.max(fontScale || 1, 1), HOME_TITLE_FONT_CAP);
-  const buttons = homeHeaderButtons(mode);
+  const buttons = homeHeaderButtons(mode, action);
   const gaps = Math.max(0, buttons.length - 1) * 8;
-  // padding 12 + icon 18 + gap 6 + label + padding 12
-  const labelled = buttons.reduce((sum, chars) => sum + 48 + LABEL_SIZE * chars * scale, 0) + gaps;
+  // padding + icon 18 + gap 6 + label + padding
+  const frame = 24 + homeHeaderButtonPadding(mode, action) * 2;
+  const labelled = buttons.reduce((sum, chars) => sum + frame + LABEL_SIZE * chars * scale, 0) + gaps;
   const title = homeTitleMinWidth(scale) + homeAccountChangeWidth(fontScale);
   const iconOnly = buttons.length > 0 && title + labelled + GAP + PADDING > width;
   const actions = buttons.length === 0 ? 0 : iconOnly ? buttons.length * ICON_ONLY + Math.max(0, buttons.length - 1) * 4 : labelled;

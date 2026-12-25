@@ -10,20 +10,22 @@ import ActionPressable from '../../components/common/ActionPressable';
  * too narrow; the label stays for screen readers. A count badge sits 8dp
  * outside the top right corner, ringed in the header's color (surface).
  */
-export default function HomeHeaderButton({ testID, icon, label, accessibilityLabel, badge = null, iconOnly = false, onPress }: {
+export default function HomeHeaderButton({ testID, icon, label, accessibilityLabel, badge = null, iconOnly = false, padding = 12, onPress }: {
   testID: string;
   icon: React.ReactNode;
   label: string;
   accessibilityLabel?: string;
   badge?: number | null;
   iconOnly?: boolean;
+  /** Side padding with a label (homeHeaderButtonPadding). */
+  padding?: number;
   onPress: () => void;
 }) {
   const a11y = `${accessibilityLabel ?? label}${badge ? `, 남은 퀘스트 ${badge}개` : ''}`;
   return (
     <ActionPressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
-      style={{ ...secondaryButton, minHeight: 36, minWidth: 36, paddingHorizontal: iconOnly ? 9 : 12, flexDirection: 'row',
+      style={{ ...secondaryButton, minHeight: 36, minWidth: 36, paddingHorizontal: iconOnly ? 9 : padding, flexDirection: 'row',
         alignItems: 'center', justifyContent: 'center', gap: 6 }}>
       {icon}
       {iconOnly ? null : (

@@ -230,6 +230,16 @@ const PUBLIC_MESSAGES = new Set<string>([
   // General-account reset (2026-10-20, docs/general-account-and-ad-rewards-api-contract.md).
   'Close holdings, positions and open orders before resetting the account.',
   'The account reset is temporarily unavailable. Try again shortly.',
+  // General seasons (2026-12-25, docs/general-season-contract.md).
+  'Ad rewards of general accounts ended with the first season.',
+  'General season not found.',
+  'A general-mode account is required.',
+  'The season transition choice is not open.',
+  'The season reset is not available now.',
+  'The free reset of this season was already used.',
+  'Same idempotencyKey was used with a different season reset request.',
+  'choice must be carry_over or reset.',
+  'seasonId is required.',
   // AdMob server recovery (2026-11-08, same contract "Server recovery").
   'This ad reward request was not applied and will not run again.',
   'Futures trading is disabled.',

@@ -1,5 +1,7 @@
 # 일반 시즌 생성·시작 운영 절차 (2026-11-30, current)
 
+> 여기의 "일반 시즌"은 **시즌모드**의 정규 시즌(launch가 아닌 `seasons` 행)이다. 일반모드 시즌(`general_seasons`)은 다른 기능이며 [general-season-contract.md](general-season-contract.md) §13을 본다.
+
 두 번째 `season0`부터 쓰는 **일반 시즌**(launch 아님) 준비 절차다. 코드: `src/seasons/scheduled-season.operations.ts`,
 CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작, 실제 PostgreSQL 검증
 `scripts/season-schedule-integration.ts`(`pnpm run integration:season-schedule`, CI core-account 작업의 별도 DB 단계).

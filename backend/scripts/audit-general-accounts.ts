@@ -178,6 +178,9 @@ async function main() {
       `  resets with an invalid ad claim: ${summary.resetsWithInvalidClaim}`,
     );
     console.log(
+      `  season resets outside their season: ${summary.seasonResetsWithInvalidSeason}`,
+    );
+    console.log(
       `  account_reset claims without a reset: ${summary.resetClaimsWithoutReset}`,
     );
     console.log(

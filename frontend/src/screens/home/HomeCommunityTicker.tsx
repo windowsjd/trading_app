@@ -86,7 +86,8 @@ export type HomeCommunityHotData = ReturnType<typeof useHomeCommunityHot>;
  * while it is first read. Tapping a post opens THAT post's detail
  * (2026-11-07 (3)) on the member's community stack — the 커뮤니티 tab, or
  * 리그 for a season account — and back returns to Home; the invitation and
- * the way-in still open the list (전체).
+ * the way-in still open the list (전체) — its own section when the tab is
+ * the general season's 리그.
  */
 export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCommunityHotData; season: boolean }) {
   const { card, hot, latest, latestActive } = data;
@@ -125,7 +126,7 @@ export default function HomeCommunityTicker({ hot: data, season }: { hot: HomeCo
   const category = homeCommunityCategory(card);
   const open = () => rootNavigation.navigate('MainTabs', season
     ? { screen: 'RankingTab', params: { screen: 'Ranking', params: { section: 'community', category, at: Date.now() }, pop: true } }
-    : { screen: 'CommunityTab', params: { screen: 'Community', params: { category, at: Date.now() }, pop: true } });
+    : { screen: 'CommunityTab', params: { screen: 'Community', params: { section: 'community', category, at: Date.now() }, pop: true } });
   return <InvitationCard kind={card.kind} layout={layout} onOpen={open} />;
 }
 

@@ -400,7 +400,9 @@ not re-read. Seasons without a rule and daily rankings are not affected.
 - Ranking generation in the API request path.
 - Scheduler/batch execution inside this read API request path; automatic generation is handled by the ops scheduler.
 - Advanced ranking filters, periods, season history views, reward/settlement integration.
-- General-mode ranking, and any combined season + general ranking.
+- Any combined season + general ranking. General-mode seasons have their own
+  ranking (`GET /api/v1/general-seasons/ranking`, same query and row shape,
+  separate rows and tier population): [general-season-contract.md](general-season-contract.md).
 
 
 ## Verification status (작업 10)

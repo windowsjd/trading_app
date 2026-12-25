@@ -15,6 +15,8 @@ export const LIMIT_ORDER_CANCEL_REASONS = {
   seasonEnded: 'season_ended',
   participantExcluded: 'participant_excluded',
   accountNotTradable: 'account_not_tradable',
+  // A general-season reset cleared the account (general-season-contract §7).
+  accountReset: 'account_reset',
   conditionalReplaced: 'conditional_replaced',
   conditionalManualReduce: 'conditional_manual_reduce',
   // Limit-on-Close session decisions (see limit-on-close.policy.ts).

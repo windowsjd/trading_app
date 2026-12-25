@@ -727,12 +727,12 @@ async function run() {
     money('15000000'),
   );
   assert.equal(
-    resetRowB.closingTotalAssetKrw.toFixed(8),
+    resetRowB.closingTotalAssetKrw!.toFixed(8),
     before.totalAssetKrw,
     'the ended epoch is valued at the reset',
   );
   assert.equal(
-    resetRowB.closingInvestmentPnlKrw.toFixed(8),
+    resetRowB.closingInvestmentPnlKrw!.toFixed(8),
     money(new Prisma.Decimal(before.totalAssetKrw).sub('15000000')),
   );
   assert.equal(
@@ -1015,7 +1015,7 @@ async function run() {
     [[closedPosition.id, money(epochRealized), money(epochRealizedKrw)]],
   );
   assert.equal(
-    secondRow.closingTotalAssetKrw.toFixed(8),
+    secondRow.closingTotalAssetKrw!.toFixed(8),
     beforeSecond.totalAssetKrw,
   );
   assert.equal(
@@ -1023,7 +1023,7 @@ async function run() {
     beforeSecond.cumulativeExternalFundingKrw,
   );
   assert.equal(
-    secondRow.closingInvestmentPnlKrw.toFixed(8),
+    secondRow.closingInvestmentPnlKrw!.toFixed(8),
     beforeSecond.investmentPnlKrw,
   );
   assert.equal(afterSecond.realizedPnlKrw, '0.00000000');

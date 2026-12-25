@@ -388,7 +388,8 @@ export const OpsJobName = {
   push_notifications: 'push_notifications',
   account_deletion_cleanup: 'account_deletion_cleanup',
   community_photo_cleanup: 'community_photo_cleanup',
-  ad_reward_redemption: 'ad_reward_redemption'
+  ad_reward_redemption: 'ad_reward_redemption',
+  general_season_cycle: 'general_season_cycle'
 } as const
 
 export type OpsJobName = (typeof OpsJobName)[keyof typeof OpsJobName]
@@ -582,6 +583,54 @@ export const SessionCloseEvidenceStatus = {
 } as const
 
 export type SessionCloseEvidenceStatus = (typeof SessionCloseEvidenceStatus)[keyof typeof SessionCloseEvidenceStatus]
+
+
+export const GeneralAccountResetSource = {
+  ad_reward: 'ad_reward',
+  season_free: 'season_free',
+  season_transition: 'season_transition'
+} as const
+
+export type GeneralAccountResetSource = (typeof GeneralAccountResetSource)[keyof typeof GeneralAccountResetSource]
+
+
+export const GeneralSeasonStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  active: 'active',
+  ended: 'ended',
+  settled: 'settled',
+  canceled: 'canceled'
+} as const
+
+export type GeneralSeasonStatus = (typeof GeneralSeasonStatus)[keyof typeof GeneralSeasonStatus]
+
+
+export const GeneralSeasonBaselineReason = {
+  season_start: 'season_start',
+  transition_reset: 'transition_reset',
+  account_opened: 'account_opened',
+  season_reset: 'season_reset'
+} as const
+
+export type GeneralSeasonBaselineReason = (typeof GeneralSeasonBaselineReason)[keyof typeof GeneralSeasonBaselineReason]
+
+
+export const GeneralSeasonTransitionChoice = {
+  carry_over: 'carry_over',
+  reset: 'reset'
+} as const
+
+export type GeneralSeasonTransitionChoice = (typeof GeneralSeasonTransitionChoice)[keyof typeof GeneralSeasonTransitionChoice]
+
+
+export const GeneralSeasonPriceKind = {
+  asset: 'asset',
+  futures_mark: 'futures_mark',
+  usd_krw: 'usd_krw'
+} as const
+
+export type GeneralSeasonPriceKind = (typeof GeneralSeasonPriceKind)[keyof typeof GeneralSeasonPriceKind]
 
 
 export const FuturesMarkSource = {

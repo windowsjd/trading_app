@@ -1412,9 +1412,14 @@ function conditionalBuyLifecycleReason(
   reason: LimitOrderCancelReason,
 ): Extract<
   ConditionalBuyLifecycleReason,
-  'season_ended' | 'participant_excluded' | 'account_not_tradable'
+  | 'season_ended'
+  | 'participant_excluded'
+  | 'account_reset'
+  | 'account_not_tradable'
 > {
-  return reason === 'season_ended' || reason === 'participant_excluded'
+  return reason === 'season_ended' ||
+    reason === 'participant_excluded' ||
+    reason === 'account_reset'
     ? reason
     : 'account_not_tradable';
 }

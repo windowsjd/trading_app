@@ -28,23 +28,25 @@ import HomeAssetHero from './HomeAssetHero';
 import HomeHoldings, { useHomeHoldings } from './HomeHoldings';
 import HomeHotMarket, { type HomeHotMarketData } from './HomeHotMarket';
 import HomeCommunityTicker, { type HomeCommunityHotData } from './HomeCommunityTicker';
-import HomeAccountContext, { type HomeAccountContextData } from './HomeAccountContext';
+import HomeAccountContext, { HomeTierBadge, HomeTierName, type HomeAccountContextData } from './HomeAccountContext';
+import HomeGeneralSeason from './HomeGeneralSeason';
 import type { AssetType } from '../../features/market/api';
 
 /**
  * Home for a GENERAL account (작업 10 §A-6).
  *
- * A general account has no season, no rank, no tier, and no reward — so this
- * view renders none of them. The season dashboard's "현재 진행 중인 시즌이
- * 없습니다" blocked screen is exactly wrong here: nothing is missing, the user
- * is simply looking at an account that was never about a season.
+ * Season mode's season, rank, tier and rewards never appear here. A general
+ * account has its own season (2026-12-25): while one runs, its row (period,
+ * rank, 시즌 수익률) and tier are drawn like a season account's, and without
+ * one nothing about seasons is shown — nothing is missing. Beginner accounts
+ * share this view and never have a season.
  *
  * The number at the top is the server's cumulative-principal return
  * (`returnRateMethod: cumulative_principal`): investment PnL over the opening
  * grant plus granted ad rewards. The headline just says 수익률; the daily-history
  * gate still requires the response's method to match the account's mode, and
- * nothing here recomputes the rate from wallet balances.
- *
+ * nothing here recomputes the rate from wallet balances. The season's own
+ * rate, measured from the season's baseline, is always called 시즌 수익률.
  */
 
 type Props = {
@@ -55,6 +57,9 @@ type Props = {
   hot: HomeHotMarketData;
   /** The HOT community card under the total assets (2026-11-07). */
   communityHot: HomeCommunityHotData;
+  /** The general season's ranking, and 이어가기 / 초기화 for the next one. */
+  onOpenRanking: () => void;
+  onOpenChoice: () => void;
 };
 
 export default function GeneralAccountHome({
@@ -64,6 +69,8 @@ export default function GeneralAccountHome({
   accountContext,
   hot,
   communityHot,
+  onOpenRanking,
+  onOpenChoice,
 }: Props) {
   const accountId = account.id;
   const [trendExpanded, setTrendExpanded] = useState(false);
@@ -186,6 +193,7 @@ export default function GeneralAccountHome({
           initialCapitalKrw={account.initialCapitalKrw}
           summary={summary}
           unavailableMessage={portfolioNotice?.message}
+          aside={accountContext.hasSeason ? <HomeTierBadge context={accountContext} /> : undefined}
         />
 
         <HomeAssetTrend
@@ -198,8 +206,11 @@ export default function GeneralAccountHome({
           failed={equityQuery.isError}
           error={equityQuery.error}
           general
+          adsClosed={accountContext.general.current?.adFundingClosed}
+          trailing={accountContext.hasSeason ? <HomeTierName context={accountContext} /> : undefined}
         />
       </View>
+      <HomeGeneralSeason current={accountContext.general.current} onOpenRanking={onOpenRanking} onOpenChoice={onOpenChoice} />
       <HomeCommunityTicker hot={communityHot} season={false} />
       <HomeHoldings holdings={holdings} onOpenAsset={onOpenAsset} />
       <HomeHotMarket hot={hot} onOpenAsset={onOpenAsset} onOpenMarket={onOpenMarket} />

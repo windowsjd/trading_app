@@ -74,6 +74,8 @@ export const LAUNCH_TEST_CLEANUP_STEPS: Step[] = [
   ...[
     'wallet_transfers',
     'fx_execute_requests',
+    'general_season_entries',
+    'general_season_choices',
     'general_account_resets',
     'ad_reward_claims',
     'ad_reward_sessions',
@@ -246,6 +248,8 @@ export async function planLaunchTestCleanup(
   }
   // Forbidden even if corruption placed one in a season account.
   if (
+    tables.general_season_entries.count ||
+    tables.general_season_choices.count ||
     tables.general_account_resets.count ||
     tables.ad_reward_claims.count ||
     tables.ad_reward_sessions.count ||

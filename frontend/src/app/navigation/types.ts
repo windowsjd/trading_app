@@ -75,16 +75,24 @@ export type CommunityPostRoutes = {
   /** `returnTab`: opened from that tab (Home's community card), where back returns. */
   PostDetail: { postId: string; returnTab?: EntryTab };
   PostCompose: { category?: import('../../features/community/api').CommunityCategory } | undefined;
-  UserSeasonSummary: { userId: string };
+  /** `general`: opened from the general season's ranking — that season's standing, never season mode's. */
+  UserSeasonSummary: { userId: string; general?: boolean };
 };
 
-/** 커뮤니티 tab (초보·일반 모드). */
-export type CommunityStackParamList = CommunityPostRoutes & {
-  Community: CommunityFeedRouteParams | undefined;
-};
-
-/** 리그 tab (시즌 모드): `section` switches 랭킹 | 커뮤니티 on the same root. */
+/** 리그's root: `section` switches 랭킹 | 커뮤니티 on the same screen. */
 export type LeagueSection = 'ranking' | 'community';
+
+/**
+ * 커뮤니티 tab (초보·일반 모드). While a general season runs it is the
+ * general account's 리그 and its root takes `section` (unset: 랭킹).
+ */
+export type CommunityStackParamList = CommunityPostRoutes & {
+  Community: (CommunityFeedRouteParams & { section?: LeagueSection }) | undefined;
+  /** 지난 시즌 결과: my settled general seasons. */
+  GeneralSeasonResults: undefined;
+};
+
+/** 리그 tab (시즌 모드). */
 export type RankingStackParamList = CommunityPostRoutes & {
   Ranking: (CommunityFeedRouteParams & { section?: LeagueSection }) | undefined;
 };
@@ -155,7 +163,7 @@ export type MainTabParamList = {
   GuideTab: NavigatorScreenParams<GuideStackParamList> | undefined;
   /** Season mode's 리그 (랭킹 | 커뮤니티). */
   RankingTab: NavigatorScreenParams<RankingStackParamList> | undefined;
-  /** 커뮤니티 (beginner and general modes). */
+  /** 커뮤니티 (beginner and general modes); 리그 while a general season runs. */
   CommunityTab: NavigatorScreenParams<CommunityStackParamList> | undefined;
   WalletTab: NavigatorScreenParams<WalletStackParamList> | undefined;
   MyTab: NavigatorScreenParams<MyStackParamList> | undefined;

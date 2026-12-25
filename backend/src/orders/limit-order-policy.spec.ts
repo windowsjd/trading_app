@@ -99,6 +99,7 @@ describe('limit order policy', () => {
       seasonEnded: 'season_ended',
       participantExcluded: 'participant_excluded',
       accountNotTradable: 'account_not_tradable',
+      accountReset: 'account_reset',
       conditionalReplaced: 'conditional_replaced',
       conditionalManualReduce: 'conditional_manual_reduce',
       locCloseNotReached: 'loc_close_not_reached',

@@ -6,7 +6,7 @@ import { stackTransition } from './transitionPolicy';
 import { stackScreenLayout } from './stackScreenLayout';
 
 import type { RecordStackParamList } from './types';
-import RecordSeasonListScreen from '../../screens/record/RecordSeasonListScreen';
+import RecordModesScreen from '../../screens/record/RecordModesScreen';
 import RecordSeasonDetailScreen from '../../screens/record/RecordSeasonDetailScreen';
 import RecordProfitAnalysisScreen from '../../screens/record/RecordProfitAnalysisScreen';
 
@@ -18,7 +18,7 @@ export default function RecordStack() {
     <Stack.Navigator id="RecordStack" screenOptions={stackTransition(reducedMotion, Platform.OS)} screenLayout={stackScreenLayout}>
       <Stack.Screen
         name="RecordSeasonList"
-        component={RecordSeasonListScreen}
+        component={RecordModesScreen}
         options={{ title: '전적' }}
       />
       <Stack.Screen

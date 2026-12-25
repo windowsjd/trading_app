@@ -24,6 +24,7 @@ function setup() {
   const Name = module.HomeTierName;
   const context = {
     hasSeason: true, seasonId: 'selected-season', rankType: 'daily',
+    general: { league: false, current: null },
     meQuery: { data: { nickname: 'mycroft', profileImageUrl: null } },
     rankingQuery: { isLoading: false, isError: false, data: { state: 'available', myRanking: { state: 'available', rank: 12, provisionalTier: 'gold', finalTier: 'diamond' } } },
   };
@@ -62,6 +63,22 @@ for (const [canonical, name, id] of [
   // The box no longer draws the account switcher (its title and change chip are the header's) but keeps the notices.
   assert.equal(h.renderer.root.findAllByType('AccountSwitcher').length, 0);
   assert.equal(h.box().findAllByType('AccountNotices').length, 1);
+});
+
+it('a general season’s tier is its own standing’s, never season mode’s ranking row', t => {
+  const h = setup(); t.after(h.close);
+  const general = (me: Record<string, unknown> | null) => {
+    h.context.seasonId = null as never;
+    h.context.general = { league: true, current: { me } } as never; h.update();
+  };
+  general({ state: 'ranked', tier: 'master' });
+  assert.equal(h.node('home-tier').props.children, 'Whale', 'season mode’s row in the same context says Gold');
+  assert.ok(h.node('home-emblem-whale'));
+  general({ state: 'preparing', tier: null });
+  assert.equal(h.node('home-tier').props.children, '티어 집계 중');
+  general({ state: 'unranked', tier: null });
+  assert.equal(h.node('home-tier').props.children, '티어 미정');
+  assert.equal(h.node('home-tier-image') === undefined, true);
 });
 
 it('daily/final selection preserves the existing getRankingTier policy', t => {

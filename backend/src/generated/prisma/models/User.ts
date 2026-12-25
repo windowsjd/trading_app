@@ -332,6 +332,8 @@ export type UserWhereInput = {
   quotes?: Prisma.QuoteListRelationFilter
   adRewardClaims?: Prisma.AdRewardClaimListRelationFilter
   generalAccountResets?: Prisma.GeneralAccountResetListRelationFilter
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceListRelationFilter
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestListRelationFilter
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestListRelationFilter
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestListRelationFilter
@@ -390,6 +392,8 @@ export type UserOrderByWithRelationInput = {
   quotes?: Prisma.QuoteOrderByRelationAggregateInput
   adRewardClaims?: Prisma.AdRewardClaimOrderByRelationAggregateInput
   generalAccountResets?: Prisma.GeneralAccountResetOrderByRelationAggregateInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryOrderByRelationAggregateInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceOrderByRelationAggregateInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestOrderByRelationAggregateInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestOrderByRelationAggregateInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestOrderByRelationAggregateInput
@@ -451,6 +455,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   quotes?: Prisma.QuoteListRelationFilter
   adRewardClaims?: Prisma.AdRewardClaimListRelationFilter
   generalAccountResets?: Prisma.GeneralAccountResetListRelationFilter
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceListRelationFilter
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestListRelationFilter
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestListRelationFilter
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestListRelationFilter
@@ -559,6 +565,8 @@ export type UserCreateInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -617,6 +625,8 @@ export type UserUncheckedCreateInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -675,6 +685,8 @@ export type UserUpdateInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -733,6 +745,8 @@ export type UserUncheckedUpdateInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -1196,6 +1210,34 @@ export type UserUpdateOneRequiredWithoutGeneralAccountResetsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutGeneralAccountResetsInput, Prisma.UserUpdateWithoutGeneralAccountResetsInput>, Prisma.UserUncheckedUpdateWithoutGeneralAccountResetsInput>
 }
 
+export type UserCreateNestedOneWithoutGeneralSeasonEntriesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutGeneralSeasonEntriesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutGeneralSeasonEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutGeneralSeasonEntriesInput
+  upsert?: Prisma.UserUpsertWithoutGeneralSeasonEntriesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutGeneralSeasonEntriesInput, Prisma.UserUpdateWithoutGeneralSeasonEntriesInput>, Prisma.UserUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+}
+
+export type UserCreateNestedOneWithoutGeneralSeasonChoicesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutGeneralSeasonChoicesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutGeneralSeasonChoicesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutGeneralSeasonChoicesInput
+  upsert?: Prisma.UserUpsertWithoutGeneralSeasonChoicesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutGeneralSeasonChoicesInput, Prisma.UserUpdateWithoutGeneralSeasonChoicesInput>, Prisma.UserUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+}
+
 export type UserCreateNestedOneWithoutQuotesInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutQuotesInput, Prisma.UserUncheckedCreateWithoutQuotesInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotesInput
@@ -1505,6 +1547,8 @@ export type UserCreateWithoutMarketFavoritesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -1562,6 +1606,8 @@ export type UserUncheckedCreateWithoutMarketFavoritesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -1635,6 +1681,8 @@ export type UserUpdateWithoutMarketFavoritesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -1692,6 +1740,8 @@ export type UserUncheckedUpdateWithoutMarketFavoritesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -1749,6 +1799,8 @@ export type UserCreateWithoutInquiriesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -1806,6 +1858,8 @@ export type UserUncheckedCreateWithoutInquiriesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -1879,6 +1933,8 @@ export type UserUpdateWithoutInquiriesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -1936,6 +1992,8 @@ export type UserUncheckedUpdateWithoutInquiriesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -1993,6 +2051,8 @@ export type UserCreateWithoutInquiryAnswersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -2050,6 +2110,8 @@ export type UserUncheckedCreateWithoutInquiryAnswersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -2123,6 +2185,8 @@ export type UserUpdateWithoutInquiryAnswersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -2180,6 +2244,8 @@ export type UserUncheckedUpdateWithoutInquiryAnswersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -2236,6 +2302,8 @@ export type UserCreateWithoutFriendshipsLowInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -2293,6 +2361,8 @@ export type UserUncheckedCreateWithoutFriendshipsLowInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -2355,6 +2425,8 @@ export type UserCreateWithoutFriendshipsHighInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -2412,6 +2484,8 @@ export type UserUncheckedCreateWithoutFriendshipsHighInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -2485,6 +2559,8 @@ export type UserUpdateWithoutFriendshipsLowInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -2542,6 +2618,8 @@ export type UserUncheckedUpdateWithoutFriendshipsLowInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -2610,6 +2688,8 @@ export type UserUpdateWithoutFriendshipsHighInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -2667,6 +2747,8 @@ export type UserUncheckedUpdateWithoutFriendshipsHighInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -2724,6 +2806,8 @@ export type UserCreateWithoutOperatorAuditLogsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -2781,6 +2865,8 @@ export type UserUncheckedCreateWithoutOperatorAuditLogsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -2854,6 +2940,8 @@ export type UserUpdateWithoutOperatorAuditLogsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -2911,6 +2999,8 @@ export type UserUncheckedUpdateWithoutOperatorAuditLogsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -2968,6 +3058,8 @@ export type UserCreateWithoutRefreshTokenSessionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -3025,6 +3117,8 @@ export type UserUncheckedCreateWithoutRefreshTokenSessionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -3098,6 +3192,8 @@ export type UserUpdateWithoutRefreshTokenSessionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -3155,6 +3251,8 @@ export type UserUncheckedUpdateWithoutRefreshTokenSessionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -3212,6 +3310,8 @@ export type UserCreateWithoutTradingAccountsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -3269,6 +3369,8 @@ export type UserUncheckedCreateWithoutTradingAccountsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -3342,6 +3444,8 @@ export type UserUpdateWithoutTradingAccountsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -3399,6 +3503,8 @@ export type UserUncheckedUpdateWithoutTradingAccountsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -3456,6 +3562,8 @@ export type UserCreateWithoutSeasonParticipantsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -3513,6 +3621,8 @@ export type UserUncheckedCreateWithoutSeasonParticipantsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -3586,6 +3696,8 @@ export type UserUpdateWithoutSeasonParticipantsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -3643,6 +3755,8 @@ export type UserUncheckedUpdateWithoutSeasonParticipantsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -3700,6 +3814,8 @@ export type UserCreateWithoutUserBadgesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -3757,6 +3873,8 @@ export type UserUncheckedCreateWithoutUserBadgesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -3830,6 +3948,8 @@ export type UserUpdateWithoutUserBadgesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -3887,6 +4007,8 @@ export type UserUncheckedUpdateWithoutUserBadgesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -3944,6 +4066,8 @@ export type UserCreateWithoutSeasonRewardsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -4001,6 +4125,8 @@ export type UserUncheckedCreateWithoutSeasonRewardsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -4074,6 +4200,8 @@ export type UserUpdateWithoutSeasonRewardsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -4131,6 +4259,8 @@ export type UserUncheckedUpdateWithoutSeasonRewardsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -4189,6 +4319,8 @@ export type UserCreateWithoutRewardFulfillmentTargetsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
@@ -4246,6 +4378,8 @@ export type UserUncheckedCreateWithoutRewardFulfillmentTargetsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
@@ -4308,6 +4442,8 @@ export type UserCreateWithoutRewardFulfillmentsRequestedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
@@ -4365,6 +4501,8 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsRequestedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
@@ -4427,6 +4565,8 @@ export type UserCreateWithoutRewardFulfillmentsProcessedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
@@ -4484,6 +4624,8 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsProcessedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
@@ -4546,6 +4688,8 @@ export type UserCreateWithoutRewardFulfillmentsCanceledInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -4603,6 +4747,8 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsCanceledInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -4676,6 +4822,8 @@ export type UserUpdateWithoutRewardFulfillmentTargetsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
@@ -4733,6 +4881,8 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentTargetsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
@@ -4801,6 +4951,8 @@ export type UserUpdateWithoutRewardFulfillmentsRequestedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
@@ -4858,6 +5010,8 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsRequestedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
@@ -4926,6 +5080,8 @@ export type UserUpdateWithoutRewardFulfillmentsProcessedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
@@ -4983,6 +5139,8 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsProcessedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
@@ -5051,6 +5209,8 @@ export type UserUpdateWithoutRewardFulfillmentsCanceledInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -5108,6 +5268,8 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsCanceledInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -5164,6 +5326,8 @@ export type UserCreateWithoutAdRewardClaimsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -5221,6 +5385,8 @@ export type UserUncheckedCreateWithoutAdRewardClaimsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -5294,6 +5460,8 @@ export type UserUpdateWithoutAdRewardClaimsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -5351,6 +5519,8 @@ export type UserUncheckedUpdateWithoutAdRewardClaimsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -5409,6 +5579,8 @@ export type UserCreateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -5466,6 +5638,8 @@ export type UserUncheckedCreateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -5539,6 +5713,8 @@ export type UserUpdateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -5596,6 +5772,8 @@ export type UserUncheckedUpdateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -5652,6 +5830,8 @@ export type UserCreateWithoutGeneralAccountResetsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -5709,6 +5889,8 @@ export type UserUncheckedCreateWithoutGeneralAccountResetsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -5782,6 +5964,8 @@ export type UserUpdateWithoutGeneralAccountResetsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -5839,6 +6023,512 @@ export type UserUncheckedUpdateWithoutGeneralAccountResetsInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutGeneralSeasonEntriesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutGeneralSeasonEntriesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutGeneralSeasonEntriesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonEntriesInput>
+}
+
+export type UserUpsertWithoutGeneralSeasonEntriesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutGeneralSeasonEntriesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutGeneralSeasonEntriesInput, Prisma.UserUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+}
+
+export type UserUpdateWithoutGeneralSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutGeneralSeasonChoicesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutGeneralSeasonChoicesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutGeneralSeasonChoicesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonChoicesInput>
+}
+
+export type UserUpsertWithoutGeneralSeasonChoicesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutGeneralSeasonChoicesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutGeneralSeasonChoicesInput, Prisma.UserUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+}
+
+export type UserUpdateWithoutGeneralSeasonChoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -5896,6 +6586,8 @@ export type UserCreateWithoutQuotesInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -5953,6 +6645,8 @@ export type UserUncheckedCreateWithoutQuotesInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -6026,6 +6720,8 @@ export type UserUpdateWithoutQuotesInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -6083,6 +6779,8 @@ export type UserUncheckedUpdateWithoutQuotesInput = {
   operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -6140,6 +6838,8 @@ export type UserCreateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -6197,6 +6897,8 @@ export type UserUncheckedCreateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -6270,6 +6972,8 @@ export type UserUpdateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -6327,6 +7031,8 @@ export type UserUncheckedUpdateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -6385,6 +7091,8 @@ export type UserCreateWithoutPushDevicesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -6442,6 +7150,8 @@ export type UserUncheckedCreateWithoutPushDevicesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -6515,6 +7225,8 @@ export type UserUpdateWithoutPushDevicesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -6572,6 +7284,8 @@ export type UserUncheckedUpdateWithoutPushDevicesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -6629,6 +7343,8 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -6686,6 +7402,8 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -6759,6 +7477,8 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -6816,6 +7536,8 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -6873,6 +7595,8 @@ export type UserCreateWithoutPushNotificationsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -6930,6 +7654,8 @@ export type UserUncheckedCreateWithoutPushNotificationsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -7003,6 +7729,8 @@ export type UserUpdateWithoutPushNotificationsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -7060,6 +7788,8 @@ export type UserUncheckedUpdateWithoutPushNotificationsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -7117,6 +7847,8 @@ export type UserCreateWithoutImportantNoticeAcknowledgementsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -7174,6 +7906,8 @@ export type UserUncheckedCreateWithoutImportantNoticeAcknowledgementsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -7247,6 +7981,8 @@ export type UserUpdateWithoutImportantNoticeAcknowledgementsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -7304,6 +8040,8 @@ export type UserUncheckedUpdateWithoutImportantNoticeAcknowledgementsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -7361,6 +8099,8 @@ export type UserCreateWithoutCommunityPostsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -7418,6 +8158,8 @@ export type UserUncheckedCreateWithoutCommunityPostsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -7480,6 +8222,8 @@ export type UserCreateWithoutCommunityPostsRemovedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -7537,6 +8281,8 @@ export type UserUncheckedCreateWithoutCommunityPostsRemovedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -7610,6 +8356,8 @@ export type UserUpdateWithoutCommunityPostsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -7667,6 +8415,8 @@ export type UserUncheckedUpdateWithoutCommunityPostsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -7735,6 +8485,8 @@ export type UserUpdateWithoutCommunityPostsRemovedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -7792,6 +8544,8 @@ export type UserUncheckedUpdateWithoutCommunityPostsRemovedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -7849,6 +8603,8 @@ export type UserCreateWithoutCommunityCommentsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -7906,6 +8662,8 @@ export type UserUncheckedCreateWithoutCommunityCommentsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -7968,6 +8726,8 @@ export type UserCreateWithoutCommunityCommentsRemovedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -8025,6 +8785,8 @@ export type UserUncheckedCreateWithoutCommunityCommentsRemovedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -8098,6 +8860,8 @@ export type UserUpdateWithoutCommunityCommentsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -8155,6 +8919,8 @@ export type UserUncheckedUpdateWithoutCommunityCommentsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -8223,6 +8989,8 @@ export type UserUpdateWithoutCommunityCommentsRemovedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -8280,6 +9048,8 @@ export type UserUncheckedUpdateWithoutCommunityCommentsRemovedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -8337,6 +9107,8 @@ export type UserCreateWithoutCommunityPostLikesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -8394,6 +9166,8 @@ export type UserUncheckedCreateWithoutCommunityPostLikesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -8467,6 +9241,8 @@ export type UserUpdateWithoutCommunityPostLikesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -8524,6 +9300,8 @@ export type UserUncheckedUpdateWithoutCommunityPostLikesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -8581,6 +9359,8 @@ export type UserCreateWithoutCommunityCommentLikesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -8638,6 +9418,8 @@ export type UserUncheckedCreateWithoutCommunityCommentLikesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -8711,6 +9493,8 @@ export type UserUpdateWithoutCommunityCommentLikesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -8768,6 +9552,8 @@ export type UserUncheckedUpdateWithoutCommunityCommentLikesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -8825,6 +9611,8 @@ export type UserCreateWithoutCommunityPostAliasesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -8882,6 +9670,8 @@ export type UserUncheckedCreateWithoutCommunityPostAliasesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -8955,6 +9745,8 @@ export type UserUpdateWithoutCommunityPostAliasesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -9012,6 +9804,8 @@ export type UserUncheckedUpdateWithoutCommunityPostAliasesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -9069,6 +9863,8 @@ export type UserCreateWithoutCommunityReportsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -9126,6 +9922,8 @@ export type UserUncheckedCreateWithoutCommunityReportsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -9199,6 +9997,8 @@ export type UserUpdateWithoutCommunityReportsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -9256,6 +10056,8 @@ export type UserUncheckedUpdateWithoutCommunityReportsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -9313,6 +10115,8 @@ export type UserCreateWithoutCommunitySanctionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -9370,6 +10174,8 @@ export type UserUncheckedCreateWithoutCommunitySanctionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -9432,6 +10238,8 @@ export type UserCreateWithoutCommunitySanctionsCreatedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -9489,6 +10297,8 @@ export type UserUncheckedCreateWithoutCommunitySanctionsCreatedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -9551,6 +10361,8 @@ export type UserCreateWithoutCommunitySanctionsRevokedInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -9608,6 +10420,8 @@ export type UserUncheckedCreateWithoutCommunitySanctionsRevokedInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -9681,6 +10495,8 @@ export type UserUpdateWithoutCommunitySanctionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -9738,6 +10554,8 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -9806,6 +10624,8 @@ export type UserUpdateWithoutCommunitySanctionsCreatedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -9863,6 +10683,8 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsCreatedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -9931,6 +10753,8 @@ export type UserUpdateWithoutCommunitySanctionsRevokedInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -9988,6 +10812,8 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsRevokedInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -10045,6 +10871,8 @@ export type UserCreateWithoutCommunityRuleConsentInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -10102,6 +10930,8 @@ export type UserUncheckedCreateWithoutCommunityRuleConsentInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -10175,6 +11005,8 @@ export type UserUpdateWithoutCommunityRuleConsentInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -10232,6 +11064,8 @@ export type UserUncheckedUpdateWithoutCommunityRuleConsentInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -10289,6 +11123,8 @@ export type UserCreateWithoutCommunityPhotoCleanupsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
@@ -10346,6 +11182,8 @@ export type UserUncheckedCreateWithoutCommunityPhotoCleanupsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
@@ -10419,6 +11257,8 @@ export type UserUpdateWithoutCommunityPhotoCleanupsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
@@ -10476,6 +11316,8 @@ export type UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
   rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
   rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
@@ -10520,6 +11362,8 @@ export type UserCountOutputType = {
   quotes: number
   adRewardClaims: number
   generalAccountResets: number
+  generalSeasonEntries: number
+  generalSeasonChoices: number
   rewardFulfillmentTargets: number
   rewardFulfillmentsRequested: number
   rewardFulfillmentsProcessed: number
@@ -10558,6 +11402,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   quotes?: boolean | UserCountOutputTypeCountQuotesArgs
   adRewardClaims?: boolean | UserCountOutputTypeCountAdRewardClaimsArgs
   generalAccountResets?: boolean | UserCountOutputTypeCountGeneralAccountResetsArgs
+  generalSeasonEntries?: boolean | UserCountOutputTypeCountGeneralSeasonEntriesArgs
+  generalSeasonChoices?: boolean | UserCountOutputTypeCountGeneralSeasonChoicesArgs
   rewardFulfillmentTargets?: boolean | UserCountOutputTypeCountRewardFulfillmentTargetsArgs
   rewardFulfillmentsRequested?: boolean | UserCountOutputTypeCountRewardFulfillmentsRequestedArgs
   rewardFulfillmentsProcessed?: boolean | UserCountOutputTypeCountRewardFulfillmentsProcessedArgs
@@ -10675,6 +11521,20 @@ export type UserCountOutputTypeCountAdRewardClaimsArgs<ExtArgs extends runtime.T
  */
 export type UserCountOutputTypeCountGeneralAccountResetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.GeneralAccountResetWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountGeneralSeasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GeneralSeasonEntryWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountGeneralSeasonChoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GeneralSeasonChoiceWhereInput
 }
 
 /**
@@ -10870,6 +11730,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   quotes?: boolean | Prisma.User$quotesArgs<ExtArgs>
   adRewardClaims?: boolean | Prisma.User$adRewardClaimsArgs<ExtArgs>
   generalAccountResets?: boolean | Prisma.User$generalAccountResetsArgs<ExtArgs>
+  generalSeasonEntries?: boolean | Prisma.User$generalSeasonEntriesArgs<ExtArgs>
+  generalSeasonChoices?: boolean | Prisma.User$generalSeasonChoicesArgs<ExtArgs>
   rewardFulfillmentTargets?: boolean | Prisma.User$rewardFulfillmentTargetsArgs<ExtArgs>
   rewardFulfillmentsRequested?: boolean | Prisma.User$rewardFulfillmentsRequestedArgs<ExtArgs>
   rewardFulfillmentsProcessed?: boolean | Prisma.User$rewardFulfillmentsProcessedArgs<ExtArgs>
@@ -10975,6 +11837,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   quotes?: boolean | Prisma.User$quotesArgs<ExtArgs>
   adRewardClaims?: boolean | Prisma.User$adRewardClaimsArgs<ExtArgs>
   generalAccountResets?: boolean | Prisma.User$generalAccountResetsArgs<ExtArgs>
+  generalSeasonEntries?: boolean | Prisma.User$generalSeasonEntriesArgs<ExtArgs>
+  generalSeasonChoices?: boolean | Prisma.User$generalSeasonChoicesArgs<ExtArgs>
   rewardFulfillmentTargets?: boolean | Prisma.User$rewardFulfillmentTargetsArgs<ExtArgs>
   rewardFulfillmentsRequested?: boolean | Prisma.User$rewardFulfillmentsRequestedArgs<ExtArgs>
   rewardFulfillmentsProcessed?: boolean | Prisma.User$rewardFulfillmentsProcessedArgs<ExtArgs>
@@ -11020,6 +11884,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     quotes: Prisma.$QuotePayload<ExtArgs>[]
     adRewardClaims: Prisma.$AdRewardClaimPayload<ExtArgs>[]
     generalAccountResets: Prisma.$GeneralAccountResetPayload<ExtArgs>[]
+    generalSeasonEntries: Prisma.$GeneralSeasonEntryPayload<ExtArgs>[]
+    generalSeasonChoices: Prisma.$GeneralSeasonChoicePayload<ExtArgs>[]
     rewardFulfillmentTargets: Prisma.$RewardFulfillmentRequestPayload<ExtArgs>[]
     rewardFulfillmentsRequested: Prisma.$RewardFulfillmentRequestPayload<ExtArgs>[]
     rewardFulfillmentsProcessed: Prisma.$RewardFulfillmentRequestPayload<ExtArgs>[]
@@ -11489,6 +12355,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   quotes<T extends Prisma.User$quotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   adRewardClaims<T extends Prisma.User$adRewardClaimsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$adRewardClaimsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdRewardClaimPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   generalAccountResets<T extends Prisma.User$generalAccountResetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$generalAccountResetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralAccountResetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  generalSeasonEntries<T extends Prisma.User$generalSeasonEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$generalSeasonEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  generalSeasonChoices<T extends Prisma.User$generalSeasonChoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$generalSeasonChoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonChoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rewardFulfillmentTargets<T extends Prisma.User$rewardFulfillmentTargetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rewardFulfillmentTargetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardFulfillmentRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rewardFulfillmentsRequested<T extends Prisma.User$rewardFulfillmentsRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rewardFulfillmentsRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardFulfillmentRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rewardFulfillmentsProcessed<T extends Prisma.User$rewardFulfillmentsProcessedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rewardFulfillmentsProcessedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardFulfillmentRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -12239,6 +13107,54 @@ export type User$generalAccountResetsArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.GeneralAccountResetScalarFieldEnum | Prisma.GeneralAccountResetScalarFieldEnum[]
+}
+
+/**
+ * User.generalSeasonEntries
+ */
+export type User$generalSeasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeasonEntry
+   */
+  select?: Prisma.GeneralSeasonEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeasonEntry
+   */
+  omit?: Prisma.GeneralSeasonEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonEntryInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonEntryWhereInput
+  orderBy?: Prisma.GeneralSeasonEntryOrderByWithRelationInput | Prisma.GeneralSeasonEntryOrderByWithRelationInput[]
+  cursor?: Prisma.GeneralSeasonEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GeneralSeasonEntryScalarFieldEnum | Prisma.GeneralSeasonEntryScalarFieldEnum[]
+}
+
+/**
+ * User.generalSeasonChoices
+ */
+export type User$generalSeasonChoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeasonChoice
+   */
+  select?: Prisma.GeneralSeasonChoiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeasonChoice
+   */
+  omit?: Prisma.GeneralSeasonChoiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonChoiceInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonChoiceWhereInput
+  orderBy?: Prisma.GeneralSeasonChoiceOrderByWithRelationInput | Prisma.GeneralSeasonChoiceOrderByWithRelationInput[]
+  cursor?: Prisma.GeneralSeasonChoiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GeneralSeasonChoiceScalarFieldEnum | Prisma.GeneralSeasonChoiceScalarFieldEnum[]
 }
 
 /**

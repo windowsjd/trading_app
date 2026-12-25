@@ -328,11 +328,40 @@ export type AdRewardSession = Prisma.AdRewardSessionModel
  * after this reset; the continuity check against the latest snapshot proves
  * it on every read.
  * 
- * Every reset consumes one verified ad completion (adRewardClaimId, purpose
- * account_reset) and is serialized with every other money movement of the
- * account by the trading_accounts row lock.
+ * Before general seasons a reset consumes one verified ad completion
+ * (adRewardClaimId, purpose account_reset) and requires an empty account; a
+ * season reset (2026-12-25) clears the account in the same transaction. Both
+ * are serialized with every other money movement of the account by the
+ * trading_accounts row lock.
  */
 export type GeneralAccountReset = Prisma.GeneralAccountResetModel
+/**
+ * Model GeneralSeason
+ * A general-mode season (docs/general-season-contract.md). Independent of
+ * `Season`: nothing here reads, blocks or is blocked by a season-mode season.
+ * SQL (migration only): at most one `active` row, no overlapping approved
+ * periods, and approvedAt set on every status past `draft`.
+ */
+export type GeneralSeason = Prisma.GeneralSeasonModel
+/**
+ * Model GeneralSeasonEntry
+ * One general account in one season: its confirmed baseline, latest live
+ * valuation and, after settlement, its immutable result (a trigger refuses
+ * updates once finalizedAt is set).
+ */
+export type GeneralSeasonEntry = Prisma.GeneralSeasonEntryModel
+/**
+ * Model GeneralSeasonChoice
+ * The member's 이어가기/초기화 for one coming season. No row = carry over.
+ */
+export type GeneralSeasonChoice = Prisma.GeneralSeasonChoiceModel
+/**
+ * Model GeneralSeasonBoundaryPrice
+ * One price of a season boundary, shared by every account valued at it. The
+ * first writer wins and the row never changes (no foreign key to the price
+ * snapshots: they are pruned, this evidence stays).
+ */
+export type GeneralSeasonBoundaryPrice = Prisma.GeneralSeasonBoundaryPriceModel
 /**
  * Model ExchangeTransaction
  * 

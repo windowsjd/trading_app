@@ -21,6 +21,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   calculatePortfolioValuation,
+  isFxSnapshotStaleForPortfolioValuation,
   type PortfolioAssetPriceSnapshotInput,
   type PortfolioFxRateSnapshotInput,
   type PortfolioValuationDiagnosticContext,
@@ -67,6 +68,12 @@ export type PortfolioValuationSourceReads = {
 };
 
 type ValuationClient = Prisma.TransactionClient | PrismaService;
+
+/** One observation of a past instant and the rule that selected it. */
+export type PastObservation<T> = {
+  snapshot: T;
+  policy: 'live' | 'at_or_before';
+};
 
 /** Interactive transaction clients omit `$connect` (Prisma ITX deny list). */
 function isRootClient(client: ValuationClient): client is PrismaService {
@@ -486,12 +493,76 @@ export class PortfolioValuationService {
     });
   }
 
+  /**
+   * The price an account held at a PAST instant `at` is valued with
+   * (general-season boundaries): the live-valuation rule applied as of `at`,
+   * else the newest eligible price at or before it (the settlement rule).
+   * Null when neither exists — never an estimate.
+   */
+  async selectAssetPriceAsOf(
+    asset: PositionAssetForSourceSelection,
+    at: Date,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<PastObservation<PortfolioAssetPriceSnapshotInput> | null> {
+    const live = await this.findLatestEligibleAssetPriceSnapshot(
+      asset,
+      at,
+      'live_portfolio_valuation',
+      false,
+      client,
+      true,
+    );
+    if (live.snapshot) return { snapshot: live.snapshot, policy: 'live' };
+    const settled = await this.findLatestEligibleAssetPriceSnapshot(
+      asset,
+      at,
+      'season_settlement',
+      true,
+      client,
+    );
+    return settled.snapshot
+      ? { snapshot: settled.snapshot, policy: 'at_or_before' }
+      : null;
+  }
+
+  /** USD/KRW as of a past instant, by the same two rules. */
+  async selectUsdKrwAsOf(
+    at: Date,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<PastObservation<PortfolioFxRateSnapshotInput> | null> {
+    const usable = (snapshot: PortfolioFxRateSnapshotInput | null) =>
+      snapshot !== null && isPositiveDecimal(new Prisma.Decimal(snapshot.rate));
+    const live = await this.findLatestEligibleUsdKrwSnapshot(
+      at,
+      'live_portfolio_valuation',
+      false,
+      client,
+      true,
+    );
+    if (
+      usable(live.snapshot) &&
+      (live.snapshot!.sourceType !== FxRateSourceType.admin_manual ||
+        !isFxSnapshotStaleForPortfolioValuation(live.snapshot!.effectiveAt, at))
+    )
+      return { snapshot: live.snapshot!, policy: 'live' };
+    const settled = await this.findLatestEligibleUsdKrwSnapshot(
+      at,
+      'season_settlement',
+      true,
+      client,
+    );
+    return usable(settled.snapshot)
+      ? { snapshot: settled.snapshot!, policy: 'at_or_before' }
+      : null;
+  }
+
   private async findLatestEligibleAssetPriceSnapshot(
     asset: PositionAssetForSourceSelection,
     valuationAt: Date,
     sourceEligibilityWorkflow: PortfolioSourceWorkflow,
     useSettlementPricePolicy: boolean,
     client: Prisma.TransactionClient | PrismaService,
+    pastInstant = false,
   ): Promise<PortfolioSnapshotSelection<PortfolioAssetPriceSnapshotInput>> {
     const providerEligibility = resolveAssetProviderEligibility({
       workflow: sourceEligibilityWorkflow,
@@ -506,6 +577,7 @@ export class PortfolioValuationService {
       asset: { ...asset, currencyCode: this.getAssetPriceCurrency(asset) },
       workflow: sourceEligibilityWorkflow,
       now: valuationAt,
+      ...(pastInstant ? { pastInstant } : {}),
     };
     const closedScope = useSettlementPricePolicy
       ? null
@@ -691,6 +763,7 @@ export class PortfolioValuationService {
     sourceEligibilityWorkflow: PortfolioSourceWorkflow,
     useSettlementPricePolicy: boolean,
     client: Prisma.TransactionClient | PrismaService,
+    pastInstant = false,
   ): Promise<PortfolioSnapshotSelection<PortfolioFxRateSnapshotInput>> {
     const providerEligibility = resolveFxProviderEligibility({
       workflow: sourceEligibilityWorkflow,
@@ -701,7 +774,8 @@ export class PortfolioValuationService {
       ? await findUsdKrwProviderSnapshotCandidates(client, {
           sourceNames: providerEligibility.sourceNames,
           take: 10,
-          effectiveAtLte: useSettlementPricePolicy ? valuationAt : undefined,
+          effectiveAtLte:
+            useSettlementPricePolicy || pastInstant ? valuationAt : undefined,
           positiveRateOnly: useSettlementPricePolicy,
         })
       : [];

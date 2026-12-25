@@ -22,6 +22,7 @@ import { QuestGuideProvider } from '../../features/quest/QuestGuideProvider';
 import AppUpdateNotice from '../../features/appRelease/AppUpdateNotice';
 import NoticePopupHost from '../../features/notice/NoticePopupHost';
 import SeasonResultAutoOpen from '../../features/season/SeasonResultAutoOpen';
+import GeneralSeasonSync, { useGeneralSeason } from '../../features/generalSeason/useGeneralSeason';
 import { EntryOverlayProvider } from '../../features/entryOverlay/EntryOverlaySlot';
 import { isGuestBrowsing } from '../../features/auth/guestBrowsing';
 import { GuestExitContext } from '../../components/guest/guestExit';
@@ -57,6 +58,8 @@ export default function MainTabs(props: MainTabsScreenProps) {
   const { colors } = useAppearance();
   const reducedMotion = useReducedMotion();
   const { selectedAccount, isLoading, isEmpty, accountReadError, retryAccountRead } = useTradingAccount();
+  // While a general season runs, the general account's third tab is 리그 (랭킹 | 커뮤니티); otherwise 커뮤니티.
+  const { league } = useGeneralSeason();
   // 「로그인 없이 둘러보기」: no account at all, so nothing to wait for. A
   // signed-in user never reaches here as a guest (a session ends browsing).
   const guest = isGuestBrowsing();
@@ -152,13 +155,13 @@ export default function MainTabs(props: MainTabsScreenProps) {
           name="CommunityTab"
           component={CommunityStack}
           options={({ route }) => ({
-            title: '커뮤니티',
-            tabBarAccessibilityLabel: position('커뮤니티', 3),
+            title: league ? '리그' : '커뮤니티',
+            tabBarAccessibilityLabel: position(league ? '리그' : '커뮤니티', 3),
             // Room for the four-character label at larger text sizes (as 투자모드).
-            tabBarItemStyle: fontScale > 1 ? { flex: 1.8 } : undefined,
+            tabBarItemStyle: !league && fontScale > 1 ? { flex: 1.8 } : undefined,
             ...hideOnPostScreens(route),
             tabBarIcon: ({ color, size, focused }) => (
-              <TabBarIcon focused={focused} name="community" color={color} size={size} />
+              <TabBarIcon focused={focused} name={league ? 'ranking' : 'community'} color={color} size={size} />
             ),
           })}
         />
@@ -252,9 +255,11 @@ export default function MainTabs(props: MainTabsScreenProps) {
   // app is entered normally — one at a time (EntryOverlayProvider), the
   // popup only for a signed-in member. A season account's settled, unseen
   // 시즌최종결과 (2026-11-14) takes the same slot before it opens on its own.
+  // GeneralSeasonSync draws nothing: it keeps the general season current.
   const hosted = (
     <ScreenSheetHost>
       {tabs}
+      <GeneralSeasonSync />
       <EntryOverlayProvider>
         <AppUpdateNotice />
         <NoticePopupHost enabled={mode !== 'guest'} />

@@ -1197,6 +1197,91 @@ export type EnumAdRewardRedemptionStatusNullableWithAggregatesFilter<$PrismaMode
   _max?: Prisma.NestedEnumAdRewardRedemptionStatusNullableFilter<$PrismaModel>
 }
 
+export type EnumGeneralAccountResetSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralAccountResetSource | Prisma.EnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel> | $Enums.GeneralAccountResetSource
+}
+
+export type EnumGeneralAccountResetSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralAccountResetSource | Prisma.EnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralAccountResetSourceWithAggregatesFilter<$PrismaModel> | $Enums.GeneralAccountResetSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel>
+}
+
+export type EnumGeneralSeasonStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonStatus | Prisma.EnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel> | $Enums.GeneralSeasonStatus
+}
+
+export type EnumGeneralSeasonStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonStatus | Prisma.EnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonStatusWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel>
+}
+
+export type EnumGeneralSeasonBaselineReasonFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonBaselineReason | Prisma.EnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel> | $Enums.GeneralSeasonBaselineReason
+}
+
+export type EnumGeneralSeasonBaselineReasonWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonBaselineReason | Prisma.EnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonBaselineReasonWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonBaselineReason
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel>
+}
+
+export type EnumGeneralSeasonTransitionChoiceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonTransitionChoice | Prisma.EnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel> | $Enums.GeneralSeasonTransitionChoice
+}
+
+export type EnumGeneralSeasonTransitionChoiceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonTransitionChoice | Prisma.EnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonTransitionChoiceWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonTransitionChoice
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel>
+}
+
+export type EnumGeneralSeasonPriceKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonPriceKind | Prisma.EnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel> | $Enums.GeneralSeasonPriceKind
+}
+
+export type EnumGeneralSeasonPriceKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonPriceKind | Prisma.EnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonPriceKindWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonPriceKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel>
+}
+
 export type EnumFxRateSourceTypeFilter<$PrismaModel = never> = {
   equals?: $Enums.FxRateSourceType | Prisma.EnumFxRateSourceTypeFieldRefInput<$PrismaModel>
   in?: $Enums.FxRateSourceType[] | Prisma.ListEnumFxRateSourceTypeFieldRefInput<$PrismaModel>
@@ -2830,6 +2915,91 @@ export type NestedEnumAdRewardRedemptionStatusNullableWithAggregatesFilter<$Pris
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAdRewardRedemptionStatusNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAdRewardRedemptionStatusNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumGeneralAccountResetSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralAccountResetSource | Prisma.EnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel> | $Enums.GeneralAccountResetSource
+}
+
+export type NestedEnumGeneralAccountResetSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralAccountResetSource | Prisma.EnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralAccountResetSource[] | Prisma.ListEnumGeneralAccountResetSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralAccountResetSourceWithAggregatesFilter<$PrismaModel> | $Enums.GeneralAccountResetSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralAccountResetSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumGeneralSeasonStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonStatus | Prisma.EnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel> | $Enums.GeneralSeasonStatus
+}
+
+export type NestedEnumGeneralSeasonStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonStatus | Prisma.EnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonStatus[] | Prisma.ListEnumGeneralSeasonStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonStatusWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonBaselineReason | Prisma.EnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel> | $Enums.GeneralSeasonBaselineReason
+}
+
+export type NestedEnumGeneralSeasonBaselineReasonWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonBaselineReason | Prisma.EnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonBaselineReason[] | Prisma.ListEnumGeneralSeasonBaselineReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonBaselineReasonWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonBaselineReason
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonBaselineReasonFilter<$PrismaModel>
+}
+
+export type NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonTransitionChoice | Prisma.EnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel> | $Enums.GeneralSeasonTransitionChoice
+}
+
+export type NestedEnumGeneralSeasonTransitionChoiceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonTransitionChoice | Prisma.EnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonTransitionChoice[] | Prisma.ListEnumGeneralSeasonTransitionChoiceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonTransitionChoiceWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonTransitionChoice
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonTransitionChoiceFilter<$PrismaModel>
+}
+
+export type NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonPriceKind | Prisma.EnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel> | $Enums.GeneralSeasonPriceKind
+}
+
+export type NestedEnumGeneralSeasonPriceKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GeneralSeasonPriceKind | Prisma.EnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GeneralSeasonPriceKind[] | Prisma.ListEnumGeneralSeasonPriceKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGeneralSeasonPriceKindWithAggregatesFilter<$PrismaModel> | $Enums.GeneralSeasonPriceKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGeneralSeasonPriceKindFilter<$PrismaModel>
 }
 
 export type NestedEnumFxRateSourceTypeFilter<$PrismaModel = never> = {

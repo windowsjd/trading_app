@@ -1,5 +1,10 @@
 # Trading UI browser regression
 
+2026-12-25 일반모드 시즌: `generalSeasonBrowser.cjs` (출력 `GENERAL_SEASON_OUTPUT`, 전송은 `generalSeasonMocks.js`)가 전체 앱 픽스처로 홈 시즌 줄·
+다음 시즌 선택·초기화 시트, 리그(진행 중·집계 중), 지난 시즌 결과, 전적의 모드 전환을 320/360/390/430px × 글꼴 1/1.3/2배 × Light/Dark 197화면에서
+검사한다(강제 넘침 음성 대조 포함). 이어서 무료 초기화 1회, 선택 변경, 앱을 켜 둔 채 시즌이 시작·종료되는 흐름을 확인한다.
+`GENERAL_SEASON_QUICK=1`은 320/2배와 390/1배만, `GENERAL_SEASON_ONLY=<이름 일부>`는 그 화면만, `GENERAL_SEASON_SHOTS=0`은 스크린샷 없이 돌린다.
+
 2026-12-25 주문 확인 시트·탭 배치에 맞춘 갱신. 주문·마켓·보유 스크립트는 이제 주문/보유(포지션)/대기 탭, 비율 칩, 고정 하단, 확인 시트를 전제로 한다.
 - 긴 스크립트는 나눠서 동시에 돌릴 수 있다(출력 폴더를 각각 지정). 폭: `HOME_MARKET_WIDTHS`(+ `--home-only`/`--market-only`),
   `FUTURES_BROWSER_WIDTHS`, `FUTURES_LAYOUT_WIDTHS`, `FUTURES_INTEGRATION_WIDTHS`, `TRADING_BROWSER_WIDTHS`(+ `TRADING_BROWSER_PART=layouts|flows`),

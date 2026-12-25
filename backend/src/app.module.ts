@@ -17,6 +17,7 @@ import { validateEnv } from './common/env-validation';
 import { GlobalHttpExceptionFilter } from './common/global-http-exception.filter';
 import { FxModule } from './fx/fx.module';
 import { FuturesModule } from './futures/futures.module';
+import { GeneralSeasonsModule } from './general-seasons/general-seasons.module';
 import { HomeModule } from './home/home.module';
 import { InquiriesModule } from './inquiries/inquiries.module';
 import { MarketFavoritesModule } from './market-favorites/market-favorites.module';
@@ -55,6 +56,7 @@ import { WalletsModule } from './wallets/wallets.module';
     FxModule,
     FuturesModule,
     ConditionalModule,
+    GeneralSeasonsModule,
     HomeModule,
     InquiriesModule,
     MarketFavoritesModule,

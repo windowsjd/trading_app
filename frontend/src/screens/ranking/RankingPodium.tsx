@@ -29,8 +29,10 @@ const HIDDEN = {
  * the ranking tab's publication (no read of its own). No title, button or
  * motion; the visible text is the place numbers and each person's data.
  */
-export default function RankingPodium({ entries, rankType, style }: {
+export default function RankingPodium({ entries, rankType, rateLabel = '수익률', style }: {
   entries: PodiumEntry[];
+  /** What the rate is called for screen readers (a general season's 시즌 수익률). */
+  rateLabel?: string;
   rankType?: RankingRankType;
   style?: ViewStyle;
 }) {
@@ -38,7 +40,7 @@ export default function RankingPodium({ entries, rankType, style }: {
   const byPlace = new Map(entries.map((entry) => [entry.place, entry]));
   const label = entries.map(({ place, item, mine }) => {
     const tier = getHomeTier(getRankingTier(item, rankType), mode);
-    return `${place}위 ${item.nickname}${mine ? '(나)' : ''}, 수익률 ${rankingFigureText(item).rate.text}${tier ? `, ${tier.name} 티어` : ''}`;
+    return `${place}위 ${item.nickname}${mine ? '(나)' : ''}, ${rateLabel} ${rankingFigureText(item).rate.text}${tier ? `, ${tier.name} 티어` : ''}`;
   }).join('. ');
   return (
     <View testID="ranking-podium" style={[styles.card, style]} accessible accessibilityLabel={label}>

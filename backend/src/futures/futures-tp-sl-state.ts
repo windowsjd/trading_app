@@ -11,7 +11,8 @@ export type FuturesTpSlLifecycleReason =
   | 'user_canceled'
   | 'season_ended'
   | 'participant_excluded'
-  | 'account_not_tradable';
+  | 'account_not_tradable'
+  | 'account_reset';
 
 /** Caller holds the account/lifecycle fence. Settings reserve nothing. */
 export async function cancelLiveFuturesTpSlInTransaction(

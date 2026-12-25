@@ -160,7 +160,8 @@ for (const change of [
 });
 
 // The header's buttons: 퀘스트 (beginner, count badge), 가이드 + 보상 (general), none (season).
-function actions(mode: 'beginner' | 'general' | 'season', { width = 390, fontScale = 1, completed = 7 as number | null } = {}) {
+function actions(mode: 'beginner' | 'general' | 'season', { width = 390, fontScale = 1, completed = 7 as number | null,
+  action = undefined as 'reward' | 'reset' | null | undefined } = {}) {
   const h = interactionHarness('android');
   h.dimensions = { width, height: 844, fontScale };
   const navigations: unknown[] = [];
@@ -175,9 +176,10 @@ function actions(mode: 'beginner' | 'general' | 'season', { width = 390, fontSca
     '../../components/navigation/TabBarIcon': { __esModule: true, default: 'TabBarIcon' },
     '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
     './GeneralRewardSheet': { __esModule: true, HomeRewardButton: ({ onPress, iconOnly }: any) => React.createElement('RewardButton', { onPress, iconOnly }) },
+    './SeasonResetSheet': { __esModule: true, HomeResetButton: ({ onPress, iconOnly }: any) => React.createElement('ResetButton', { onPress, iconOnly }) },
   });
   const rewards: string[] = [];
-  const renderer = h.render(React.createElement(module.HomeHeaderActions, { mode, onReward: () => rewards.push('reward') }));
+  const renderer = h.render(React.createElement(module.HomeHeaderActions, { mode, ...(action === undefined ? {} : { action }), onReward: () => rewards.push('reward') }));
   const pressable = (id: string) => renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === id)[0];
   const labels = () => renderer.root.findAllByType('Text').map((node: any) => node.props.children).flat().join(' ');
   return { renderer, navigations, rewards, pressable, labels, close: () => act(() => renderer.unmount()) };
@@ -220,6 +222,28 @@ it('general: 가이드 opens the hidden guide tab, 보상 keeps its sheet; seaso
   assert.equal(h.pressable('home-quest-button') === undefined, true);
   const season = actions('season'); t.after(season.close);
   assert.equal(season.renderer.toJSON() === null, true);
+});
+
+it('general in a season: 초기화 takes 보상’s place; between seasons 가이드 stands alone', t => {
+  const h = actions('general', { action: 'reset' }); t.after(h.close);
+  assert.equal(h.renderer.root.findAllByType('RewardButton').length, 0);
+  const reset = h.renderer.root.findByType('ResetButton');
+  act(() => reset.props.onPress());
+  assert.deepEqual(h.rewards, ['reward']);
+  assert.equal(reset.props.iconOnly, false, 'both labels fit at 390dp');
+  const between = actions('general', { action: null }); t.after(between.close);
+  assert.equal(between.renderer.root.findAllByType('ResetButton').length + between.renderer.root.findAllByType('RewardButton').length, 0);
+  assert.equal(between.pressable('home-guide-button') === undefined, false);
+});
+
+it('가이드 + 초기화 leave room for the mode title and 계정변경 at every width and text size', () => {
+  assert.equal(homeHeaderLayout(390, 1, 'general', 'reset').iconOnly, false);
+  assert.equal(homeHeaderLayout(360, 1, 'general', 'reset').iconOnly, true);
+  for (const width of [320, 360, 390, 430]) for (const fontScale of [1, 1.15, 1.3, 1.6, 2]) for (const action of ['reset', null] as const) {
+    const layout = homeHeaderLayout(width, fontScale, 'general', action);
+    const title = homeTitleMinWidth(Math.min(fontScale, layout.titleFontCap)) + homeAccountChangeWidth(Math.min(fontScale, layout.changeFontCap));
+    assert.equal(title <= layout.titleMaxWidth, true, `${action} ${width}/${fontScale}`);
+  }
 });
 
 it('narrow screens and large text keep only the icons (labels stay for screen readers)', t => {
@@ -386,6 +410,7 @@ it('season header passes the period caps through HomeHeaderTitle for season acco
     '../../components/tradingAccount/AccountSwitcher': { __esModule: true, default: 'AccountSwitcher' },
     '../../components/navigation/TabBarIcon': { __esModule: true, default: 'TabBarIcon' },
     './GeneralRewardSheet': { __esModule: true, HomeRewardButton: () => null },
+    './SeasonResetSheet': { __esModule: true, HomeResetButton: () => null },
   });
   for (const mode of ['season', 'general', 'beginner'] as const) {
     const renderer = h.render(React.createElement(module.HomeHeaderTitle, { mode }));
@@ -409,6 +434,7 @@ it('applies 16px horizontal outer padding on web headers so Home aligns with oth
     '../../components/navigation/TabBarIcon': { __esModule: true, default: 'TabBarIcon' },
     '../../components/common/ActionPressable': { default: h.ActionPressable, __esModule: true },
     './GeneralRewardSheet': { __esModule: true, HomeRewardButton: () => React.createElement('RewardButton') },
+    './SeasonResetSheet': { __esModule: true, HomeResetButton: () => React.createElement('ResetButton') },
   });
   const left = h.render(React.createElement(module.HomeHeaderTitle, { mode: 'general' }));
   t.after(() => act(() => left.unmount()));

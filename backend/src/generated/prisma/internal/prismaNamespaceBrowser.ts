@@ -100,6 +100,10 @@ export const ModelName = {
   AdRewardClaim: 'AdRewardClaim',
   AdRewardSession: 'AdRewardSession',
   GeneralAccountReset: 'GeneralAccountReset',
+  GeneralSeason: 'GeneralSeason',
+  GeneralSeasonEntry: 'GeneralSeasonEntry',
+  GeneralSeasonChoice: 'GeneralSeasonChoice',
+  GeneralSeasonBoundaryPrice: 'GeneralSeasonBoundaryPrice',
   ExchangeTransaction: 'ExchangeTransaction',
   FxRateSnapshot: 'FxRateSnapshot',
   Quote: 'Quote',
@@ -1211,7 +1215,10 @@ export const GeneralAccountResetScalarFieldEnum = {
   id: 'id',
   tradingAccountId: 'tradingAccountId',
   userId: 'userId',
+  source: 'source',
   adRewardClaimId: 'adRewardClaimId',
+  generalSeasonId: 'generalSeasonId',
+  idempotencyKey: 'idempotencyKey',
   sequence: 'sequence',
   resetAt: 'resetAt',
   targetKrwBalance: 'targetKrwBalance',
@@ -1221,10 +1228,93 @@ export const GeneralAccountResetScalarFieldEnum = {
   closingInvestmentPnlKrw: 'closingInvestmentPnlKrw',
   walletsBeforeJson: 'walletsBeforeJson',
   positionsRebasedJson: 'positionsRebasedJson',
+  clearedJson: 'clearedJson',
   createdAt: 'createdAt'
 } as const
 
 export type GeneralAccountResetScalarFieldEnum = (typeof GeneralAccountResetScalarFieldEnum)[keyof typeof GeneralAccountResetScalarFieldEnum]
+
+
+export const GeneralSeasonScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  startAt: 'startAt',
+  endAt: 'endAt',
+  choiceOpensAt: 'choiceOpensAt',
+  approvedAt: 'approvedAt',
+  activatedAt: 'activatedAt',
+  endedAt: 'endedAt',
+  settledAt: 'settledAt',
+  canceledAt: 'canceledAt',
+  rankingCapturedAt: 'rankingCapturedAt',
+  rankedCount: 'rankedCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GeneralSeasonScalarFieldEnum = (typeof GeneralSeasonScalarFieldEnum)[keyof typeof GeneralSeasonScalarFieldEnum]
+
+
+export const GeneralSeasonEntryScalarFieldEnum = {
+  id: 'id',
+  generalSeasonId: 'generalSeasonId',
+  tradingAccountId: 'tradingAccountId',
+  userId: 'userId',
+  baselineKrw: 'baselineKrw',
+  baselineAt: 'baselineAt',
+  baselineReason: 'baselineReason',
+  baselineResetId: 'baselineResetId',
+  totalAssetKrw: 'totalAssetKrw',
+  returnRate: 'returnRate',
+  valuedAt: 'valuedAt',
+  peakTotalKrw: 'peakTotalKrw',
+  maxDrawdown: 'maxDrawdown',
+  totalFillCount: 'totalFillCount',
+  reachedReturnAt: 'reachedReturnAt',
+  currentRank: 'currentRank',
+  closingTotalKrw: 'closingTotalKrw',
+  closingAt: 'closingAt',
+  finalPnlKrw: 'finalPnlKrw',
+  finalReturnRate: 'finalReturnRate',
+  finalRank: 'finalRank',
+  finalTier: 'finalTier',
+  finalizedAt: 'finalizedAt',
+  excludedAt: 'excludedAt',
+  excludedReason: 'excludedReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GeneralSeasonEntryScalarFieldEnum = (typeof GeneralSeasonEntryScalarFieldEnum)[keyof typeof GeneralSeasonEntryScalarFieldEnum]
+
+
+export const GeneralSeasonChoiceScalarFieldEnum = {
+  generalSeasonId: 'generalSeasonId',
+  tradingAccountId: 'tradingAccountId',
+  userId: 'userId',
+  choice: 'choice',
+  chosenAt: 'chosenAt'
+} as const
+
+export type GeneralSeasonChoiceScalarFieldEnum = (typeof GeneralSeasonChoiceScalarFieldEnum)[keyof typeof GeneralSeasonChoiceScalarFieldEnum]
+
+
+export const GeneralSeasonBoundaryPriceScalarFieldEnum = {
+  id: 'id',
+  boundaryAt: 'boundaryAt',
+  kind: 'kind',
+  refId: 'refId',
+  price: 'price',
+  policy: 'policy',
+  sourceName: 'sourceName',
+  snapshotId: 'snapshotId',
+  effectiveAt: 'effectiveAt',
+  capturedAt: 'capturedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type GeneralSeasonBoundaryPriceScalarFieldEnum = (typeof GeneralSeasonBoundaryPriceScalarFieldEnum)[keyof typeof GeneralSeasonBoundaryPriceScalarFieldEnum]
 
 
 export const ExchangeTransactionScalarFieldEnum = {

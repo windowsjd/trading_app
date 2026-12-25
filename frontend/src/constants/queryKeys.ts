@@ -411,6 +411,23 @@ export const QUERY_KEYS = {
       history: (id: string) => ['tradingAccount', 'protections', id, 'history'] as const,
       list: (id: string, domain: 'spot' | 'futures', assetId: string, history = false) => ['tradingAccount', 'protections', id, domain, assetId, history] as const,
     },
+    /**
+     * 일반모드 시즌 (2026-12-25): the general account's season, never mixed with
+     * season mode's `season`/`ranking` keys. Under `tradingAccount`, so the
+     * session teardown removes it with every other account read.
+     */
+    generalSeason: {
+      all: (id: string) => ['tradingAccount', 'generalSeason', id] as const,
+      current: (id: string) => ['tradingAccount', 'generalSeason', id, 'current'] as const,
+      rankingAll: (id: string) => ['tradingAccount', 'generalSeason', id, 'ranking'] as const,
+      ranking: (id: string, params: Parameters<typeof QUERY_KEYS.ranking.list>[0]) =>
+        ['tradingAccount', 'generalSeason', id, 'ranking', ...QUERY_KEYS.ranking.list(params).slice(1)] as const,
+      infiniteRanking: (id: string, params: Parameters<typeof QUERY_KEYS.ranking.list>[0], window?: string) =>
+        ['tradingAccount', 'generalSeason', id, 'ranking', ...QUERY_KEYS.ranking.infiniteList(params, window).slice(1)] as const,
+      userSummary: (id: string, userId: string) => ['tradingAccount', 'generalSeason', id, 'user-summary', userId] as const,
+      /** My settled general seasons, whichever account is selected (as `record.seasons`). */
+      results: ['tradingAccount', 'generalSeasonResults'] as const,
+    },
     /** 통합 대기목록의 종료 이력: every ended kind's newest page, read on request. */
     pendingHistory: (id: string) => ['tradingAccount', 'pendingHistory', id] as const,
     /** 발동·체결 알림 feed reads (the cursor lives in device storage, not here). */

@@ -202,9 +202,27 @@ export function invalidateAfterAccountReset(
     QUERY_KEYS.tradingAccount.conditionalBuy.all(accountId),
     QUERY_KEYS.tradingAccount.conditionalSell.all(accountId),
     QUERY_KEYS.tradingAccount.protections.all(accountId),
+    QUERY_KEYS.tradingAccount.entryTpSl.all(accountId),
+    QUERY_KEYS.tradingAccount.pendingHistory(accountId),
     QUERY_KEYS.tradingAccount.futures.all(accountId),
     QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
   ];
 
   return invalidateAll(client, keys);
+}
+
+/**
+ * After the general season's free reset (2026-12-25): the reset itself, plus
+ * the season's own answers — the used count, the new baseline and my rank.
+ */
+export function invalidateAfterSeasonReset(
+  client: InvalidatorClient,
+  accountId: string,
+) {
+  return Promise.all([
+    invalidateAfterAccountReset(client, accountId),
+    client.invalidateQueries({
+      queryKey: QUERY_KEYS.tradingAccount.generalSeason.all(accountId),
+    }),
+  ]);
 }

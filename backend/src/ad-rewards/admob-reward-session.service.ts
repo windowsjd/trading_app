@@ -17,9 +17,11 @@ import {
 } from './ad-reward-command';
 import {
   adRewardErrorCodes,
+  throwAdRewardClosedForSeason,
   throwAdRewardError,
   throwAdRewardErrorWithDetails,
 } from './ad-reward-error-policy';
+import { isGeneralAdFundingClosed } from '../general-seasons/general-season-state';
 import { readAdRewardConfig } from './ad-reward.config';
 import {
   AD_REWARD_VERIFICATION_REGISTRY,
@@ -200,6 +202,16 @@ export class AdMobRewardSessionService {
         adRewardErrorCodes.AD_REWARD_IDEMPOTENCY_CONFLICT,
         'This idempotencyKey already names a committed ad reward command.',
       );
+    }
+    // General seasons: no new ad that could outlive the first season's start.
+    if (
+      await isGeneralAdFundingClosed(
+        this.prisma,
+        new Date(),
+        ADMOB_SESSION_TTL_MS,
+      )
+    ) {
+      throwAdRewardClosedForSeason();
     }
     // An earlier ad's reset the server is still completing would wipe what a
     // new ad adds, or reset twice: no new ad until it is settled (2026-11-08).

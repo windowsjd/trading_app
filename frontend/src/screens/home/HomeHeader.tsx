@@ -8,7 +8,10 @@ import AccountSwitcher from '../../components/tradingAccount/AccountSwitcher';
 import TabBarIcon from '../../components/navigation/TabBarIcon';
 import HomeHeaderButton from './HomeHeaderButton';
 import { HomeRewardButton } from './GeneralRewardSheet';
-import { homeHeaderLayout, homeSeasonHeaderLayout, questBadgeCount, type HomeHeaderMode } from './homeHeaderLayout';
+import { HomeResetButton } from './SeasonResetSheet';
+import {
+  homeHeaderButtonPadding, homeHeaderLayout, homeSeasonHeaderLayout, questBadgeCount, type HomeHeaderAction, type HomeHeaderMode,
+} from './homeHeaderLayout';
 
 /** Every period has this shape (`YYYY.MM.DD ~ YYYY.MM.DD`), so the layout does not wait for the account. */
 const SEASON_PERIOD_SHAPE = '0000.00.00 ~ 0000.00.00';
@@ -18,9 +21,9 @@ const SEASON_PERIOD_SHAPE = '0000.00.00 ~ 0000.00.00';
  * (both platforms: left-aligned). A season account's period sits under its
  * name (2026-11-14), scaled so both lines stay inside the native bar.
  */
-export function HomeHeaderTitle({ mode }: { mode: HomeHeaderMode }) {
+export function HomeHeaderTitle({ mode, action = 'reward' }: { mode: HomeHeaderMode; action?: HomeHeaderAction }) {
   const { width, fontScale } = useWindowDimensions();
-  const layout = homeHeaderLayout(width, fontScale, mode);
+  const layout = homeHeaderLayout(width, fontScale, mode, action);
   const season = mode === 'season' ? homeSeasonHeaderLayout(width, fontScale, Platform.OS, SEASON_PERIOD_SHAPE) : null;
   const switcher = <AccountSwitcher homeHeader maxWidth={layout.titleMaxWidth} titleFontCap={layout.titleFontCap}
     changeFontCap={layout.changeFontCap}
@@ -29,10 +32,19 @@ export function HomeHeaderTitle({ mode }: { mode: HomeHeaderMode }) {
   return Platform.OS === 'web' ? <View style={{ paddingLeft: 16 }}>{switcher}</View> : switcher;
 }
 
-/** Home's headerRight: 퀘스트 (beginner), 가이드 + 보상 (general), nothing for a season account. */
-export function HomeHeaderActions({ mode, onReward }: { mode: HomeHeaderMode; onReward?: () => void }) {
+/**
+ * Home's headerRight: 퀘스트 (beginner), 가이드 + 보상 (general), nothing for a
+ * season account. A general season replaces 보상 with 초기화 (`action`).
+ */
+export function HomeHeaderActions({ mode, action = 'reward', onReward }: {
+  mode: HomeHeaderMode;
+  action?: HomeHeaderAction;
+  /** Opens `action`'s sheet. */
+  onReward?: () => void;
+}) {
   const { width, fontScale } = useWindowDimensions();
-  const { iconOnly } = homeHeaderLayout(width, fontScale, mode);
+  const { iconOnly } = homeHeaderLayout(width, fontScale, mode, action);
+  const padding = homeHeaderButtonPadding(mode, action);
   const webInset = Platform.OS === 'web' ? { paddingRight: 16 } : undefined;
   if (mode === 'beginner') {
     return webInset ? <View style={webInset}><HomeQuestButton iconOnly={iconOnly} /></View> : <HomeQuestButton iconOnly={iconOnly} />;
@@ -40,8 +52,9 @@ export function HomeHeaderActions({ mode, onReward }: { mode: HomeHeaderMode; on
   if (mode !== 'general') return null;
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: iconOnly ? 4 : 8 }, webInset]}>
-      <HomeGuideButton iconOnly={iconOnly} />
-      {onReward ? <HomeRewardButton iconOnly={iconOnly} onPress={onReward} /> : null}
+      <HomeGuideButton iconOnly={iconOnly} padding={padding} />
+      {onReward && action === 'reward' ? <HomeRewardButton iconOnly={iconOnly} onPress={onReward} /> : null}
+      {onReward && action === 'reset' ? <HomeResetButton iconOnly={iconOnly} padding={padding} onPress={onReward} /> : null}
     </View>
   );
 }
@@ -60,11 +73,11 @@ function HomeQuestButton({ iconOnly }: { iconOnly: boolean }) {
 }
 
 /** 가이드: the guide (GuideTab, hidden from the tab bar for members). */
-function HomeGuideButton({ iconOnly }: { iconOnly: boolean }) {
+function HomeGuideButton({ iconOnly, padding }: { iconOnly: boolean; padding: number }) {
   const { colors } = useAppearance();
   const rootNavigation = useRootNavigation();
   return (
-    <HomeHeaderButton testID="home-guide-button" label="가이드" iconOnly={iconOnly}
+    <HomeHeaderButton testID="home-guide-button" label="가이드" iconOnly={iconOnly} padding={padding}
       icon={<TabBarIcon name="guide" size={18} color={colors.secondaryActionForeground} />}
       onPress={() => rootNavigation.navigate('MainTabs', { screen: 'GuideTab', params: { screen: 'Guide', pop: true } })} />
   );

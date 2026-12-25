@@ -325,6 +325,7 @@ enum OpsJobName {
   account_deletion_cleanup
   community_photo_cleanup
   ad_reward_redemption
+  general_season_cycle
 }
 
 enum MarketCandleSyncMode {
@@ -406,6 +407,8 @@ model User {
   quotes                      Quote[]
   adRewardClaims              AdRewardClaim[]
   generalAccountResets        GeneralAccountReset[]
+  generalSeasonEntries        GeneralSeasonEntry[]
+  generalSeasonChoices        GeneralSeasonChoice[]
   rewardFulfillmentTargets    RewardFulfillmentRequest[] @relation("RewardFulfillmentTargetUser")
   rewardFulfillmentsRequested RewardFulfillmentRequest[] @relation("RewardFulfillmentRequestedBy")
   rewardFulfillmentsProcessed RewardFulfillmentRequest[] @relation("RewardFulfillmentProcessedBy")
@@ -622,6 +625,9 @@ model TradingAccount {
   quotes                        Quote[]
   adRewardClaims                AdRewardClaim[]
   generalAccountResets          GeneralAccountReset[]
+  // General accounts only (docs/general-season-contract.md).
+  generalSeasonEntries          GeneralSeasonEntry[]
+  generalSeasonChoices          GeneralSeasonChoice[]
   equitySnapshots               EquitySnapshot[]
   dailyPortfolioSnapshots       DailyPortfolioSnapshot[]
   // Season accounts only — a general account attached here is an integrity
@@ -2310,40 +2316,225 @@ model AdRewardSession {
 /// after this reset; the continuity check against the latest snapshot proves
 /// it on every read.
 ///
-/// Every reset consumes one verified ad completion (adRewardClaimId, purpose
-/// account_reset) and is serialized with every other money movement of the
-/// account by the trading_accounts row lock.
+/// Before general seasons a reset consumes one verified ad completion
+/// (adRewardClaimId, purpose account_reset) and requires an empty account; a
+/// season reset (2026-12-25) clears the account in the same transaction. Both
+/// are serialized with every other money movement of the account by the
+/// trading_accounts row lock.
 model GeneralAccountReset {
-  id                         String   @id @default(uuid())
-  tradingAccountId           String   @map("trading_account_id")
-  userId                     String   @map("user_id")
-  adRewardClaimId            String   @unique @map("ad_reward_claim_id")
+  id                         String                    @id @default(uuid())
+  tradingAccountId           String                    @map("trading_account_id")
+  userId                     String                    @map("user_id")
+  /// What allowed this reset (docs/general-season-contract.md §7). SQL CHECK
+  /// pairs each source with the columns below it must and must not carry.
+  source                     GeneralAccountResetSource @default(ad_reward)
+  /// ad_reward only.
+  adRewardClaimId            String?                   @unique @map("ad_reward_claim_id")
+  /// season_free: the season whose one free reset this is. season_transition:
+  /// the season that starts from it. A partial unique index allows one row per
+  /// (account, season, source).
+  generalSeasonId            String?                   @map("general_season_id")
+  /// season_free only: the member's command key, replayed on a retry.
+  idempotencyKey             String?                   @map("idempotency_key")
   /// 1, 2, 3 … per account; the latest reset is the current epoch.
   sequence                   Int
-  resetAt                    DateTime @map("reset_at")
+  resetAt                    DateTime                  @map("reset_at")
   /// Securities KRW after the reset (10,000,000); every USD wallet goes to 0.
-  targetKrwBalance           Decimal  @map("target_krw_balance") @db.Decimal(24, 8)
+  targetKrwBalance           Decimal                   @map("target_krw_balance") @db.Decimal(24, 8)
   /// Verified initial grant + granted ad rewards at the reset instant.
-  lifetimeExternalFundingKrw Decimal  @map("lifetime_external_funding_krw") @db.Decimal(24, 8)
-  /// The ended epoch, valued at resetAt (cash only: nothing may be held).
-  closingTotalAssetKrw       Decimal  @map("closing_total_asset_krw") @db.Decimal(24, 8)
-  closingExternalFundingKrw  Decimal  @map("closing_external_funding_krw") @db.Decimal(24, 8)
-  closingInvestmentPnlKrw    Decimal  @map("closing_investment_pnl_krw") @db.Decimal(24, 8)
+  lifetimeExternalFundingKrw Decimal                   @map("lifetime_external_funding_krw") @db.Decimal(24, 8)
+  /// The ended epoch, valued at resetAt. NULL (with the PnL) when a season
+  /// reset could not value what it cleared: never an estimate.
+  closingTotalAssetKrw       Decimal?                  @map("closing_total_asset_krw") @db.Decimal(24, 8)
+  closingExternalFundingKrw  Decimal                   @map("closing_external_funding_krw") @db.Decimal(24, 8)
+  closingInvestmentPnlKrw    Decimal?                  @map("closing_investment_pnl_krw") @db.Decimal(24, 8)
   /// The four wallets as they were (scope, currency, balance) before the reset.
-  walletsBeforeJson          Json     @map("wallets_before_json")
+  walletsBeforeJson          Json                      @map("wallets_before_json")
   /// Spot Position aggregates whose realized PnL was re-based to 0, with the
   /// values they held (empty array when none).
-  positionsRebasedJson       Json     @map("positions_rebased_json")
-  createdAt                  DateTime @default(now()) @map("created_at")
+  positionsRebasedJson       Json                      @map("positions_rebased_json")
+  /// Season resets: holdings, Futures positions, reservations and pending
+  /// orders exactly as they were before they were cleared.
+  clearedJson                Json?                     @map("cleared_json")
+  createdAt                  DateTime                  @default(now()) @map("created_at")
 
-  tradingAccount TradingAccount @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
-  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
-  adRewardClaim  AdRewardClaim  @relation(fields: [adRewardClaimId], references: [id], onDelete: Restrict)
+  tradingAccount TradingAccount       @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  adRewardClaim  AdRewardClaim?       @relation(fields: [adRewardClaimId], references: [id], onDelete: Restrict)
+  generalSeason  GeneralSeason?       @relation(fields: [generalSeasonId], references: [id], onDelete: Restrict)
+  seasonEntries  GeneralSeasonEntry[]
 
   @@unique([tradingAccountId, sequence])
+  @@unique([tradingAccountId, idempotencyKey])
   @@index([tradingAccountId, resetAt])
   @@index([userId])
+  @@index([generalSeasonId])
   @@map("general_account_resets")
+}
+
+enum GeneralAccountResetSource {
+  /// One verified ad completion (2026-10-20); closed once general seasons run.
+  ad_reward
+  /// The one free reset of a season.
+  season_free
+  /// The member chose 자산 초기화 for the season that is starting.
+  season_transition
+}
+
+enum GeneralSeasonStatus {
+  /// Prepared, not approved: never starts, whatever the date.
+  draft
+  /// Approved by an operator, before start.
+  scheduled
+  active
+  /// Past endAt, settlement not finished.
+  ended
+  settled
+  canceled
+}
+
+enum GeneralSeasonBaselineReason {
+  season_start
+  transition_reset
+  account_opened
+  season_reset
+}
+
+enum GeneralSeasonTransitionChoice {
+  carry_over
+  reset
+}
+
+enum GeneralSeasonPriceKind {
+  asset
+  futures_mark
+  usd_krw
+}
+
+/// A general-mode season (docs/general-season-contract.md). Independent of
+/// `Season`: nothing here reads, blocks or is blocked by a season-mode season.
+/// SQL (migration only): at most one `active` row, no overlapping approved
+/// periods, and approvedAt set on every status past `draft`.
+model GeneralSeason {
+  id                String              @id @default(uuid())
+  name              String
+  status            GeneralSeasonStatus @default(draft)
+  /// [startAt, endAt): start inclusive, end exclusive, UTC.
+  startAt           DateTime            @map("start_at")
+  endAt             DateTime            @map("end_at")
+  /// Members choose 이어가기/초기화 for THIS season in [choiceOpensAt, startAt).
+  choiceOpensAt     DateTime            @map("choice_opens_at")
+  approvedAt        DateTime?           @map("approved_at")
+  activatedAt       DateTime?           @map("activated_at")
+  endedAt           DateTime?           @map("ended_at")
+  settledAt         DateTime?           @map("settled_at")
+  canceledAt        DateTime?           @map("canceled_at")
+  /// The latest published ranking: its instant and number of ranked accounts.
+  rankingCapturedAt DateTime?           @map("ranking_captured_at")
+  rankedCount       Int                 @default(0) @map("ranked_count")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  entries GeneralSeasonEntry[]
+  choices GeneralSeasonChoice[]
+  resets  GeneralAccountReset[]
+
+  @@index([status, startAt])
+  @@map("general_seasons")
+}
+
+/// One general account in one season: its confirmed baseline, latest live
+/// valuation and, after settlement, its immutable result (a trigger refuses
+/// updates once finalizedAt is set).
+model GeneralSeasonEntry {
+  id               String                      @id @default(uuid())
+  generalSeasonId  String                      @map("general_season_id")
+  tradingAccountId String                      @map("trading_account_id")
+  userId           String                      @map("user_id")
+  /// NULL only on an entry an operator excluded before it could be valued.
+  baselineKrw      Decimal?                    @map("baseline_krw") @db.Decimal(24, 8)
+  baselineAt       DateTime                    @map("baseline_at")
+  baselineReason   GeneralSeasonBaselineReason @map("baseline_reason")
+  /// The reset behind transition_reset / season_reset.
+  baselineResetId  String?                     @map("baseline_reset_id")
+
+  /// Latest confirmed valuation since the baseline (the baseline itself first).
+  totalAssetKrw   Decimal?  @map("total_asset_krw") @db.Decimal(24, 8)
+  returnRate      Decimal?  @map("return_rate") @db.Decimal(38, 8)
+  valuedAt        DateTime? @map("valued_at")
+  peakTotalKrw    Decimal?  @map("peak_total_krw") @db.Decimal(24, 8)
+  maxDrawdown     Decimal   @default(0) @map("max_drawdown") @db.Decimal(38, 8)
+  totalFillCount  Int       @default(0) @map("total_fill_count")
+  reachedReturnAt DateTime? @map("reached_return_at")
+  currentRank     Int?      @map("current_rank")
+
+  /// The account as of endAt; later trades and prices never change it.
+  closingTotalKrw Decimal?  @map("closing_total_krw") @db.Decimal(24, 8)
+  closingAt       DateTime? @map("closing_at")
+  finalPnlKrw     Decimal?  @map("final_pnl_krw") @db.Decimal(24, 8)
+  finalReturnRate Decimal?  @map("final_return_rate") @db.Decimal(38, 8)
+  finalRank       Int?      @map("final_rank")
+  finalTier       String?   @map("final_tier")
+  finalizedAt     DateTime? @map("finalized_at")
+
+  /// Operator escape for an account that cannot be valued.
+  excludedAt     DateTime? @map("excluded_at")
+  excludedReason String?   @map("excluded_reason")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  generalSeason  GeneralSeason        @relation(fields: [generalSeasonId], references: [id], onDelete: Restrict)
+  tradingAccount TradingAccount       @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  baselineReset  GeneralAccountReset? @relation(fields: [baselineResetId], references: [id], onDelete: Restrict)
+
+  @@unique([generalSeasonId, tradingAccountId])
+  @@index([generalSeasonId, currentRank])
+  @@index([generalSeasonId, finalRank])
+  @@index([tradingAccountId])
+  @@index([userId])
+  @@index([baselineResetId])
+  @@map("general_season_entries")
+}
+
+/// The member's 이어가기/초기화 for one coming season. No row = carry over.
+model GeneralSeasonChoice {
+  generalSeasonId  String                        @map("general_season_id")
+  tradingAccountId String                        @map("trading_account_id")
+  userId           String                        @map("user_id")
+  choice           GeneralSeasonTransitionChoice
+  chosenAt         DateTime                      @map("chosen_at")
+
+  generalSeason  GeneralSeason  @relation(fields: [generalSeasonId], references: [id], onDelete: Restrict)
+  tradingAccount TradingAccount @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([generalSeasonId, tradingAccountId])
+  @@index([tradingAccountId])
+  @@index([userId])
+  @@map("general_season_choices")
+}
+
+/// One price of a season boundary, shared by every account valued at it. The
+/// first writer wins and the row never changes (no foreign key to the price
+/// snapshots: they are pruned, this evidence stays).
+model GeneralSeasonBoundaryPrice {
+  id          String                 @id @default(uuid())
+  boundaryAt  DateTime               @map("boundary_at")
+  kind        GeneralSeasonPriceKind
+  /// Asset id, Futures instrument id, or `USD/KRW`.
+  refId       String                 @map("ref_id")
+  price       Decimal                @db.Decimal(24, 8)
+  /// live (the live valuation rule at the boundary), at_or_before, operator.
+  policy      String
+  sourceName  String?                @map("source_name")
+  snapshotId  String?                @map("snapshot_id")
+  effectiveAt DateTime               @map("effective_at")
+  capturedAt  DateTime               @map("captured_at")
+  createdAt   DateTime               @default(now()) @map("created_at")
+
+  @@unique([boundaryAt, kind, refId])
+  @@map("general_season_boundary_prices")
 }
 
 model ExchangeTransaction {

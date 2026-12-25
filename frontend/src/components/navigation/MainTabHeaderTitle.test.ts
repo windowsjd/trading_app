@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 
-const { elements, load } = createRequire(import.meta.url)('../../../test/ledgerTestHarness.cjs');
+const require = createRequire(import.meta.url);
+const { elements, load } = require('../../../test/ledgerTestHarness.cjs');
+const { generalSeasonModule, INACTIVE } = require('../../../test/generalSeasonMock.cjs');
 const native = { View: 'View', Platform: { OS: 'ios' }, StyleSheet: { create: styles => styles } };
 const navigationTheme = { useTheme: () => ({ fonts: { heavy: { fontFamily: 'System', fontWeight: '700' } } }) };
 
@@ -191,6 +193,43 @@ test('리그: the root header shows 랭킹 | 커뮤니티 at the left from the s
   assert.deepEqual([resolved(screens[2], { postId: 'p', returnTab: 'HomeTab' }).headerBackButtonDisplayMode,
     resolved(screens[2], { postId: 'p' }).headerBackButtonDisplayMode], ['minimal', undefined]);
   assert.equal(screens[2].props.getId({ params: { postId: 'q' } }), 'q', 'one screen per post');
+});
+
+test('일반모드 시즌: the community root takes the 리그 header with 지난 시즌 beside the ranking, only while a season runs', () => {
+  const file = resolve('src/app/navigation/CommunityStack.tsx');
+  const stackFor = (state: string) => load(file, {
+    'react-native': native,
+    '@react-navigation/native-stack': { createNativeStackNavigator: () => ({ Navigator: 'Navigator', Screen: 'Screen' }) },
+    '@react-navigation/elements': { HeaderTitle: 'HeaderTitle' },
+    '@react-navigation/native': navigationTheme,
+    'react-native-svg': { default: 'Svg', Circle: 'Circle', Path: 'Path', __esModule: true },
+    '../../theme/useReducedMotion': { useReducedMotion: () => true },
+    '../../features/generalSeason/useGeneralSeason': generalSeasonModule({ ...INACTIVE, state }),
+    '../../components/navigation/LeagueSectionTabs': { default: 'LeagueSectionTabs', __esModule: true },
+    '../../components/navigation/PastSeasonsButton': { default: 'PastSeasonsButton', __esModule: true },
+    '../../components/states/ScreenErrorBoundary': { default: ({ children }: { children: unknown }) => children, __esModule: true },
+    ...Object.fromEntries([...readFileSync(file, 'utf8').matchAll(/import (\w+) from '(\.\.\/\.\.\/screens\/[^']+)'/g)]
+      .map(match => [match[2], { default: match[1], __esModule: true }])),
+  });
+  for (const state of ['inactive', 'upcoming']) {
+    const root = elements(stackFor(state).default(), 'Screen')[0];
+    assert.deepEqual([root.props.name, root.props.options.title, root.props.options.headerLeft, root.props.options.headerRight],
+      ['Community', '커뮤니티', undefined, undefined], state);
+  }
+  for (const state of ['active', 'settling']) {
+    const root = elements(stackFor(state).default(), 'Screen')[0];
+    const params: unknown[] = [];
+    const opened: unknown[] = [];
+    const navigation = { setParams: (value: unknown) => params.push(value), navigate: (name: string) => opened.push(name) };
+    const options = (section?: string) => root.props.options({ route: { name: 'Community', params: section ? { section } : undefined }, navigation });
+    assert.deepEqual([options().title, options().headerTitle()], ['리그', null]);
+    assert.equal(options().headerLeft().props.section, 'ranking', 'a season opens on its ranking');
+    options().headerLeft().props.onChange('community');
+    assert.deepEqual(params, [{ section: 'community' }]);
+    options('ranking').headerRight().props.onPress();
+    assert.deepEqual(opened, ['GeneralSeasonResults']);
+    assert.equal(options('community').headerRight, undefined);
+  }
 });
 
 test('the community stack registers the same post screens and 유저 시즌 요약 title as the 리그 stack', () => {

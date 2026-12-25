@@ -26,6 +26,7 @@ export type ConditionalSellLifecycleReason =
   | 'season_ended'
   | 'participant_excluded'
   | 'account_not_tradable'
+  | 'account_reset'
   | 'asset_not_tradable'
   | 'position_closed';
 

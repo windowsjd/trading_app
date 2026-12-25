@@ -285,7 +285,9 @@ general KRW credit). Direction/currency/wallet changes clear incompatible type
 selections. Current writers do not create standalone `fee`, `adjustment` or
 `settlement` ledger rows, so there are no chips for them; existing such rows
 and `account_reset` remain visible under all types (`account_reset` stays
-distinct from `initial_grant`).
+distinct from `initial_grant`). The free season reset and the transition reset
+of a general-mode season (2026-12-25) write the same `account_reset` rows; they
+add no new ledger type ([general-season-contract.md](general-season-contract.md) §7).
 
 `GET .../fx/transactions` returns the legacy exchange item shape under
 `data.exchanges` with `data.tradingAccountId`.

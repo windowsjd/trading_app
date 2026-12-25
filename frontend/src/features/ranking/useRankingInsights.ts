@@ -60,7 +60,7 @@ function rowsOf(response: RankingsResponseDto | undefined, rankingDate: string |
  */
 export function useRankingInsights({ publication, season }: {
   publication: RankingsResponseDto | undefined;
-  season: Pick<CurrentSeasonDto, 'status' | 'joined' | 'initialCapitalKrw'> | undefined;
+  season: (Pick<CurrentSeasonDto, 'status' | 'joined'> & Partial<Pick<CurrentSeasonDto, 'initialCapitalKrw'>>) | undefined;
 }): RankingInsight[] {
   const myRanking = publication?.myRanking;
   const me = myRanking?.state === 'available' ? myRanking : null;

@@ -63,6 +63,12 @@ export const adRewardErrorCodes = {
    * GET .../account-reset/eligibility lists what blocks it (2026-10-20).
    */
   GENERAL_ACCOUNT_RESET_BLOCKED: 'GENERAL_ACCOUNT_RESET_BLOCKED',
+  /**
+   * General seasons have started (docs/general-season-contract.md §8): the
+   * ad top-up and the ad-based reset ended for good. Final — a verified ad is
+   * not paid either, because money added now would count as season profit.
+   */
+  AD_REWARD_CLOSED_FOR_SEASON: 'AD_REWARD_CLOSED_FOR_SEASON',
 } as const;
 
 export type AdRewardErrorCode =
@@ -86,6 +92,7 @@ export const adRewardErrorHttpStatus: Record<AdRewardErrorCode, HttpStatus> = {
   AD_REWARD_IDEMPOTENCY_CONFLICT: HttpStatus.CONFLICT,
   AD_REWARD_CLAIM_INTEGRITY: HttpStatus.INTERNAL_SERVER_ERROR,
   GENERAL_ACCOUNT_RESET_BLOCKED: HttpStatus.CONFLICT,
+  AD_REWARD_CLOSED_FOR_SEASON: HttpStatus.CONFLICT,
 };
 
 /** The three codes a claim can be permanently REJECTED with. */
@@ -113,6 +120,14 @@ export function throwAdRewardError(
       error: { code, message },
     },
     adRewardErrorHttpStatus[code],
+  );
+}
+
+/** Ends an ad command of a general account once a general season has started. */
+export function throwAdRewardClosedForSeason(): never {
+  throwAdRewardError(
+    adRewardErrorCodes.AD_REWARD_CLOSED_FOR_SEASON,
+    'Ad rewards of general accounts ended with the first season.',
   );
 }
 

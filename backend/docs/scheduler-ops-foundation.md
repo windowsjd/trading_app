@@ -240,6 +240,7 @@ Default lock keys:
 - `season_lifecycle_transition:current`
 - `season_settlement:ended`
 - `reward_marker`
+- `general_season_cycle:current` — general-mode seasons; own 30 s worker, NOT behind `SCHEDULER_ENABLED`. It only acts on operator-approved seasons and costs one read otherwise ([contract](general-season-contract.md) §12)
 
 ## Scheduler Env
 

@@ -6,9 +6,6 @@ import {
   Prisma,
   TradingAccountMode,
   TradingAccountStatus,
-  WalletTransactionDirection,
-  WalletTransactionReferenceType,
-  WalletTransactionType,
   type WalletScope,
 } from '../generated/prisma/client';
 import { createApiError } from '../common/api-error';
@@ -17,8 +14,15 @@ import { GeneralAccountPerformanceService } from '../portfolio/general-account-p
 import { PortfolioValuationError } from '../portfolio/portfolio-valuation.policy';
 import { PortfolioValuationService } from '../portfolio/portfolio-valuation.service';
 import { MONEY_SCALE } from '../portfolio/general-performance.policy';
-import { throwGeneralAccountIntegrity } from '../trading-accounts/general-account-integrity';
 import { GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW } from '../trading-accounts/general-account.policy';
+import {
+  applyGeneralAccountReset,
+  readGeneralAccountResetPlan,
+  resetPlanEvidence,
+  resetWalletViews,
+  verifyGeneralAccountReset,
+  type ResetWalletView,
+} from '../trading-accounts/general-account-reset-ledger';
 import {
   readGeneralAccountResetBlockers,
   type GeneralAccountResetBlocker,
@@ -34,9 +38,12 @@ import {
 import { throwAdRewardClaimIntegrity } from './ad-reward-claim-integrity';
 import {
   adRewardErrorCodes,
+  throwAdRewardClosedForSeason,
   throwAdRewardError,
 } from './ad-reward-error-policy';
-import { readAdRewardConfig } from './ad-reward.config';
+import { readAdRewardConfig, type AdRewardConfig } from './ad-reward.config';
+import { ADMOB_SESSION_TTL_MS } from './admob.config';
+import { isGeneralAdFundingClosed } from '../general-seasons/general-season-state';
 import {
   AD_REWARD_VERIFICATION_REGISTRY,
   AdRewardVerificationRegistry,
@@ -109,34 +116,6 @@ type StoredResetClaim = Prisma.AdRewardClaimGetPayload<{
   select: typeof STORED_RESET_CLAIM_SELECT;
 }>;
 
-/** Canonical wallet order and each wallet's reset target. */
-const RESET_WALLET_TARGETS: ReadonlyArray<{
-  walletScope: WalletScope;
-  currencyCode: CurrencyCode;
-  target: string;
-}> = [
-  {
-    walletScope: 'securities',
-    currencyCode: CurrencyCode.KRW,
-    target: GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
-  },
-  {
-    walletScope: 'securities',
-    currencyCode: CurrencyCode.USD,
-    target: '0',
-  },
-  {
-    walletScope: 'crypto_spot',
-    currencyCode: CurrencyCode.USD,
-    target: '0',
-  },
-  {
-    walletScope: 'crypto_futures',
-    currencyCode: CurrencyCode.USD,
-    target: '0',
-  },
-];
-
 const RESET_UNAVAILABLE_CODE = 'GENERAL_ACCOUNT_RESET_UNAVAILABLE';
 const RESET_UNAVAILABLE_MESSAGE =
   'The account reset is temporarily unavailable. Try again shortly.';
@@ -149,12 +128,6 @@ function throwResetUnavailable(): never {
     HttpStatus.SERVICE_UNAVAILABLE,
   );
 }
-
-export type ResetWalletView = {
-  walletScope: WalletScope;
-  currencyCode: CurrencyCode;
-  balanceAmount: string;
-};
 
 export type GeneralAccountResetResponse = {
   success: true;
@@ -200,9 +173,19 @@ export class GeneralAccountResetService {
     const account = await this.resolveGeneralAccount(userId, accountId);
     const { blockers, valuable, lastResetAt, resetCount } =
       await this.preCheck(account);
-    const config = readAdRewardConfig();
+    const configured = readAdRewardConfig();
+    const closed =
+      configured.enabled &&
+      (await isGeneralAdFundingClosed(
+        this.prisma,
+        new Date(),
+        ADMOB_SESSION_TTL_MS,
+      ));
+    const config: AdRewardConfig = closed ? { enabled: false } : configured;
     const reason = !config.enabled
-      ? adRewardErrorCodes.AD_REWARD_DISABLED
+      ? closed
+        ? adRewardErrorCodes.AD_REWARD_CLOSED_FOR_SEASON
+        : adRewardErrorCodes.AD_REWARD_DISABLED
       : !this.registry.resolve(config.provider)
         ? adRewardErrorCodes.AD_REWARD_PROVIDER_UNAVAILABLE
         : account.status !== TradingAccountStatus.active
@@ -483,6 +466,12 @@ export class GeneralAccountResetService {
           });
         }
 
+        // Season resets took over (docs/general-season-contract.md §8). After
+        // the replays above: a reset already made stays answerable.
+        if (await isGeneralAdFundingClosed(tx, new Date())) {
+          throwAdRewardClosedForSeason();
+        }
+
         // The reset must start from a trustworthy state: full structure,
         // trading/FX row scope, and a latest snapshot that matches the
         // verified funding ledger of the current epoch.
@@ -505,57 +494,7 @@ export class GeneralAccountResetService {
         if (closing === null) throwResetUnavailable();
         const closingPnl = closing.sub(funding.cumulativeExternalFundingKrw);
 
-        const wallets = await tx.cashWallet.findMany({
-          where: { tradingAccountId: account.id },
-          select: {
-            id: true,
-            walletScope: true,
-            currencyCode: true,
-            balanceAmount: true,
-            reservedAmount: true,
-          },
-        });
-        const plan = RESET_WALLET_TARGETS.map((spec) => {
-          const matches = wallets.filter(
-            (wallet) =>
-              wallet.walletScope === spec.walletScope &&
-              wallet.currencyCode === spec.currencyCode,
-          );
-          if (matches.length !== 1) {
-            throwGeneralAccountIntegrity(
-              account.id,
-              'a canonical wallet is missing or duplicated at reset',
-            );
-          }
-          return {
-            ...spec,
-            wallet: matches[0],
-            targetAmount: new Prisma.Decimal(spec.target),
-          };
-        });
-
-        const positions = await tx.position.findMany({
-          where: {
-            tradingAccountId: account.id,
-            OR: [{ realizedPnl: { not: 0 } }, { realizedPnlKrw: { not: 0 } }],
-          },
-          select: {
-            id: true,
-            assetId: true,
-            quantity: true,
-            reservedQuantity: true,
-            realizedPnl: true,
-            realizedPnlKrw: true,
-          },
-          orderBy: { id: 'asc' },
-        });
-
-        const previous = await tx.generalAccountReset.findFirst({
-          where: { tradingAccountId: account.id },
-          orderBy: { sequence: 'desc' },
-          select: { sequence: true },
-        });
-        const sequence = (previous?.sequence ?? 0) + 1;
+        const plan = await readGeneralAccountResetPlan(tx, account.id);
 
         const claim = await tx.adRewardClaim.create({
           data: {
@@ -585,114 +524,24 @@ export class GeneralAccountResetService {
             tradingAccountId: account.id,
             userId: account.userId,
             adRewardClaimId: claim.id,
-            sequence,
             resetAt,
-            targetKrwBalance: GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
+            ...resetPlanEvidence(plan),
             lifetimeExternalFundingKrw:
               funding.lifetimeExternalFundingKrw.toFixed(MONEY_SCALE),
             closingTotalAssetKrw: closing.toFixed(MONEY_SCALE),
             closingExternalFundingKrw:
               funding.cumulativeExternalFundingKrw.toFixed(MONEY_SCALE),
             closingInvestmentPnlKrw: closingPnl.toFixed(MONEY_SCALE),
-            walletsBeforeJson: plan.map((step) => ({
-              walletId: step.wallet.id,
-              walletScope: step.walletScope,
-              currencyCode: step.currencyCode,
-              balanceAmount: step.wallet.balanceAmount.toFixed(MONEY_SCALE),
-              targetAmount: step.targetAmount.toFixed(MONEY_SCALE),
-            })),
-            positionsRebasedJson: positions.map((position) => ({
-              positionId: position.id,
-              assetId: position.assetId,
-              realizedPnl: position.realizedPnl.toFixed(MONEY_SCALE),
-              realizedPnlKrw: position.realizedPnlKrw.toFixed(MONEY_SCALE),
-            })),
           },
           select: { id: true },
         });
 
-        // Each wallet moves to its target with ONE ledger row, guarded by the
-        // balance it was just read with and zero reservations.
-        for (const step of plan) {
-          const before = step.wallet.balanceAmount;
-          if (before.equals(step.targetAmount)) continue;
-          const moved = await tx.cashWallet.updateMany({
-            where: {
-              id: step.wallet.id,
-              tradingAccountId: account.id,
-              walletScope: step.walletScope,
-              currencyCode: step.currencyCode,
-              balanceAmount: before,
-              reservedAmount: 0,
-            },
-            data: { balanceAmount: step.targetAmount },
-          });
-          if (moved.count !== 1) {
-            throwGeneralAccountIntegrity(
-              account.id,
-              'a wallet changed while the reset held the account lock',
-            );
-          }
-          await tx.walletTransaction.create({
-            data: {
-              tradingAccountId: account.id,
-              walletId: step.wallet.id,
-              currencyCode: step.currencyCode,
-              direction: step.targetAmount.gt(before)
-                ? WalletTransactionDirection.credit
-                : WalletTransactionDirection.debit,
-              txType: WalletTransactionType.account_reset,
-              referenceType:
-                WalletTransactionReferenceType.general_account_reset,
-              referenceId: reset.id,
-              amount: step.targetAmount.sub(before).abs(),
-              balanceAfter: step.targetAmount,
-              occurredAt: resetAt,
-            },
-            select: { id: true },
-          });
-        }
-
-        // Realized PnL of an emptied holding is the ended epoch's result: the
-        // aggregate row is reused by the next buy, so it starts at 0 again.
-        if (positions.length > 0) {
-          if (
-            positions.some(
-              (position) =>
-                !position.quantity.isZero() ||
-                !position.reservedQuantity.isZero(),
-            )
-          ) {
-            throwGeneralAccountIntegrity(
-              account.id,
-              'a held position reached the reset after the blocker check',
-            );
-          }
-          const rebased = await tx.position.updateMany({
-            where: {
-              id: { in: positions.map((position) => position.id) },
-              tradingAccountId: account.id,
-              quantity: 0,
-              reservedQuantity: 0,
-            },
-            data: { realizedPnl: 0, realizedPnlKrw: 0 },
-          });
-          if (rebased.count !== positions.length) {
-            throwGeneralAccountIntegrity(
-              account.id,
-              'a position changed while the reset held the account lock',
-            );
-          }
-        }
-
-        await tx.equitySnapshot.create({
-          data: this.performanceService.buildResetOriginSnapshotData({
-            tradingAccountId: account.id,
-            resetId: reset.id,
-            targetKrwBalance: GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
-            resetAt,
-          }),
-          select: { id: true },
+        await applyGeneralAccountReset(tx, {
+          account,
+          resetId: reset.id,
+          resetAt,
+          plan,
+          performanceService: this.performanceService,
         });
 
         const payload: GeneralAccountResetResponse = {
@@ -702,16 +551,12 @@ export class GeneralAccountResetService {
             duplicate: false,
             resetId: reset.id,
             claimId: claim.id,
-            sequence,
+            sequence: plan.sequence,
             resetAt: resetAt.toISOString(),
             totalAssetKrw: new Prisma.Decimal(
               GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
             ).toFixed(MONEY_SCALE),
-            wallets: plan.map((step) => ({
-              walletScope: step.walletScope,
-              currencyCode: step.currencyCode,
-              balanceAmount: step.targetAmount.toFixed(MONEY_SCALE),
-            })),
+            wallets: resetWalletViews(plan),
           },
         };
         await tx.adRewardClaim.update({
@@ -724,24 +569,11 @@ export class GeneralAccountResetService {
           select: { id: true },
         });
 
-        // The state just written must already read as a continuous epoch:
-        // principal = target, latest snapshot = the new origin.
-        const settled =
-          await this.performanceService.requireContinuousPerformanceState({
-            account,
-            client: tx,
-          });
-        if (
-          settled.funding.epoch.resetId !== reset.id ||
-          !settled.funding.cumulativeExternalFundingKrw.equals(
-            new Prisma.Decimal(GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW),
-          )
-        ) {
-          throwGeneralAccountIntegrity(
-            account.id,
-            'the reset did not settle into a new performance epoch',
-          );
-        }
+        await verifyGeneralAccountReset(tx, {
+          account,
+          resetId: reset.id,
+          performanceService: this.performanceService,
+        });
 
         return { kind: 'reset', payload };
       });

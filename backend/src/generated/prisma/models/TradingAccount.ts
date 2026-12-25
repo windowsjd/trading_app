@@ -277,6 +277,8 @@ export type TradingAccountWhereInput = {
   quotes?: Prisma.QuoteListRelationFilter
   adRewardClaims?: Prisma.AdRewardClaimListRelationFilter
   generalAccountResets?: Prisma.GeneralAccountResetListRelationFilter
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceListRelationFilter
   equitySnapshots?: Prisma.EquitySnapshotListRelationFilter
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotListRelationFilter
   seasonRankings?: Prisma.SeasonRankingListRelationFilter
@@ -323,6 +325,8 @@ export type TradingAccountOrderByWithRelationInput = {
   quotes?: Prisma.QuoteOrderByRelationAggregateInput
   adRewardClaims?: Prisma.AdRewardClaimOrderByRelationAggregateInput
   generalAccountResets?: Prisma.GeneralAccountResetOrderByRelationAggregateInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryOrderByRelationAggregateInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceOrderByRelationAggregateInput
   equitySnapshots?: Prisma.EquitySnapshotOrderByRelationAggregateInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotOrderByRelationAggregateInput
   seasonRankings?: Prisma.SeasonRankingOrderByRelationAggregateInput
@@ -372,6 +376,8 @@ export type TradingAccountWhereUniqueInput = Prisma.AtLeast<{
   quotes?: Prisma.QuoteListRelationFilter
   adRewardClaims?: Prisma.AdRewardClaimListRelationFilter
   generalAccountResets?: Prisma.GeneralAccountResetListRelationFilter
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryListRelationFilter
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceListRelationFilter
   equitySnapshots?: Prisma.EquitySnapshotListRelationFilter
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotListRelationFilter
   seasonRankings?: Prisma.SeasonRankingListRelationFilter
@@ -449,6 +455,8 @@ export type TradingAccountCreateInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -494,6 +502,8 @@ export type TradingAccountUncheckedCreateInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -539,6 +549,8 @@ export type TradingAccountUpdateInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -584,6 +596,8 @@ export type TradingAccountUncheckedUpdateInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -1065,6 +1079,34 @@ export type TradingAccountUpdateOneRequiredWithoutGeneralAccountResetsNestedInpu
   update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutGeneralAccountResetsInput, Prisma.TradingAccountUpdateWithoutGeneralAccountResetsInput>, Prisma.TradingAccountUncheckedUpdateWithoutGeneralAccountResetsInput>
 }
 
+export type TradingAccountCreateNestedOneWithoutGeneralSeasonEntriesInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutGeneralSeasonEntriesInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+}
+
+export type TradingAccountUpdateOneRequiredWithoutGeneralSeasonEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutGeneralSeasonEntriesInput
+  upsert?: Prisma.TradingAccountUpsertWithoutGeneralSeasonEntriesInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUpdateWithoutGeneralSeasonEntriesInput>, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+}
+
+export type TradingAccountCreateNestedOneWithoutGeneralSeasonChoicesInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutGeneralSeasonChoicesInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+}
+
+export type TradingAccountUpdateOneRequiredWithoutGeneralSeasonChoicesNestedInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutGeneralSeasonChoicesInput
+  upsert?: Prisma.TradingAccountUpsertWithoutGeneralSeasonChoicesInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUpdateWithoutGeneralSeasonChoicesInput>, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+}
+
 export type TradingAccountCreateNestedOneWithoutExchangeTransactionsInput = {
   create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutExchangeTransactionsInput, Prisma.TradingAccountUncheckedCreateWithoutExchangeTransactionsInput>
   connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutExchangeTransactionsInput
@@ -1242,6 +1284,8 @@ export type TradingAccountCreateWithoutUserInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -1286,6 +1330,8 @@ export type TradingAccountUncheckedCreateWithoutUserInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -1371,6 +1417,8 @@ export type TradingAccountCreateWithoutSeasonParticipantInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -1415,6 +1463,8 @@ export type TradingAccountUncheckedCreateWithoutSeasonParticipantInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -1475,6 +1525,8 @@ export type TradingAccountUpdateWithoutSeasonParticipantInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -1519,6 +1571,8 @@ export type TradingAccountUncheckedUpdateWithoutSeasonParticipantInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -1563,6 +1617,8 @@ export type TradingAccountCreateWithoutFuturesPositionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -1607,6 +1663,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesPositionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -1667,6 +1725,8 @@ export type TradingAccountUpdateWithoutFuturesPositionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -1711,6 +1771,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesPositionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -1755,6 +1817,8 @@ export type TradingAccountCreateWithoutFuturesExecutionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -1799,6 +1863,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesExecutionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -1859,6 +1925,8 @@ export type TradingAccountUpdateWithoutFuturesExecutionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -1903,6 +1971,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesExecutionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -1947,6 +2017,8 @@ export type TradingAccountCreateWithoutFuturesExecuteRequestsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -1991,6 +2063,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -2051,6 +2125,8 @@ export type TradingAccountUpdateWithoutFuturesExecuteRequestsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -2095,6 +2171,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -2139,6 +2217,8 @@ export type TradingAccountCreateWithoutFuturesLeverageChangesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -2183,6 +2263,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLeverageChangesInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -2243,6 +2325,8 @@ export type TradingAccountUpdateWithoutFuturesLeverageChangesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -2287,6 +2371,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLeverageChangesInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -2331,6 +2417,8 @@ export type TradingAccountCreateWithoutFuturesLimitOrdersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -2375,6 +2463,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLimitOrdersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -2435,6 +2525,8 @@ export type TradingAccountUpdateWithoutFuturesLimitOrdersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -2479,6 +2571,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLimitOrdersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -2523,6 +2617,8 @@ export type TradingAccountCreateWithoutProtectionGroupsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -2567,6 +2663,8 @@ export type TradingAccountUncheckedCreateWithoutProtectionGroupsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -2627,6 +2725,8 @@ export type TradingAccountUpdateWithoutProtectionGroupsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -2671,6 +2771,8 @@ export type TradingAccountUncheckedUpdateWithoutProtectionGroupsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -2715,6 +2817,8 @@ export type TradingAccountCreateWithoutProtectionCommandsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -2759,6 +2863,8 @@ export type TradingAccountUncheckedCreateWithoutProtectionCommandsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -2819,6 +2925,8 @@ export type TradingAccountUpdateWithoutProtectionCommandsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -2863,6 +2971,8 @@ export type TradingAccountUncheckedUpdateWithoutProtectionCommandsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -2907,6 +3017,8 @@ export type TradingAccountCreateWithoutPositionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -2951,6 +3063,8 @@ export type TradingAccountUncheckedCreateWithoutPositionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3011,6 +3125,8 @@ export type TradingAccountUpdateWithoutPositionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -3055,6 +3171,8 @@ export type TradingAccountUncheckedUpdateWithoutPositionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -3099,6 +3217,8 @@ export type TradingAccountCreateWithoutOrdersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -3143,6 +3263,8 @@ export type TradingAccountUncheckedCreateWithoutOrdersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3203,6 +3325,8 @@ export type TradingAccountUpdateWithoutOrdersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -3247,6 +3371,8 @@ export type TradingAccountUncheckedUpdateWithoutOrdersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -3291,6 +3417,8 @@ export type TradingAccountCreateWithoutConditionalBuyOrdersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -3335,6 +3463,8 @@ export type TradingAccountUncheckedCreateWithoutConditionalBuyOrdersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3395,6 +3525,8 @@ export type TradingAccountUpdateWithoutConditionalBuyOrdersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -3439,6 +3571,8 @@ export type TradingAccountUncheckedUpdateWithoutConditionalBuyOrdersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -3483,6 +3617,8 @@ export type TradingAccountCreateWithoutFuturesConditionalEntriesInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -3527,6 +3663,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesConditionalEntriesInput =
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3587,6 +3725,8 @@ export type TradingAccountUpdateWithoutFuturesConditionalEntriesInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -3631,6 +3771,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesConditionalEntriesInput =
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -3675,6 +3817,8 @@ export type TradingAccountCreateWithoutConditionalSellOrdersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -3719,6 +3863,8 @@ export type TradingAccountUncheckedCreateWithoutConditionalSellOrdersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3779,6 +3925,8 @@ export type TradingAccountUpdateWithoutConditionalSellOrdersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -3823,6 +3971,8 @@ export type TradingAccountUncheckedUpdateWithoutConditionalSellOrdersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -3867,6 +4017,8 @@ export type TradingAccountCreateWithoutFuturesTpSlSettingsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -3911,6 +4063,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesTpSlSettingsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -3971,6 +4125,8 @@ export type TradingAccountUpdateWithoutFuturesTpSlSettingsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4015,6 +4171,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesTpSlSettingsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -4059,6 +4217,8 @@ export type TradingAccountCreateWithoutEntryTpSlPlansInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -4103,6 +4263,8 @@ export type TradingAccountUncheckedCreateWithoutEntryTpSlPlansInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -4163,6 +4325,8 @@ export type TradingAccountUpdateWithoutEntryTpSlPlansInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4207,6 +4371,8 @@ export type TradingAccountUncheckedUpdateWithoutEntryTpSlPlansInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -4251,6 +4417,8 @@ export type TradingAccountCreateWithoutPendingOrderModificationsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -4295,6 +4463,8 @@ export type TradingAccountUncheckedCreateWithoutPendingOrderModificationsInput =
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -4355,6 +4525,8 @@ export type TradingAccountUpdateWithoutPendingOrderModificationsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4399,6 +4571,8 @@ export type TradingAccountUncheckedUpdateWithoutPendingOrderModificationsInput =
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -4443,6 +4617,8 @@ export type TradingAccountCreateWithoutLimitOnCloseOrdersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -4487,6 +4663,8 @@ export type TradingAccountUncheckedCreateWithoutLimitOnCloseOrdersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -4547,6 +4725,8 @@ export type TradingAccountUpdateWithoutLimitOnCloseOrdersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4591,6 +4771,8 @@ export type TradingAccountUncheckedUpdateWithoutLimitOnCloseOrdersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -4636,6 +4818,8 @@ export type TradingAccountCreateWithoutBeginnerQuestAcknowledgementsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -4680,6 +4864,8 @@ export type TradingAccountUncheckedCreateWithoutBeginnerQuestAcknowledgementsInp
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -4740,6 +4926,8 @@ export type TradingAccountUpdateWithoutBeginnerQuestAcknowledgementsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4784,6 +4972,8 @@ export type TradingAccountUncheckedUpdateWithoutBeginnerQuestAcknowledgementsInp
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -4827,6 +5017,8 @@ export type TradingAccountCreateWithoutCashWalletsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -4871,6 +5063,8 @@ export type TradingAccountUncheckedCreateWithoutCashWalletsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -4931,6 +5125,8 @@ export type TradingAccountUpdateWithoutCashWalletsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -4975,6 +5171,8 @@ export type TradingAccountUncheckedUpdateWithoutCashWalletsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5019,6 +5217,8 @@ export type TradingAccountCreateWithoutWalletTransactionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -5063,6 +5263,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransactionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -5123,6 +5325,8 @@ export type TradingAccountUpdateWithoutWalletTransactionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -5167,6 +5371,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransactionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5211,6 +5417,8 @@ export type TradingAccountCreateWithoutAdRewardClaimsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -5255,6 +5463,8 @@ export type TradingAccountUncheckedCreateWithoutAdRewardClaimsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -5315,6 +5525,8 @@ export type TradingAccountUpdateWithoutAdRewardClaimsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -5359,6 +5571,8 @@ export type TradingAccountUncheckedUpdateWithoutAdRewardClaimsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5404,6 +5618,8 @@ export type TradingAccountCreateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -5448,6 +5664,8 @@ export type TradingAccountUncheckedCreateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -5508,6 +5726,8 @@ export type TradingAccountUpdateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -5552,6 +5772,8 @@ export type TradingAccountUncheckedUpdateWithoutAdRewardSessionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5595,6 +5817,8 @@ export type TradingAccountCreateWithoutGeneralAccountResetsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -5639,6 +5863,8 @@ export type TradingAccountUncheckedCreateWithoutGeneralAccountResetsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -5699,6 +5925,8 @@ export type TradingAccountUpdateWithoutGeneralAccountResetsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -5743,6 +5971,408 @@ export type TradingAccountUncheckedUpdateWithoutGeneralAccountResetsInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountCreateWithoutGeneralSeasonEntriesInput = {
+  id?: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTradingAccountsInput
+  seasonParticipant?: Prisma.SeasonParticipantCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput = {
+  id?: string
+  userId: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountCreateOrConnectWithoutGeneralSeasonEntriesInput = {
+  where: Prisma.TradingAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput>
+}
+
+export type TradingAccountUpsertWithoutGeneralSeasonEntriesInput = {
+  update: Prisma.XOR<Prisma.TradingAccountUpdateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput>
+  where?: Prisma.TradingAccountWhereInput
+}
+
+export type TradingAccountUpdateToOneWithWhereWithoutGeneralSeasonEntriesInput = {
+  where?: Prisma.TradingAccountWhereInput
+  data: Prisma.XOR<Prisma.TradingAccountUpdateWithoutGeneralSeasonEntriesInput, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput>
+}
+
+export type TradingAccountUpdateWithoutGeneralSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTradingAccountsNestedInput
+  seasonParticipant?: Prisma.SeasonParticipantUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountCreateWithoutGeneralSeasonChoicesInput = {
+  id?: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTradingAccountsInput
+  seasonParticipant?: Prisma.SeasonParticipantCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput = {
+  id?: string
+  userId: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountCreateOrConnectWithoutGeneralSeasonChoicesInput = {
+  where: Prisma.TradingAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput>
+}
+
+export type TradingAccountUpsertWithoutGeneralSeasonChoicesInput = {
+  update: Prisma.XOR<Prisma.TradingAccountUpdateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput>
+  where?: Prisma.TradingAccountWhereInput
+}
+
+export type TradingAccountUpdateToOneWithWhereWithoutGeneralSeasonChoicesInput = {
+  where?: Prisma.TradingAccountWhereInput
+  data: Prisma.XOR<Prisma.TradingAccountUpdateWithoutGeneralSeasonChoicesInput, Prisma.TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput>
+}
+
+export type TradingAccountUpdateWithoutGeneralSeasonChoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTradingAccountsNestedInput
+  seasonParticipant?: Prisma.SeasonParticipantUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5787,6 +6417,8 @@ export type TradingAccountCreateWithoutExchangeTransactionsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -5831,6 +6463,8 @@ export type TradingAccountUncheckedCreateWithoutExchangeTransactionsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -5891,6 +6525,8 @@ export type TradingAccountUpdateWithoutExchangeTransactionsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -5935,6 +6571,8 @@ export type TradingAccountUncheckedUpdateWithoutExchangeTransactionsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -5979,6 +6617,8 @@ export type TradingAccountCreateWithoutQuotesInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -6023,6 +6663,8 @@ export type TradingAccountUncheckedCreateWithoutQuotesInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -6083,6 +6725,8 @@ export type TradingAccountUpdateWithoutQuotesInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -6127,6 +6771,8 @@ export type TradingAccountUncheckedUpdateWithoutQuotesInput = {
   limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -6171,6 +6817,8 @@ export type TradingAccountCreateWithoutWalletTransfersInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -6215,6 +6863,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransfersInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -6275,6 +6925,8 @@ export type TradingAccountUpdateWithoutWalletTransfersInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -6319,6 +6971,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransfersInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -6363,6 +7017,8 @@ export type TradingAccountCreateWithoutWalletTransferExecuteRequestsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -6407,6 +7063,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransferExecuteRequestsInp
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -6467,6 +7125,8 @@ export type TradingAccountUpdateWithoutWalletTransferExecuteRequestsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -6511,6 +7171,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransferExecuteRequestsInp
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -6555,6 +7217,8 @@ export type TradingAccountCreateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -6599,6 +7263,8 @@ export type TradingAccountUncheckedCreateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -6659,6 +7325,8 @@ export type TradingAccountUpdateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -6703,6 +7371,8 @@ export type TradingAccountUncheckedUpdateWithoutFxExecuteRequestsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -6748,6 +7418,8 @@ export type TradingAccountCreateWithoutEquitySnapshotsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
@@ -6792,6 +7464,8 @@ export type TradingAccountUncheckedCreateWithoutEquitySnapshotsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -6852,6 +7526,8 @@ export type TradingAccountUpdateWithoutEquitySnapshotsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
@@ -6896,6 +7572,8 @@ export type TradingAccountUncheckedUpdateWithoutEquitySnapshotsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -6940,6 +7618,8 @@ export type TradingAccountCreateWithoutDailyPortfolioSnapshotsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
@@ -6984,6 +7664,8 @@ export type TradingAccountUncheckedCreateWithoutDailyPortfolioSnapshotsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -7044,6 +7726,8 @@ export type TradingAccountUpdateWithoutDailyPortfolioSnapshotsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
@@ -7088,6 +7772,8 @@ export type TradingAccountUncheckedUpdateWithoutDailyPortfolioSnapshotsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -7132,6 +7818,8 @@ export type TradingAccountCreateWithoutSeasonRankingsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
@@ -7176,6 +7864,8 @@ export type TradingAccountUncheckedCreateWithoutSeasonRankingsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -7236,6 +7926,8 @@ export type TradingAccountUpdateWithoutSeasonRankingsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
@@ -7280,6 +7972,8 @@ export type TradingAccountUncheckedUpdateWithoutSeasonRankingsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -7323,6 +8017,8 @@ export type TradingAccountCreateWithoutFuturesLiquidationsInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -7367,6 +8063,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLiquidationsInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -7427,6 +8125,8 @@ export type TradingAccountUpdateWithoutFuturesLiquidationsInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -7471,6 +8171,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLiquidationsInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -7515,6 +8217,8 @@ export type TradingAccountCreateWithoutFuturesSeasonSettlementInput = {
   quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
@@ -7559,6 +8263,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesSeasonSettlementInput = {
   quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
@@ -7619,6 +8325,8 @@ export type TradingAccountUpdateWithoutFuturesSeasonSettlementInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -7663,6 +8371,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesSeasonSettlementInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -7718,6 +8428,8 @@ export type TradingAccountUpdateWithoutUserInput = {
   quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
@@ -7762,6 +8474,8 @@ export type TradingAccountUncheckedUpdateWithoutUserInput = {
   quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
   generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
   equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
@@ -7812,6 +8526,8 @@ export type TradingAccountCountOutputType = {
   quotes: number
   adRewardClaims: number
   generalAccountResets: number
+  generalSeasonEntries: number
+  generalSeasonChoices: number
   equitySnapshots: number
   dailyPortfolioSnapshots: number
   seasonRankings: number
@@ -7846,6 +8562,8 @@ export type TradingAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Ex
   quotes?: boolean | TradingAccountCountOutputTypeCountQuotesArgs
   adRewardClaims?: boolean | TradingAccountCountOutputTypeCountAdRewardClaimsArgs
   generalAccountResets?: boolean | TradingAccountCountOutputTypeCountGeneralAccountResetsArgs
+  generalSeasonEntries?: boolean | TradingAccountCountOutputTypeCountGeneralSeasonEntriesArgs
+  generalSeasonChoices?: boolean | TradingAccountCountOutputTypeCountGeneralSeasonChoicesArgs
   equitySnapshots?: boolean | TradingAccountCountOutputTypeCountEquitySnapshotsArgs
   dailyPortfolioSnapshots?: boolean | TradingAccountCountOutputTypeCountDailyPortfolioSnapshotsArgs
   seasonRankings?: boolean | TradingAccountCountOutputTypeCountSeasonRankingsArgs
@@ -8048,6 +8766,20 @@ export type TradingAccountCountOutputTypeCountGeneralAccountResetsArgs<ExtArgs e
 /**
  * TradingAccountCountOutputType without action
  */
+export type TradingAccountCountOutputTypeCountGeneralSeasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GeneralSeasonEntryWhereInput
+}
+
+/**
+ * TradingAccountCountOutputType without action
+ */
+export type TradingAccountCountOutputTypeCountGeneralSeasonChoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GeneralSeasonChoiceWhereInput
+}
+
+/**
+ * TradingAccountCountOutputType without action
+ */
 export type TradingAccountCountOutputTypeCountEquitySnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.EquitySnapshotWhereInput
 }
@@ -8120,6 +8852,8 @@ export type TradingAccountSelect<ExtArgs extends runtime.Types.Extensions.Intern
   quotes?: boolean | Prisma.TradingAccount$quotesArgs<ExtArgs>
   adRewardClaims?: boolean | Prisma.TradingAccount$adRewardClaimsArgs<ExtArgs>
   generalAccountResets?: boolean | Prisma.TradingAccount$generalAccountResetsArgs<ExtArgs>
+  generalSeasonEntries?: boolean | Prisma.TradingAccount$generalSeasonEntriesArgs<ExtArgs>
+  generalSeasonChoices?: boolean | Prisma.TradingAccount$generalSeasonChoicesArgs<ExtArgs>
   equitySnapshots?: boolean | Prisma.TradingAccount$equitySnapshotsArgs<ExtArgs>
   dailyPortfolioSnapshots?: boolean | Prisma.TradingAccount$dailyPortfolioSnapshotsArgs<ExtArgs>
   seasonRankings?: boolean | Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>
@@ -8197,6 +8931,8 @@ export type TradingAccountInclude<ExtArgs extends runtime.Types.Extensions.Inter
   quotes?: boolean | Prisma.TradingAccount$quotesArgs<ExtArgs>
   adRewardClaims?: boolean | Prisma.TradingAccount$adRewardClaimsArgs<ExtArgs>
   generalAccountResets?: boolean | Prisma.TradingAccount$generalAccountResetsArgs<ExtArgs>
+  generalSeasonEntries?: boolean | Prisma.TradingAccount$generalSeasonEntriesArgs<ExtArgs>
+  generalSeasonChoices?: boolean | Prisma.TradingAccount$generalSeasonChoicesArgs<ExtArgs>
   equitySnapshots?: boolean | Prisma.TradingAccount$equitySnapshotsArgs<ExtArgs>
   dailyPortfolioSnapshots?: boolean | Prisma.TradingAccount$dailyPortfolioSnapshotsArgs<ExtArgs>
   seasonRankings?: boolean | Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>
@@ -8243,6 +8979,8 @@ export type $TradingAccountPayload<ExtArgs extends runtime.Types.Extensions.Inte
     quotes: Prisma.$QuotePayload<ExtArgs>[]
     adRewardClaims: Prisma.$AdRewardClaimPayload<ExtArgs>[]
     generalAccountResets: Prisma.$GeneralAccountResetPayload<ExtArgs>[]
+    generalSeasonEntries: Prisma.$GeneralSeasonEntryPayload<ExtArgs>[]
+    generalSeasonChoices: Prisma.$GeneralSeasonChoicePayload<ExtArgs>[]
     equitySnapshots: Prisma.$EquitySnapshotPayload<ExtArgs>[]
     dailyPortfolioSnapshots: Prisma.$DailyPortfolioSnapshotPayload<ExtArgs>[]
     seasonRankings: Prisma.$SeasonRankingPayload<ExtArgs>[]
@@ -8682,6 +9420,8 @@ export interface Prisma__TradingAccountClient<T, Null = never, ExtArgs extends r
   quotes<T extends Prisma.TradingAccount$quotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$quotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   adRewardClaims<T extends Prisma.TradingAccount$adRewardClaimsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$adRewardClaimsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdRewardClaimPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   generalAccountResets<T extends Prisma.TradingAccount$generalAccountResetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$generalAccountResetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralAccountResetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  generalSeasonEntries<T extends Prisma.TradingAccount$generalSeasonEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$generalSeasonEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  generalSeasonChoices<T extends Prisma.TradingAccount$generalSeasonChoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$generalSeasonChoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GeneralSeasonChoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   equitySnapshots<T extends Prisma.TradingAccount$equitySnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$equitySnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EquitySnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   dailyPortfolioSnapshots<T extends Prisma.TradingAccount$dailyPortfolioSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$dailyPortfolioSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyPortfolioSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   seasonRankings<T extends Prisma.TradingAccount$seasonRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SeasonRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -9785,6 +10525,54 @@ export type TradingAccount$generalAccountResetsArgs<ExtArgs extends runtime.Type
   take?: number
   skip?: number
   distinct?: Prisma.GeneralAccountResetScalarFieldEnum | Prisma.GeneralAccountResetScalarFieldEnum[]
+}
+
+/**
+ * TradingAccount.generalSeasonEntries
+ */
+export type TradingAccount$generalSeasonEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeasonEntry
+   */
+  select?: Prisma.GeneralSeasonEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeasonEntry
+   */
+  omit?: Prisma.GeneralSeasonEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonEntryInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonEntryWhereInput
+  orderBy?: Prisma.GeneralSeasonEntryOrderByWithRelationInput | Prisma.GeneralSeasonEntryOrderByWithRelationInput[]
+  cursor?: Prisma.GeneralSeasonEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GeneralSeasonEntryScalarFieldEnum | Prisma.GeneralSeasonEntryScalarFieldEnum[]
+}
+
+/**
+ * TradingAccount.generalSeasonChoices
+ */
+export type TradingAccount$generalSeasonChoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GeneralSeasonChoice
+   */
+  select?: Prisma.GeneralSeasonChoiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GeneralSeasonChoice
+   */
+  omit?: Prisma.GeneralSeasonChoiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GeneralSeasonChoiceInclude<ExtArgs> | null
+  where?: Prisma.GeneralSeasonChoiceWhereInput
+  orderBy?: Prisma.GeneralSeasonChoiceOrderByWithRelationInput | Prisma.GeneralSeasonChoiceOrderByWithRelationInput[]
+  cursor?: Prisma.GeneralSeasonChoiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GeneralSeasonChoiceScalarFieldEnum | Prisma.GeneralSeasonChoiceScalarFieldEnum[]
 }
 
 /**

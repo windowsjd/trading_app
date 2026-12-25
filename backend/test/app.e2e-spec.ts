@@ -369,6 +369,29 @@ type PrismaMock = ReturnType<typeof emptyProtectionState> & {
     findUnique: jest.Mock;
     updateMany: jest.Mock;
   };
+  // General-mode seasons (docs/general-season-contract.md).
+  generalSeason: {
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    findUnique: jest.Mock;
+  };
+  generalSeasonChoice: {
+    findUnique: jest.Mock;
+    upsert: jest.Mock;
+  };
+  generalSeasonEntry: {
+    count: jest.Mock;
+    findFirst: jest.Mock;
+    findMany: jest.Mock;
+    findUnique: jest.Mock;
+    upsert: jest.Mock;
+  };
+  generalAccountReset: {
+    count: jest.Mock;
+    create: jest.Mock;
+    findFirst: jest.Mock;
+    findUnique: jest.Mock;
+  };
   seasonRanking: {
     count: jest.Mock;
     create: jest.Mock;
@@ -682,6 +705,25 @@ describe('AppController (e2e)', () => {
         findUnique: jest.fn(),
         updateMany: jest.fn(),
       },
+      generalSeason: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+      },
+      generalSeasonChoice: { findUnique: jest.fn(), upsert: jest.fn() },
+      generalSeasonEntry: {
+        count: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+        upsert: jest.fn(),
+      },
+      generalAccountReset: {
+        count: jest.fn(),
+        create: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+      },
       tradingAccount: {
         create: jest.fn(),
         count: jest.fn(),
@@ -737,21 +779,17 @@ describe('AppController (e2e)', () => {
       .overrideProvider(EmailVerificationService)
       .useValue({
         limit: jest.fn(),
-        request: jest
-          .fn()
-          .mockResolvedValue({
-            success: true,
-            data: {
-              challengeId: 'test-challenge',
-              message: '계정이 등록되어 있다면 인증번호가 발송됩니다.',
-            },
-          }),
-        verify: jest
-          .fn()
-          .mockResolvedValue({
-            success: true,
-            data: { verificationToken: 'verified-signup-proof' },
-          }),
+        request: jest.fn().mockResolvedValue({
+          success: true,
+          data: {
+            challengeId: 'test-challenge',
+            message: '계정이 등록되어 있다면 인증번호가 발송됩니다.',
+          },
+        }),
+        verify: jest.fn().mockResolvedValue({
+          success: true,
+          data: { verificationToken: 'verified-signup-proof' },
+        }),
         consume: jest.fn(async (_tx, _email, _purpose, token) => {
           if (token !== 'verified-signup-proof')
             throw createApiError(
@@ -3748,6 +3786,219 @@ describe('AppController (e2e)', () => {
     expect(prisma.adRewardClaim.create).not.toHaveBeenCalled();
     expect(prisma.cashWallet.updateMany).not.toHaveBeenCalled();
     expect(prisma.walletTransaction.create).not.toHaveBeenCalled();
+  });
+
+  describe('general-mode seasons (docs/general-season-contract.md)', () => {
+    const generalAccount = {
+      id: 'general-account-1',
+      userId: user.id,
+      mode: 'general',
+      status: 'active',
+      initialCapitalKrw: new Prisma.Decimal('10000000.00000000'),
+      openedAt: new Date('2026-08-01T00:00:00.000Z'),
+      closedAt: null,
+      createdAt: new Date('2026-08-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-08-01T00:00:00.000Z'),
+      seasonParticipant: null,
+    };
+    const hours = (count: number) => new Date(Date.now() + count * 3_600_000);
+    const nextSeason = () => ({
+      id: 'gs-1',
+      name: '2027 시즌 1',
+      status: 'scheduled',
+      startAt: hours(24),
+      endAt: hours(48),
+      choiceOpensAt: hours(-1),
+      settledAt: null,
+      rankingCapturedAt: null,
+      rankedCount: 0,
+    });
+    const reset =
+      '/api/v1/trading-accounts/general-account-1/season-reset' as const;
+
+    beforeEach(() => {
+      resetPrismaMocks();
+      prisma.generalSeason.findMany.mockResolvedValue([]);
+      prisma.generalSeason.findFirst.mockResolvedValue(null);
+      prisma.generalSeason.findUnique.mockResolvedValue(null);
+    });
+
+    it('every route needs a signed-in member', async () => {
+      const server = app.getHttpServer();
+      for (const path of [
+        '/api/v1/general-seasons/current',
+        '/api/v1/general-seasons/ranking',
+        '/api/v1/general-seasons/results',
+        '/api/v1/general-seasons/users/user-2/summary',
+      ])
+        await request(server)
+          .get(path)
+          .expect(401)
+          .expect((response) => expectUnauthorizedBody(response.body));
+      await request(server)
+        .put('/api/v1/general-seasons/gs-1/choice')
+        .send({ choice: 'reset' })
+        .expect(401);
+      await request(server)
+        .post(reset)
+        .send({ seasonId: 'gs-1', idempotencyKey: 'key-1' })
+        .expect(401);
+      expect(prisma.generalSeason.findMany).not.toHaveBeenCalled();
+      expect(prisma.generalSeasonChoice.upsert).not.toHaveBeenCalled();
+      expect(prisma.generalAccountReset.create).not.toHaveBeenCalled();
+    });
+
+    it('without an approved season everything is inactive and the ad rewards stay open', async () => {
+      mockActiveUser();
+      const token = await createValidAccessToken();
+      await request(app.getHttpServer())
+        .get('/api/v1/general-seasons/current')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toEqual({
+            success: true,
+            data: {
+              state: 'inactive',
+              season: null,
+              next: null,
+              me: null,
+              reset: null,
+              adFundingClosed: false,
+            },
+          });
+        });
+      // Season mode's current season is never a general season.
+      prisma.season.findFirst.mockResolvedValue(season);
+      await request(app.getHttpServer())
+        .get('/api/v1/general-seasons/ranking')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toMatchObject({
+            data: {
+              state: 'unavailable',
+              reason: 'CURRENT_SEASON_NOT_FOUND',
+              season: null,
+              rankings: [],
+            },
+          });
+        });
+      expect(prisma.generalSeasonEntry.findMany).not.toHaveBeenCalled();
+    });
+
+    it('PUT choice stores the caller’s own choice for an open period and refuses the rest', async () => {
+      mockActiveUser();
+      const token = await createValidAccessToken();
+      const put = (body: object) =>
+        request(app.getHttpServer())
+          .put('/api/v1/general-seasons/gs-1/choice')
+          .set('Authorization', `Bearer ${token}`)
+          .send(body);
+      const expectCode = (code: string) => (response: request.Response) =>
+        expect(response.body).toMatchObject({
+          success: false,
+          error: { code },
+        });
+
+      await put({ choice: 'bonus' })
+        .expect(400)
+        .expect(expectCode('GENERAL_SEASON_INVALID_REQUEST'));
+      prisma.tradingAccount.findFirst.mockResolvedValue(null);
+      await put({ choice: 'reset' })
+        .expect(404)
+        .expect(expectCode('GENERAL_ACCOUNT_NOT_FOUND'));
+      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
+      await put({ choice: 'reset' })
+        .expect(404)
+        .expect(expectCode('GENERAL_SEASON_NOT_FOUND'));
+      prisma.generalSeason.findUnique.mockResolvedValue({
+        ...nextSeason(),
+        startAt: hours(-1),
+      });
+      await put({ choice: 'reset' })
+        .expect(409)
+        .expect(expectCode('GENERAL_SEASON_CHOICE_CLOSED'));
+      expect(prisma.generalSeasonChoice.upsert).not.toHaveBeenCalled();
+
+      prisma.generalSeason.findUnique.mockResolvedValue(nextSeason());
+      prisma.generalSeasonChoice.findUnique.mockResolvedValue({
+        choice: 'reset',
+        chosenAt: new Date(),
+      });
+      await put({ choice: 'reset', tradingAccountId: 'someone-else' })
+        .expect(200)
+        .expect((response) =>
+          expect(response.body).toMatchObject({
+            data: {
+              season: { id: 'gs-1', status: 'upcoming' },
+              choice: 'reset',
+              choiceOpen: true,
+            },
+          }),
+        );
+      const [[stored]] = prisma.generalSeasonChoice.upsert.mock.calls as [
+        [{ create: Record<string, unknown> }],
+      ];
+      expect(stored.create).toMatchObject({
+        tradingAccountId: 'general-account-1',
+        userId: user.id,
+        choice: 'reset',
+      });
+    });
+
+    it('POST season-reset is refused without a season, an owned general account or its two fields, and writes nothing', async () => {
+      mockActiveUser();
+      const token = await createValidAccessToken();
+      const post = (body: object) =>
+        request(app.getHttpServer())
+          .post(reset)
+          .set('Authorization', `Bearer ${token}`)
+          .send(body);
+      const command = { seasonId: 'gs-1', idempotencyKey: 'key-1' };
+      for (const body of [{}, { seasonId: 'gs-1' }, { idempotencyKey: 'k' }])
+        await post(body)
+          .expect(400)
+          .expect((response) =>
+            expect(response.body).toMatchObject({
+              error: { code: 'GENERAL_SEASON_INVALID_REQUEST' },
+            }),
+          );
+      // Someone else's account is not found, as on every finance route.
+      prisma.tradingAccount.findFirst.mockResolvedValue(null);
+      await post(command).expect(404);
+      prisma.tradingAccount.findFirst.mockResolvedValue({
+        ...generalAccount,
+        mode: 'beginner',
+      });
+      await post(command)
+        .expect(409)
+        .expect((response) =>
+          expect(response.body).toMatchObject({
+            error: {
+              code: 'GENERAL_SEASON_RESET_UNAVAILABLE',
+              details: { reason: 'GENERAL_ACCOUNT_ONLY' },
+            },
+          }),
+        );
+      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
+      prisma.$queryRaw.mockResolvedValue([{ status: 'active' }]);
+      prisma.generalAccountReset.findUnique.mockResolvedValue(null);
+      prisma.generalSeason.findUnique.mockResolvedValue(nextSeason());
+      await post(command)
+        .expect(409)
+        .expect((response) =>
+          expect(response.body).toMatchObject({
+            error: {
+              code: 'GENERAL_SEASON_RESET_UNAVAILABLE',
+              details: { reason: 'SEASON_NOT_ACTIVE' },
+            },
+          }),
+        );
+      expect(prisma.generalAccountReset.create).not.toHaveBeenCalled();
+      expect(prisma.cashWallet.updateMany).not.toHaveBeenCalled();
+      expect(prisma.walletTransaction.create).not.toHaveBeenCalled();
+    });
   });
 
   it('/api/v1/trading-accounts/:accountId/wallets (GET) rejects unauthenticated requests', () => {

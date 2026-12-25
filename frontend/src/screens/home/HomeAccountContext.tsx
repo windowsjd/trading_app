@@ -7,6 +7,7 @@ import { TEST_IDS } from '../../constants/testIds';
 import type { TradingAccountDto } from '../../features/tradingAccount/api';
 import { getMe } from '../../features/me/api';
 import { getRankings, getRankingTier } from '../../features/ranking/api';
+import { useGeneralSeason } from '../../features/generalSeason/useGeneralSeason';
 import { HomeAccountNotices } from '../../components/tradingAccount/AccountSwitcher';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
 import SectionSkeleton from '../../components/states/SectionSkeleton';
@@ -30,15 +31,23 @@ export function useHomeAccountContext(account: TradingAccountDto | null) {
     queryFn: () => getRankings({ scope: 'all', seasonId: season?.seasonId, rankType, limit: 1, offset: 0 }),
     enabled: !!season?.seasonId,
   });
-  return { meQuery, rankingQuery, rankType, hasSeason: account?.mode === 'season', seasonId: season?.seasonId ?? null,
-    refreshQueries: [meQuery, { ...rankingQuery, enabled: !!season?.seasonId }] };
+  // A general account's season: my rank and tier arrive with it, no ranking read of its own.
+  const general = useGeneralSeason();
+  return { meQuery, rankingQuery, rankType, hasSeason: account?.mode === 'season' || general.league, seasonId: season?.seasonId ?? null,
+    general,
+    refreshQueries: [meQuery, { ...rankingQuery, enabled: !!season?.seasonId }, { ...general.query, enabled: !!general.accountId }] };
 }
 
 export type HomeAccountContextData = ReturnType<typeof useHomeAccountContext>;
 
-/** The season ranking row behind Home's tier (never for general/beginner). */
+/** The season ranking row behind Home's tier; a general account's comes from its own season (never for beginner). */
 function readSeasonStanding(context: HomeAccountContextData, mode: 'light' | 'dark') {
-  const { rankingQuery, rankType, hasSeason, seasonId } = context;
+  const { rankingQuery, rankType, hasSeason, seasonId, general } = context;
+  if (general.league) {
+    const me = general.current?.me;
+    const tier = me?.state === 'ranked' ? getHomeTier(me.tier, mode) : null;
+    return { tier, tierLabel: tier?.name ?? (me?.state === 'preparing' ? '티어 집계 중' : '티어 미정') };
+  }
   const loading = !!seasonId && rankingQuery.isLoading;
   const myRanking = !rankingQuery.isError && !loading && seasonId &&
     rankingQuery.data?.state === 'available' && rankingQuery.data.myRanking.state === 'available'

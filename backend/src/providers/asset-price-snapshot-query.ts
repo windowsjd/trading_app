@@ -27,6 +27,9 @@ type PriceRead = {
   asset: ProviderAssetCandidate & { id: string };
   workflow: ProviderWorkflow;
   now: Date;
+  /** `now` is a past instant (a general-season boundary valued late): rows
+   * effective or received after it are not read at all. */
+  pastInstant?: boolean;
 };
 
 /** The same session bounds apply to provider prices and manual fallbacks. */
@@ -85,6 +88,12 @@ export async function findMarketAwareAssetPriceCandidates(
   } satisfies Prisma.AssetPriceSnapshotFindManyArgs;
   const scope = closedMarketPriceScope(input);
   if (!scope) {
+    if (input.pastInstant) {
+      Object.assign(query.where, {
+        effectiveAt: { lte: input.now },
+        capturedAt: { lte: input.now },
+      });
+    }
     const recent =
       (await client.assetPriceSnapshot.findMany({ ...query, take: 10 })) ?? [];
     if (
@@ -109,7 +118,14 @@ export async function findMarketAwareAssetPriceCandidates(
           async (sourceName) =>
             (await client.assetPriceSnapshot.findMany({
               ...query,
-              where: { ...query.where, sourceName, capturedAt: { gte: since } },
+              where: {
+                ...query.where,
+                sourceName,
+                capturedAt: {
+                  gte: since,
+                  ...(input.pastInstant ? { lte: input.now } : {}),
+                },
+              },
               orderBy: [{ capturedAt: 'desc' }, { createdAt: 'desc' }],
               take: 1,
             })) ?? [],

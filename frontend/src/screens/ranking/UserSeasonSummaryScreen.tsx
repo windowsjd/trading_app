@@ -1,7 +1,7 @@
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
 import { semantic } from '../../theme/tokens';
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import SeasonTitle from '../../components/tradingAccount/SeasonTitle';
 import {
   AppState,
@@ -19,6 +19,9 @@ import {
   getRankingTier,
   getUserSeasonSummary,
 } from '../../features/ranking/api';
+import { getGeneralSeasonUserSummary } from '../../features/generalSeason/api';
+import { SEASON_FIGURE_LABELS } from '../../features/generalSeason/rules';
+import { useOptionalTradingAccount } from '../../features/tradingAccount/tradingAccountContextRef';
 import { getFriendRelationship } from '../../features/friends/api';
 import type { MeDto } from '../../features/me/api';
 import { formatKrw, formatKstDateTime, formatPercent } from '../../utils/format';
@@ -38,9 +41,14 @@ import UserFriendAction from './UserFriendAction';
 /** The summary card's own entrance memory: viewing someone else never decides 내 순위's (tierStage). */
 const SUMMARY_SPOTLIGHT_MEMORY = 'userSummary';
 
-type Props = { route: { params: { userId: string } } };
+type Props = { route: { params: { userId: string; general?: boolean } } };
 export default function UserSeasonSummaryScreen({ route }: Props) {
-  const { userId } = route.params;
+  const { userId, general = false } = route.params;
+  // A general season's standing is its own read under its own key; season mode's never stands in for it.
+  const accountId = useOptionalTradingAccount()?.selectedAccountId ?? '';
+  const summaryKey = useMemo(() => (general
+    ? QUERY_KEYS.tradingAccount.generalSeason.userSummary(accountId, userId)
+    : QUERY_KEYS.ranking.userSeasonSummary(userId)), [accountId, general, userId]);
   const focused = useIsFocused();
   const client = useQueryClient();
   // The member's own summary (a ranking row of mine) offers no friend action;
@@ -50,8 +58,8 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
   // app), on pull to refresh and on an invalidation. Each read re-checks the
   // server's friendship/privacy/season gates; the shown values are that read's.
   const query = useQuery({
-    queryKey: QUERY_KEYS.ranking.userSeasonSummary(userId),
-    queryFn: ({ signal }) => getUserSeasonSummary(userId, signal),
+    queryKey: summaryKey,
+    queryFn: ({ signal }) => (general ? getGeneralSeasonUserSummary : getUserSeasonSummary)(userId, signal),
     staleTime: 0,
     refetchOnMount: 'always',
     enabled: focused,
@@ -68,17 +76,17 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
   const refresh = usePullToRefresh([query, { ...relationship, enabled: !self }]);
   useEffect(() => {
     if (!focused || query.isError) client.setQueryData<UserSeasonSummaryDto>(
-      QUERY_KEYS.ranking.userSeasonSummary(userId),
+      summaryKey,
       data => data?.portfolio ? { ...data, portfolio: null } : data,
     );
-  }, [client, focused, query.data, query.isError, userId]);
+  }, [client, focused, query.data, query.isError, summaryKey]);
 
   const { refetch } = query;
   const { refetch: refetchRelationship } = relationship;
   const clearFinancialCache = useCallback(() => client.setQueryData<UserSeasonSummaryDto>(
-    QUERY_KEYS.ranking.userSeasonSummary(userId),
+    summaryKey,
     data => data ? { ...data, portfolio: null } : data,
-  ), [client, userId]);
+  ), [client, summaryKey]);
   useFocusEffect(
     useCallback(() => {
       clearFinancialCache();
@@ -153,7 +161,7 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
           read's — never the member's own; without a known tier, the plain card. */}
       <View style={self ? styles.cardOnly : undefined}>
         <StandingCard testIDPrefix="user-summary" tier={getRankingTier(season)} rankLabel="시즌 순위" rank={season?.rank}
-          settled={!!season?.finalTier} figures={season}
+          settled={!!season?.finalTier} figures={season} figureLabels={general ? SEASON_FIGURE_LABELS : undefined}
           header={(foreground) => (
             // Same profile order as the ranking list: photo left, name right.
             <View style={styles.profile}>
@@ -262,6 +270,9 @@ export default function UserSeasonSummaryScreen({ route }: Props) {
             </View>
           ) : null}
         </>
+      ) : general ? (
+        // 일반모드 shares the standing only: the server sends no holdings or trades of a general account.
+        season ? null : <InlineEmptyState title="시즌 순위" message={query.isFetching ? '순위를 확인하고 있습니다.' : '현재 시즌 순위가 없습니다.'} />
       ) : (
         <InlineEmptyState
           title={query.isFetching ? '공개 상태 확인 중' : '포트폴리오'}

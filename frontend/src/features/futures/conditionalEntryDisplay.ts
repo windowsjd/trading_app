@@ -14,12 +14,14 @@ export function getFuturesConditionalStateLabel(entry: Pick<FuturesConditionalEn
     case 'order_canceled': return '발동 · 지정가 주문 취소';
     case 'order_rejected': return '발동 · 주문 거부';
     case 'failed': return '발동 후 주문 실패';
-    case 'canceled': return entry.terminalReason === 'user_canceled' ? '사용자 취소' : '정책에 따라 종료';
+    case 'canceled': return entry.terminalReason === 'user_canceled' ? '사용자 취소'
+      : entry.terminalReason === 'account_reset' ? '계정 초기화' : '정책에 따라 종료';
   }
 }
 
 const END_REASON: Record<string, string> = {
   user_canceled: '직접 취소했습니다.',
+  account_reset: '계정을 초기화해 감시를 끝냈습니다.',
   season_ended: '시즌이 종료되어 감시를 끝냈습니다.',
   participant_excluded: '시즌 참가가 제외되어 감시를 끝냈습니다.',
   account_not_tradable: '계정을 거래할 수 없는 상태가 되어 감시를 끝냈습니다.',

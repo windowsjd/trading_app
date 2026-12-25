@@ -236,6 +236,7 @@ export function getEntryPlanFailureText(plan: { status: string; failureCode: str
 
 const FUTURES_END_TEXT: Record<string, string> = {
   user_canceled: '취소됨',
+  account_reset: '계정 초기화로 끝남',
   position_closed: '포지션 종료로 끝남',
   liquidated: '강제청산으로 끝남',
   season_settled: '시즌 정산으로 끝남',

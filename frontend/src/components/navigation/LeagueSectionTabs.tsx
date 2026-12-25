@@ -10,7 +10,7 @@ const SECTIONS: readonly { key: LeagueSection; label: string }[] = [
 ];
 
 /**
- * 리그's header title (season mode): two text tabs at the left of the header,
+ * 리그's header title (season mode, and a general account's running season): two text tabs at the left of the header,
  * 17/700, the selected one underlined (2px). The section lives in the route
  * params, so a pushed post or summary returns to the same section.
  */

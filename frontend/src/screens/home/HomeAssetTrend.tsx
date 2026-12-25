@@ -22,7 +22,7 @@ export type HomeEquityRange = typeof HOME_EQUITY_RANGES[number];
  * row of period filters.
  */
 export default function HomeAssetTrend({
-  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, trailing,
+  expanded, onToggle, range, onRangeChange, equity, loading, failed, error, general, adsClosed = false, trailing,
 }: {
   expanded: boolean;
   onToggle: () => void;
@@ -33,6 +33,8 @@ export default function HomeAssetTrend({
   failed: boolean;
   error?: unknown;
   general: boolean;
+  /** The general seasons ended the ad top-up: the note no longer offers it as a source of money. */
+  adsClosed?: boolean;
   trailing?: React.ReactNode;
 }) {
   const points = useMemo(() => equity?.points.map((point) => ({
@@ -102,7 +104,8 @@ export default function HomeAssetTrend({
           )}
           {general ? (
             <Text style={styles.note}>
-              총 자산에는 최초 지급금과 광고 보상 등 외부 자금이 포함됩니다. 수익률은 이 누적 투자원금 대비로 계산됩니다.
+              {adsClosed ? '수익률은 누적 투자원금 대비로 계산됩니다. 시즌 수익률은 시즌 시작 자산 대비로 따로 계산됩니다.'
+                : '총 자산에는 최초 지급금과 광고 보상 등 외부 자금이 포함됩니다. 수익률은 이 누적 투자원금 대비로 계산됩니다.'}
             </Text>
           ) : null}
         </View>

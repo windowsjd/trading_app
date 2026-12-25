@@ -7,6 +7,6 @@ import { RankingService } from './ranking.service';
 @Module({
   controllers: [RankingController],
   providers: [RankingService, RankingRefreshService, PortfolioValuationService],
-  exports: [RankingRefreshService],
+  exports: [RankingRefreshService, RankingService],
 })
 export class RankingModule {}

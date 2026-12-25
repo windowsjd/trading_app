@@ -402,6 +402,16 @@ export async function purgeDeletionScope(
       'fx_execute_requests',
       Prisma.sql`DELETE FROM fx_execute_requests WHERE user_id = ${user} OR trading_account_id = ANY(${accounts})`,
     ],
+    // General seasons (2026-12-25): the member's entries (which reference a
+    // reset) and choices. Seasons and boundary prices are shared, not theirs.
+    [
+      'general_season_entries',
+      Prisma.sql`DELETE FROM general_season_entries WHERE user_id = ${user} OR trading_account_id = ANY(${accounts})`,
+    ],
+    [
+      'general_season_choices',
+      Prisma.sql`DELETE FROM general_season_choices WHERE user_id = ${user} OR trading_account_id = ANY(${accounts})`,
+    ],
     [
       // A reset references the ad claim it consumed (2026-10-20).
       'general_account_resets',

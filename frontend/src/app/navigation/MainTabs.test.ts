@@ -8,6 +8,7 @@ import { tabTransition } from './transitionPolicy.ts';
 
 const require = createRequire(import.meta.url);
 const { elements, load } = require('../../../test/ledgerTestHarness.cjs');
+const { generalSeasonModule, INACTIVE } = require('../../../test/generalSeasonMock.cjs');
 
 const tabs = readFileSync(new URL('./MainTabs.tsx', import.meta.url), 'utf8');
 const guideStack = readFileSync(
@@ -24,6 +25,8 @@ const icons = readFileSync(
 );
 
 type AccountMode = 'general' | 'season' | 'beginner';
+/** The general season's state for the next render (none approved by default). */
+let generalSeason: Record<string, unknown> = INACTIVE;
 
 function renderTabs(mode: AccountMode | null, isLoading = false, appearance: 'light' | 'dark' = 'light', reduced = false, accountId = `${mode}-account`, guest = false) {
   // Tab screens' bottom sheets render in ScreenSheetHost; the navigator contract is inside it
@@ -76,6 +79,7 @@ function renderHostedTabs(mode: AccountMode | null, isLoading = false, appearanc
         retryAccountRead: read.retryAccountRead ?? (() => undefined),
       }),
     },
+    '../../features/generalSeason/useGeneralSeason': generalSeasonModule(generalSeason),
     '../../features/quest/QuestGuideProvider': { QuestGuideProvider: 'QuestGuideProvider' },
     '../../components/common/ScreenSheetHost': { ScreenSheetHost: 'ScreenSheetHost' },
     '../../features/appRelease/AppUpdateNotice': { default: 'AppUpdateNotice', __esModule: true },
@@ -135,6 +139,21 @@ describe('mode-aware bottom tabs', () => {
     ]);
     // Home's 가이드 opens it; its first screen goes back to Home (MemberGuideStack).
     assert.deepEqual(tabContract(tree, 'hidden'), [['GuideTab', 'MemberGuideStack', '가이드', 'guide']]);
+  });
+
+  it('while a general season runs or settles the same third tab is 리그; before and after it is 커뮤니티 again', () => {
+    try {
+      for (const [state, title, icon] of [['inactive', '커뮤니티', 'community'], ['upcoming', '커뮤니티', 'community'],
+        ['active', '리그', 'ranking'], ['settling', '리그', 'ranking']]) {
+        generalSeason = { ...INACTIVE, state };
+        const tree = renderTabs('general');
+        assert.deepEqual(tabContract(tree).map((tab: any) => tab[0]), ['HomeTab', 'MarketTab', 'CommunityTab', 'WalletTab', 'MyTab'], state);
+        assert.deepEqual(tabContract(tree)[2], ['CommunityTab', 'CommunityStack', title, icon], state);
+        // One background reader of the season beside the tabs, in every mode (it reads only for a general account).
+        const host: any = renderHostedTabs('general');
+        assert.equal([host.props.children].flat().filter((child: any) => child?.type === 'GeneralSeasonSync').length, 1);
+      }
+    } finally { generalSeason = INACTIVE; }
   });
 
   it('keeps Ranking third of exactly five tabs for a season account, labelled 리그', () => {
@@ -368,7 +387,7 @@ it('every mode shows exactly five tabs; hidden routes come after them', () => {
     assert.equal(screens.findIndex((screen: any) => hidden(screen)) === -1 || screens.findIndex((screen: any) => hidden(screen)) >= 5, true, String(mode));
   }
   // The four-character 커뮤니티 gets 투자모드's allowance at larger text sizes.
-  assert.match(tabs, /title: '커뮤니티',[\s\S]*?tabBarItemStyle: fontScale > 1 \? \{ flex: 1\.8 \} : undefined/);
+  assert.match(tabs, /title: league \? '리그' : '커뮤니티',[\s\S]*?tabBarItemStyle: !league && fontScale > 1 \? \{ flex: 1\.8 \} : undefined/);
 });
 it('beginner tabs run inside one quest guide keyed by the account, unlike other modes', () => {
   const beginner = renderTabs('beginner', false, 'light', false, 'beginner-one');

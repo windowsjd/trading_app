@@ -20,6 +20,18 @@ One verified ad completion redeems ONE of two commands — the KRW top-up or a
 general-account reset — see "Ad reward purpose and the general-account reset"
 at the end of this document.
 
+**General-mode seasons (2026-12-25).** From the start of the first approved
+general-mode season both commands are closed for good: a funding claim, an
+ad-based reset and a late SSV completion answer 409 `AD_REWARD_CLOSED_FOR_SEASON`
+(final), eligibility reports `enabled: false`, and no session is issued from 30
+minutes before the start. Replays of an already granted command keep their first
+answer; claims, ledger rows and paid principal stay. The free season reset and
+the transition reset write the same `general_account_resets` / `account_reset`
+records with another `source`, without an ad claim, and clear holdings and
+orders instead of refusing. While no season has been approved, everything below
+applies unchanged. See [general-season-contract.md](general-season-contract.md)
+§7–§8.
+
 The existing account-scoped finance reads
 (`GET /api/v1/trading-accounts/:accountId/wallets`, `wallet-transactions`)
 now also serve general accounts unchanged — see

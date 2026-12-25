@@ -190,6 +190,15 @@ export async function getRankingSlice(
 async function requestRankings(
   params: GetRankingsParams,
 ): Promise<RankingsResponseDto> {
+  const response = await apiClient.get<ApiSuccessResponse<RankingsResponseDto>>(
+    `/ranking?${rankingSearchParams(params).toString()}`,
+  );
+
+  return response.data.data;
+}
+
+/** The leaderboard query; the general season's ranking takes the same one. */
+export function rankingSearchParams(params: GetRankingsParams) {
   const limit = params.limit ?? (params.scope === 'top10' ? 10 : 50);
   const offset = params.offset ?? 0;
   const searchParams = new URLSearchParams();
@@ -202,12 +211,7 @@ async function requestRankings(
   if (params.rankingDate) searchParams.set('rankingDate', params.rankingDate);
   if (params.capturedAt) searchParams.set('capturedAt', params.capturedAt);
   if (params.anchor) searchParams.set('anchor', params.anchor);
-
-  const response = await apiClient.get<ApiSuccessResponse<RankingsResponseDto>>(
-    `/ranking?${searchParams.toString()}`,
-  );
-
-  return response.data.data;
+  return searchParams;
 }
 
 /**

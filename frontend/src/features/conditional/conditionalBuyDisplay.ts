@@ -55,6 +55,7 @@ export function getConditionalBuyCancelPath(
 
 const TERMINAL_REASON_LABEL: Record<string, string> = {
   user_canceled: '직접 취소했어요.',
+  account_reset: '계정 초기화로 감시가 끝났어요.',
   season_ended: '시즌 종료로 감시가 끝났어요.',
   participant_excluded: '시즌 참가 제외로 감시가 끝났어요.',
   account_not_tradable: '계정이 거래할 수 없는 상태라 감시가 끝났어요.',

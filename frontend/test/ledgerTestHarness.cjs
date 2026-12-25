@@ -4,6 +4,7 @@ const { readFileSync, existsSync } = require('node:fs');
 const { resolve, dirname } = require('node:path');
 const ts = require('typescript');
 const React = require('react');
+const { generalSeasonModule } = require('./generalSeasonMock.cjs');
 
 // Animation clocks are a native boundary. A screen mock without Animated (or
 // Platform) gets a still clock: values never advance unless a test drives them.
@@ -111,6 +112,16 @@ function load(file, mocks) {
     if (key.endsWith('/features/wallet/api')) {
       return mocks['../../features/wallet/api'] ?? { getCurrentFxRate: async () => ({ state: 'available', baseCurrency: 'USD',
         quoteCurrency: 'KRW', rate: '1350', validUntil: new Date(Date.now() + 60_000).toISOString() }) };
+    }
+    // The general season: none approved unless a test passes its own hook, or
+    // its transport (then the real hook runs over the test's query client).
+    if (key.endsWith('/generalSeason/useGeneralSeason')) {
+      return mocks['../../features/generalSeason/useGeneralSeason']
+        ?? (mocks['../../features/generalSeason/api'] ? load(resolve(dirname(file), name + '.ts'), mocks) : generalSeasonModule());
+    }
+    if (key.endsWith('/generalSeason/api') || (file.includes('/features/generalSeason/') && name === './api')) {
+      return mocks['../../features/generalSeason/api'] ?? new Proxy({}, { get: (_, prop) => prop === '__esModule' ? true
+        : async () => { throw new Error(`general season api ${String(prop)} not mocked`); } });
     }
     // The ratio slider's native build needs gesture-handler; screen tests pass
     // its browser input. Shared sheets outside the order screen get the same,

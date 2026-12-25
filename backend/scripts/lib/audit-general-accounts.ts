@@ -102,6 +102,7 @@ export type GeneralAccountAuditSummary = {
   dailySnapshotsOnClosedAccounts: number;
   // ---- general-account reset checks (2026-10-20) ----
   resetsWithInvalidClaim: number;
+  seasonResetsWithInvalidSeason: number;
   resetClaimsWithoutReset: number;
   resetsOnNonGeneralAccounts: number;
   resetsWithInvalidEpochOrigin: number;
@@ -1086,16 +1087,41 @@ async function auditGeneralAccountResets(
       SELECT count(*)::int AS n
       FROM "general_account_resets" r
       LEFT JOIN "ad_reward_claims" c ON c."id" = r."ad_reward_claim_id"
-      WHERE c."id" IS NULL
+      WHERE r."source" = 'ad_reward' AND (
+         c."id" IS NULL
          OR c."purpose" <> 'account_reset'
          OR c."status" <> 'granted'
          OR c."trading_account_id" <> r."trading_account_id"
          OR c."user_id" <> r."user_id"
          OR c."wallet_transaction_id" IS NOT NULL
          OR c."granted_at" IS DISTINCT FROM r."reset_at"
+      )
     `),
     'GENERAL_ACCOUNT_RESET_CLAIM_INVALID',
     'reset(s) whose ad claim is not a granted account_reset claim of the same account and instant',
+  );
+
+  // A season reset (2026-12-25) happens inside its season and is, or was
+  // until a later one, the baseline of that season's entry.
+  const seasonResetsWithInvalidSeason = report(
+    await q(prisma.$queryRaw`
+      SELECT count(*)::int AS n
+      FROM "general_account_resets" r
+      LEFT JOIN "general_seasons" s ON s."id" = r."general_season_id"
+      LEFT JOIN "general_season_entries" e
+        ON e."general_season_id" = r."general_season_id"
+        AND e."trading_account_id" = r."trading_account_id"
+      -- A development season cleaned up afterwards stays only as canceled.
+      WHERE r."source" <> 'ad_reward' AND s."status" IS DISTINCT FROM 'canceled' AND (
+        s."id" IS NULL OR e."id" IS NULL
+        OR r."reset_at" < s."start_at" OR r."reset_at" >= s."end_at"
+        OR e."baseline_at" < r."reset_at"
+        OR (e."baseline_at" = r."reset_at"
+          AND e."baseline_reset_id" IS DISTINCT FROM r."id")
+      )
+    `),
+    'GENERAL_ACCOUNT_RESET_SEASON_INVALID',
+    'season reset(s) outside their season or not reflected in its entry',
   );
 
   const resetClaimsWithoutReset = report(
@@ -1243,6 +1269,7 @@ async function auditGeneralAccountResets(
 
   return {
     resetsWithInvalidClaim,
+    seasonResetsWithInvalidSeason,
     resetClaimsWithoutReset,
     resetsOnNonGeneralAccounts,
     resetsWithInvalidEpochOrigin,

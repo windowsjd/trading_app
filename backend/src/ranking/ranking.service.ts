@@ -66,7 +66,7 @@ type RankingSeason = {
   finalRankingMinTurnoverRatio: Prisma.Decimal | null;
 };
 
-type ParsedRankingQuery = {
+export type ParsedRankingQuery = {
   seasonId?: string;
   rankingDate?: Date;
   rankType: SeasonRankingType;
@@ -721,7 +721,8 @@ export class RankingService {
     };
   }
 
-  private parseQuery(query: RankingQuery): ParsedRankingQuery {
+  /** Also the query rules of the general-season ranking. */
+  parseQuery(query: RankingQuery): ParsedRankingQuery {
     return {
       seasonId: this.parseOptionalText(query.seasonId),
       rankingDate: this.parseOptionalDate(query.rankingDate),
@@ -1068,7 +1069,7 @@ export class RankingService {
     };
   }
 
-  private resolveRankingWindow(input: {
+  resolveRankingWindow(input: {
     query: ParsedRankingQuery;
     totalParticipants: number;
   }) {

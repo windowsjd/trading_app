@@ -15,6 +15,9 @@ import AccountSetupPanel from '../../components/tradingAccount/AccountSetupPanel
 import GeneralAccountHome from './GeneralAccountHome';
 import SeasonAccountHome from './SeasonAccountHome';
 import GeneralRewardSheet from './GeneralRewardSheet';
+import SeasonResetSheet from './SeasonResetSheet';
+import SeasonChoiceSheet from './SeasonChoiceSheet';
+import { generalHomeAction, visibleNextSeason } from '../../features/generalSeason/rules';
 import { HomeHeaderActions, HomeHeaderTitle } from './HomeHeader';
 import { useHomeCommunityHot } from './HomeCommunityTicker';
 import BannerAdSlot from '../../components/ads/BannerAdSlot';
@@ -40,7 +43,8 @@ type Props = HomeScreenProps;
  * "which account is selected?" and hands off:
  *
  *   - no accounts  → the setup panel, which can open a general account;
- *   - general      → `GeneralAccountHome` (cumulative-principal return, no season UI);
+ *   - general      → `GeneralAccountHome` (cumulative-principal return; its own
+ *                    general season's row and tier while one runs, never season mode's);
  *   - season       → `SeasonAccountHome` (that season's rank, tier and return).
  *
  * Both branches read account-scoped endpoints only. The season branch names its
@@ -61,13 +65,20 @@ export default function HomeScreen({ navigation }: Props) {
   const hot = useHomeHotMarket(!!selectedAccount);
   const communityHot = useHomeCommunityHot(!!selectedAccount);
   const focused = useIsFocused();
-  // 보상 (2026-10-20): general accounts only — never season or beginner.
+  // 보상 (2026-10-20): general accounts only — never season or beginner. Once the
+  // first general season has started it is 초기화, the season's one free reset.
   const rewardAccount = selectedAccount?.mode === 'general' ? selectedAccount : null;
   const rewardAccountId = rewardAccount?.id ?? null;
   const [rewardOpen, setRewardOpen] = useState(false);
+  const [choiceOpen, setChoiceOpen] = useState(false);
+  const generalSeason = accountContext.general.current;
+  const action = generalHomeAction({ current: generalSeason, failed: accountContext.general.query.isError });
+  const nextSeason = visibleNextSeason(generalSeason);
+  // A sheet belongs to what opened it: 보상 never turns into 초기화 under the member's finger.
+  const [openedAction, setOpenedAction] = useState(action);
   // Header (2026-11-07): the mode title at the left (it opens the account
   // sheet) and the mode's buttons at the right — 퀘스트 (beginner), 가이드 +
-  // 보상 (general), none (season). Without a usable account (none, loading,
+  // 보상 or 초기화 (general), none (season). Without a usable account (none, loading,
   // a failed read) only the 홈 title stays. Keyed by account: a switch
   // remounts the title control like the body.
   const headerAccount = !accountsLoading && !accountsError && selectedAccount ? selectedAccount : null;
@@ -76,28 +87,55 @@ export default function HomeScreen({ navigation }: Props) {
   useLayoutEffect(() => {
     navigation.setOptions(headerMode && headerAccountId ? {
       headerTitle: () => null,
-      headerLeft: () => <HomeHeaderTitle key={headerAccountId} mode={headerMode} />,
+      headerLeft: () => <HomeHeaderTitle key={headerAccountId} mode={headerMode} action={action} />,
       headerRight: headerMode === 'season' ? undefined : () => (
-        <HomeHeaderActions mode={headerMode} onReward={rewardAccountId ? () => setRewardOpen(true) : undefined} />
+        <HomeHeaderActions mode={headerMode} action={action}
+          onReward={rewardAccountId && action ? () => { setOpenedAction(action); setRewardOpen(true); } : undefined} />
       ),
     } : { headerTitle: undefined, headerLeft: undefined, headerRight: undefined });
-  }, [headerAccountId, headerMode, navigation, rewardAccountId]);
-  // The sheet never stays over another tab, and belongs to one account.
+  }, [action, headerAccountId, headerMode, navigation, rewardAccountId]);
+  // A sheet never stays over another tab, and belongs to one account.
   useEffect(() => {
-    if (!focused) setRewardOpen(false);
+    if (focused) return;
+    setRewardOpen(false);
+    setChoiceOpen(false);
   }, [focused]);
   useEffect(() => {
     setRewardOpen(false);
+    setChoiceOpen(false);
   }, [rewardAccountId]);
   // Mounted whatever Home shows below (a failed accounts re-read keeps the
   // selection), so an attempt in flight or awaiting its re-check survives.
+  // In a season only the sheet that was already open stays, to show its ad's result.
   const rewardSheet = rewardAccount ? (
-    <GeneralRewardSheet
-      key={rewardAccount.id}
-      visible={rewardOpen && focused}
-      account={rewardAccount}
-      onClose={() => setRewardOpen(false)}
-    />
+    <>
+      {action === 'reward' || (rewardOpen && openedAction === 'reward') ? (
+        <GeneralRewardSheet
+          key={rewardAccount.id}
+          visible={rewardOpen && openedAction === 'reward' && focused}
+          account={rewardAccount}
+          onClose={() => setRewardOpen(false)}
+        />
+      ) : null}
+      {action === 'reset' || (rewardOpen && openedAction === 'reset') ? (
+        <SeasonResetSheet
+          key={`reset:${rewardAccount.id}`}
+          visible={rewardOpen && openedAction === 'reset' && focused}
+          accountId={rewardAccount.id}
+          current={generalSeason}
+          onClose={() => setRewardOpen(false)}
+        />
+      ) : null}
+      {nextSeason?.choiceOpen ? (
+        <SeasonChoiceSheet
+          key={`choice:${rewardAccount.id}:${nextSeason.season.id}`}
+          visible={choiceOpen && focused}
+          accountId={rewardAccount.id}
+          next={nextSeason}
+          onClose={() => setChoiceOpen(false)}
+        />
+      ) : null}
+    </>
   ) : null;
 
   if (accountsLoading) {
@@ -142,6 +180,12 @@ export default function HomeScreen({ navigation }: Props) {
       screen: 'MarketTab', params: { screen: 'Market', params: { assetType }, pop: true },
     });
 
+  // The general season's ranking: 리그's first section, whatever it last showed.
+  const openGeneralRanking = () =>
+    rootNavigation.navigate('MainTabs', {
+      screen: 'CommunityTab', params: { screen: 'Community', params: { section: 'ranking' }, pop: true },
+    });
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.body}>
@@ -154,6 +198,8 @@ export default function HomeScreen({ navigation }: Props) {
             hot={hot}
             communityHot={communityHot}
             onOpenMarket={openMarket}
+            onOpenRanking={openGeneralRanking}
+            onOpenChoice={() => setChoiceOpen(true)}
           />
         ) : (
           <SeasonAccountHome

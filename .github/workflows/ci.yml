@@ -571,6 +571,24 @@ jobs:
           PGPASSWORD=trading_app_pw psql -h localhost -U trading_app -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE season_schedule_test'
           pnpm exec prisma migrate deploy
           pnpm run integration:season-schedule
+      # General-mode seasons (docs/general-season-contract.md): approval, start,
+      # live ranking, end, settlement and choices beside a running season-mode
+      # season, then the boundary and resets of an account that holds every
+      # product and pending order. A season takes in every general account of
+      # its database, so each suite has its own.
+      - name: General season PostgreSQL integration
+        if: ${{ !cancelled() }}
+        env:
+          NODE_ENV: test
+          GENERAL_SEASON_DB_INTEGRATION: "1"
+          FUTURES_DB_INTEGRATION: "1"
+        run: |
+          for suite in general_season general_season_reset; do
+            export DATABASE_URL="postgresql://trading_app:trading_app_pw@localhost:5432/${suite}_test?schema=public"
+            PGPASSWORD=trading_app_pw psql -h localhost -U trading_app -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE ${suite}_test"
+            pnpm exec prisma migrate deploy
+            pnpm run "integration:${suite//_/-}"
+          done
       - name: Active administrator concurrency PostgreSQL integration
         if: ${{ !cancelled() }}
         env:

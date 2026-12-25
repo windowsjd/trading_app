@@ -41,6 +41,7 @@ login → 계정/모드 선택 → 시즌 참가 또는 일반계정 개설/재�
 
 ### 상태
 - 공통 TradingAccount: active / suspended / closed
+- 일반모드 시즌(`general_seasons`): draft / scheduled / active / ended / settled / canceled. 승인(`scheduled`) 없이는 시작되지 않으며 시즌모드와 독립이다. [계약](general-season-contract.md)
 - 아래 시즌 상태·참가 gate는 시즌모드에 적용
 - active + joined
 - active + not joined

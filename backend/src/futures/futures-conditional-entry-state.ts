@@ -27,6 +27,7 @@ export type FuturesConditionalEntryLifecycleReason =
   | 'season_ended'
   | 'participant_excluded'
   | 'account_not_tradable'
+  | 'account_reset'
   | 'instrument_not_tradable';
 
 /** Caller holds the account/lifecycle fence. Watches reserve nothing. */
