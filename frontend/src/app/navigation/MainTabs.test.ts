@@ -29,10 +29,11 @@ type AccountMode = 'general' | 'season' | 'beginner';
 let generalSeason: Record<string, unknown> = INACTIVE;
 
 function renderTabs(mode: AccountMode | null, isLoading = false, appearance: 'light' | 'dark' = 'light', reduced = false, accountId = `${mode}-account`, guest = false) {
-  // Tab screens' bottom sheets render in ScreenSheetHost; the navigator contract is inside it
-  // (beside the 앱 업데이트 안내, which opens in the same sheet layer).
+  // Tab screens' bottom sheets render in ScreenSheetHost; the navigator contract is inside it,
+  // first in the entry-overlay slot (beside the 앱 업데이트 안내, which opens in the same sheet layer).
+  const child = (node: any, matches: (type: unknown) => boolean) => [node.props.children].flat().find((item: any) => matches(item?.type));
   const unwrap = (node: any) => node?.type === 'ScreenSheetHost'
-    ? [node.props.children].flat().find((child: any) => child?.type !== 'AppUpdateNotice') : node;
+    ? child(child(node, (type) => type === 'EntryOverlayProvider'), (type) => type !== 'AppUpdateNotice') : node;
   const tree: any = renderHostedTabs(mode, isLoading, appearance, reduced, accountId, guest);
   // Guest tabs: the exit provider wraps the hosted navigator.
   const hosted = guest && tree?.props?.value ? tree.props.children : tree;

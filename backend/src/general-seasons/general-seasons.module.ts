@@ -7,10 +7,12 @@ import { RankingModule } from '../ranking/ranking.module';
 import { TradingAccountsModule } from '../trading-accounts/trading-accounts.module';
 import { BoundaryPriceService } from './boundary-price.service';
 import { GeneralSeasonCycleService } from './general-season-cycle.service';
+import { GeneralSeasonEntryService } from './general-season-entry.service';
 import { GeneralSeasonResetService } from './general-season-reset.service';
 import { GeneralSeasonResetWriter } from './general-season-reset.writer';
 import { GeneralSeasonWorker } from './general-season.worker';
 import {
+  GeneralSeasonEntryController,
   GeneralSeasonResetController,
   GeneralSeasonsController,
 } from './general-seasons.controller';
@@ -29,10 +31,15 @@ import { SeasonRankingService } from './season-ranking.service';
     RankingModule,
     TradingAccountsModule,
   ],
-  controllers: [GeneralSeasonsController, GeneralSeasonResetController],
+  controllers: [
+    GeneralSeasonsController,
+    GeneralSeasonEntryController,
+    GeneralSeasonResetController,
+  ],
   providers: [
     BoundaryPriceService,
     GeneralSeasonCycleService,
+    GeneralSeasonEntryService,
     GeneralSeasonResetService,
     GeneralSeasonResetWriter,
     GeneralSeasonsService,

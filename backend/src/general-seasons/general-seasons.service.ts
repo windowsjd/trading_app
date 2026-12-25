@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { buildPagination } from '../common/pagination';
 import { createApiError } from '../common/api-error';
-import {
-  Prisma,
-  type GeneralSeasonEntry,
-  type GeneralSeasonTransitionChoice,
-} from '../generated/prisma/client';
+import { Prisma, type GeneralSeasonEntry } from '../generated/prisma/client';
 import { acceptedFriendUserWhere } from '../friends/friendship.policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { toKstRankingDate } from '../ranking/ranking-date.policy';
@@ -21,19 +17,27 @@ import {
 import { GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW } from '../trading-accounts/general-account.policy';
 import { generalSeasonErrors } from './general-season-errors';
 import {
-  findPendingBoundary,
+  findPendingClosing,
   isGeneralAdFundingClosed,
   readSeasonTimeline,
   SEASON_SELECT,
   type SeasonRow,
 } from './general-season-state';
 import {
+  APPROVED_SEASON_STATUSES,
+  entersAutomatically,
   FREE_RESET_LIMIT,
   generalSeasonPhase,
-  isChoiceOpen,
 } from './general-season.policy';
 
 const RESULTS_LIMIT = 100;
+const RESET_TARGET = new Prisma.Decimal(
+  GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
+).toFixed(8);
+const FINISHED_ENTRY = {
+  finalizedAt: { not: null },
+  generalSeason: { status: 'settled' },
+} satisfies Prisma.GeneralSeasonEntryWhereInput;
 const money = (value: Prisma.Decimal | null) => value?.toFixed(8) ?? null;
 
 /** Stored entry columns the reads below format. */
@@ -52,9 +56,9 @@ type RankedEntry = Prisma.GeneralSeasonEntryGetPayload<{
 }>;
 
 /**
- * General-season reads and the transition choice
- * (docs/general-season-contract.md §10). Reads never value, rank or write:
- * they return what the cycle last confirmed.
+ * General-season reads (docs/general-season-contract.md §10). They never
+ * value, rank or write: they return what the cycle and the member's own entry
+ * last confirmed.
  */
 @Injectable()
 export class GeneralSeasonsService {
@@ -72,6 +76,27 @@ export class GeneralSeasonsService {
         const settling = active ? null : (ended.at(-1) ?? null);
         const season = active ?? settling ?? upcoming;
         const account = season ? await this.findAccount(tx, member) : null;
+        const entry =
+          account && active
+            ? await tx.generalSeasonEntry.findUnique({
+                where: {
+                  generalSeasonId_tradingAccountId: {
+                    generalSeasonId: active.id,
+                    tradingAccountId: account.id,
+                  },
+                },
+              })
+            : null;
+        const pendingClosing =
+          account && active
+            ? (await findPendingClosing(tx, account, now)) !== null
+            : false;
+        const entryRequired =
+          account !== null &&
+          active !== null &&
+          entry === null &&
+          account.status === 'active' &&
+          !entersAutomatically(account, active);
         return {
           success: true as const,
           data: {
@@ -83,17 +108,37 @@ export class GeneralSeasonsService {
                   ? ('upcoming' as const)
                   : ('inactive' as const),
             season: season ? formatSeason(season, now) : null,
-            next: upcoming
-              ? await this.formatNext(tx, upcoming, account, now)
-              : null,
+            next: upcoming ? { season: formatSeason(upcoming, now) } : null,
             me:
               account && (active || settling)
-                ? await this.formatMe(tx, active, account)
+                ? formatMe(active, account, entry, entryRequired)
                 : null,
+            entry: entryRequired
+              ? {
+                  resetAvailable: !pendingClosing,
+                  resetReason: pendingClosing
+                    ? ('PREVIOUS_SEASON_PENDING' as const)
+                    : null,
+                  targetKrwBalance: RESET_TARGET,
+                }
+              : null,
             reset:
               account && active
-                ? await this.formatReset(tx, active, account, now)
+                ? await this.formatReset(
+                    tx,
+                    active,
+                    account,
+                    entryRequired
+                      ? 'ENTRY_REQUIRED'
+                      : pendingClosing
+                        ? 'TRANSITION_PENDING'
+                        : null,
+                  )
                 : null,
+            previous: active
+              ? await this.readPrevious(tx, active, member, now)
+              : null,
+            latestSettled: await readLatestSettled(tx),
             adFundingClosed: await isGeneralAdFundingClosed(tx, now),
           },
         };
@@ -111,42 +156,41 @@ export class GeneralSeasonsService {
     );
   }
 
-  /** The caller's own finished seasons, newest first. */
+  /** The caller's own finished seasons, newest first, and the ones they took
+   * part in that ended but are still being settled. */
   async getResults(userId: string | undefined) {
     const member = requireUser(userId);
-    const entries = await this.prisma.generalSeasonEntry.findMany({
-      where: {
-        userId: member,
-        finalizedAt: { not: null },
-        generalSeason: { status: 'settled' },
-      },
-      orderBy: { generalSeason: { endAt: 'desc' } },
-      take: RESULTS_LIMIT,
-      include: { generalSeason: { select: SEASON_SELECT } },
-    });
-    return {
-      success: true as const,
-      data: {
-        results: entries.map((entry) => ({
-          entryId: entry.id,
-          season: {
-            id: entry.generalSeason.id,
-            name: entry.generalSeason.name,
-            status: 'settled' as const,
-            startAt: entry.generalSeason.startAt.toISOString(),
-            endAt: entry.generalSeason.endAt.toISOString(),
+    // One snapshot: a season settling right now is in exactly one of the two.
+    return this.prisma.$transaction(
+      async (tx) => {
+        const now = new Date();
+        const entries = await tx.generalSeasonEntry.findMany({
+          where: { userId: member, ...FINISHED_ENTRY },
+          orderBy: { generalSeason: { endAt: 'desc' } },
+          take: RESULTS_LIMIT,
+          include: { generalSeason: { select: SEASON_SELECT } },
+        });
+        const settling = await tx.generalSeason.findMany({
+          where: {
+            status: { in: ['scheduled', 'active', 'ended'] },
+            endAt: { lte: now },
+            entries: { some: { userId: member } },
           },
-          rank: entry.finalRank,
-          participantCount: entry.generalSeason.rankedCount,
-          tier: entry.finalTier,
-          returnRate: money(entry.finalReturnRate),
-          baselineKrw: money(entry.baselineKrw),
-          totalAssetKrw: money(entry.closingTotalKrw),
-          pnlKrw: money(entry.finalPnlKrw),
-          settledAt: entry.generalSeason.settledAt!.toISOString(),
-        })),
+          orderBy: { endAt: 'desc' },
+          select: SEASON_SELECT,
+        });
+        return {
+          success: true as const,
+          data: {
+            results: entries.map(({ generalSeason, ...entry }) =>
+              formatResult(entry, generalSeason, now),
+            ),
+            settling: settling.map((season) => formatSeason(season, now)),
+          },
+        };
       },
-    };
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   /** What a ranking row opens. Never the holdings of a general account. */
@@ -215,53 +259,10 @@ export class GeneralSeasonsService {
     };
   }
 
-  /** The member's 이어가기/초기화 for a season that has not started. */
-  async putChoice(
-    userId: string | undefined,
-    seasonId: string,
-    body: { choice?: unknown } | undefined,
-  ) {
-    const member = requireUser(userId);
-    const choice = body?.choice;
-    if (choice !== 'carry_over' && choice !== 'reset')
-      throw generalSeasonErrors.invalidRequest(
-        'choice must be carry_over or reset.',
-      );
-    return this.prisma.$transaction(async (tx) => {
-      const account = await this.findAccount(tx, member);
-      if (!account) throw generalSeasonErrors.generalAccountRequired();
-      const season = await tx.generalSeason.findUnique({
-        where: { id: seasonId },
-        select: SEASON_SELECT,
-      });
-      const now = new Date();
-      if (!season || season.status === 'draft')
-        throw generalSeasonErrors.seasonNotFound();
-      if (!isChoiceOpen(season, now)) throw generalSeasonErrors.choiceClosed();
-      const values = {
-        choice: choice as GeneralSeasonTransitionChoice,
-        chosenAt: now,
-      };
-      await tx.generalSeasonChoice.upsert({
-        where: {
-          generalSeasonId_tradingAccountId: {
-            generalSeasonId: season.id,
-            tradingAccountId: account.id,
-          },
-        },
-        create: {
-          generalSeasonId: season.id,
-          tradingAccountId: account.id,
-          userId: member,
-          ...values,
-        },
-        update: values,
-      });
-      return {
-        success: true as const,
-        data: await this.formatNext(tx, season, account, now),
-      };
-    });
+  /** The choice before a season's start is gone; an old app may still ask. */
+  refuseChoice(userId: string | undefined): never {
+    requireUser(userId);
+    throw generalSeasonErrors.choiceClosed();
   }
 
   // ------------------------------------------------------------ helpers
@@ -275,91 +276,47 @@ export class GeneralSeasonsService {
     });
   }
 
-  private async formatNext(
+  /**
+   * The season before the running one, for the entry screen: this member's
+   * settled result, still settling, or not taken part in. Null before the
+   * first season ended.
+   */
+  private async readPrevious(
     tx: Prisma.TransactionClient,
-    season: SeasonRow,
-    account: { id: string } | null,
+    active: SeasonRow,
+    userId: string,
     now: Date,
   ) {
-    const stored = account
-      ? await tx.generalSeasonChoice.findUnique({
-          where: {
-            generalSeasonId_tradingAccountId: {
-              generalSeasonId: season.id,
-              tradingAccountId: account.id,
-            },
-          },
-          select: { choice: true, chosenAt: true },
-        })
-      : null;
+    const previous = await tx.generalSeason.findFirst({
+      where: {
+        status: { in: [...APPROVED_SEASON_STATUSES] },
+        endAt: { lte: active.startAt },
+      },
+      orderBy: { endAt: 'desc' },
+      select: { ...SEASON_SELECT, entries: { where: { userId }, take: 1 } },
+    });
+    if (!previous) return null;
+    const {
+      entries: [entry],
+      ...season
+    } = previous;
+    const settled = season.status === 'settled';
     return {
       season: formatSeason(season, now),
-      choiceOpensAt: season.choiceOpensAt.toISOString(),
-      choiceClosesAt: season.startAt.toISOString(),
-      choiceOpen: account !== null && isChoiceOpen(season, now),
-      choice: stored?.choice ?? ('carry_over' as const),
-      chosenAt: stored?.chosenAt.toISOString() ?? null,
-    };
-  }
-
-  private async formatMe(
-    tx: Prisma.TransactionClient,
-    active: SeasonRow | null,
-    account: { id: string; status: string },
-  ) {
-    // Closing values replace the live ones while a season settles, so its
-    // last live standing is not shown as anything.
-    const entry = active
-      ? await tx.generalSeasonEntry.findUnique({
-          where: {
-            generalSeasonId_tradingAccountId: {
-              generalSeasonId: active.id,
-              tradingAccountId: account.id,
-            },
-          },
-        })
-      : null;
-    const standing =
-      active && entry && entry.currentRank !== null
-        ? formatStanding(entry, active.rankedCount)
-        : null;
-    const unranked = entry ? unrankedReason(entry, account.status) : null;
-    return {
-      state: standing
-        ? ('ranked' as const)
-        : unranked
-          ? ('unranked' as const)
-          : ('preparing' as const),
-      reason: standing
-        ? null
-        : (unranked ??
-          (!active
-            ? 'SEASON_SETTLING'
-            : entry
-              ? 'RANKING_PENDING'
-              : 'BASELINE_PENDING')),
-      entryId: entry?.id ?? null,
-      baselineKrw: money(entry?.baselineKrw ?? null),
-      baselineAt: entry?.baselineAt.toISOString() ?? null,
-      baselineReason: entry?.baselineReason ?? null,
-      totalAssetKrw: money(entry?.totalAssetKrw ?? null),
-      pnlKrw:
-        entry?.totalAssetKrw && entry.baselineKrw
-          ? money(entry.totalAssetKrw.sub(entry.baselineKrw))
-          : null,
-      returnRate: money(entry?.returnRate ?? null),
-      rank: standing?.rank ?? null,
-      participantCount: active?.rankedCount ?? null,
-      tier: standing?.tier ?? null,
-      valuedAt: entry?.valuedAt?.toISOString() ?? null,
+      state: !entry
+        ? ('not_entered' as const)
+        : settled
+          ? ('settled' as const)
+          : ('settling' as const),
+      result: entry && settled ? formatResult(entry, season, now) : null,
     };
   }
 
   private async formatReset(
     tx: Prisma.TransactionClient,
     season: SeasonRow,
-    account: { id: string; status: string; openedAt: Date },
-    now: Date,
+    account: { id: string; status: string },
+    blocked: 'ENTRY_REQUIRED' | 'TRANSITION_PENDING' | null,
   ) {
     const used = await tx.generalAccountReset.count({
       where: {
@@ -373,18 +330,14 @@ export class GeneralSeasonsService {
         ? 'RESET_ALREADY_USED'
         : account.status !== 'active'
           ? 'TRADING_ACCOUNT_NOT_ACTIVE'
-          : (await findPendingBoundary(tx, account, now))
-            ? 'TRANSITION_PENDING'
-            : null;
+          : blocked;
     return {
       limit: FREE_RESET_LIMIT,
       used,
       remaining: Math.max(0, FREE_RESET_LIMIT - used),
       available: reason === null,
       reason,
-      targetKrwBalance: new Prisma.Decimal(
-        GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW,
-      ).toFixed(8),
+      targetKrwBalance: RESET_TARGET,
     };
   }
 
@@ -567,6 +520,92 @@ function formatSeason(season: SeasonRow, now: Date) {
   };
 }
 
+/** Settlement's stored figures of one participant; never a live value. */
+function formatResult(
+  entry: Omit<GeneralSeasonEntry, 'generalSeason'>,
+  season: SeasonRow,
+  now: Date,
+) {
+  return {
+    entryId: entry.id,
+    season: formatSeason(season, now),
+    rank: entry.finalRank,
+    participantCount: season.rankedCount,
+    tier: entry.finalTier,
+    returnRate: money(entry.finalReturnRate),
+    baselineKrw: money(entry.baselineKrw),
+    totalAssetKrw: money(entry.closingTotalKrw),
+    pnlKrw: money(entry.finalPnlKrw),
+    settledAt: season.settledAt!.toISOString(),
+  };
+}
+
+/** The settlement that finished last, whichever season it was: it tells a
+ * client its cached results are old even while a later season runs. */
+async function readLatestSettled(tx: Prisma.TransactionClient) {
+  const season = await tx.generalSeason.findFirst({
+    where: { status: 'settled' },
+    orderBy: [{ settledAt: 'desc' }, { id: 'desc' }],
+    select: { id: true, settledAt: true },
+  });
+  return season
+    ? { seasonId: season.id, settledAt: season.settledAt!.toISOString() }
+    : null;
+}
+
+/** My standing. Closing values replace the live ones while a season settles,
+ * so its last live standing is not shown as anything. */
+function formatMe(
+  active: SeasonRow | null,
+  account: { status: string },
+  entry: GeneralSeasonEntry | null,
+  entryRequired: boolean,
+) {
+  const standing =
+    active && entry && entry.currentRank !== null
+      ? formatStanding(entry, active.rankedCount)
+      : null;
+  const unranked =
+    active && account.status !== 'active'
+      ? 'TRADING_ACCOUNT_NOT_ACTIVE'
+      : entry
+        ? unrankedReason(entry)
+        : null;
+  return {
+    state: entryRequired
+      ? ('entry_required' as const)
+      : standing
+        ? ('ranked' as const)
+        : unranked
+          ? ('unranked' as const)
+          : ('preparing' as const),
+    reason: entryRequired
+      ? 'ENTRY_REQUIRED'
+      : standing
+        ? null
+        : (unranked ??
+          (!active
+            ? 'SEASON_SETTLING'
+            : entry
+              ? 'RANKING_PENDING'
+              : 'BASELINE_PENDING')),
+    entryId: entry?.id ?? null,
+    baselineKrw: money(entry?.baselineKrw ?? null),
+    baselineAt: entry?.baselineAt.toISOString() ?? null,
+    baselineReason: entry?.baselineReason ?? null,
+    totalAssetKrw: money(entry?.totalAssetKrw ?? null),
+    pnlKrw:
+      entry?.totalAssetKrw && entry.baselineKrw
+        ? money(entry.totalAssetKrw.sub(entry.baselineKrw))
+        : null,
+    returnRate: money(entry?.returnRate ?? null),
+    rank: standing?.rank ?? null,
+    participantCount: active?.rankedCount ?? null,
+    tier: standing?.tier ?? null,
+    valuedAt: entry?.valuedAt?.toISOString() ?? null,
+  };
+}
+
 function formatStanding(entry: RankedEntry, rankedCount: number) {
   const rank = entry.currentRank!;
   return {
@@ -583,10 +622,7 @@ function formatStanding(entry: RankedEntry, rankedCount: number) {
 /** Why this entry will not be ranked until something about it changes. */
 function unrankedReason(
   entry: Pick<GeneralSeasonEntry, 'excludedAt' | 'baselineKrw'>,
-  accountStatus: string,
 ): string | null {
   if (entry.excludedAt) return 'EXCLUDED';
-  if (entry.baselineKrw && entry.baselineKrw.lte(0))
-    return 'BASELINE_NOT_POSITIVE';
-  return accountStatus === 'active' ? null : 'TRADING_ACCOUNT_NOT_ACTIVE';
+  return entry.baselineKrw?.lte(0) ? 'BASELINE_NOT_POSITIVE' : null;
 }

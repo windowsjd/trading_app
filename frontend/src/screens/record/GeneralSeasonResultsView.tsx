@@ -1,11 +1,10 @@
 import React from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, View, Platform } from '../../theme/native';
-import { useQuery } from '@tanstack/react-query';
 import { semantic } from '../../theme/tokens';
 import { getScreenContentStyle } from '../../theme/screenLayout';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
-import { QUERY_KEYS } from '../../constants/queryKeys';
-import { getGeneralSeasonResults, type GeneralSeasonResultDto } from '../../features/generalSeason/api';
+import type { GeneralSeasonDto, GeneralSeasonResultDto } from '../../features/generalSeason/api';
+import { useGeneralSeasonResults } from '../../features/generalSeason/useGeneralSeason';
 import { getRecordFinancialDisplay } from '../../features/record/financialDisplay';
 import { getSeasonPeriod } from '../../features/season/seasonPeriod';
 import EmptyState from '../../components/states/EmptyState';
@@ -13,31 +12,23 @@ import ErrorState from '../../components/states/ErrorState';
 import FullPageLoading from '../../components/states/FullPageLoading';
 import StandingCard from '../ranking/StandingCard';
 
-/** My settled general seasons: one read, one cache entry for every place that lists them. */
-export function useGeneralSeasonResults() {
-  return useQuery({
-    queryKey: QUERY_KEYS.tradingAccount.generalSeason.results,
-    queryFn: ({ signal }) => getGeneralSeasonResults(signal),
-    staleTime: 60_000,
-  });
-}
-
 /**
  * 지난 시즌 결과 of the general account (2026-12-25), newest first: each
  * settled season's own final figures, which no later trade or reset changes.
- * A season still being settled is not here.
+ * A season I took part in that is still being settled says so above them —
+ * never "no season has ended" — and takes its place in the list by itself.
  */
 export default function GeneralSeasonResultsView() {
   const query = useGeneralSeasonResults();
   const refresh = usePullToRefresh([query]);
-  if (query.isLoading) return <FullPageLoading message="지난 시즌 결과를 불러오는 중입니다." />;
   if (!query.data) {
-    return (
+    return query.isError ? (
       <ErrorState error={query.error} title="지난 시즌 결과를 불러오지 못했습니다." message="잠시 후 다시 시도해주세요."
         onRetry={() => void query.refetch()} />
-    );
+    ) : <FullPageLoading message="지난 시즌 결과를 불러오는 중입니다." />;
   }
-  if (query.data.length === 0) {
+  const { results, settling } = query.data;
+  if (results.length === 0 && settling.length === 0) {
     return (
       <ScrollView testID="general-season-results-empty" refreshControl={refresh.refreshControl} style={styles.screen}
         contentContainerStyle={styles.content}>
@@ -47,12 +38,29 @@ export default function GeneralSeasonResultsView() {
   }
   return (
     <FlatList testID="general-season-results" refreshControl={refresh.refreshControl} style={styles.screen}
-      contentContainerStyle={styles.content} data={query.data} keyExtractor={(item) => item.entryId}
-      renderItem={({ item }) => <SeasonResult result={item} />} />
+      contentContainerStyle={styles.content} data={results} keyExtractor={(item) => item.entryId}
+      ListHeaderComponent={settling.length ? (
+        <>{settling.map((season) => <GeneralSeasonSettling key={season.id} season={season} />)}</>
+      ) : null}
+      renderItem={({ item }) => <GeneralSeasonResultCard result={item} />} />
   );
 }
 
-function SeasonResult({ result }: { result: GeneralSeasonResultDto }) {
+/** A finished season whose result is not final yet: its name, its period and that it is being worked out. */
+function GeneralSeasonSettling({ season }: { season: GeneralSeasonDto }) {
+  const id = `general-season-settling-${season.id}`;
+  const period = getSeasonPeriod(season);
+  return (
+    <View testID={id} style={styles.settling}>
+      <Text testID={`${id}-name`} style={styles.settlingName}>{season.name}</Text>
+      {period ? <Text accessibilityLabel={period.spoken} style={styles.label}>{period.text}</Text> : null}
+      <Text accessibilityLiveRegion="polite" style={styles.settlingText}>시즌 결과를 집계하고 있어요.</Text>
+    </View>
+  );
+}
+
+/** One settled season: its standing card with the period, then the baseline and the season's profit. */
+export function GeneralSeasonResultCard({ result }: { result: GeneralSeasonResultDto }) {
   const id = `general-season-result-${result.season.id}`;
   const period = getSeasonPeriod(result.season);
   const baseline = getRecordFinancialDisplay(result.baselineKrw, 'money', false);
@@ -98,5 +106,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, paddingVertical: 4, paddingHorizontal: 2, minWidth: 0 },
   label: { fontSize: 14, lineHeight: 20, color: semantic.secondary },
   value: { flexShrink: 1, minWidth: 0, fontSize: 15, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  settling: { gap: 2, marginBottom: 28, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: semantic.border, minWidth: 0 },
+  settlingName: { minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '700', color: semantic.text },
+  settlingText: { fontSize: 14, lineHeight: 21, color: semantic.secondary },
   note: { paddingTop: 4, paddingHorizontal: 2, fontSize: 13, lineHeight: 19, color: semantic.secondary },
 });

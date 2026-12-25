@@ -123,6 +123,7 @@ function load(file, mocks) {
       return mocks['../../features/generalSeason/api'] ?? new Proxy({}, { get: (_, prop) => prop === '__esModule' ? true
         : async () => { throw new Error(`general season api ${String(prop)} not mocked`); } });
     }
+    if (key.endsWith('/generalSeason/useSeasonEntryOffer')) return load(resolve(dirname(file), name + '.ts'), mocks);
     // The ratio slider's native build needs gesture-handler; screen tests pass
     // its browser input. Shared sheets outside the order screen get the same,
     // and so does the order folder's own OrderRatioControls when a sheet

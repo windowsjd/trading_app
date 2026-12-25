@@ -43,7 +43,14 @@ it('records the observed missing conditional reference without financial values'
           status: 'active',
         }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ now: new Date() }]),
+      // No general season is running: only the clock answers with a row.
+      $queryRaw: jest.fn((sql: TemplateStringsArray) =>
+        Promise.resolve(
+          sql.join('').includes('general_season_entries')
+            ? []
+            : [{ now: new Date() }],
+        ),
+      ),
     };
     const { diagnostic } = await captureFinancialFailure(() =>
       createProtectionInTransaction(tx as never, {

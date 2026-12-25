@@ -4,8 +4,8 @@ import { semantic } from '../../theme/tokens';
 import type { RecordSeasonListScreenProps } from '../../app/navigation/types';
 import SegmentedControl from '../../components/common/SegmentedControl';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
-import { useGeneralSeason } from '../../features/generalSeason/useGeneralSeason';
-import GeneralSeasonResultsView, { useGeneralSeasonResults } from './GeneralSeasonResultsView';
+import { useGeneralSeason, useGeneralSeasonResults } from '../../features/generalSeason/useGeneralSeason';
+import GeneralSeasonResultsView from './GeneralSeasonResultsView';
 import RecordSeasonListScreen from './RecordSeasonListScreen';
 
 type RecordMode = 'season' | 'general';
@@ -19,9 +19,9 @@ type RecordMode = 'season' | 'general';
 export default function RecordModesScreen(props: RecordSeasonListScreenProps) {
   const { selectedAccount } = useTradingAccount();
   const { league } = useGeneralSeason();
-  const results = useGeneralSeasonResults();
+  const { data } = useGeneralSeasonResults();
   const [picked, setPicked] = useState<RecordMode | null>(null);
-  if (!league && !results.data?.length) return <RecordSeasonListScreen {...props} />;
+  if (!league && !data?.results.length && !data?.settling.length) return <RecordSeasonListScreen {...props} />;
   const mode = picked ?? (selectedAccount?.mode === 'general' ? 'general' : 'season');
   return (
     <View style={styles.screen}>

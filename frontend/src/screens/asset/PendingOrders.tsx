@@ -52,6 +52,8 @@ type Props = {
    * Futures source is read. Every other screen keeps the whole list (`all`).
    */
   scope?: PendingScope;
+  /** Only shows what is pending (the season entry screen): no change, cancel, plan or history on a card (a legacy OCO keeps its own section). */
+  readOnly?: boolean;
 };
 
 /**
@@ -114,7 +116,7 @@ function scoped<T extends { tradingAccountId: string }>(query: UseQueryResult<T>
   return query.data?.tradingAccountId === accountId ? query.data : undefined;
 }
 
-function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: Props) {
+function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all', readOnly = false }: Props) {
   const futuresOnly = scope === 'futures';
   const spotOnly = scope === 'spot';
   const tones = useOrderTones();
@@ -283,11 +285,11 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
       ) : null}
       {items.map((item) => (
         <PendingCard key={item.key} item={item} divider={tones.divider} busy={busy === item.key} locked={busy !== null}
-          confirming={confirming === item.key} failure={failure?.key === item.key ? failure.error : null}
+          readOnly={readOnly} confirming={confirming === item.key} failure={failure?.key === item.key ? failure.error : null}
           onEdit={() => { setNotice(null); setEditing(item); }}
           onCancel={() => setConfirming(item.key)} onKeep={() => setConfirming(null)} onConfirm={() => void cancel(item)}
           planSummary={item.plans ? planSummary(item.plans.entryId) : null}
-          onPlans={item.plans && (planSummary(item.plans.entryId) || (item.plans.entryType.startsWith('futures_')
+          onPlans={!readOnly && item.plans && (planSummary(item.plans.entryId) || (item.plans.entryType.startsWith('futures_')
             ? planCapabilities?.futures.enabled
             // Spot plans only in the markets the server lists (US with its approved prices).
             : planCapabilities?.spot.enabled && isEntryTpSlMarketSupported(planCapabilities.spot, item.plans.assetType)))
@@ -295,7 +297,8 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
       ))}
       {!items.length && loading ? <SectionSkeleton lines={4} /> : null}
       {!items.length && !loading && !failed.length && !liveOco ? (
-        <InlineEmptyState title="대기 중인 주문이 없습니다." message="지정가·조건주문·손절가/익절가를 등록하면 여기에서 한 번에 확인할 수 있어요." />
+        <InlineEmptyState title="대기 중인 주문이 없습니다."
+          message={readOnly ? undefined : '지정가·조건주문·손절가/익절가를 등록하면 여기에서 한 번에 확인할 수 있어요.'} />
       ) : null}
       {liveOco ? (
         <View style={styles.legacy} testID="pending-legacy-oco">
@@ -303,10 +306,12 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
             domain={futuresOnly ? 'futures' : spotOnly ? 'spot' : undefined} />
         </View>
       ) : null}
-      <ActionPressable testID="pending-history-toggle" accessibilityRole="button" accessibilityState={{ expanded: history }} aria-expanded={history}
-        onPress={() => setHistory((value) => !value)} style={styles.historyToggle}>
-        <Text style={styles.historyText}>{history ? '종료 이력 닫기' : '종료 이력 보기'}</Text>
-      </ActionPressable>
+      {readOnly ? null : (
+        <ActionPressable testID="pending-history-toggle" accessibilityRole="button" accessibilityState={{ expanded: history }} aria-expanded={history}
+          onPress={() => setHistory((value) => !value)} style={styles.historyToggle}>
+          <Text style={styles.historyText}>{history ? '종료 이력 닫기' : '종료 이력 보기'}</Text>
+        </ActionPressable>
+      )}
       {history ? <PendingHistory accountId={accountId} isFocused={isFocused} scope={scope} /> : null}
       <PendingOrderEditSheet accountId={accountId} item={isFocused ? editing : null} onClose={() => setEditing(null)} onChanged={changed} />
       <TpSlSheet target={isFocused && tpSlTarget?.accountId === accountId ? tpSlTarget : null} onClose={() => setTpSlTarget(null)} />
@@ -316,10 +321,11 @@ function BoundPendingOrders({ accountId, isFocused, seasonUi, scope = 'all' }: P
 
 const TONE = { buy: financial.buy, sell: financial.sell, long: financial.buy, short: financial.sell } as const;
 
-function PendingCard({ item, divider, busy, locked, confirming, failure, onEdit, onCancel, onKeep, onConfirm, planSummary, onPlans }: {
+function PendingCard({ item, divider, readOnly, busy, locked, confirming, failure, onEdit, onCancel, onKeep, onConfirm, planSummary, onPlans }: {
   item: PendingItem;
   /** The open list's thin rule between rows. */
   divider: string;
+  readOnly: boolean;
   busy: boolean;
   locked: boolean;
   confirming: boolean;
@@ -351,12 +357,12 @@ function PendingCard({ item, divider, busy, locked, confirming, failure, onEdit,
         ))}
       </View>
       {item.notes.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
-      {'reason' in item.edit ? <Text style={styles.note} testID={`${id}-edit-reason`}>{item.edit.reason}</Text> : null}
+      {!readOnly && 'reason' in item.edit ? <Text style={styles.note} testID={`${id}-edit-reason`}>{item.edit.reason}</Text> : null}
       {onPlans ? <TpSlButton testID={`${id}-tp-sl`} summary={planSummary} onPress={onPlans} /> : null}
       {failure ? (
         <ErrorNotice error={failure} message={getErrorMessageFromCode(getApiErrorCode(failure))} testID={`${id}-error`} style={styles.error} />
       ) : null}
-      {confirming && item.cancel ? (
+      {readOnly ? null : confirming && item.cancel ? (
         <View style={styles.confirm} testID={`${id}-confirm`}>
           <Text style={styles.confirmText}>{item.cancel.confirm}</Text>
           <View style={styles.actions}>

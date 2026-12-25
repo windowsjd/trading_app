@@ -26,7 +26,7 @@ ad-based reset and a late SSV completion answer 409 `AD_REWARD_CLOSED_FOR_SEASON
 (final), eligibility reports `enabled: false`, and no session is issued from 30
 minutes before the start. Replays of an already granted command keep their first
 answer; claims, ledger rows and paid principal stay. The free season reset and
-the transition reset write the same `general_account_resets` / `account_reset`
+the reset a member may choose when entering a season write the same `general_account_resets` / `account_reset`
 records with another `source`, without an ad claim, and clear holdings and
 orders instead of refusing. While no season has been approved, everything below
 applies unchanged. See [general-season-contract.md](general-season-contract.md)

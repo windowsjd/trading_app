@@ -139,6 +139,8 @@ const ownedAccount = (overrides: Record<string, unknown> = {}) => ({
 
 const createServices = () => {
   const prisma = {
+    // The season-entry gate: no general season is running.
+    $queryRaw: jest.fn().mockResolvedValue([]),
     season: {
       findUnique: jest.fn().mockResolvedValue({
         id: 'season-1',

@@ -29,7 +29,7 @@ for (const mode of ['light', 'dark'] as const) {
       './AndroidExitConfirm': { default: 'AndroidExitConfirm', __esModule: true },
     };
     for (const name of ['./AuthStack', './MainTabs', '../../screens/auth/SplashScreen',
-      '../../screens/history/TradeHistoryScreen', '../../screens/history/OrderFailureScreen', '../../screens/asset/AssetChartScreen', '../../screens/futures/FuturesChartScreen', '../../screens/entry/ModeSelectionScreen', '../../screens/season/SeasonJoinScreen', '../../screens/season/SeasonFinalResultScreen', '../../screens/record/SeasonAccountHistoryScreen']) {
+      '../../screens/history/TradeHistoryScreen', '../../screens/history/OrderFailureScreen', '../../screens/asset/AssetChartScreen', '../../screens/futures/FuturesChartScreen', '../../screens/entry/ModeSelectionScreen', '../../screens/season/SeasonJoinScreen', '../../screens/season/SeasonFinalResultScreen', '../../screens/season/GeneralSeasonEntryScreen', '../../screens/record/SeasonAccountHistoryScreen']) {
       mocks[name] = { default: name, __esModule: true };
     }
     const Root = load(resolve('src/app/navigation/RootNavigator.tsx'), mocks).default;

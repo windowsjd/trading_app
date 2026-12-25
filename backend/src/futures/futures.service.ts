@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { evidenceFloor } from '../common/pending-order-modification';
 import {
   assertBeginnerLearningAccess,
@@ -275,6 +276,18 @@ export class FuturesService {
             HttpStatus.INTERNAL_SERVER_ERROR,
           );
         await this.assertTradable(lockedAccount, executeNow, tx);
+        // Only the member's own command that adds exposure waits for the
+        // season entry. A reduce or close lowers the liquidation risk of a
+        // position they already hold; a triggered or pending order was
+        // registered before the season (docs/general-season-contract.md §6).
+        if (
+          ['open', 'increase'].includes(request.operation) &&
+          !limitEntryId &&
+          !conditionalEntryId &&
+          !conditionalChildId &&
+          !tpSlSettingId
+        )
+          await assertGeneralSeasonEntered(tx, lockedAccount);
         // A pending limit entry was gated when it was accepted: its fill is
         // not a new command (like a Spot limit fill), and a refusal here would
         // keep its reservation while the matcher retried every second.

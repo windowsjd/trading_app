@@ -6,6 +6,7 @@ const Decimal = require('decimal.js');
 const { create, act } = require('react-test-renderer');
 const query = require('@tanstack/react-query');
 const { load } = require('./ledgerTestHarness.cjs');
+const { generalSeasonModule } = require('./generalSeasonMock.cjs');
 const {
   getTradingAccountCapabilities,
 } = require('../src/features/tradingAccount/capabilities.ts');
@@ -518,6 +519,8 @@ function inlineTradingHarness() {
       },
     },
     '../../app/navigation/navigationHooks': { useRootNavigation: () => nav },
+    // `h.seasonEntryRequired = accountId`: that account has not entered the running general season.
+    '../../features/generalSeason/useGeneralSeason': { ...generalSeasonModule(), useSeasonEntryRequired: (id) => !!id && h.seasonEntryRequired === id },
     '../../constants/env': {
       buildWsUrl: () => 'ws://test/api/v1/ws',
     },
@@ -675,9 +678,9 @@ function inlineTradingHarness() {
   // A pending list of one scope on its own (the futures screen lists `futures`,
   // the stock / Spot order screen `spot`): `h.Screen = h.pendingList('futures')`.
   const PendingOrdersList = mocks['./PendingOrders'].default;
-  h.pendingList = (scope) => function ScopedPendingList({ route }) {
+  h.pendingList = (scope, props = {}) => function ScopedPendingList({ route }) {
     return React.createElement(PendingOrdersList, {
-      accountId: route.params.accountId, isFocused: true, seasonUi: route.params.accountId === 'season', scope,
+      accountId: route.params.accountId, isFocused: true, seasonUi: route.params.accountId === 'season', scope, ...props,
     });
   };
   const element = () =>

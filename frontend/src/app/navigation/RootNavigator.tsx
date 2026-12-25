@@ -21,6 +21,7 @@ import SplashScreen from '../../screens/auth/SplashScreen';
 import ModeSelectionScreen from '../../screens/entry/ModeSelectionScreen';
 import SeasonJoinScreen from '../../screens/season/SeasonJoinScreen';
 import SeasonFinalResultScreen from '../../screens/season/SeasonFinalResultScreen';
+import GeneralSeasonEntryScreen from '../../screens/season/GeneralSeasonEntryScreen';
 import ScreenErrorBoundary from '../../components/states/ScreenErrorBoundary';
 import OrderFillNotifier from '../../features/order/OrderFillNotifier';
 import FriendRequestNotifier from '../../features/friends/FriendRequestNotifier';
@@ -88,6 +89,13 @@ export default function RootNavigator() {
           ...stackTransition(reducedMotion, Platform.OS),
           headerShown: true,
           title: '시즌최종결과',
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+        }} />
+        <Stack.Screen name="GeneralSeasonEntry" component={GeneralSeasonEntryScreen} layout={pushedRootLayout} options={{
+          ...stackTransition(reducedMotion, Platform.OS),
+          headerShown: true,
+          title: '새 시즌 참여',
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
         }} />

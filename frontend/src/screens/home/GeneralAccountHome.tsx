@@ -57,9 +57,9 @@ type Props = {
   hot: HomeHotMarketData;
   /** The HOT community card under the total assets (2026-11-07). */
   communityHot: HomeCommunityHotData;
-  /** The general season's ranking, and 이어가기 / 초기화 for the next one. */
+  /** The general season's ranking, and the first entry's 이어가기 / 초기화. */
   onOpenRanking: () => void;
-  onOpenChoice: () => void;
+  onOpenEntry: () => void;
 };
 
 export default function GeneralAccountHome({
@@ -70,7 +70,7 @@ export default function GeneralAccountHome({
   hot,
   communityHot,
   onOpenRanking,
-  onOpenChoice,
+  onOpenEntry,
 }: Props) {
   const accountId = account.id;
   const [trendExpanded, setTrendExpanded] = useState(false);
@@ -210,7 +210,7 @@ export default function GeneralAccountHome({
           trailing={accountContext.hasSeason ? <HomeTierName context={accountContext} /> : undefined}
         />
       </View>
-      <HomeGeneralSeason current={accountContext.general.current} onOpenRanking={onOpenRanking} onOpenChoice={onOpenChoice} />
+      <HomeGeneralSeason current={accountContext.general.current} onOpenRanking={onOpenRanking} onOpenEntry={onOpenEntry} />
       <HomeCommunityTicker hot={communityHot} season={false} />
       <HomeHoldings holdings={holdings} onOpenAsset={onOpenAsset} />
       <HomeHotMarket hot={hot} onOpenAsset={onOpenAsset} onOpenMarket={onOpenMarket} />

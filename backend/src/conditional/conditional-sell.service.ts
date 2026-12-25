@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { isSeasonSuspended } from '../seasons/season-availability.policy';
 import {
   conditionalMarkets,
@@ -195,6 +196,7 @@ export class ConditionalSellService {
           'The account trading window ended.',
           409,
         );
+      await assertGeneralSeasonEntered(tx, account);
       const asset = await this.sellAsset(tx, input);
       // Registering automation is an advanced action on a beginner account;
       // the resulting SELL itself stays risk reduction. A crypto stop-loss/
@@ -415,6 +417,7 @@ export class ConditionalSellService {
           'The account trading window ended.',
           409,
         );
+      await assertGeneralSeasonEntered(tx, account);
       const asset = await this.sellAsset(tx, input);
       await assertBeginnerLearningAccess(
         tx,

@@ -21,7 +21,7 @@ import { emitOrderFillEvent } from '../order/fillEvents';
  * leaves it); the entry routes, SeasonJoin, SeasonFinalResult and
  * SeasonAccountHistory (also opened before the mode choice) do not.
  */
-export const MAIN_ROUTES: ReadonlySet<string> = new Set(['MainTabs', 'TradeHistory', 'OrderFailure', 'AssetChart', 'FuturesChart']);
+export const MAIN_ROUTES: ReadonlySet<string> = new Set(['MainTabs', 'TradeHistory', 'OrderFailure', 'AssetChart', 'FuturesChart', 'GeneralSeasonEntry']);
 
 /**
  * Push notifications (backend docs/push-notifications-contract.md), mounted

@@ -13,6 +13,10 @@ import { Request } from 'express';
 import { ScalarQueryPipe } from '../common/scalar-query.pipe';
 import type { RankingQuery } from '../ranking/ranking.service';
 import {
+  GeneralSeasonEntryService,
+  type SeasonEntryBody,
+} from './general-season-entry.service';
+import {
   GeneralSeasonResetService,
   type SeasonResetBody,
 } from './general-season-reset.service';
@@ -64,13 +68,26 @@ export class GeneralSeasonsController {
     return this.seasons.getUserSummary(request.user?.userId, userId);
   }
 
+  /** Retired: nothing is chosen before a season starts. Old apps get a refusal. */
   @Put(':seasonId/choice')
-  putChoice(
+  putChoice(@Req() request: AuthenticatedRequest): never {
+    return this.seasons.refuseChoice(request.user?.userId);
+  }
+}
+
+/** 자산 이어가기 / 자산 초기화 at the first entry into a running season. */
+@Controller('api/v1/trading-accounts/:accountId/season-entry')
+export class GeneralSeasonEntryController {
+  constructor(private readonly entries: GeneralSeasonEntryService) {}
+
+  @Post()
+  @HttpCode(200)
+  enter(
     @Req() request: AuthenticatedRequest,
-    @Param('seasonId') seasonId: string,
-    @Body() body: { choice?: unknown },
+    @Param('accountId') accountId: string,
+    @Body() body: SeasonEntryBody,
   ) {
-    return this.seasons.putChoice(request.user?.userId, seasonId, body);
+    return this.entries.enter(request.user?.userId, accountId, body);
   }
 }
 

@@ -180,7 +180,12 @@ describe('Futures existing execution diagnostic boundary', () => {
     tx = {
       ...emptyProtectionState(),
       futuresLimitOrder: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
-      $queryRaw: jest.fn().mockResolvedValue([{ now }]),
+      // No general season is running: only the clock answers with a row.
+      $queryRaw: jest.fn((sql: TemplateStringsArray) =>
+        Promise.resolve(
+          sql.join('').includes('general_season_entries') ? [] : [{ now }],
+        ),
+      ),
       $executeRaw: jest.fn().mockResolvedValue(1),
       futuresExecuteRequest: {
         findUnique: jest.fn().mockResolvedValue(null),

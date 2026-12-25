@@ -425,8 +425,9 @@ export const QUERY_KEYS = {
       infiniteRanking: (id: string, params: Parameters<typeof QUERY_KEYS.ranking.list>[0], window?: string) =>
         ['tradingAccount', 'generalSeason', id, 'ranking', ...QUERY_KEYS.ranking.infiniteList(params, window).slice(1)] as const,
       userSummary: (id: string, userId: string) => ['tradingAccount', 'generalSeason', id, 'user-summary', userId] as const,
-      /** My settled general seasons, whichever account is selected (as `record.seasons`). */
-      results: ['tradingAccount', 'generalSeasonResults'] as const,
+      /** My finished general seasons, whichever account is selected (as `record.seasons`); keyed by the member. */
+      resultsAll: ['tradingAccount', 'generalSeasonResults'] as const,
+      results: (userId: string) => ['tradingAccount', 'generalSeasonResults', userId] as const,
     },
     /** 통합 대기목록의 종료 이력: every ended kind's newest page, read on request. */
     pendingHistory: (id: string) => ['tradingAccount', 'pendingHistory', id] as const,

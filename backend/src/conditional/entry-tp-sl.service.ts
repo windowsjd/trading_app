@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { Injectable } from '@nestjs/common';
 import { createApiError } from '../common/api-error';
 import { buildPagination } from '../common/pagination';
@@ -161,6 +162,7 @@ export class EntryTpSlService {
           409,
         );
       // The same learning gate as stop-loss/take-profit on a holding.
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(
         tx,
         account,
@@ -300,6 +302,7 @@ export class EntryTpSlService {
           'The account trading window ended.',
           409,
         );
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(
         tx,
         account,

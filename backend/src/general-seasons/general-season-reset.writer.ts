@@ -30,7 +30,7 @@ import {
  * any failure restores all of it.
  */
 
-/** A holding or price that cannot be valued now. Never blocks a season reset. */
+/** A holding or price that cannot be valued now. */
 const UNVALUABLE_CODES: ReadonlySet<string> = new Set([
   'FX_RATE_UNAVAILABLE',
   'FX_RATE_STALE',
@@ -38,6 +38,13 @@ const UNVALUABLE_CODES: ReadonlySet<string> = new Set([
   'FUTURES_MARK_UNAVAILABLE',
   'FUTURES_MARK_STALE',
 ]);
+
+export function isUnvaluableNow(caught: unknown): boolean {
+  return (
+    caught instanceof PortfolioValuationError &&
+    UNVALUABLE_CODES.has(caught.code)
+  );
+}
 
 export type SeasonResetResult = {
   resetId: string;
@@ -143,11 +150,8 @@ export class GeneralSeasonResetWriter {
         );
       return new Prisma.Decimal(valuation.totalAssetKrw);
     } catch (caught) {
-      if (
-        caught instanceof PortfolioValuationError &&
-        UNVALUABLE_CODES.has(caught.code)
-      )
-        return null;
+      // Never blocks a reset: the row records an unknown closing instead.
+      if (isUnvaluableNow(caught)) return null;
       throw caught;
     }
   }

@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { isSeasonSuspended } from '../seasons/season-availability.policy';
 import {
   conditionalMarkets,
@@ -176,6 +177,7 @@ export class ConditionalBuyService {
           409,
         );
       const asset = await this.watchAsset(tx, input);
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const live = await tx.conditionalBuyOrder.count({
         where: { tradingAccountId: accountId, ...liveConditionalBuy },
@@ -303,6 +305,7 @@ export class ConditionalBuyService {
           409,
         );
       const asset = await this.watchAsset(tx, input);
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const price = await this.watchReference(
         tx,

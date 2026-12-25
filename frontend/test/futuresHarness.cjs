@@ -6,6 +6,7 @@ const { load } = require('./ledgerTestHarness.cjs');
 const { futuresFixture, futuresCandlesFixture, accounts } = require('./futuresFixtures.cjs');
 const { deferred } = require('./walletTransferHarness.cjs');
 const { conditionalFixture } = require('./conditionalFixtures.cjs');
+const { generalSeasonModule } = require('./generalSeasonMock.cjs');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const MARGIN_LABELS = new Set(['격리(Isolated)', '교차(Cross)']);
 function futuresHarness(options = {}) {
@@ -170,6 +171,9 @@ function futuresHarness(options = {}) {
     '../../features/record/api': load(resolve(__dirname, '../src/features/record/api.ts'), { '../../services/api/client': { apiClient: {} }, './openOrder': require('../src/features/record/openOrder.ts') }),
     '../../features/futures/policy': load(resolve(__dirname, '../src/features/futures/policy.ts'), {}),
     '../../features/tradingAccount/TradingAccountContext': { useTradingAccount: () => ({ accounts, selectedAccountId: h.accountId, isLoading: false, ...h.accountState }) },
+    // 새 시즌 참여 opens on the root stack; `options.generalSeason` is the hook's answer (none approved by default).
+    '../../app/navigation/navigationHooks': { useRootNavigation: () => ({ navigate: (...args) => h.navigation.push(args) }) },
+    ...(options.generalSeason ? { '../../features/generalSeason/useGeneralSeason': generalSeasonModule(options.generalSeason) } : {}),
     '../../services/api/sessionOwnership': { getSessionGeneration: () => h.session, isCurrentSession: owner => owner === h.session },
     '../../components/common/CTAButton': { default: 'CTAButton', __esModule: true },
     // The detail's won figure: the wallet's USD/KRW read (h.fxRate overrides).

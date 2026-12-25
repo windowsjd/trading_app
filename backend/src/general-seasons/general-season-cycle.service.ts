@@ -1,22 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MissingPrice } from './boundary-price.service';
-import {
-  firstRankingWaitMs,
-  generalSeasonPhase,
-  rankingRefreshMs,
-} from './general-season.policy';
+import { generalSeasonPhase, rankingRefreshMs } from './general-season.policy';
 import { SEASON_SELECT, type SeasonRow } from './general-season-state';
 import { SeasonBoundaryService } from './season-boundary.service';
 import { SeasonRankingService } from './season-ranking.service';
 
-/** One pass settles boundaries for at most this long; the next continues. */
+/** One pass closes entries for at most this long; the next continues. */
 const BOUNDARY_BUDGET_MS = 60_000;
 
 export type CycleResult = {
   started: string[];
   ended: string[];
   settledSeasons: string[];
+  /** Entries given the closing total of an ended season, and still without. */
   boundaryAccountsSettled: number;
   boundaryAccountsWaiting: number;
   missingPrices: MissingPrice[];
@@ -27,9 +24,11 @@ export type CycleResult = {
 /**
  * The whole automatic life of approved general seasons, one pass at a time
  * (docs/general-season-contract.md §12). It never creates or approves a
- * season. Every step finds its own work in the database and may be repeated,
- * interrupted or run late: what a season is at an instant comes from its
- * dates, and what is still to do comes from missing rows and totals.
+ * season, and never enters, carries over or resets an account that existed
+ * before the season: only its owner does. Every step finds its own work in the
+ * database and may be repeated, interrupted or run late: what a season is at
+ * an instant comes from its dates, and what is still to do comes from missing
+ * rows and totals.
  */
 @Injectable()
 export class GeneralSeasonCycleService {
@@ -80,20 +79,12 @@ export class GeneralSeasonCycleService {
       await this.boundaries.enterNewAccounts(season);
 
     const deadline = new Date(Date.now() + BOUNDARY_BUDGET_MS);
-    // A season whose start boundary is not due yet still waits for baselines.
-    const waitingStarts = new Set(seasons.map((season) => season.id));
-    for (const boundary of this.boundaries.dueBoundaries(seasons, now)) {
-      const pass = await this.boundaries.settle(boundary, deadline);
-      result.boundaryAccountsSettled += pass.settled;
+    for (const season of this.boundaries.dueClosings(seasons, now)) {
+      const pass = await this.boundaries.close(season, deadline);
+      result.boundaryAccountsSettled += pass.closed;
       result.boundaryAccountsWaiting += pass.waiting;
       result.missingPrices.push(...pass.missingPrices);
       result.failedAccounts.push(...pass.failures);
-      if (boundary.starting && pass.waiting === 0)
-        waitingStarts.delete(boundary.starting.id);
-    }
-
-    for (const season of seasons) {
-      if (generalSeasonPhase(season, now) !== 'ended') continue;
       if ((await this.ranking.finalize(season.id)) === null) continue;
       result.settledSeasons.push(season.id);
       this.logger.log(
@@ -107,8 +98,12 @@ export class GeneralSeasonCycleService {
     const active = seasons.find(
       (season) => generalSeasonPhase(season, now) === 'active',
     );
-    if (active && this.rankingDue(active, now, waitingStarts.has(active.id)))
+    if (active && this.rankingDue(active, now))
       result.ranking = await this.ranking.refresh(active.id);
+    // New participants join the ranking at 0% on the next tick, not only on
+    // the next full refresh.
+    else if (active && (await this.ranking.hasUnrankedEntrants(active.id)))
+      await this.ranking.republish(active.id);
     return result;
   }
 
@@ -154,18 +149,10 @@ export class GeneralSeasonCycleService {
         this.logger.log(JSON.stringify({ event, seasonId }));
   }
 
-  private rankingDue(
-    season: SeasonRow,
-    now: Date,
-    baselinesWaiting: boolean,
-  ): boolean {
-    const { rankingCapturedAt, startAt } = season;
-    if (!rankingCapturedAt)
-      return (
-        !baselinesWaiting ||
-        now.getTime() >= startAt.getTime() + firstRankingWaitMs(season)
-      );
+  private rankingDue(season: SeasonRow, now: Date): boolean {
+    const { rankingCapturedAt } = season;
     return (
+      !rankingCapturedAt ||
       now.getTime() - rankingCapturedAt.getTime() >= rankingRefreshMs(season)
     );
   }

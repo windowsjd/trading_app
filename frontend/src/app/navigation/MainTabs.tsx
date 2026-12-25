@@ -254,13 +254,14 @@ export default function MainTabs(props: MainTabsScreenProps) {
   // 앱 업데이트 안내 and the members' 공지 팝업 open in the same layer once the
   // app is entered normally — one at a time (EntryOverlayProvider), the
   // popup only for a signed-in member. A season account's settled, unseen
-  // 시즌최종결과 (2026-11-14) takes the same slot before it opens on its own.
+  // 시즌최종결과 (2026-11-14) and Home's 새 시즌 참여 (2026-12-25) take the
+  // same slot before they open on their own.
   // GeneralSeasonSync draws nothing: it keeps the general season current.
   const hosted = (
     <ScreenSheetHost>
-      {tabs}
       <GeneralSeasonSync />
       <EntryOverlayProvider>
+        {tabs}
         <AppUpdateNotice />
         <NoticePopupHost enabled={mode !== 'guest'} />
         <SeasonResultAutoOpen enabled={mode !== 'guest'} />

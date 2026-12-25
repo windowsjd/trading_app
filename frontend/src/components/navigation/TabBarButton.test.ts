@@ -60,8 +60,12 @@ function harness(platform: string, mode: 'general' | 'season' = 'general', reduc
       `./${name}Stack`, { default: `${name}Stack`, MemberGuideStack: 'MemberGuideStack', QuestStack: 'QuestStack', __esModule: true },
     ])),
   }).default;
-  // The navigator renders inside the tab screens' bottom-sheet host (beside the 앱 업데이트 안내).
-  const MainTabs = () => [HostedTabs().props.children].flat().find((child: any) => child?.type !== 'AppUpdateNotice');
+  // The navigator renders inside the tab screens' bottom-sheet host, first in the entry-overlay slot
+  // (beside the 앱 업데이트 안내; Home's 새 시즌 참여 shares that slot).
+  const MainTabs = () => {
+    const slot: any = [HostedTabs().props.children].flat().find((child: any) => child?.type === 'EntryOverlayProvider');
+    return [slot.props.children].flat().find((child: any) => child?.type !== 'AppUpdateNotice');
+  };
   return { MainTabs, dimensions, insets, animations };
 }
 

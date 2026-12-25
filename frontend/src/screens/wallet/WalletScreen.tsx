@@ -47,6 +47,8 @@ import { useQuestGuide } from '../../features/quest/QuestGuideProvider';
 import { questNavigationAllowed } from '../../features/quest/questNavigationGuard';
 import QuestTargetHighlight from '../../features/quest/QuestTargetHighlight';
 import WalletFundingSheet, { type FundingRequest } from './WalletFundingSheet';
+import SeasonEntryNotice from '../../components/tradingAccount/SeasonEntryNotice';
+import { useSeasonEntryRequired } from '../../features/generalSeason/useGeneralSeason';
 
 export default function WalletScreen({ navigation }: WalletScreenProps) {
   const { selectedAccount, capabilities, isLoading, isError, error, refetchAccounts } = useTradingAccount();
@@ -121,6 +123,9 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
   const notice = portfolio ? getPortfolioNotice(portfolio) : null;
   const blockMessage = capabilities?.canExchange ? null
     : getCapabilityBlockMessage(capabilities, capabilities?.exchangeBlockReason);
+  // The running general season waits for this member's choice: no money moves before it.
+  const seasonEntryRequired = useSeasonEntryRequired(accountId);
+  const canExchange = !!capabilities?.canExchange && !seasonEntryRequired;
   const positions = positionsQuery.data?.tradingAccountId === accountId
     ? positionsQuery.data.positions : undefined;
   const quickActions = [
@@ -130,7 +135,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
       // A wallet with money leaving it for another wallet. The arrowhead stands clear of the
       // wallet's open side (tips 4 units right of it: a 2-unit gap at stroke 2), never touching it.
       iconPath: 'M14.5 9.5v-1a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1 M8.5 12.5h13 M18.5 9.5l3 3-3 3',
-      disabled: !capabilities?.canExchange,
+      disabled: !canExchange,
       hidden: !!integrityFailure,
       questTarget: questGuideTarget('wallet-transfer'),
       // The sheet is not a route: an active quest guide checks it here.
@@ -141,7 +146,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
       label: '환전하기',
       // Two currencies trading places: arrows closing a circle.
       iconPath: 'M3.5 12a8.5 8.5 0 0 1 14.5-6l2 2 M20 3.5V8h-4.5 M20.5 12a8.5 8.5 0 0 1-14.5 6l-2-2 M4 20.5V16h4.5',
-      disabled: !capabilities?.canExchange,
+      disabled: !canExchange,
       hidden: !!integrityFailure,
       questTarget: questGuideTarget('wallet-exchange'),
       // 환전 is a sheet too (KRW → USD first); a quest guide names it WalletFx.
@@ -169,7 +174,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
   ];
 
   // The beginner quest guide follows these buttons; it never presses them.
-  const questActions: QuestActionState = integrityFailure ? 'hidden' : capabilities?.canExchange ? 'enabled' : 'disabled';
+  const questActions: QuestActionState = integrityFailure ? 'hidden' : canExchange ? 'enabled' : 'disabled';
   useEffect(() => {
     publishQuestGuideFacts('wallet', { screen: 'wallet', accountId, actions: questActions });
   });
@@ -292,6 +297,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
         })}
       </View>
       {!integrityFailure && blockMessage ? <Text testID={TEST_IDS.tradingAccount.capabilityNotice} style={styles.notice}>{blockMessage}</Text> : null}
+      {!integrityFailure && !blockMessage && seasonEntryRequired ? <SeasonEntryNotice /> : null}
       {!integrityFailure ? (
         <View testID="wallet-composition" style={styles.card}>
           <Text style={styles.title}>지갑 구성</Text>

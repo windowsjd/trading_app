@@ -19,6 +19,8 @@ import FuturesCloseSheet, { type FuturesCloseRequest } from './FuturesCloseSheet
 import FuturesAmountField from './FuturesAmountField';
 import FuturesLeverageSelect, { type FuturesLeverageSheet } from './FuturesLeverageSelect';
 import PendingOrders from '../asset/PendingOrders';
+import SeasonEntryNotice from '../../components/tradingAccount/SeasonEntryNotice';
+import { useSeasonEntryRequired } from '../../features/generalSeason/useGeneralSeason';
 import OrderSideSegment from '../order/OrderSideSegment';
 import OrderTypeSelect from '../order/OrderTypeSelect';
 import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm, type OrderConfirmRow } from '../order/OrderConfirmSheet';
@@ -212,6 +214,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     accountsLoading: isLoading,
   });
   const bound = binding.state === "bound";
+  // The running general season waits for this member's choice: no new entry before it (closing stays).
+  const seasonEntryRequired = useSeasonEntryRequired(accountId);
   const focused = useIsFocused();
   const queryClient = useQueryClient();
   const inputScroll = useFocusedInputScroll();
@@ -708,6 +712,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const covered = allInstruments.some((i) => i.id === instrument?.id);
   const allowed =
     focused &&
+    !seasonEntryRequired &&
     !pendingResult &&
     covered &&
     !!instrument &&
@@ -1273,6 +1278,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
               onContentSizeChange={inputScroll.revealFocusedInput}
               testID="futures-screen"
             >
+              {seasonEntryRequired ? <SeasonEntryNotice /> : null}
               {/* The book left (38%), the form right (62%); folded, the form takes the whole width. */}
               <View style={styles.tradingRow} testID="futures-trading-columns">
                 {instrument ? (
@@ -1437,7 +1443,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                             <FuturesLimitEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
                               unit={instrument.underlying.symbol.replace(/USDT$/u, '')} direction={direction} marginMode={marginMode} leverage={leverage}
                               quantity={selectedQuantity} amount={amount} limitPrice={limitPrice}
-                              allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
+                              allowed={bound && focused && !seasonEntryRequired && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
                                 && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
                               collateralError={collateralShort ? COLLATERAL_SHORT : null}
                               footer={footerFigures}
@@ -1448,7 +1454,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                               direction={direction} marginMode={marginMode} leverage={leverage} quantity={selectedQuantity} draft={conditionalDraft}
                               onDraftChange={setConditionalDraft}
                               lastPrice={referenceFresh ? reference ?? null : null} displayDecimals={instrument.underlying.displayPriceDecimals}
-                              allowed={bound && focused && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && referenceFresh
+                              allowed={bound && focused && !seasonEntryRequired && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && referenceFresh
                                 && !inputError && !pendingResult && !marginLocked && !leverageMutation.isPending
                                 && conditionalGate.state === 'ready' && conditionalGate.enabled}
                               footer={footerFigures}

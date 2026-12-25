@@ -7,12 +7,15 @@ import {
   TradingAccountAccessService,
   type OwnedTradingAccount,
 } from '../trading-accounts/trading-account-access.service';
-import { generalSeasonErrors } from './general-season-errors';
+import { generalSeasonErrors, requiredText } from './general-season-errors';
 import { GeneralSeasonResetWriter } from './general-season-reset.writer';
-import { findPendingBoundary, SEASON_SELECT } from './general-season-state';
-import { FREE_RESET_LIMIT, generalSeasonPhase } from './general-season.policy';
-import { RESET_TRANSACTION } from './season-boundary.service';
-import { baselineColumns } from './season-entry';
+import { findPendingClosing, SEASON_SELECT } from './general-season-state';
+import {
+  entersAutomatically,
+  FREE_RESET_LIMIT,
+  generalSeasonPhase,
+} from './general-season.policy';
+import { baselineColumns, SEASON_ACCOUNT_TRANSACTION } from './season-entry';
 import { SeasonRankingService } from './season-ranking.service';
 
 export type SeasonResetBody = { seasonId?: unknown; idempotencyKey?: unknown };
@@ -30,8 +33,6 @@ const STORED_RESET_SELECT = {
   sequence: true,
   resetAt: true,
 } satisfies Prisma.GeneralAccountResetSelect;
-
-const MAX_KEY_LENGTH = 255;
 
 /**
  * The member's free reset during an active general season
@@ -69,7 +70,7 @@ export class GeneralSeasonResetService {
     try {
       outcome = await this.prisma.$transaction(
         (tx) => this.resetLocked(tx, account, seasonId, idempotencyKey),
-        RESET_TRANSACTION,
+        SEASON_ACCOUNT_TRANSACTION,
       );
     } catch (caught) {
       if (!isUniqueViolation(caught)) throw caught;
@@ -155,8 +156,23 @@ export class GeneralSeasonResetService {
       select: { id: true },
     });
     if (used) throw generalSeasonErrors.resetAlreadyUsed();
-    // The boundary total is rebuilt from rows this reset would clear.
-    if (await findPendingBoundary(tx, account, now))
+    const entryKey = {
+      generalSeasonId_tradingAccountId: {
+        generalSeasonId: seasonId,
+        tradingAccountId: account.id,
+      },
+    };
+    // Entering is the member's own choice, never a side effect of a reset.
+    if (
+      !entersAutomatically(account, season) &&
+      !(await tx.generalSeasonEntry.findUnique({
+        where: entryKey,
+        select: { id: true },
+      }))
+    )
+      throw generalSeasonErrors.resetUnavailable('ENTRY_REQUIRED');
+    // The closing total is rebuilt from rows this reset would clear.
+    if (await findPendingClosing(tx, account, now))
       throw generalSeasonErrors.resetUnavailable('TRANSITION_PENDING');
 
     const result = await this.writer.write(tx, {
@@ -176,12 +192,7 @@ export class GeneralSeasonResetService {
     });
     // An account opened moments ago may not have its entry yet.
     await tx.generalSeasonEntry.upsert({
-      where: {
-        generalSeasonId_tradingAccountId: {
-          generalSeasonId: seasonId,
-          tradingAccountId: account.id,
-        },
-      },
+      where: entryKey,
       create: {
         generalSeasonId: seasonId,
         tradingAccountId: account.id,
@@ -221,19 +232,6 @@ function sameSeason(stored: StoredReset, seasonId: string): StoredReset {
   if (stored.generalSeasonId !== seasonId)
     throw generalSeasonErrors.resetKeyConflict();
   return stored;
-}
-
-function requiredText(value: unknown, message: string): string {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (
-    !text ||
-    text.length > MAX_KEY_LENGTH ||
-    // Control characters would make the value unloggable.
-    // eslint-disable-next-line no-control-regex
-    /[\u0000-\u001f\u007f]/u.test(text)
-  )
-    throw generalSeasonErrors.invalidRequest(message);
-  return text;
 }
 
 function isUniqueViolation(caught: unknown): boolean {

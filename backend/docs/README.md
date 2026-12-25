@@ -41,7 +41,7 @@ First compare current implementation, tests and migrations with explicit current
    - `docs/trading-accounts-api-contract.md`
    - `docs/trading-account-finance-api-contract.md`
    - `docs/trading-account-orders-api-contract.md`
-   - `docs/general-season-contract.md` — 2026-12-25: general-mode seasons (`general_seasons`, NOT the season-mode `seasons`): states, operator approval, carry-over/reset choice, free reset, season return vs personal return, ranking/tier, settlement, `/api/v1/general-seasons/*`, end of ad funding, CLI for official and development seasons; no approved season = general mode unchanged
+   - `docs/general-season-contract.md` — 2026-12-25: general-mode seasons (`general_seasons`, NOT the season-mode `seasons`): states, operator approval, the member's own entry after the start (carry over / reset) and the trade gate before it, free reset, season return vs personal return, ranking/tier, settlement, `/api/v1/general-seasons/*`, end of ad funding, CLI for official and development seasons; no approved season = general mode unchanged
    - `docs/general-account-and-ad-rewards-api-contract.md`
    - `docs/operator-api-contract.md`
    - `docs/app-release-contract.md` — 2026-11-05: public store-release manifest (operator-set env per platform) for the app's update notice; nothing set = no notice

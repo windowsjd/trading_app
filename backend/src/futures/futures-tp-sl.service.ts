@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { isSeasonSuspended } from '../seasons/season-availability.policy';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { apiErrorCode } from '../common/api-error-code';
@@ -144,6 +145,7 @@ export class FuturesTpSlService {
           'CONDITIONAL_ACCOUNT_NOT_TRADABLE',
           'The account trading window ended.',
         );
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       // Same order as a Futures execution: account fence → wallet → position.
       await tx.$queryRaw`SELECT id FROM cash_wallets WHERE trading_account_id = ${accountId} AND wallet_scope = 'crypto_futures' AND currency_code = 'USD' FOR UPDATE`;
@@ -332,6 +334,7 @@ export class FuturesTpSlService {
           'CONDITIONAL_ACCOUNT_NOT_TRADABLE',
           'The account trading window ended.',
         );
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       await tx.$queryRaw`SELECT id FROM cash_wallets WHERE trading_account_id = ${accountId} AND wallet_scope = 'crypto_futures' AND currency_code = 'USD' FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM futures_positions WHERE id = ${row.positionId} AND trading_account_id = ${accountId} FOR UPDATE`;

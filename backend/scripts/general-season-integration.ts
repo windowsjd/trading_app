@@ -22,6 +22,11 @@ import { OpsJobLockService } from '../src/ops/ops-job-lock.service';
 import { OpsJobRunService } from '../src/ops/ops-job-run.service';
 import { purgeDeletionScope } from '../src/auth/account-deletion.purge';
 import { BoundaryPriceService } from '../src/general-seasons/boundary-price.service';
+import {
+  GeneralSeasonEntryService,
+  type SeasonEntryChoice,
+} from '../src/general-seasons/general-season-entry.service';
+import { assertGeneralSeasonEntered } from '../src/general-seasons/season-entry-gate';
 import { GeneralSeasonCycleService } from '../src/general-seasons/general-season-cycle.service';
 import { GeneralSeasonResetService } from '../src/general-seasons/general-season-reset.service';
 import { GeneralSeasonResetWriter } from '../src/general-seasons/general-season-reset.writer';
@@ -39,15 +44,16 @@ import {
 
 /**
  * The whole life of general seasons on actual PostgreSQL
- * (docs/general-season-contract.md): nothing before approval, start, live
- * ranking, end, settlement, consecutive and missed seasons, choices, waiting
- * and excluded accounts, crash recovery, ad closure, reads, the operator CLI
- * and the development seasons — next to a running season-mode season that
- * must not change by one byte.
+ * (docs/general-season-contract.md): nothing before approval, start, the
+ * member's own entry (이어가기/초기화), members who never enter, live ranking,
+ * end, settlement, consecutive, missed and out-of-order seasons, waiting and
+ * excluded accounts, crash recovery, ad closure, reads, the operator CLI and
+ * the development seasons — next to a running season-mode season that must
+ * not change by one byte.
  *
- * Accounts, trades and prices are back-dated instead of waiting: a season's
- * instants are the only thing the product reads the clock against. Needs its
- * own empty database: a season takes in every general account it finds.
+ * Accounts, entries, trades and prices are back-dated instead of waiting: a
+ * season's instants are the only thing the product reads the clock against.
+ * Needs its own empty database.
  */
 const target = new URL(process.env.DATABASE_URL ?? 'http://invalid');
 if (
@@ -84,6 +90,12 @@ const ranking = new SeasonRankingService(db, valuation);
 const boundaries = new SeasonBoundaryService(
   db,
   new BoundaryPriceService(db, valuation),
+);
+const entries = new GeneralSeasonEntryService(
+  db,
+  access,
+  valuation,
+  boundaries,
   writer,
 );
 const cycle = new GeneralSeasonCycleService(db, boundaries, ranking);
@@ -326,11 +338,52 @@ async function season(id: string, startAt: Date, endAt: Date) {
       status: 'scheduled',
       startAt,
       endAt,
-      choiceOpensAt: new Date(startAt.getTime() - MINUTE),
       approvedAt: ago(200),
     },
   });
 }
+const enter = async (
+  who: Member,
+  seasonId: string,
+  choice: SeasonEntryChoice,
+) =>
+  (await entries.enter(who.userId, who.accountId, { seasonId, choice })).data;
+/** Confirms now, through the product, and moves the confirmation to `at`. */
+async function enterAt(
+  who: Member,
+  seasonId: string,
+  choice: SeasonEntryChoice,
+  at: Date,
+) {
+  await enter(who, seasonId, choice);
+  if (choice === 'reset') await backdateReset(who, seasonId, at);
+  const { id } = await entryOf(seasonId, who);
+  await db.generalSeasonEntry.update({
+    where: { id },
+    data: { baselineAt: at, reachedReturnAt: at, valuedAt: at, createdAt: at },
+  });
+}
+/** Whether a new trade of this member would be accepted by the entry rule. */
+const mayTrade = (who: Member) =>
+  assertGeneralSeasonEntered(db, { id: who.accountId, mode: 'general' });
+const entryCount = (seasonId: string, who?: Member) =>
+  db.generalSeasonEntry.count({
+    where: {
+      generalSeasonId: seasonId,
+      ...(who ? { tradingAccountId: who.accountId } : {}),
+    },
+  });
+/** A row of the retired pre-season choice, as an old database still has it. */
+const oldChoice = (seasonId: string, who: Member) =>
+  db.generalSeasonChoice.create({
+    data: {
+      generalSeasonId: seasonId,
+      tradingAccountId: who.accountId,
+      userId: who.userId,
+      choice: 'reset',
+      chosenAt: ago(130),
+    },
+  });
 const current = async (who: Member) =>
   (await seasons.getCurrent(who.userId)).data;
 const cli = (...argv: string[]) =>
@@ -349,7 +402,10 @@ async function inactive(quiet: Member) {
     season: null,
     next: null,
     me: null,
+    entry: null,
     reset: null,
+    previous: null,
+    latestSettled: null,
     adFundingClosed: false,
   });
   // A draft whose dates have come stays shut, however often the worker runs.
@@ -359,7 +415,6 @@ async function inactive(quiet: Member) {
       name: '승인 전',
       startAt: ago(30),
       endAt: ago(-30),
-      choiceOpensAt: ago(60),
     },
   });
   assert.equal(await cycle.hasWork(), false);
@@ -373,6 +428,11 @@ async function inactive(quiet: Member) {
     }),
     'GENERAL_SEASON_RESET_UNAVAILABLE',
   );
+  await refuses(
+    enter(quiet, 'it_draft', 'carry_over'),
+    'GENERAL_SEASON_ENTRY_UNAVAILABLE',
+  );
+  await mayTrade(quiet);
   // The database itself refuses a start nobody approved.
   await assert.rejects(
     db.generalSeason.update({
@@ -448,14 +508,14 @@ async function operator() {
       row.approvedAt,
       row.startAt.toISOString(),
       row.endAt.toISOString(),
-      row.choiceOpensAt.toISOString(),
+      row.choiceOpensAt,
     ],
     [
       'draft',
       null,
       `${year - 1}-01-01T15:00:00.000Z`.replace(`${year - 1}`, `${year}`),
       `${year}-03-31T15:00:00.000Z`,
-      `${year - 1}-12-18T15:00:00.000Z`,
+      null,
     ],
     'KST midnights stored as UTC',
   );
@@ -466,6 +526,39 @@ async function operator() {
   );
   assert.equal(await cycle.hasWork(), false, 'approved is not started');
   await refuses(cli('approve', '--id', id, ...apply), /draft/);
+  // The season after it can be registered and approved long before, and no
+  // season has a choice period any more.
+  const following = 'it_official_next';
+  const applyNext = [
+    ...apply.slice(0, 3),
+    '--confirm',
+    confirm.replace(id, following),
+  ];
+  await cli(
+    'prepare',
+    '--id',
+    following,
+    '--name',
+    '둘째 정규 시즌',
+    '--start-at',
+    `${year}-07-01T00:00:00+09:00`,
+    '--end-at',
+    `${year}-10-01T00:00:00+09:00`,
+    ...applyNext,
+  );
+  await cli('approve', '--id', following, ...applyNext);
+  assert.equal(
+    await db.generalSeason.count({ where: { status: 'scheduled' } }),
+    2,
+  );
+  assert.throws(() =>
+    parseGeneralSeasonArgs([
+      ...prepare,
+      '--choice-opens-at',
+      `${year - 1}-12-01T00:00:00+09:00`,
+    ]),
+  );
+  await cli('cancel', '--id', following, ...applyNext);
   await refuses(
     cli(
       'prepare',
@@ -528,7 +621,7 @@ async function operator() {
       'general_season.cancel',
     ],
   );
-  pass('operator CLI: read-only plan, confirmation, actor and audit');
+  pass('operator CLI: plan, confirmation, actor, audit, several seasons ahead');
   return apply.slice(0, 3);
 }
 
@@ -591,77 +684,61 @@ async function main() {
   await inactive(quiet);
   const applyBase = await operator();
 
-  // ---- Members of season 1, back-dated around its start and end.
+  // ---- Members of season 1. Season times: starts T0, entries at E1, ends T1.
   const T0 = ago(120);
+  const E1 = ago(100);
   const T1 = ago(60);
   const coin = await crypto();
+  const marketNow = async () => {
+    await quoted(coin, '100', new Date());
+    await usdKrw('1400', new Date());
+  };
   await usdKrw('1400', ago(121));
   await quoted(coin, '100', ago(120, -2_000));
-  const earlier = await member(); // +5M before the season: not its result.
-  await move(earlier, 5_000_000, ago(150));
-  const winner = await member();
-  await move(winner, 2_000_000, ago(90));
-  const loser = await member();
-  await move(loser, -1_000_000, ago(90));
-  const holder = await member(); // Never opens the app; holds 10 coins.
+  const [winner, loser, edge, suspended, absent, restart, racer] =
+    await Promise.all(Array.from({ length: 7 }, () => member()));
+  const earlier = await member(); // +5M after the start, before its entry.
+  await move(earlier, 5_000_000, ago(110));
+  const holder = await member(); // Holds 10 coins, bought before the season.
   await move(holder, -1_400_000, ago(150));
   await move(holder, 1_000, ago(150), 'crypto_spot', 'USD');
   await fill(holder, coin, 'buy', 10, 100, ago(149));
-  const chooser = await member(); // Resets into season 2.
+  const chooser = await member(); // Carries over, then resets into season 2.
   await move(chooser, 3_000_000, ago(150));
-  await move(chooser, 1_300_000, ago(90));
-  const edge = await member(); // +1M one ms before the end, +9M exactly at it.
-  await move(edge, 1_000_000, ago(60, -1));
-  await move(edge, 9_000_000, T1);
-  const broke = await member(); // Nothing left when the season starts.
+  await move(restart, 3_000_000, ago(150)); // Resets into season 1.
+  const broke = await member(); // Nothing left.
   await move(broke, -10_000_000, ago(150));
-  const suspended = await member();
-  await move(suspended, 7_000_000, ago(90));
 
-  // ---- Upcoming, with the choice open before the FIRST season too.
+  // ---- Upcoming: its name and dates, and nothing to choose.
   await season('it_s1', ago(-60), ago(-120));
   let view = await current(chooser);
   assert.deepEqual(
-    [view.state, view.next!.choiceOpen, view.next!.choice, view.me, view.reset],
-    ['upcoming', false, 'carry_over', null, null],
+    [view.state, Object.keys(view.next!), view.next!.season.id],
+    ['upcoming', ['season'], 'it_s1'],
   );
+  assert.deepEqual([view.me, view.entry, view.reset], [null, null, null]);
   await refuses(
-    seasons.putChoice(chooser.userId, 'it_s1', { choice: 'reset' }),
+    Promise.resolve().then(() => seasons.refuseChoice(chooser.userId)),
     'GENERAL_SEASON_CHOICE_CLOSED',
   );
-  await db.generalSeason.update({
-    where: { id: 'it_s1' },
-    data: { choiceOpensAt: ago(1) },
-  });
-  view = await current(chooser);
-  assert.deepEqual(
-    [view.next!.choiceOpen, view.next!.choice, view.next!.chosenAt],
-    [true, 'carry_over', null],
-  );
-  await seasons.putChoice(chooser.userId, 'it_s1', { choice: 'reset' });
-  assert.equal((await current(chooser)).next!.choice, 'reset');
-  await seasons.putChoice(chooser.userId, 'it_s1', { choice: 'carry_over' });
-  assert.equal((await current(chooser)).next!.choice, 'carry_over');
-  assert.equal((await current(quiet)).next!.choice, 'carry_over');
   await refuses(
-    seasons.putChoice(chooser.userId, 'it_s1', { choice: 'other' }),
-    'GENERAL_SEASON_INVALID_REQUEST',
+    enter(chooser, 'it_s1', 'reset'),
+    'GENERAL_SEASON_ENTRY_UNAVAILABLE',
   );
-  await refuses(
-    seasons.putChoice(chooser.userId, 'nowhere', { choice: 'reset' }),
-    'GENERAL_SEASON_NOT_FOUND',
-  );
+  await oldChoice('it_s1', chooser);
+  await oldChoice('it_s1', absent);
+  await mayTrade(chooser);
   assert.equal(
     (await ads.getEligibility(quiet.userId, quiet.accountId)).data.eligible,
     true,
     'the ad top-up stays until the season is close',
   );
-  pass('the choice is stored, changeable and only open in its period');
+  pass('before the start there is nothing to choose and nothing is closed');
 
   // ---- Season 1 starts (its dates move into the past, as time would).
   await db.generalSeason.update({
     where: { id: 'it_s1' },
-    data: { startAt: T0, endAt: ago(-60), choiceOpensAt: T0 },
+    data: { startAt: T0, endAt: ago(-60) },
   });
   const passes = await Promise.all([cycle.run(), cycle.run()]);
   assert.equal(
@@ -670,42 +747,131 @@ async function main() {
     'two passes at once start a season once',
   );
   const joiner = await member(ago(80)); // Opens during the season.
-  await move(joiner, 500_000, ago(70));
+  await mayTrade(joiner); // Even before the worker wrote its entry.
   await cycle.run();
-  const baselineOf = async (who: Member) => {
-    const entry = await entryOf('it_s1', who);
-    return [entry.baselineReason, entry.baselineKrw!.toFixed(0)];
-  };
-  assert.deepEqual(await baselineOf(quiet), ['season_start', '10000000']);
-  assert.deepEqual(await baselineOf(earlier), ['season_start', '15000000']);
-  assert.deepEqual(await baselineOf(winner), ['season_start', '10000000']);
-  assert.deepEqual(await baselineOf(holder), ['season_start', '10000000']);
-  assert.deepEqual(await baselineOf(chooser), ['season_start', '13000000']);
-  assert.deepEqual(await baselineOf(broke), ['season_start', '0']);
-  assert.deepEqual(await baselineOf(joiner), ['account_opened', '10000000']);
-  assert.equal(
-    await db.generalSeasonEntry.count({ where: { generalSeasonId: 'it_s1' } }),
-    await db.tradingAccount.count({ where: { mode: 'general' } }),
-    'every general account takes part, once',
+  assert.equal(await entryCount('it_s1'), 1, 'only the new account is in');
+  const joined = await entryOf('it_s1', joiner);
+  assert.deepEqual(
+    [joined.baselineReason, joined.baselineKrw!.toFixed(0)],
+    ['account_opened', '10000000'],
+  );
+  await refuses(
+    enter(joiner, 'it_s1', 'reset'),
+    'GENERAL_SEASON_ALREADY_ENTERED',
   );
   assert.equal(
     await db.generalAccountReset.count(),
     0,
-    'the changed choice (carry over) reset nothing',
+    'an old choice row resets nobody',
   );
+  // Reading is not entering, however often and wherever it happens.
+  for (let read = 0; read < 2; read += 1) {
+    view = await current(quiet);
+    await seasons.getRanking(quiet.userId, { anchor: 'me' });
+    await portfolio.getPortfolio(quiet.userId, quiet.accountId);
+  }
+  assert.equal(await entryCount('it_s1', quiet), 0);
+  assert.deepEqual(
+    [view.state, view.me!.state, view.me!.reason, view.previous, view.entry],
+    [
+      'active',
+      'entry_required',
+      'ENTRY_REQUIRED',
+      null,
+      {
+        resetAvailable: true,
+        resetReason: null,
+        targetKrwBalance: '10000000.00000000',
+      },
+    ],
+  );
+  assert.deepEqual(
+    [view.reset!.reason, view.reset!.used, view.me!.baselineKrw],
+    ['ENTRY_REQUIRED', 0, null],
+  );
+  view = await current(joiner);
+  assert.deepEqual([view.me!.state, view.entry], ['ranked', null]);
+  for (const who of [quiet, absent, broke])
+    await refuses(mayTrade(who), 'GENERAL_SEASON_ENTRY_REQUIRED');
   await refuses(
-    seasons.putChoice(quiet.userId, 'it_s1', { choice: 'reset' }),
-    'GENERAL_SEASON_CHOICE_CLOSED',
+    resets.reset(quiet.userId, quiet.accountId, {
+      seasonId: 'it_s1',
+      idempotencyKey: randomUUID(),
+    }),
+    'GENERAL_SEASON_RESET_UNAVAILABLE',
   );
-  pass('the start takes in every account at its total as of T, once');
+  pass('the start enters nobody but new accounts; everyone else has to choose');
 
-  // ---- Live ranking of season 1 only.
+  // ---- Entering: the baseline is the total at the member's confirmation.
+  await marketNow();
+  for (const who of [
+    winner,
+    loser,
+    edge,
+    suspended,
+    earlier,
+    holder,
+    chooser,
+    broke,
+  ])
+    await enterAt(who, 'it_s1', 'carry_over', E1);
+  await enterAt(restart, 'it_s1', 'reset', E1);
+  const baselineOf = async (who: Member, seasonId = 'it_s1') => {
+    const entry = await entryOf(seasonId, who);
+    return [entry.baselineReason, entry.baselineKrw!.toFixed(0)];
+  };
+  assert.deepEqual(await baselineOf(winner), ['carry_over', '10000000']);
+  assert.deepEqual(await baselineOf(earlier), ['carry_over', '15000000']);
+  assert.deepEqual(await baselineOf(holder), ['carry_over', '10000000']);
+  assert.deepEqual(await baselineOf(chooser), ['carry_over', '13000000']);
+  assert.deepEqual(await baselineOf(broke), ['carry_over', '0']);
+  assert.deepEqual(await baselineOf(restart), ['transition_reset', '10000000']);
+  await mayTrade(winner);
+  // Four devices at once, two of each choice: one entry, one answer.
+  const race = await Promise.allSettled(
+    (['reset', 'carry_over', 'reset', 'carry_over'] as const).map((choice) =>
+      enter(racer, 'it_s1', choice),
+    ),
+  );
+  const won = race.flatMap((attempt) =>
+    attempt.status === 'fulfilled' ? [attempt.value] : [],
+  );
+  assert.deepEqual(
+    [won.filter((answer) => !answer.duplicate).length, won.length],
+    [1, 2],
+  );
+  assert.equal(new Set(won.map((answer) => answer.choice)).size, 1);
+  assert.deepEqual(
+    race.flatMap((attempt) =>
+      attempt.status === 'rejected' ? [codeOf(attempt.reason)] : [],
+    ),
+    ['GENERAL_SEASON_ALREADY_ENTERED', 'GENERAL_SEASON_ALREADY_ENTERED'],
+  );
+  assert.equal(await entryCount('it_s1', racer), 1);
+  assert.equal(
+    await db.generalAccountReset.count({
+      where: { tradingAccountId: racer.accountId },
+    }),
+    won[0].choice === 'reset' ? 1 : 0,
+  );
+  pass(
+    'one confirmation per member and season sets the baseline at that moment',
+  );
+
+  // ---- In-season results.
+  await move(winner, 2_000_000, ago(90));
+  await move(loser, -1_000_000, ago(90));
+  await move(chooser, 1_300_000, ago(90));
+  await move(edge, 1_000_000, ago(60, -1)); // One ms before the end…
+  await move(edge, 9_000_000, T1); // …and exactly at it.
+  await move(suspended, 7_000_000, ago(90));
+  await move(absent, 30_000_000, ago(90)); // Never chose: not a participant.
+  await move(joiner, 500_000, ago(70));
   await db.tradingAccount.update({
     where: { id: suspended.accountId },
     data: { status: 'suspended' },
   });
-  await quoted(coin, '100', new Date());
-  await usdKrw('1400', new Date());
+  await marketNow();
   assert.equal((await ranking.refresh('it_s1'))!.unvalued, 0);
   const board = (await seasons.getRanking(winner.userId)).data;
   assert.equal(board.state, 'available');
@@ -723,12 +889,16 @@ async function main() {
   for (const [who, why] of [
     [broke, 'a zero baseline'],
     [suspended, 'a suspended account'],
+    [absent, 'a member who never chose'],
+    [quiet, 'a member who has not chosen yet'],
   ] as const)
     assert.equal(
       order.some(([userId]) => userId === who.userId),
       false,
       `${why} is not ranked`,
     );
+  // Eleven entries, less the zero baseline and the suspended account.
+  assert.deepEqual([await entryCount('it_s1'), order.length], [11, 9]);
   assert.deepEqual(
     board.rankings.map((row) => row.rank),
     board.rankings.map((_, index) => index + 1),
@@ -739,6 +909,12 @@ async function main() {
   assert.equal(
     mine.myRanking.state === 'available' && mine.myRanking.rank,
     order.length,
+  );
+  const outside = (await seasons.getRanking(absent.userId, { anchor: 'me' }))
+    .data;
+  assert.deepEqual(
+    [outside.state, outside.myRanking.state],
+    ['available', 'unavailable'],
   );
   const [low, high] = [quiet.userId, winner.userId].sort();
   await db.friendship.create({
@@ -762,12 +938,14 @@ async function main() {
       view.state,
       view.me!.state,
       view.me!.rank,
+      view.me!.participantCount,
       D(view.me!.returnRate!).toFixed(2),
       D(view.me!.pnlKrw!).toFixed(0),
       view.reset!.remaining,
+      view.entry,
       view.adFundingClosed,
     ],
-    ['active', 'ranked', 2, '20.00', '2000000', 1, true],
+    ['active', 'ranked', 2, 9, '20.00', '2000000', 1, null, true],
   );
   view = await current(broke);
   assert.deepEqual(
@@ -780,13 +958,23 @@ async function main() {
     [summary.state, summary.season?.rank, summary.portfolio],
     ['available', 2, null],
   );
-  // The personal return of the pre-season gain is still there, 0% in season.
+  // The gain before the entry stays in the personal return, 0% in season.
   const personal = (
     await portfolio.getPortfolio(earlier.userId, earlier.accountId)
   ).data.summary!;
   assert.equal(D(personal.returnRate).toFixed(2), '50.00');
   assert.equal(D((await current(earlier)).me!.returnRate!).toFixed(2), '0.00');
-  pass('live ranking: season returns only, tiers, friends, own row, no mixing');
+  assert.equal((await entryOf('it_s1', holder)).totalFillCount, 0);
+  // A late choice joins the ranking at the next tick, not the next refresh.
+  await enterAt(quiet, 'it_s1', 'carry_over', ago(70));
+  assert.equal((await current(quiet)).me!.state, 'preparing');
+  await cycle.run();
+  view = await current(quiet);
+  assert.deepEqual(
+    [view.me!.state, D(view.me!.returnRate!).toFixed(2)],
+    ['ranked', '0.00'],
+  );
+  pass('live ranking: participants only, season returns only, tiers, friends');
 
   // ---- The ad top-up and the ad reset are closed, also to old requests.
   const closed = await ads.getEligibility(quiet.userId, quiet.accountId);
@@ -834,28 +1022,45 @@ async function main() {
   await usdKrw('1300', ago(60, -1_000));
   await usdKrw('2000', ago(59));
   await move(winner, 50_000_000, ago(50));
-  // The reset above happened now; the season's end is moved behind it, so
-  // this account's own history says "after": put its reset inside season 1.
-  await backdateReset(broke, ago(75));
+  // What happened just now is put inside season 1, where it belongs.
+  await backdateReset(broke, 'it_s1', ago(75));
+  if (won[0].choice === 'reset') await backdateReset(racer, 'it_s1', ago(75));
   await db.generalSeason.update({
     where: { id: 'it_s1' },
     data: { endAt: T1 },
   });
   await season('it_s2', T1, ago(-60));
-  await db.generalSeasonChoice.create({
-    data: {
-      generalSeasonId: 'it_s2',
-      tradingAccountId: chooser.accountId,
-      userId: chooser.userId,
-      choice: 'reset',
-      chosenAt: ago(70),
-    },
-  });
-  // Until then: settling, with no half-made numbers.
+  for (const who of [chooser, winner]) await oldChoice('it_s2', who);
+  // Until it is settled: a notice, no half-made numbers — and the new season
+  // can be entered.
   view = await current(winner);
   assert.deepEqual(
-    [view.state, view.me!.state, view.me!.reason, view.reset!.reason],
-    ['active', 'preparing', 'BASELINE_PENDING', 'TRANSITION_PENDING'],
+    [
+      view.state,
+      view.season!.id,
+      view.me!.state,
+      view.previous,
+      view.entry,
+      view.latestSettled,
+    ],
+    [
+      'active',
+      'it_s2',
+      'entry_required',
+      { season: view.previous!.season, state: 'settling', result: null },
+      {
+        resetAvailable: false,
+        resetReason: 'PREVIOUS_SEASON_PENDING',
+        targetKrwBalance: '10000000.00000000',
+      },
+      null,
+    ],
+  );
+  assert.equal(view.previous!.season.id, 'it_s1');
+  view = await current(absent);
+  assert.deepEqual(
+    [view.me!.state, view.previous!.state, view.entry!.resetAvailable],
+    ['entry_required', 'not_entered', true],
   );
   const settling = (
     await seasons.getRanking(winner.userId, { seasonId: 'it_s1' })
@@ -864,7 +1069,35 @@ async function main() {
     [settling.state, 'reason' in settling && settling.reason],
     ['unavailable', 'SEASON_SETTLING'],
   );
-  assert.deepEqual((await seasons.getResults(winner.userId)).data.results, []);
+  const resultsOf = async (who: Member) => {
+    const { data } = await seasons.getResults(who.userId);
+    return [
+      data.results.map((row) => row.season.id),
+      data.settling.map((row) => row.id),
+    ];
+  };
+  assert.deepEqual(await resultsOf(winner), [[], ['it_s1']]);
+  assert.deepEqual(await resultsOf(absent), [[], []]);
+
+  // Entering season 2 before season 1 is settled, by either choice.
+  const quoteNow = async () => {
+    await quoted(coin, '150', new Date());
+    await usdKrw('1300', new Date());
+  };
+  await quoteNow();
+  await enterAt(winner, 'it_s2', 'carry_over', ago(45));
+  await enterAt(chooser, 'it_s2', 'reset', ago(45));
+  assert.deepEqual(await baselineOf(winner, 'it_s2'), [
+    'carry_over',
+    '62000000',
+  ]);
+  const secured = await entryOf('it_s1', chooser);
+  assert.deepEqual(
+    [secured.closingTotalKrw!.toFixed(0), secured.finalRank],
+    ['14300000', null],
+    'the reset secured this member’s own closing total first',
+  );
+  assert.equal((await entryOf('it_s1', winner)).closingTotalKrw, null);
 
   // One account fails on the way; the others settle, the season waits.
   await db.$executeRawUnsafe(`
@@ -896,6 +1129,14 @@ async function main() {
     [recorded.status, recorded.errorCode],
     ['failed', 'GENERAL_SEASON_ACCOUNTS_WAITING'],
   );
+  // The member whose total cannot be secured keeps everything, and can
+  // still carry it into the new season.
+  await refuses(
+    enter(loser, 'it_s2', 'reset'),
+    'GENERAL_SEASON_ENTRY_UNAVAILABLE',
+  );
+  assert.equal(await entryCount('it_s2', loser), 0);
+  await enterAt(loser, 'it_s2', 'carry_over', ago(44));
   const kept = await entryOf('it_s1', winner);
   await db.$executeRawUnsafe(`DROP TRIGGER it_fault ON general_season_entries`);
   await db.$executeRawUnsafe(`DROP FUNCTION it_fault()`);
@@ -909,7 +1150,7 @@ async function main() {
     (await entryOf('it_s1', winner)).closingTotalKrw!.toFixed(8),
     kept.closingTotalKrw!.toFixed(8),
   );
-  pass('an interrupted settlement resumes where it stopped');
+  pass('an interrupted settlement resumes; no one waits for it to enter');
 
   const finals = await db.generalSeasonEntry.findMany({
     where: { generalSeasonId: 'it_s1', finalRank: { not: null } },
@@ -949,6 +1190,19 @@ async function main() {
     '5.00',
     true,
   ]);
+  // Reset into season 2 before the settlement: season 1 keeps its result.
+  assert.deepEqual(await resultOf(chooser), [
+    '14300000',
+    '1300000',
+    '10.00',
+    true,
+  ]);
+  assert.deepEqual(await resultOf(loser), [
+    '9000000',
+    '-1000000',
+    '-10.00',
+    true,
+  ]);
   assert.deepEqual(await resultOf(earlier), ['15000000', '0', '0.00', true]);
   assert.deepEqual(await resultOf(broke), ['10000000', '0', '0.00', true]);
   assert.deepEqual(await resultOf(suspended), [
@@ -957,16 +1211,16 @@ async function main() {
     '70.00',
     false,
   ]);
+  assert.equal(await entryCount('it_s1', absent), 0, 'no invented 0% result');
   assert.equal(finals[0].userId, winner.userId);
   assert.deepEqual(
     finals.map((entry) => entry.finalRank),
     finals.map((_, index) => index + 1),
   );
-  assert.equal(
-    (await db.generalSeason.findUniqueOrThrow({ where: { id: 'it_s1' } }))
-      .rankedCount,
-    finals.length,
-  );
+  const settledRow = await db.generalSeason.findUniqueOrThrow({
+    where: { id: 'it_s1' },
+  });
+  assert.equal(settledRow.rankedCount, finals.length);
   const results = (await seasons.getResults(winner.userId)).data.results;
   assert.deepEqual(
     results.map((row) => [
@@ -998,26 +1252,43 @@ async function main() {
     [past.rankType, past.rankings.length, past.rankings[0].finalTier],
     ['final', finals.length, 'master'],
   );
-  pass('final results use only what happened before the end');
-
-  // ---- Season 2 began at the same instant with the same totals.
-  for (const who of [quiet, winner, loser, holder, edge, joiner, earlier])
-    assert.equal(
-      (await entryOf('it_s2', who)).baselineKrw!.toFixed(8),
-      (await entryOf('it_s1', who)).closingTotalKrw!.toFixed(8),
-      'the closing total is the next baseline',
-    );
-  const fresh = await entryOf('it_s2', chooser);
+  // The running season's id and state are what they were; what tells a
+  // client that a past season was settled is this.
+  view = await current(holder);
   assert.deepEqual(
-    [fresh.baselineReason, fresh.baselineKrw!.toFixed(0)],
-    ['transition_reset', '10000000'],
+    [view.state, view.season!.id, view.latestSettled, view.previous!.state],
+    [
+      'active',
+      'it_s2',
+      { seasonId: 'it_s1', settledAt: settledRow.settledAt!.toISOString() },
+      'settled',
+    ],
   );
-  assert.deepEqual(await resultOf(chooser), [
-    '14300000',
-    '1300000',
-    '10.00',
-    true,
+  assert.deepEqual(
+    view.previous!.result,
+    (await seasons.getResults(holder.userId)).data.results[0],
+  );
+  assert.equal((await current(absent)).previous!.state, 'not_entered');
+  pass('final results use only what happened between the entry and the end');
+
+  // ---- Season 2: only those who chose are in, from their own moment.
+  await quoteNow();
+  for (const who of [quiet, holder, broke, absent])
+    await enterAt(who, 'it_s2', 'carry_over', ago(40));
+  assert.deepEqual(await baselineOf(holder, 'it_s2'), [
+    'carry_over',
+    '10550000',
   ]);
+  // What season 1 never saw is not a result of season 2 either.
+  assert.deepEqual(await baselineOf(absent, 'it_s2'), [
+    'carry_over',
+    '40000000',
+  ]);
+  assert.deepEqual(await baselineOf(chooser, 'it_s2'), [
+    'transition_reset',
+    '10000000',
+  ]);
+  assert.equal(await entryCount('it_s2', edge), 0);
   const freshView = (
     await portfolio.getPortfolio(chooser.userId, chooser.accountId)
   ).data.summary!;
@@ -1029,45 +1300,53 @@ async function main() {
     ],
     ['10000000', '10000000', '0.00'],
   );
-  assert.equal(
-    (await current(broke)).reset!.remaining,
-    1,
-    'a new season brings a new free reset',
-  );
+  for (const who of [broke, chooser])
+    assert.equal(
+      (await current(who)).reset!.remaining,
+      1,
+      'a new season brings a new free reset; the entry reset spent none',
+    );
+  await cycle.run();
   const live = (await seasons.getRanking(quiet.userId)).data;
   assert.equal(live.season!.id, 'it_s2');
-  assert.equal(live.rankings[0].userId, winner.userId);
-  pass(
-    'the next season starts from the closing totals; the reset choice from 10M',
+  assert.deepEqual(
+    (live.rankings as Array<{ returnRate: string }>).map((row) =>
+      D(row.returnRate).toFixed(2),
+    ),
+    Array.from({ length: 7 }, () => '0.00'),
+    'everyone starts at 0%',
   );
+  pass('the next season holds only its own participants, all from 0%');
 
   // ---- Nothing about a finished season ever changes again.
-  const frozen = JSON.stringify(
-    await db.generalSeasonEntry.findMany({
-      where: { generalSeasonId: 'it_s1' },
-      orderBy: { id: 'asc' },
-    }),
-  );
+  const frozenRows = () =>
+    db.generalSeasonEntry
+      .findMany({
+        where: { generalSeasonId: 'it_s1' },
+        orderBy: { id: 'asc' },
+      })
+      .then((rows) => JSON.stringify(rows));
+  const frozen = await frozenRows();
   await move(quiet, 123_456, ago(100)); // A late, back-dated ledger row.
   await cycle.run();
   await worker().tick();
   await ranking.refresh('it_s1');
   assert.equal(await ranking.finalize('it_s1'), null);
+  await refuses(
+    enter(edge, 'it_s1', 'reset'),
+    'GENERAL_SEASON_ALREADY_ENTERED',
+  );
+  await refuses(
+    enter(absent, 'it_s1', 'carry_over'),
+    'GENERAL_SEASON_ENTRY_UNAVAILABLE',
+  );
   await assert.rejects(
     db.generalSeasonEntry.updateMany({
       where: { generalSeasonId: 'it_s1' },
       data: { finalRank: 1 },
     }),
   );
-  assert.equal(
-    JSON.stringify(
-      await db.generalSeasonEntry.findMany({
-        where: { generalSeasonId: 'it_s1' },
-        orderBy: { id: 'asc' },
-      }),
-    ),
-    frozen,
-  );
+  assert.equal((await frozenRows()) === frozen, true);
   pass('a settled season is immutable, in the code and in the database');
 
   // ---- Season 2 ends with no next season: it settles, nothing opens.
@@ -1082,6 +1361,23 @@ async function main() {
   const T2 = ago(20);
   await usdKrw('1300', ago(20, -1_000));
   await quoted(coin, '150', ago(20, -1_000));
+  const s2Apply = [
+    ...applyBase,
+    '--confirm',
+    `${target.hostname}:${target.port}/${target.pathname.slice(1)}/it_s2`,
+  ];
+  const exclude = (who: Member) =>
+    cli(
+      'exclude-entry',
+      '--id',
+      'it_s2',
+      '--account',
+      who.accountId,
+      '--reason',
+      '가격 증거 없음',
+      ...s2Apply,
+    );
+  await refuses(exclude(quiet), /종료되고 정산 전인/);
   await db.generalSeason.update({
     where: { id: 'it_s2' },
     data: { endAt: T2 },
@@ -1090,6 +1386,8 @@ async function main() {
     [(await current(quiet)).state, (await current(quiet)).me!.reason],
     ['settling', 'SEASON_SETTLING'],
   );
+  assert.deepEqual(await resultsOf(quiet), [['it_s1'], ['it_s2']]);
+  await mayTrade(edge); // No season runs: nobody has to choose anything.
   let result = await cycle.run();
   assert.deepEqual(result.settledSeasons, []);
   assert.deepEqual(
@@ -1103,52 +1401,31 @@ async function main() {
   );
   const status = await readGeneralSeasonStatus(db, new Date());
   assert.equal(status.waitingAccounts, 2);
-  const s2Apply = [
-    ...applyBase,
-    '--confirm',
-    `${target.hostname}:${target.port}/${target.pathname.slice(1)}/it_s2`,
-  ];
-  await refuses(
+  await refuses(exclude(quiet), /기다리고 있지 않습니다/);
+  const pin = (id: string, boundary: Date, ref: string) =>
     cli(
-      'exclude-entry',
+      'pin-price',
       '--id',
-      'it_s2',
-      '--account',
-      quiet.accountId,
-      '--reason',
-      'x',
-      ...s2Apply,
-    ),
-    /기다리고 있지 않습니다/,
-  );
-  await cli(
-    'pin-price',
-    '--id',
-    'it_s2',
-    '--boundary-at',
-    T2.toISOString(),
-    '--kind',
-    'asset',
-    '--ref',
-    lost,
-    '--price',
-    '12.5',
-    '--effective-at',
-    ago(21).toISOString(),
-    '--source',
-    '거래소 종가 확인',
-    ...s2Apply,
-  );
-  await cli(
-    'exclude-entry',
-    '--id',
-    'it_s2',
-    '--account',
-    hopeless.accountId,
-    '--reason',
-    '가격 증거 없음',
-    ...s2Apply,
-  );
+      id,
+      '--boundary-at',
+      boundary.toISOString(),
+      '--kind',
+      'asset',
+      '--ref',
+      ref,
+      '--price',
+      '12.5',
+      '--effective-at',
+      new Date(boundary.getTime() - MINUTE).toISOString(),
+      '--source',
+      '거래소 종가 확인',
+      ...applyBase,
+      '--confirm',
+      `${target.hostname}:${target.port}/${target.pathname.slice(1)}/${id}`,
+    );
+  await refuses(pin('it_s2', T0, lost), /종료 시각이 아닙니다/);
+  await pin('it_s2', T2, lost);
+  await exclude(hopeless);
   result = await cycle.run();
   assert.deepEqual(result.settledSeasons, ['it_s2']);
   // (1000 − 100 + 10 × 12.5) × 1300 + 10,000,000
@@ -1164,57 +1441,87 @@ async function main() {
   assert.equal(await cycle.hasWork(), false);
   view = await current(quiet);
   assert.deepEqual(
-    [view.state, view.season, view.reset, view.adFundingClosed],
-    ['inactive', null, null, true],
+    [
+      view.state,
+      view.season,
+      view.entry,
+      view.reset,
+      view.previous,
+      view.latestSettled!.seasonId,
+      view.adFundingClosed,
+    ],
+    ['inactive', null, null, null, null, 'it_s2', true],
   );
-  assert.equal(
-    (await seasons.getResults(winner.userId)).data.results.length,
-    2,
-  );
+  assert.deepEqual(await resultsOf(winner), [['it_s2', 'it_s1'], []]);
+  assert.deepEqual(await resultsOf(edge), [['it_s1'], []]);
   pass('no next season: the last one settles and nothing opens by itself');
 
-  // ---- A worker that missed whole seasons settles them all, in order.
+  // ---- A worker that missed whole seasons: one waits for a price, the next
+  // had no participant at all, a third is running.
+  const unknown = await crypto();
+  const late = await member(ago(14, 30_000));
+  await move(late, 1_000, ago(14), 'crypto_spot', 'USD');
+  await fill(late, unknown, 'buy', 10, 10, ago(13));
   await usdKrw('1300', ago(12, -1_000));
-  await quoted(coin, '150', ago(12, -1_000));
-  await quoted(lost, '12.5', ago(12, -1_000));
-  await quoted(other, '10', ago(12, -1_000));
   await season('it_s3', ago(15), ago(12));
-  await season('it_s4', ago(12), ago(-60));
-  await db.generalSeasonChoice.createMany({
-    data: ['it_s3', 'it_s4'].map((generalSeasonId) => ({
-      generalSeasonId,
-      tradingAccountId: quiet.accountId,
-      userId: quiet.userId,
-      choice: 'reset' as const,
-      chosenAt: ago(16),
-    })),
-  });
-  // The prices of T3's start are those of a moment before it.
-  await usdKrw('1300', ago(15, -1_000));
-  await quoted(coin, '150', ago(15, -1_000));
-  await quoted(lost, '12.5', ago(15, -1_000));
-  await quoted(other, '10', ago(15, -1_000));
+  await season('it_s4', ago(12), ago(9));
+  await season('it_s5', ago(9), ago(-60));
+  for (const id of ['it_s3', 'it_s4', 'it_s5']) await oldChoice(id, quiet);
   result = await cycle.run();
   assert.deepEqual(
     [result.ended, result.started, result.settledSeasons],
-    [['it_s3'], ['it_s4'], ['it_s3']],
+    [['it_s3', 'it_s4'], ['it_s5'], ['it_s4']],
     JSON.stringify(result),
   );
-  assert.deepEqual(
-    (
-      await db.generalAccountReset.findMany({
-        where: { tradingAccountId: quiet.accountId },
-      })
-    ).map((row) => [row.source, row.generalSeasonId]),
-    [['season_transition', 'it_s4']],
-    'only the season that is running is reset into',
+  assert.equal(
+    (await db.generalSeason.findUniqueOrThrow({ where: { id: 'it_s4' } }))
+      .rankedCount,
+    0,
   );
-  assert.equal((await entryOf('it_s3', quiet)).baselineReason, 'season_start');
-  pass('missed seasons settle in order; no reset into a finished one');
+  view = await current(late);
+  assert.deepEqual(
+    [
+      view.latestSettled!.seasonId,
+      view.previous!.season.id,
+      view.previous!.state,
+      view.entry!.resetReason,
+    ],
+    ['it_s4', 'it_s4', 'not_entered', 'PREVIOUS_SEASON_PENDING'],
+  );
+  assert.deepEqual(await resultsOf(late), [[], ['it_s3']]);
+  await refuses(
+    enter(late, 'it_s5', 'reset'),
+    'GENERAL_SEASON_ENTRY_UNAVAILABLE',
+  );
+  await pin('it_s3', ago(12), unknown);
+  // Its owner does not wait for the worker.
+  await boundaries.closeAccountSeasons(late.accountId, new Date());
+  assert.equal((await current(late)).entry!.resetAvailable, true);
+  result = await cycle.run();
+  assert.deepEqual(result.settledSeasons, ['it_s3']);
+  view = await current(quiet);
+  assert.deepEqual(
+    [view.season!.id, view.latestSettled!.seasonId],
+    ['it_s5', 'it_s3'],
+    'an older season settled later is still noticed',
+  );
+  assert.deepEqual(await resultsOf(late), [['it_s3'], []]);
+  assert.equal(
+    (await entryOf('it_s3', late)).closingTotalKrw!.toFixed(0),
+    '11332500',
+  );
+  assert.equal(
+    await db.generalAccountReset.count({
+      where: { tradingAccountId: quiet.accountId },
+    }),
+    0,
+  );
+  assert.equal(await entryCount('it_s5'), 0);
+  pass('missed, empty and late seasons settle on their own; nobody is reset');
 
   // ---- Deleting a member removes their season rows and nobody else's.
   const others = await db.generalSeasonEntry.count({
-    where: { userId: { not: winner.userId } },
+    where: { userId: { not: chooser.userId } },
   });
   await db.friendship.deleteMany({});
   await db.$transaction((tx) =>
@@ -1228,30 +1535,32 @@ async function main() {
       },
     }),
   );
-  assert.equal(
-    await db.generalSeasonEntry.count({ where: { userId: chooser.userId } }),
-    0,
-  );
-  assert.equal(
-    await db.generalSeasonEntry.count({
-      where: { userId: { not: winner.userId } },
-    }),
-    others - 4,
+  assert.deepEqual(
+    [
+      await db.generalSeasonEntry.count({ where: { userId: chooser.userId } }),
+      await db.generalSeasonChoice.count({ where: { userId: chooser.userId } }),
+      await db.generalSeasonEntry.count(),
+    ],
+    [0, 0, others],
   );
   pass('account deletion removes the member’s season rows');
 
   // ---- Season mode never noticed.
   assert.equal(await seasonModeState(specialAccount.id), specialBefore);
-  pass('season mode is byte-identical after five general-season transitions');
+  await assertGeneralSeasonEntered(db, {
+    id: specialAccount.id,
+    mode: 'season',
+  });
+  pass('season mode is byte-identical after five general seasons');
 
   await development();
   console.log(`General season PostgreSQL PASS (${checks} checks)`);
 }
 
-/** Moves one reset and everything it wrote to a chosen instant. */
-async function backdateReset(who: Member, at: Date) {
+/** Moves one season's reset and everything it wrote to a chosen instant. */
+async function backdateReset(who: Member, seasonId: string, at: Date) {
   const { id, resetAt } = await db.generalAccountReset.findFirstOrThrow({
-    where: { tradingAccountId: who.accountId },
+    where: { tradingAccountId: who.accountId, generalSeasonId: seasonId },
   });
   await db.generalAccountReset.update({ where: { id }, data: { resetAt: at } });
   await db.walletTransaction.updateMany({
@@ -1263,7 +1572,7 @@ async function backdateReset(who: Member, at: Date) {
     data: { capturedAt: at },
   });
   await db.generalSeasonEntry.updateMany({
-    where: { tradingAccountId: who.accountId },
+    where: { tradingAccountId: who.accountId, generalSeasonId: seasonId },
     data: { baselineAt: at, reachedReturnAt: at },
   });
 }
@@ -1281,10 +1590,10 @@ async function development() {
     }),
   );
   assertDevelopmentTarget(process.env.DATABASE_URL!, {});
-  const options = { minutes: 10, seasons: 3, lead: 2, choice: 1 };
-  await assert.rejects(createDevelopmentSeasons(db, options), /it_s4/);
+  const options = { minutes: 10, seasons: 3, lead: 2 };
+  await assert.rejects(createDevelopmentSeasons(db, options), /it_s5/);
   await db.generalSeason.update({
-    where: { id: 'it_s4' },
+    where: { id: 'it_s5' },
     data: { status: 'canceled', canceledAt: new Date() },
   });
   const rows = await createDevelopmentSeasons(db, options);

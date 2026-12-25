@@ -22,8 +22,7 @@ import {
  *
  *   pnpm ops:general-season -- status
  *   pnpm ops:general-season -- prepare --id <id> --name <이름> \
- *     --start-at 2027-01-02T00:00:00+09:00 --end-at 2027-04-01T00:00:00+09:00 \
- *     [--choice-opens-at <시각>]
+ *     --start-at 2027-01-02T00:00:00+09:00 --end-at 2027-04-01T00:00:00+09:00
  *   pnpm ops:general-season -- approve --id <id>
  *   pnpm ops:general-season -- reschedule --id <id> [--name …] [--start-at …] …
  *   pnpm ops:general-season -- cancel --id <id>
@@ -42,7 +41,6 @@ const VALUE_FLAGS = [
   'name',
   'start-at',
   'end-at',
-  'choice-opens-at',
   'boundary-at',
   'kind',
   'ref',
@@ -121,10 +119,6 @@ export function runGeneralSeasonAction(
           name: text('name'),
           startAt: instant('start-at'),
           endAt: instant('end-at'),
-          // Two weeks before the start unless the operator says otherwise.
-          choiceOpensAt:
-            optionalInstant('choice-opens-at') ??
-            new Date(instant('start-at').getTime() - 14 * 86_400_000),
         },
         now,
         apply,
@@ -139,7 +133,6 @@ export function runGeneralSeasonAction(
           name: values.get('name'),
           startAt: optionalInstant('start-at'),
           endAt: optionalInstant('end-at'),
-          choiceOpensAt: optionalInstant('choice-opens-at'),
         },
         now,
         apply,

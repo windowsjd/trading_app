@@ -2394,7 +2394,11 @@ enum GeneralSeasonStatus {
 }
 
 enum GeneralSeasonBaselineReason {
+  /// Before 2026-12-25 (5): the total at the season's start. Never written now.
   season_start
+  /// 자산 이어가기: the total when the member confirmed it.
+  carry_over
+  /// 자산 초기화 at entry.
   transition_reset
   account_opened
   season_reset
@@ -2422,8 +2426,8 @@ model GeneralSeason {
   /// [startAt, endAt): start inclusive, end exclusive, UTC.
   startAt           DateTime            @map("start_at")
   endAt             DateTime            @map("end_at")
-  /// Members choose 이어가기/초기화 for THIS season in [choiceOpensAt, startAt).
-  choiceOpensAt     DateTime            @map("choice_opens_at")
+  /// Retired choice period before the start. Never read or written now.
+  choiceOpensAt     DateTime?           @map("choice_opens_at")
   approvedAt        DateTime?           @map("approved_at")
   activatedAt       DateTime?           @map("activated_at")
   endedAt           DateTime?           @map("ended_at")
@@ -2497,7 +2501,9 @@ model GeneralSeasonEntry {
   @@map("general_season_entries")
 }
 
-/// The member's 이어가기/초기화 for one coming season. No row = carry over.
+/// Retired (2026-12-25 (5)): choices made before a season started. Rows stay
+/// until their member leaves; nothing reads or writes them, and none ever
+/// causes a reset. Participation is confirmed by a GeneralSeasonEntry.
 model GeneralSeasonChoice {
   generalSeasonId  String                        @map("general_season_id")
   tradingAccountId String                        @map("trading_account_id")

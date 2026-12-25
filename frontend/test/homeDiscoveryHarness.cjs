@@ -83,7 +83,6 @@ function setup(mode = 'season', count = 7, screen = 'home', options = {}) {
     './GeneralRewardSheet': { __esModule: true, default: 'GeneralRewardSheet', HomeRewardButton: 'HomeRewardButton' },
     // The general season's sheets likewise; `h.generalSeason` (options.generalSeason) is the server's answer.
     './SeasonResetSheet': { __esModule: true, default: 'SeasonResetSheet', HomeResetButton: 'HomeResetButton' },
-    './SeasonChoiceSheet': { __esModule: true, default: 'SeasonChoiceSheet' },
     ...(options.generalSeason ? { '../../features/generalSeason/api': { getGeneralSeasonCurrent: async () => {
       await read('generalSeason');
       if (h.generalSeason instanceof Error) throw h.generalSeason;

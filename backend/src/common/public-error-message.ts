@@ -232,8 +232,9 @@ const PUBLIC_MESSAGES = new Set<string>([
   'The account reset is temporarily unavailable. Try again shortly.',
   // General seasons (2026-12-25, docs/general-season-contract.md).
   'Ad rewards of general accounts ended with the first season.',
-  'General season not found.',
-  'A general-mode account is required.',
+  'Choose how to start this season before trading.',
+  'The season entry is not available now.',
+  'This account already entered the season.',
   'The season transition choice is not open.',
   'The season reset is not available now.',
   'The free reset of this season was already used.',

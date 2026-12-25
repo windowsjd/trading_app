@@ -5,9 +5,9 @@ import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 
 const require = createRequire(import.meta.url);
 const { setup, account, flush, act } = require('../../../test/homeDiscoveryHarness.cjs');
-const { active, upcoming, nextSeason, INACTIVE, PREPARING, RANKED, RESET, SEASON_1 } = require('../../../test/generalSeasonHarness.cjs');
+const { active, entryRequired, upcoming, nextSeason, INACTIVE, PREPARING, RANKED, RESET, SEASON_1, SEASON_2 } = require('../../../test/generalSeasonHarness.cjs');
 
-/** Home of a general account around its season: the row, the tier, 보상 → 초기화, and the choice. */
+/** Home of a general account around its season: the row, the tier, 보상 → 초기화, and the first entry. */
 const strings = (node: any): string[] =>
   node.children.flatMap((child: any) => (typeof child === 'string' ? [child] : strings(child)));
 async function home(t: TestContext, generalSeason: unknown, mode = 'general') {
@@ -34,7 +34,8 @@ describe('general home without a season', () => {
     assert.deepEqual([h.header().mode, h.header().action], ['general', 'reward']);
     for (const id of ['home-general-season', 'home-tier-name']) assert.equal(h.has(id), false, id);
     assert.equal(h.sheet('GeneralRewardSheet') !== undefined, true);
-    assert.equal(h.sheet('SeasonResetSheet') === undefined && h.sheet('SeasonChoiceSheet') === undefined, true);
+    assert.equal(h.sheet('SeasonResetSheet') === undefined, true);
+    assert.equal(h.navigation.length, 0);
     assert.equal(h.count('ranking'), 0);
   });
 
@@ -131,33 +132,91 @@ describe('general home in a season', () => {
   });
 });
 
-describe('다음 시즌 시작 방법 on Home', () => {
-  it('nothing opens by itself; the row opens the sheet and shows a stored choice', async (t) => {
+describe('the next season on Home', () => {
+  it('is announced with its name and start, and offers nothing to choose', async (t) => {
     const h = await home(t, active({ next: nextSeason() }));
-    assert.equal(h.shown('SeasonChoiceSheet'), false);
-    assert.equal(h.text('home-general-season-choice'), '4월 1일 시작 · 선택하지 않으면 자산 이어가기');
-    await h.press('home-general-season-next');
-    assert.equal(h.shown('SeasonChoiceSheet'), true);
-    act(() => h.sheet('SeasonChoiceSheet').props.onClose()); await flush();
-    await h.answer(active({ next: nextSeason({ choice: 'reset', chosenAt: '2027-03-20T00:00:00.000Z' }) }));
-    assert.equal(h.text('home-general-season-choice'), '4월 1일 시작 · 자산 초기화');
-    assert.match(h.text('home-general-season-next'), /변경/u);
-  });
-
-  it('before the first season its members can choose too; a season whose choice is not open yet is only announced', async (t) => {
-    const h = await home(t, upcoming());
-    assert.match(h.text('home-general-season-next'), /2027 시즌 1 시작 방법1월 2일 시작/u);
-    await h.press('home-general-season-next');
-    assert.equal(h.shown('SeasonChoiceSheet'), true);
-    // The period closes while the sheet is open: the sheet leaves with it.
-    await h.answer(upcoming({ next: nextSeason({ season: { ...SEASON_1, status: 'upcoming' }, choiceOpen: false }) }));
-    assert.equal(h.sheet('SeasonChoiceSheet') === undefined, true);
-    assert.equal(h.text('home-general-season-next'), '2027 시즌 11월 2일 시작');
+    assert.match(h.text('home-general-season-next'), /^2027 시즌 2\d+월 \d+일 \d\d:\d\d 시작$/u);
     assert.equal(h.node('home-general-season-next').props.onPress === undefined, true);
+    const first = await home(t, upcoming());
+    assert.equal(first.text('home-general-season-next'), '2027 시즌 11월 2일 시작');
+    assert.equal(first.node('home-general-season-next').props.onPress === undefined, true);
+    for (const shown of [h, first]) assert.doesNotMatch(shown.text('home-general-season'), /이어가기|초기화|선택|변경/u);
+    // Announcing it opens nothing.
+    await settle();
+    assert.equal(first.navigation.length, 0);
   });
 
-  it('during a season, the next one stays off Home until its choice opens', async (t) => {
-    const h = await home(t, active({ me: RANKED, next: nextSeason({ choiceOpen: false }) }));
+  it('stays off Home while it is far away', async (t) => {
+    const h = await home(t, active({ me: RANKED, next: { season: { ...SEASON_2, startAt: '2099-01-01T00:00:00.000Z', endAt: '2099-04-01T00:00:00.000Z' } } }));
     assert.equal(h.has('home-general-season-next'), false);
+  });
+});
+
+/** Longer than the pause before 새 시즌 참여 opens by itself. */
+const settle = async () => { await act(async () => { await new Promise((done) => setTimeout(done, 420)); }); await flush(); };
+const ENTRY = JSON.stringify(['GeneralSeasonEntry']);
+const opened = (h: any) => h.navigation.filter((call: unknown) => JSON.stringify(call) === ENTRY).length;
+
+describe('새 시즌 참여 from Home', () => {
+  it('opens by itself once, is not decided by seeing it, and the season row opens it again', async (t) => {
+    const h = await home(t, entryRequired());
+    await settle();
+    assert.equal(opened(h), 1);
+    // Left without a choice: Home is usable, says so, and does not open it over and over.
+    await h.setFocused(false); await h.setFocused(true); await settle();
+    assert.equal(opened(h), 1);
+    assert.equal(h.text('home-general-season-note'), '참여 방법을 선택하면 순위에 포함돼요.');
+    assert.equal(h.has('home-general-season-rank'), false);
+    assert.match(h.label('home-general-season-current'), /참여 방법 선택하기$/u);
+    await h.press('home-general-season-current');
+    assert.equal(opened(h), 2);
+    assert.equal(h.requests.some((request: any) => /entry/u.test(request.section ?? '')), false);
+  });
+
+  it('is offered again each time general mode is entered, and never in another mode', async (t) => {
+    const h = await home(t, entryRequired());
+    await settle();
+    await h.switch(account('season')); await settle();
+    assert.equal(opened(h), 1);
+    await h.switch(account('general')); await settle();
+    assert.equal(opened(h), 2);
+    for (const mode of ['season', 'beginner']) {
+      const other = await home(t, entryRequired(), mode);
+      await settle();
+      assert.equal(opened(other), 0, mode);
+    }
+  });
+
+  it('a season that starts while Home is open offers it; one already entered never does', async (t) => {
+    const h = await home(t, upcoming());
+    await settle();
+    assert.equal(opened(h), 0);
+    await h.answer(entryRequired()); await settle();
+    assert.equal(opened(h), 1);
+    const entered = await home(t, active());
+    await settle();
+    assert.equal(opened(entered), 0);
+    // The next season, straight after, is a new choice.
+    await entered.answer(entryRequired({ season: { ...SEASON_2, status: 'active' } })); await settle();
+    assert.equal(opened(entered), 1);
+  });
+
+  it('waits while another screen is in front or a sheet is open on Home', async (t) => {
+    const h = await home(t, upcoming());
+    act(() => h.header().onReward()); await flush();
+    await h.answer(entryRequired()); await settle();
+    assert.equal(opened(h), 0);
+    act(() => h.sheet('GeneralRewardSheet').props.onClose()); await flush();
+    await h.setFocused(false); await settle();
+    assert.equal(opened(h), 0);
+    await h.setFocused(true); await settle();
+    assert.equal(opened(h), 1);
+  });
+
+  it('초기화 stays in the header; its sheet says the entry comes first', async (t) => {
+    const h = await home(t, entryRequired());
+    assert.equal(h.header().action, 'reset');
+    act(() => h.header().onReward()); await flush();
+    assert.equal(h.sheet('SeasonResetSheet').props.current.reset.reason, 'ENTRY_REQUIRED');
   });
 });

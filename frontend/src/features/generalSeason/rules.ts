@@ -36,10 +36,18 @@ export function generalHomeAction(read: {
   return read.current.reset ? 'reset' : null;
 }
 
-/** The next season's row on Home: while its choice is open, or when no season runs before it. */
-export function visibleNextSeason(current: GeneralSeasonCurrentDto | null | undefined): GeneralSeasonNextDto | null {
+const DAY = 86_400_000;
+const NEXT_SEASON_NOTICE_MS = 14 * DAY;
+/** The next season's row on Home: from 14 days before it starts, or as soon as no season runs before it. */
+export function visibleNextSeason(current: GeneralSeasonCurrentDto | null | undefined, now: number): GeneralSeasonNextDto | null {
   const next = current?.next ?? null;
-  return next && (next.choiceOpen || current?.state === 'upcoming') ? next : null;
+  if (!next) return null;
+  return current?.state === 'upcoming' || Date.parse(next.season.startAt) - now <= NEXT_SEASON_NOTICE_MS ? next : null;
+}
+
+/** A season runs and this member has not chosen how to start it: no rank, and no new trade until then. */
+export function isSeasonEntryRequired(current: GeneralSeasonCurrentDto | null | undefined): boolean {
+  return current?.state === 'active' && current.me?.state === 'entry_required';
 }
 
 /** The season's rate is named apart from the account's own 수익률 everywhere. */
@@ -49,6 +57,17 @@ export const CHOICE_LABEL: Record<GeneralSeasonChoice, string> = {
   carry_over: '자산 이어가기',
   reset: '자산 초기화',
 };
+/** What each choice does, and what holds for both. */
+export const CHOICE_EFFECT: Record<GeneralSeasonChoice, string> = {
+  carry_over: '현재 보유한 종목과 자산을 그대로 유지해요.',
+  reset: '보유자산과 주문을 정리하고 1,000만 원으로 새롭게 시작해요.',
+};
+export const ENTRY_COMMON = [
+  '어떤 방법을 선택해도 시즌 수익률은 0%에서 시작해요.',
+  '시즌 중 무료 초기화 횟수는 차감되지 않아요.',
+];
+/** The one line every trading surface shows until the member has entered. */
+export const ENTRY_REQUIRED_TEXT = '새 시즌 참여 방법을 선택하면 거래할 수 있어요.';
 
 /** `4월 1일`, with the Korea time only when a season does not start at midnight. */
 export function seasonStartText(startAt: string): string {
@@ -58,14 +77,8 @@ export function seasonStartText(startAt: string): string {
   return match[3] === '00:00' ? day : `${day} ${match[3]}`;
 }
 
-/** The next season's row: when it starts and what this member's account does then. */
-export function nextSeasonLine(next: Pick<GeneralSeasonNextDto, 'season' | 'choiceOpen' | 'choiceOpensAt' | 'choice' | 'chosenAt'>): string {
-  const start = `${seasonStartText(next.season.startAt)} 시작`;
-  if (!next.choiceOpen) return start;
-  return next.chosenAt ? `${start} · ${CHOICE_LABEL[next.choice]}` : `${start} · 선택하지 않으면 자산 이어가기`;
-}
-
 const UNRANKED_TEXT: Record<string, string> = {
+  ENTRY_REQUIRED: '참여 방법을 선택하면 순위에 포함돼요.',
   BASELINE_NOT_POSITIVE: '시작 자산이 0원 이하라 순위에서 빠졌어요.',
   TRADING_ACCOUNT_NOT_ACTIVE: '계정이 정지되어 순위에서 빠졌어요.',
   EXCLUDED: '시즌 자산을 확인하지 못해 순위에서 빠졌어요.',
@@ -87,7 +100,8 @@ export function resetBlockNote(reset: Pick<GeneralSeasonResetDto, 'available' | 
 const RESET_BLOCK_TEXT: Record<string, string> = {
   RESET_ALREADY_USED: '이번 시즌의 무료 초기화를 이미 사용했어요. 다음 시즌에 1회가 새로 생겨요.',
   TRADING_ACCOUNT_NOT_ACTIVE: '정지된 계정은 초기화할 수 없어요.',
-  TRANSITION_PENDING: '시즌 시작을 처리하고 있어요. 끝나면 초기화할 수 있어요.',
+  ENTRY_REQUIRED: '시즌 참여 방법을 먼저 선택해주세요. 참여한 뒤에 무료 초기화를 쓸 수 있어요.',
+  TRANSITION_PENDING: '지난 시즌 결과를 확인하고 있어요. 끝나면 초기화할 수 있어요.',
   SEASON_NOT_ACTIVE: '진행 중인 시즌이 없어 초기화할 수 없어요.',
 };
 
@@ -104,23 +118,54 @@ export function classifyResetFailure(failure: unknown): 'uncertain' | 'refused' 
 
 /** The refusal in words: the server's `details.reason` first, then the code's copy. */
 export function resetRefusalText(failure: unknown): string | undefined {
+  return refusalText(failure, RESET_BLOCK_TEXT);
+}
+function refusalText(failure: unknown, reasons: Record<string, string>): string | undefined {
+  const reason = refusalReason(failure);
+  if (reason && reasons[reason]) return reasons[reason];
+  const code = getApiErrorInfo(failure).serverCode;
+  return code ? getErrorMessageFromCode(code, { fallbackToGeneric: false }) ?? undefined : undefined;
+}
+function refusalReason(failure: unknown): string | null {
   const details = (failure as { response?: { data?: { error?: { details?: unknown } } } } | null)
     ?.response?.data?.error?.details;
   const reason = details && typeof details === 'object' ? (details as { reason?: unknown }).reason : null;
-  if (typeof reason === 'string' && RESET_BLOCK_TEXT[reason]) return RESET_BLOCK_TEXT[reason];
-  const code = getApiErrorInfo(failure).serverCode;
-  return code ? getErrorMessageFromCode(code, { fallbackToGeneric: false }) ?? undefined : undefined;
+  return typeof reason === 'string' ? reason : null;
+}
+
+/**
+ * How a season entry ended without an answer of success. `uncertain`: it may
+ * have been confirmed — the SAME choice is sent again and the server returns
+ * the entry it made. `entered`: another device or an earlier try confirmed a
+ * choice first. `refused`: nothing changed.
+ */
+export function classifyEntryFailure(failure: unknown): 'uncertain' | 'entered' | 'refused' {
+  if (getApiErrorInfo(failure).serverCode === 'GENERAL_SEASON_ALREADY_ENTERED') return 'entered';
+  return classifyResetFailure(failure);
+}
+const ENTRY_REFUSAL_TEXT: Record<string, string> = {
+  SEASON_NOT_ACTIVE: '이 시즌은 끝났거나 다른 시즌으로 바뀌었어요. 자산은 그대로예요.',
+  PREVIOUS_SEASON_PENDING: '지난 시즌 마감 자산을 아직 확인하고 있어요. 자산은 그대로이니 잠시 후 다시 시도해주세요.',
+  VALUATION_UNAVAILABLE: '지금은 일부 시세나 환율을 확인할 수 없어 시작 자산을 정하지 못했어요. 자산은 그대로이니 잠시 후 다시 시도해주세요.',
+  TRADING_ACCOUNT_NOT_ACTIVE: '정지된 계정은 시즌에 참여할 수 없어요.',
+};
+export function entryRefusalText(failure: unknown): string | undefined {
+  return refusalText(failure, ENTRY_REFUSAL_TEXT);
 }
 
 const MINUTE = 60_000;
 /** Around a boundary the phase changes by the server's clock, not the device's. */
 const BOUNDARY_WINDOW_MS = 2 * MINUTE;
 const FAST_MS = 15_000;
+/** Settlement normally ends within minutes; a delayed one is followed at the ordinary pace. */
+const SETTLING_FAST_MS = 30 * MINUTE;
+const settlingFast = (season: { endAt: string } | null | undefined, now: number) =>
+  !!season && now - Date.parse(season.endAt) <= SETTLING_FAST_MS;
 
 /** Every instant at which the server's answer changes by itself. */
 function boundaries(current: GeneralSeasonCurrentDto): number[] {
   const { season, next } = current;
-  return [season?.startAt, season?.endAt, next?.choiceOpensAt, next?.season.startAt]
+  return [season?.startAt, season?.endAt, next?.season.startAt]
     .map((at) => (at ? Date.parse(at) : NaN))
     .filter(Number.isFinite);
 }
@@ -132,7 +177,9 @@ function boundaries(current: GeneralSeasonCurrentDto): number[] {
  */
 export function generalSeasonPollMs(current: GeneralSeasonCurrentDto | null | undefined, now: number): number {
   if (!current || current.state === 'inactive') return 10 * MINUTE;
-  if (current.state === 'settling' || current.me?.state === 'preparing') return FAST_MS;
+  if (current.state === 'settling') return settlingFast(current.season, now) ? FAST_MS : MINUTE;
+  if (current.me?.state === 'preparing') return FAST_MS;
+  if (current.previous?.state === 'settling' && settlingFast(current.previous.season, now)) return FAST_MS;
   const base = current.state === 'upcoming' ? 5 * MINUTE : MINUTE;
   let wait = base;
   for (const at of boundaries(current)) {
@@ -144,11 +191,12 @@ export function generalSeasonPollMs(current: GeneralSeasonCurrentDto | null | un
 }
 
 /**
- * What a newer answer changed. `assets`: the server reset this account (at a
- * season's start, or on another device), so every balance, holding and order
- * on screen is from before. `season`: another season or phase, so the
- * leaderboard and the past results are read again. A first answer changes
- * nothing: the screens are reading everything fresh anyway.
+ * What a newer answer changed. `assets`: the server reset this account (at the
+ * season's entry, or on another device), so every balance, holding and order
+ * on screen is from before. `season`: another season or phase, or a season
+ * whose settlement finished — which happens while the running season's id and
+ * state stay the same — so the leaderboard and the past results are read
+ * again. A first answer changes nothing: the screens read everything fresh.
  */
 export function generalSeasonChange(
   before: GeneralSeasonCurrentDto | null,
@@ -160,6 +208,9 @@ export function generalSeasonChange(
     assets: baselineMoved &&
       (after.me?.baselineReason === 'transition_reset' || after.me?.baselineReason === 'season_reset'),
     season: before.state !== after.state || before.season?.id !== after.season?.id ||
-      before.season?.status !== after.season?.status || baselineMoved,
+      before.season?.status !== after.season?.status || baselineMoved ||
+      before.latestSettled?.seasonId !== after.latestSettled?.seasonId ||
+      before.latestSettled?.settledAt !== after.latestSettled?.settledAt ||
+      before.previous?.state !== after.previous?.state,
   };
 }

@@ -55,7 +55,8 @@ export function useHomeHoldings(accountId: string) {
  */
 export default function HomeHoldings({ holdings, onOpenAsset }: {
   holdings: ReturnType<typeof useHomeHoldings>;
-  onOpenAsset: (assetId: string) => void;
+  /** Without it (the season entry screen) the rows only show what is held. */
+  onOpenAsset?: (assetId: string) => void;
 }) {
   const { accountId, expanded, setExpanded, previewQuery, fullQuery, futures, usdKrwQuery, usdKrwNeeded } = holdings;
   const rootNavigation = useRootNavigation();
@@ -99,11 +100,11 @@ export default function HomeHoldings({ holdings, onOpenAsset }: {
           : rows.length && !order.topComparable ? <InlineEmptyState message="평가금액을 확인할 수 없어 대표 보유자산을 결정할 수 없습니다." /> : null}
         {rows.map((entry, index) => entry.kind === 'spot'
           ? <PositionAssetRow key={entry.key} position={entry.position} last={index === rows.length - 1}
-            testID={TEST_IDS.home.positionItem(entry.position.assetId)} onPress={() => onOpenAsset(entry.position.assetId)} />
+            testID={TEST_IDS.home.positionItem(entry.position.assetId)} onPress={onOpenAsset ? () => onOpenAsset(entry.position.assetId) : undefined} />
           : <FuturesPositionRow key={entry.key} testID={`home-futures-${entry.position.id}`} last={index === rows.length - 1}
             position={futuresHolding(entry.position)} evaluatedAt={futures.data?.evaluatedAt ?? ''} now={futures.clock}
-            onPress={() => rootNavigation.navigate('MainTabs', openInMarketTab('Futures',
-              { accountId, instrumentId: entry.position.instrumentId }))} />)}
+            onPress={onOpenAsset ? () => rootNavigation.navigate('MainTabs', openInMarketTab('Futures',
+              { accountId, instrumentId: entry.position.instrumentId })) : undefined} />)}
       </>}
       {expanded && fullQuery.isLoading ? <View testID="home-holdings-loading"><SectionSkeleton lines={2} /></View> : null}
       {expanded && fullQuery.isError ? <ErrorState title="전체 보유 종목을 불러오지 못했습니다."

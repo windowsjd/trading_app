@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { isSeasonSuspended } from '../seasons/season-availability.policy';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { apiErrorCode } from '../common/api-error-code';
@@ -146,6 +147,7 @@ export class FuturesConditionalEntryService {
         tx,
       );
       await this.futures.assertTradable(account, now, tx);
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const instrument = await this.futures.instrument(tx, input.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))
@@ -309,6 +311,7 @@ export class FuturesConditionalEntryService {
         tx,
       );
       await this.futures.assertTradable(account, now, tx);
+      await assertGeneralSeasonEntered(tx, account);
       await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const instrument = await this.futures.instrument(tx, row.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))

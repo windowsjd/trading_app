@@ -221,6 +221,8 @@ export type RootStackParamList = {
    * current-price read). Showing a result records my first view of it.
    */
   SeasonFinalResult: { seasonId: string };
+  /** 새 시즌 참여: the selected general account's 이어가기 / 초기화 for the running general season. */
+  GeneralSeasonEntry: undefined;
   SeasonAccountHistory: { accountId: string };
 };
 
@@ -261,6 +263,8 @@ export type LegalDocumentScreenProps =
 export type SeasonJoinScreenProps = RootScreenProps<'SeasonJoin'>;
 
 export type SeasonFinalResultScreenProps = RootScreenProps<'SeasonFinalResult'>;
+
+export type GeneralSeasonEntryScreenProps = RootScreenProps<'GeneralSeasonEntry'>;
 
 export type ModeSelectionScreenProps = RootScreenProps<'ModeSelection'>;
 

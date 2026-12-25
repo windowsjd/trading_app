@@ -5,7 +5,7 @@ const React = require('react');
 const { QueryClient, QueryObserver } = require('@tanstack/react-query');
 const { load, elements } = require('./ledgerTestHarness.cjs');
 const { getTradingAccountCapabilities } = require('../src/features/tradingAccount/capabilities.ts');
-function createHomeHarness(mode = 'general') {
+function createHomeHarness(mode = 'general', extraMocks = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -113,6 +113,7 @@ function createHomeHarness(mode = 'general') {
       }),
     },
     '../../app/navigation/navigationHooks': { useRootNavigation: () => root },
+    ...extraMocks,
     '../../features/ranking/api': {
       getRankings: () => {},
       getRankingTier: load(resolve(__dirname, '../src/features/ranking/api.ts'), {

@@ -84,6 +84,8 @@ import {
   shouldResetBoundFlow,
 } from '../../features/tradingAccount/accountBinding';
 import { getIntegrityErrorMessage } from '../../features/tradingAccount/integrityErrors';
+import { ENTRY_REQUIRED_TEXT } from '../../features/generalSeason/rules';
+import { useSeasonEntryRequired } from '../../features/generalSeason/useGeneralSeason';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import { invalidateAfterOrderCreate } from '../../features/tradingAccount/invalidation';
 import {
@@ -341,6 +343,8 @@ export function OrderForm({
   const routeAccount = binding.state === 'bound' ? binding.account : null;
   const capabilities = binding.state === 'bound' ? binding.capabilities : null;
   const accountKnown = binding.state === 'bound';
+  // The running general season waits for this member's choice (OrderScreen shows the way to it).
+  const seasonEntryRequired = useSeasonEntryRequired(accountId);
   const accountChangedAway = shouldResetBoundFlow(binding);
 
   const [orderInput, setOrderInput] = useState('');
@@ -809,7 +813,8 @@ export function OrderForm({
     ? '계정 정보를 확인하는 중입니다.'
     : !routeAccount
       ? '이 주문 화면의 계정을 찾을 수 없습니다. 계정을 다시 선택해주세요.'
-      : getCapabilityBlockMessage(capabilities, capabilities?.tradeBlockReason);
+      : getCapabilityBlockMessage(capabilities, capabilities?.tradeBlockReason)
+        ?? (seasonEntryRequired ? ENTRY_REQUIRED_TEXT : null);
 
   const assetHardBlockedReason =
     asset && !asset.isActive ? '비활성 자산입니다.' : null;

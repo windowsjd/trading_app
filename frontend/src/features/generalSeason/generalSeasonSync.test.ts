@@ -4,7 +4,7 @@ import { describe, it, type TestContext } from 'node:test';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 
 const require = createRequire(import.meta.url);
-const { generalSeasonHarness, active, upcoming, INACTIVE, RANKED, SEASON_1, SEASON_2, React } = require('../../../test/generalSeasonHarness.cjs');
+const { generalSeasonHarness, active, entryRequired, resultRow, upcoming, INACTIVE, RANKED, SEASON_1, SEASON_2, React } = require('../../../test/generalSeasonHarness.cjs');
 
 /**
  * GeneralSeasonSync, mounted once in MainTabs: what the server changes reaches
@@ -60,7 +60,7 @@ describe('GeneralSeasonSync', () => {
     const h = await sync(t, { current: upcoming() });
     await h.changed(active());
     assert.equal(h.dropped(keys.generalSeason.rankingAll('general-account')), true);
-    assert.equal(h.dropped(keys.generalSeason.results), true);
+    assert.equal(h.dropped(keys.generalSeason.resultsAll), true);
     assert.equal(h.dropped(keys.walletsAll('general-account')), false);
   });
 
@@ -77,7 +77,41 @@ describe('GeneralSeasonSync', () => {
   it('settlement ending and the next season taking over refresh the past results', async (t) => {
     const h = await sync(t, { current: active({ state: 'settling', season: { ...SEASON_1, status: 'ended' }, reset: null }) });
     await h.changed(active({ season: { ...SEASON_2, status: 'active' }, me: { ...RANKED, baselineAt: SEASON_2.startAt } }));
-    assert.equal(h.dropped(keys.generalSeason.results), true);
+    assert.equal(h.dropped(keys.generalSeason.resultsAll), true);
+  });
+
+  it('settlement that finishes while the running season stays the same refreshes the results, once', async (t) => {
+    const settling = { season: SEASON_1, state: 'settling', result: null };
+    const h = await sync(t, { current: entryRequired({ previous: settling }) });
+    const settled = entryRequired({ previous: { season: SEASON_1, state: 'settled', result: resultRow() },
+      latestSettled: { seasonId: 'gs-1', settledAt: '2027-04-01T00:10:00.000Z' } });
+    await h.changed(settled);
+    assert.equal(h.dropped(keys.generalSeason.resultsAll), true);
+    assert.equal(h.dropped(keys.walletsAll('general-account')), false);
+    await h.changed(settled);
+    assert.equal(h.invalidations.length, 0);
+  });
+
+  it('coming back to the app reads the results on screen again, whichever account is selected', async (t) => {
+    for (const mode of ['general', 'season']) {
+      const h = await sync(t, { mode, current: active() });
+      h.invalidations.length = 0;
+      await h.app('background');
+      assert.equal(h.dropped(keys.generalSeason.resultsAll), false, mode);
+      await h.app('active');
+      assert.equal(h.dropped(keys.generalSeason.resultsAll), true, mode);
+    }
+  });
+
+  it('a read that works again after failing refreshes what may have been missed', async (t) => {
+    const h = await sync(t, { current: active() });
+    await h.changed(new Error('Network Error'));
+    assert.equal(h.invalidations.length, 0);
+    await h.changed(active());
+    assert.equal(h.dropped(keys.generalSeason.resultsAll), true);
+    assert.equal(h.dropped(keys.generalSeason.rankingAll('general-account')), true);
+    await h.changed(active());
+    assert.equal(h.invalidations.length, 0);
   });
 
   it('two general accounts never compare with each other', async (t) => {
@@ -93,5 +127,29 @@ describe('GeneralSeasonSync', () => {
     await h.update();
     await h.app('active');
     assert.equal(h.reads(), 2);
+  });
+});
+
+describe('지난 시즌 결과 cache', () => {
+  it('belongs to one member, and follows itself only while a season is being settled', async (t) => {
+    const h = generalSeasonHarness({ mode: 'season' });
+    t.after(h.close);
+    h.answers['GET /general-seasons/results'] = { results: [], settling: [SEASON_1] };
+    const { useGeneralSeasonResults } = h.load('src/features/generalSeason/useGeneralSeason.ts', { './api': h.api });
+    const Reader = () => { h.read = useGeneralSeasonResults(); return null; };
+    await h.start(() => React.createElement(Reader));
+    const query = () => h.client.getQueryCache().find({ queryKey: keys.generalSeason.results('user-1') });
+    const interval = () => query().observers[0].options.refetchInterval(query());
+    assert.equal(query() !== undefined, true);
+    assert.equal(interval(), 60_000);
+    h.answers['GET /general-seasons/results'] = { results: [resultRow()], settling: [] };
+    await h.client.refetchQueries({ queryKey: keys.generalSeason.resultsAll }); await h.flush();
+    assert.equal(h.read.data.results.length, 1);
+    assert.equal(interval(), false);
+    // Another member: their own entry, never this one's list for a frame.
+    h.client.setQueryData(['me'], { id: 'user-2' });
+    h.answers['GET /general-seasons/results'] = () => new Promise(() => undefined);
+    await h.update();
+    assert.equal(h.read.data === undefined, true);
   });
 });

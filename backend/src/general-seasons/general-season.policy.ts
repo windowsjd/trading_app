@@ -10,8 +10,6 @@ import { Prisma, type GeneralSeasonStatus } from '../generated/prisma/client';
 export const BOUNDARY_GRACE_MS = 60_000;
 /** A live ranking is republished about this often. */
 export const RANKING_REFRESH_MS = 5 * 60_000;
-/** The first ranking waits for every start baseline, at most this long. */
-export const FIRST_RANKING_WAIT_MS = 15 * 60_000;
 /** The worker's tick, and the fastest any season's ranking refreshes. */
 export const SEASON_TICK_MS = 30_000;
 /** Approval needs room for the boundary to be observed and members told. */
@@ -55,32 +53,27 @@ export const APPROVED_SEASON_STATUSES: readonly GeneralSeasonStatus[] = [
   'settled',
 ];
 
-export function isChoiceOpen(
-  season: SeasonClock & { choiceOpensAt: Date },
-  now: Date,
+/**
+ * Whether the account takes part by itself: opened during the season, so there
+ * is nothing to carry over or reset. An older account takes part only once its
+ * owner confirms 이어가기 or 초기화 (its entry row).
+ */
+export function entersAutomatically(
+  account: { openedAt: Date },
+  season: Pick<SeasonClock, 'startAt' | 'endAt'>,
 ): boolean {
-  return (
-    generalSeasonPhase(season, now) === 'scheduled' &&
-    now >= season.choiceOpensAt
-  );
+  return account.openedAt >= season.startAt && account.openedAt < season.endAt;
 }
-
-const durationMs = (season: SeasonClock) =>
-  season.endAt.getTime() - season.startAt.getTime();
 
 /** Any season longer than 5 hours uses the constants above; a development
  * season of minutes refreshes often enough to be looked at. */
 export function rankingRefreshMs(season: SeasonClock): number {
   return Math.min(
     RANKING_REFRESH_MS,
-    Math.max(SEASON_TICK_MS, durationMs(season) / 60),
-  );
-}
-
-export function firstRankingWaitMs(season: SeasonClock): number {
-  return Math.min(
-    FIRST_RANKING_WAIT_MS,
-    Math.max(2 * BOUNDARY_GRACE_MS, durationMs(season) / 10),
+    Math.max(
+      SEASON_TICK_MS,
+      (season.endAt.getTime() - season.startAt.getTime()) / 60,
+    ),
   );
 }
 
@@ -153,7 +146,6 @@ export function assertSeasonSchedule(input: {
   name: string;
   startAt: Date;
   endAt: Date;
-  choiceOpensAt: Date;
 }): void {
   const fail = (message: string): never => {
     // @diagnosticSurface internal: operator CLI input; never an HTTP response.
@@ -161,16 +153,10 @@ export function assertSeasonSchedule(input: {
   };
   if (!input.name.trim() || input.name.trim().length > 40)
     fail('시즌 이름은 1~40자여야 합니다.');
-  if (
-    [input.startAt, input.endAt, input.choiceOpensAt].some((at) =>
-      Number.isNaN(at.getTime()),
-    )
-  )
+  if ([input.startAt, input.endAt].some((at) => Number.isNaN(at.getTime())))
     fail(
       '시각을 읽을 수 없습니다. +09:00 같은 시간대가 있는 ISO 형식이어야 합니다.',
     );
   if (input.startAt >= input.endAt)
     fail('종료 시각은 시작 시각보다 뒤여야 합니다.');
-  if (input.choiceOpensAt > input.startAt)
-    fail('선택 시작 시각은 시즌 시작 시각보다 늦을 수 없습니다.');
 }

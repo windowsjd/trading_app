@@ -402,7 +402,7 @@ not re-read. Seasons without a rule and daily rankings are not affected.
 - Advanced ranking filters, periods, season history views, reward/settlement integration.
 - Any combined season + general ranking. General-mode seasons have their own
   ranking (`GET /api/v1/general-seasons/ranking`, same query and row shape,
-  separate rows and tier population): [general-season-contract.md](general-season-contract.md).
+  separate rows; only members who confirmed their entry are ranked and counted): [general-season-contract.md](general-season-contract.md).
 
 
 ## Verification status (작업 10)

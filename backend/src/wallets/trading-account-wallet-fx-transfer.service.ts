@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
@@ -150,6 +151,8 @@ export class TradingAccountWalletFxTransferService {
     if (committed) return replay(committed);
 
     await this.fx.assertWalletTransferFxEligibility(account, new Date());
+    // Before the quote lock, which an entry's reset takes after the account.
+    await assertGeneralSeasonEntered(this.prisma, account);
     // No financial locks while provider ingestion/refresh may perform network I/O.
     await this.fx.prepareExecuteProvider();
     let didExecute = false;
@@ -192,6 +195,7 @@ export class TradingAccountWalletFxTransferService {
             'TRADING_ACCOUNT_SCOPE_MISMATCH',
             'Account mode changed.',
           );
+        await assertGeneralSeasonEntered(tx, lockedAccount);
         // FX and transfer stay open separately; the composite after QUEST 06.
         await assertBeginnerLearningAccess(tx, lockedAccount, 'fxTransfer');
         const durable = await tx.quote.findFirst({

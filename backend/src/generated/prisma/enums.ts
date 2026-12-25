@@ -608,6 +608,7 @@ export type GeneralSeasonStatus = (typeof GeneralSeasonStatus)[keyof typeof Gene
 
 export const GeneralSeasonBaselineReason = {
   season_start: 'season_start',
+  carry_over: 'carry_over',
   transition_reset: 'transition_reset',
   account_opened: 'account_opened',
   season_reset: 'season_reset'

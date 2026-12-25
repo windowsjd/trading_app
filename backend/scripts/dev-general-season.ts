@@ -11,14 +11,14 @@ import {
 /**
  * 개발용 짧은 일반시즌 (docs/general-season-contract.md "개발시즌").
  *
- *   pnpm dev:general-season -- --minutes 10 --seasons 3 --lead 2 --choice 1
+ *   pnpm dev:general-season -- --minutes 10 --seasons 3 --lead 2
  *   pnpm dev:general-season -- status
  *   pnpm dev:general-season -- cleanup
  *
  * loopback의 개발·테스트 DB에서만 동작한다. 연속 시즌을 바로 승인 상태로 만들고,
  * 시작·정산·다음 시즌 전환은 실행 중인 backend의 worker가 운영과 똑같이 처리한다.
- *   --minutes  시즌 길이(분)        --seasons  연속 시즌 수
- *   --lead     첫 시작까지 남은 분   --choice   시작 몇 분 전부터 선택할 수 있는지
+ * 시작 전부터 있던 일반계정은 앱에서 이어가기·초기화를 확정해야 참여한다.
+ *   --minutes  시즌 길이(분)   --seasons  연속 시즌 수   --lead  첫 시작까지 남은 분
  */
 
 const DEV_PREFIX = 'dev_gs_';
@@ -43,12 +43,12 @@ export function assertDevelopmentTarget(
 
 export async function createDevelopmentSeasons(
   db: PrismaService,
-  options: { minutes: number; seasons: number; lead: number; choice: number },
+  options: { minutes: number; seasons: number; lead: number },
   now = new Date(),
 ) {
-  const { minutes, seasons, lead, choice } = options;
+  const { minutes, seasons, lead } = options;
   if (
-    [minutes, seasons, lead, choice].some(
+    [minutes, seasons, lead].some(
       (value) => !Number.isFinite(value) || value < 0,
     ) ||
     minutes < 3 ||
@@ -57,7 +57,7 @@ export async function createDevelopmentSeasons(
     seasons > 10
   )
     throw new Error(
-      '--minutes는 3 이상, --seasons는 1~10, --lead와 --choice는 0 이상이어야 합니다.',
+      '--minutes는 3 이상, --seasons는 1~10, --lead는 0 이상이어야 합니다.',
     );
   const open = await db.generalSeason.findFirst({
     where: { status: { in: ['scheduled', 'active', 'ended'] } },
@@ -79,7 +79,6 @@ export async function createDevelopmentSeasons(
       approvedAt: now,
       startAt,
       endAt: new Date(startAt.getTime() + minutes * minute),
-      choiceOpensAt: new Date(startAt.getTime() - choice * minute),
     };
   });
   for (const row of rows) assertSeasonSchedule(row);
@@ -143,7 +142,7 @@ async function main(argv: string[]) {
       console.log(await cleanupDevelopmentSeasons(db));
       return;
     }
-    const numbers = { minutes: 10, seasons: 2, lead: 2, choice: 1 };
+    const numbers = { minutes: 10, seasons: 2, lead: 2 };
     for (let i = 0; i < args.length; i += 2) {
       const key = args[i].replace(/^--/u, '');
       if (!(key in numbers) || args[i + 1] === undefined)
@@ -152,7 +151,7 @@ async function main(argv: string[]) {
     }
     for (const season of await createDevelopmentSeasons(db, numbers))
       console.log(
-        `${season.id} ${season.name}: 선택 ${season.choiceOpensAt.toISOString()} · 시작 ${season.startAt.toISOString()} · 종료 ${season.endAt.toISOString()}`,
+        `${season.id} ${season.name}: 시작 ${season.startAt.toISOString()} · 종료 ${season.endAt.toISOString()}`,
       );
     console.log('backend가 실행 중이면 30초 안에 처리하기 시작합니다.');
   } finally {

@@ -12,44 +12,33 @@ import {
   totalAssetAt,
   type BoundaryPrices,
 } from './boundary-valuation';
+import { BOUNDARY_GRACE_MS, type SeasonClock } from './general-season.policy';
 import {
-  BOUNDARY_GRACE_MS,
-  generalSeasonPhase,
-  type SeasonClock,
-} from './general-season.policy';
-import { GeneralSeasonResetWriter } from './general-season-reset.writer';
-import { findPendingBoundary } from './general-season-state';
-import {
-  baselineColumns,
   countEntryFills,
+  SEASON_ACCOUNT_TRANSACTION,
   valuationColumns,
 } from './season-entry';
 
-/** A clearing of one large account plus its ledger rows; never minutes. */
-export const RESET_TRANSACTION = { timeout: 30_000, maxWait: 10_000 } as const;
 const CONCURRENCY = 4;
 
-export type SeasonBoundary = {
-  at: Date;
-  ending: (SeasonClock & { id: string }) | null;
-  starting: (SeasonClock & { id: string }) | null;
-};
+export type BoundarySeason = SeasonClock & { id: string };
 
-export type BoundaryPass = {
-  settled: number;
-  /** Accounts still without a value: missing price, older boundary, failure. */
+export type ClosingPass = {
+  closed: number;
+  /** Entries still without a closing total: missing price or a failure. */
   waiting: number;
   missingPrices: MissingPrice[];
   failures: Array<{ tradingAccountId: string; code: string }>;
 };
 
 /**
- * Settles one season boundary T for every general account: the ending
- * season's closing total, the transition reset where the member chose it, and
- * the next season's baseline — one transaction per account, from the account
- * as of T (docs/general-season-contract.md §3, §6, §9).
+ * Closes an ended season for every account that took part: its total as of
+ * the season's end, one transaction per account
+ * (docs/general-season-contract.md §3, §9). A season's START needs nothing
+ * here: a member's baseline is set when the member confirms the entry
+ * (GeneralSeasonEntryService), and no account is ever reset by a worker.
  *
- * Re-runnable at any point: an account is pending exactly while a row or a
+ * Re-runnable at any point: an entry is pending exactly while its closing
  * total is missing, and a filled one is never computed again.
  */
 @Injectable()
@@ -59,39 +48,22 @@ export class SeasonBoundaryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly prices: BoundaryPriceService,
-    private readonly resetWriter: GeneralSeasonResetWriter,
   ) {}
 
-  /** The boundaries due at `now`, oldest first. Seasons share a boundary. */
-  dueBoundaries(
-    seasons: ReadonlyArray<SeasonClock & { id: string }>,
-    now: Date,
-  ): SeasonBoundary[] {
-    const due = (at: Date) => now.getTime() >= at.getTime() + BOUNDARY_GRACE_MS;
-    const boundaries = new Map<number, SeasonBoundary>();
-    const boundary = (at: Date) => {
-      const existing = boundaries.get(at.getTime());
-      if (existing) return existing;
-      const created: SeasonBoundary = { at, ending: null, starting: null };
-      boundaries.set(at.getTime(), created);
-      return created;
-    };
-    for (const season of seasons) {
-      if (due(season.startAt)) boundary(season.startAt).starting = season;
-      if (due(season.endAt)) boundary(season.endAt).ending = season;
-    }
-    return [...boundaries.values()].sort(
-      (left, right) => left.at.getTime() - right.at.getTime(),
-    );
+  /** The seasons whose closing totals may be taken at `now`, oldest first. */
+  dueClosings<T extends BoundarySeason>(seasons: readonly T[], now: Date): T[] {
+    return seasons
+      .filter(
+        (season) => now.getTime() >= season.endAt.getTime() + BOUNDARY_GRACE_MS,
+      )
+      .sort((left, right) => left.endAt.getTime() - right.endAt.getTime());
   }
 
   /**
    * Entries of general accounts opened DURING a season: 10,000,000 at the
-   * opening instant, which needs no valuation.
+   * opening instant, which needs no valuation. The only automatic entry.
    */
-  async enterNewAccounts(
-    season: SeasonClock & { id: string },
-  ): Promise<number> {
+  async enterNewAccounts(season: BoundarySeason): Promise<number> {
     return this.prisma.$executeRaw`
       INSERT INTO "general_season_entries" (
         "id", "general_season_id", "trading_account_id", "user_id",
@@ -111,210 +83,156 @@ export class SeasonBoundaryService {
     `;
   }
 
-  /** Accounts of `boundary` not settled yet; reset choices first. */
-  async pendingAccounts(boundary: SeasonBoundary): Promise<string[]> {
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT a."id"
-      FROM "trading_accounts" a
-      LEFT JOIN "general_season_choices" c
-        ON c."trading_account_id" = a."id"
-        AND c."general_season_id" = ${boundary.starting?.id ?? null}
-        AND c."choice" = 'reset'
-      WHERE a."mode" = 'general' AND a."opened_at" < ${boundary.at}
-        AND (
-          (${boundary.starting !== null} AND a."status" <> 'closed' AND NOT EXISTS (
-            SELECT 1 FROM "general_season_entries" e
-            WHERE e."general_season_id" = ${boundary.starting?.id ?? null}
-              AND e."trading_account_id" = a."id"
-          ))
-          OR EXISTS (
-            SELECT 1 FROM "general_season_entries" e
-            WHERE e."general_season_id" = ${boundary.ending?.id ?? null}
-              AND e."trading_account_id" = a."id"
-              AND e."closing_total_krw" IS NULL AND e."excluded_at" IS NULL
-          )
-        )
-      ORDER BY (c."trading_account_id" IS NOT NULL) DESC, a."id"
-    `;
-    return rows.map((row) => row.id);
-  }
-
   /**
-   * Settles pending accounts until none are left or `deadline` passes. An
-   * account that cannot be settled now never stops the others.
+   * Closes pending entries until none are left or `deadline` passes. An
+   * account that cannot be valued now never stops the others.
    */
-  async settle(
-    boundary: SeasonBoundary,
-    deadline: Date,
-  ): Promise<BoundaryPass> {
-    const pending = await this.pendingAccounts(boundary);
+  async close(season: BoundarySeason, deadline: Date): Promise<ClosingPass> {
+    const pending = await this.prisma.generalSeasonEntry.findMany({
+      where: {
+        generalSeasonId: season.id,
+        closingTotalKrw: null,
+        excludedAt: null,
+      },
+      select: { tradingAccountId: true },
+      orderBy: { tradingAccountId: 'asc' },
+    });
     const missing = new Map<string, MissingPrice>();
-    const failures: BoundaryPass['failures'] = [];
-    let settled = 0;
+    const failures: ClosingPass['failures'] = [];
+    let closed = 0;
     let next = 0;
     const worker = async () => {
       while (next < pending.length && Date.now() < deadline.getTime()) {
-        const tradingAccountId = pending[next++];
+        const { tradingAccountId } = pending[next++];
         try {
-          const outcome = await this.settleAccount(boundary, tradingAccountId);
-          if (outcome.done) settled += 1;
+          const outcome = await this.closeAccount(season, tradingAccountId);
+          if (outcome.done) closed += 1;
           for (const price of outcome.missing)
             missing.set(`${price.kind}:${price.refId}`, price);
         } catch (caught) {
           const code = apiErrorCode(caught, 'BOUNDARY_ACCOUNT_FAILED');
           failures.push({ tradingAccountId, code });
-          this.logger.error(
-            JSON.stringify({
-              event: 'general_season_boundary_account_failed',
-              boundaryAt: boundary.at.toISOString(),
-              tradingAccountId,
-              code,
-            }),
-          );
+          this.logFailure(season, tradingAccountId, code);
         }
       }
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
     return {
-      settled,
-      waiting: pending.length - settled,
+      closed,
+      waiting: pending.length - closed,
       missingPrices: [...missing.values()],
       failures,
     };
   }
 
-  /** One account at one boundary. Safe to repeat and to run concurrently. */
-  async settleAccount(
-    boundary: SeasonBoundary,
+  /**
+   * Closes ONE account's ended seasons now, so its owner need not wait for
+   * the worker's turn. A failure changes nothing: the caller checks what is
+   * still pending under the account lock.
+   */
+  async closeAccountSeasons(
+    tradingAccountId: string,
+    now: Date,
+  ): Promise<void> {
+    const entries = await this.prisma.generalSeasonEntry.findMany({
+      where: {
+        tradingAccountId,
+        closingTotalKrw: null,
+        excludedAt: null,
+        generalSeason: {
+          status: { in: ['scheduled', 'active', 'ended'] },
+          endAt: { lte: now },
+        },
+      },
+      select: {
+        generalSeason: {
+          select: { id: true, status: true, startAt: true, endAt: true },
+        },
+      },
+    });
+    for (const season of this.dueClosings(
+      entries.map((entry) => entry.generalSeason),
+      now,
+    ))
+      try {
+        await this.closeAccount(season, tradingAccountId);
+      } catch (caught) {
+        this.logFailure(
+          season,
+          tradingAccountId,
+          apiErrorCode(caught, 'BOUNDARY_ACCOUNT_FAILED'),
+        );
+      }
+  }
+
+  /** One account's closing total. Safe to repeat and to run concurrently. */
+  async closeAccount(
+    season: BoundarySeason,
     tradingAccountId: string,
   ): Promise<{ done: boolean; missing: MissingPrice[] }> {
     // Prices are pinned before the account is locked: they are shared by
     // every account and outlive this one's transaction.
     const { prices, missing } = await this.prices.resolve(
-      await readHoldingsAsOf(this.prisma, tradingAccountId, boundary.at),
-      boundary.at,
+      await readHoldingsAsOf(this.prisma, tradingAccountId, season.endAt),
+      season.endAt,
     );
     const done = await this.prisma.$transaction(
-      (tx) => this.settleLocked(tx, boundary, tradingAccountId, prices),
-      RESET_TRANSACTION,
+      (tx) => this.closeLocked(tx, season, tradingAccountId, prices),
+      SEASON_ACCOUNT_TRANSACTION,
     );
     return { done, missing: done ? [] : missing };
   }
 
-  private async settleLocked(
+  private async closeLocked(
     tx: Prisma.TransactionClient,
-    boundary: SeasonBoundary,
+    { id: generalSeasonId, endAt: at }: BoundarySeason,
     tradingAccountId: string,
     prices: BoundaryPrices,
   ): Promise<boolean> {
-    const { at, ending, starting } = boundary;
     // The fence every money path of this account takes.
     await tx.$queryRaw`
       SELECT "id" FROM "trading_accounts" WHERE "id" = ${tradingAccountId} FOR UPDATE
     `;
-    const account = await tx.tradingAccount.findUnique({
-      where: { id: tradingAccountId },
-      select: {
-        id: true,
-        userId: true,
-        mode: true,
-        status: true,
-        openedAt: true,
-        initialCapitalKrw: true,
-        seasonParticipant: { select: { id: true } },
-      },
-    });
-    if (!account || account.mode !== 'general') return true;
-    const entries = await tx.generalSeasonEntry.findMany({
+    const entry = await tx.generalSeasonEntry.findUnique({
       where: {
-        tradingAccountId,
-        generalSeasonId: {
-          in: [ending, starting].flatMap((season) => season?.id ?? []),
-        },
+        generalSeasonId_tradingAccountId: { generalSeasonId, tradingAccountId },
       },
     });
-    const closing = entries.find(
-      (entry) =>
-        entry.generalSeasonId === ending?.id &&
-        entry.closingTotalKrw === null &&
-        entry.excludedAt === null,
+    if (!entry || entry.closingTotalKrw || entry.excludedAt) return true;
+    const { baselineKrw } = entry;
+    const total = totalAssetAt(
+      await readHoldingsAsOf(tx, tradingAccountId, at),
+      prices,
     );
-    const needsBaseline =
-      starting !== null &&
-      account.status !== 'closed' &&
-      account.openedAt < at &&
-      !entries.some((entry) => entry.generalSeasonId === starting.id);
-    if (!closing && !needsBaseline) return true;
-
-    // An older boundary is rebuilt from rows a reset below would clear.
-    const now = new Date();
-    const oldest = await findPendingBoundary(tx, account, now);
-    if (oldest && oldest < at) return false;
-
-    const choice = needsBaseline
-      ? await tx.generalSeasonChoice.findUnique({
-          where: {
-            generalSeasonId_tradingAccountId: {
-              generalSeasonId: starting.id,
-              tradingAccountId,
-            },
-          },
-          select: { choice: true },
-        })
-      : null;
-    // A season that is already over is only recorded, never reset into.
-    const resets =
-      choice?.choice === 'reset' &&
-      starting !== null &&
-      generalSeasonPhase(starting, now) === 'active';
-
-    let total: Prisma.Decimal | null = null;
-    if (closing || !resets) {
-      total = totalAssetAt(await readHoldingsAsOf(tx, account.id, at), prices);
-      if (total === null) return false;
-    }
-    if (closing && total && closing.baselineKrw) {
-      const fills = await countEntryFills(tx, [closing.id], at);
-      await tx.generalSeasonEntry.update({
-        where: { id: closing.id },
-        data: {
-          ...valuationColumns(
-            { ...closing, baselineKrw: closing.baselineKrw },
-            { totalKrw: total, at, fillCount: fills.get(closing.id) ?? 0 },
-          ),
-          closingTotalKrw: total,
-          closingAt: at,
-        },
-      });
-    }
-    if (!needsBaseline) return true;
-
-    let baseline: Parameters<typeof baselineColumns>[0];
-    if (resets) {
-      const reset = await this.resetWriter.write(tx, {
-        account,
-        seasonId: starting.id,
-        source: 'season_transition',
-        idempotencyKey: null,
-      });
-      baseline = {
-        reason: 'transition_reset',
-        krw: new Prisma.Decimal(GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW),
-        at: reset.resetAt,
-        resetId: reset.resetId,
-      };
-    } else {
-      baseline = { reason: 'season_start', krw: total!, at };
-    }
-    await tx.generalSeasonEntry.create({
+    // An entry without a baseline is always excluded (DB check).
+    if (total === null || !baselineKrw) return false;
+    const fills = await countEntryFills(tx, [entry.id], at);
+    await tx.generalSeasonEntry.update({
+      where: { id: entry.id },
       data: {
-        generalSeasonId: starting.id,
-        tradingAccountId: account.id,
-        userId: account.userId,
-        ...baselineColumns(baseline),
+        ...valuationColumns(
+          { ...entry, baselineKrw },
+          { totalKrw: total, at, fillCount: fills.get(entry.id) ?? 0 },
+        ),
+        closingTotalKrw: total,
+        closingAt: at,
       },
-      select: { id: true },
     });
     return true;
+  }
+
+  private logFailure(
+    season: BoundarySeason,
+    tradingAccountId: string,
+    code: string,
+  ): void {
+    this.logger.error(
+      JSON.stringify({
+        event: 'general_season_boundary_account_failed',
+        boundaryAt: season.endAt.toISOString(),
+        tradingAccountId,
+        code,
+      }),
+    );
   }
 }

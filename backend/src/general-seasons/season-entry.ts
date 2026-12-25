@@ -5,10 +5,16 @@ import {
   type LiveStanding,
 } from './general-season.policy';
 
-/** Entry columns shared by the boundary, the reset and the ranking. */
+/** Entry columns shared by the entry, the boundary, the reset and the ranking. */
+
+/** One account's entry, reset or closing under its row lock; never minutes. */
+export const SEASON_ACCOUNT_TRANSACTION = {
+  timeout: 30_000,
+  maxWait: 10_000,
+} as const;
 
 export type EntryBaseline =
-  | { reason: 'season_start' | 'account_opened'; krw: Prisma.Decimal; at: Date }
+  | { reason: 'carry_over'; krw: Prisma.Decimal; at: Date }
   | {
       reason: 'transition_reset' | 'season_reset';
       krw: Prisma.Decimal;

@@ -1,6 +1,7 @@
 import type { Prisma } from '../generated/prisma/client';
 import {
   APPROVED_SEASON_STATUSES,
+  entersAutomatically,
   generalSeasonPhase,
   type GeneralSeasonPhase,
 } from './general-season.policy';
@@ -13,7 +14,6 @@ export const SEASON_SELECT = {
   status: true,
   startAt: true,
   endAt: true,
-  choiceOpensAt: true,
   settledAt: true,
   rankingCapturedAt: true,
   rankedCount: true,
@@ -74,25 +74,21 @@ export async function isGeneralAdFundingClosed(
 }
 
 /**
- * Whether a season boundary of this account is still unsettled: a started
- * season without its entry, or an ended one without its closing total. Its
- * state as of the boundary is rebuilt from rows a reset would clear, so a
- * reset waits for it.
+ * The end of the oldest ended season whose closing total this account still
+ * lacks, or null. The total is rebuilt from rows a reset would clear, so every
+ * reset waits for it. A season the account never entered has nothing to close.
  */
-export async function findPendingBoundary(
-  client: Pick<
-    Prisma.TransactionClient,
-    'generalSeason' | 'generalSeasonEntry'
-  >,
+export async function findPendingClosing(
+  client: Pick<Prisma.TransactionClient, 'generalSeason'>,
   account: { id: string; openedAt: Date },
   now: Date,
 ): Promise<Date | null> {
   const seasons = await client.generalSeason.findMany({
     where: {
       status: { in: ['scheduled', 'active', 'ended'] },
-      startAt: { lte: now },
+      endAt: { lte: now },
     },
-    orderBy: { startAt: 'asc' },
+    orderBy: { endAt: 'asc' },
     select: {
       startAt: true,
       endAt: true,
@@ -102,16 +98,11 @@ export async function findPendingBoundary(
       },
     },
   });
-  for (const season of seasons) {
-    const entry = season.entries[0];
-    if (!entry && account.openedAt < season.startAt) return season.startAt;
-    if (
-      now >= season.endAt &&
-      (entry
-        ? entry.closingTotalKrw === null && entry.excludedAt === null
-        : account.openedAt < season.endAt)
-    )
-      return season.endAt;
-  }
-  return null;
+  const pending = seasons.find(({ entries: [entry], ...season }) =>
+    entry
+      ? entry.closingTotalKrw === null && entry.excludedAt === null
+      : // Its automatic entry is only late (the worker was down).
+        entersAutomatically(account, season),
+  );
+  return pending?.endAt ?? null;
 }

@@ -30,25 +30,20 @@ export interface GeneralSeasonDto {
   endAt: IsoDateTimeString;
 }
 
-/** The approved next season and what this member chose for its start. */
+/** The approved next season: its name and dates, nothing to choose before it starts. */
 export interface GeneralSeasonNextDto {
   season: GeneralSeasonDto;
-  choiceOpensAt: IsoDateTimeString;
-  choiceClosesAt: IsoDateTimeString;
-  choiceOpen: boolean;
-  /** `carry_over` until the member chooses. */
-  choice: GeneralSeasonChoice;
-  chosenAt: IsoDateTimeString | null;
 }
 
 /** My standing in the running season; every figure is the server's confirmed one. */
 export interface GeneralSeasonStandingDto {
-  state: 'ranked' | 'unranked' | 'preparing';
+  /** `entry_required`: this member has not chosen 이어가기 or 초기화 yet and takes no part. */
+  state: 'entry_required' | 'ranked' | 'unranked' | 'preparing';
   reason: string | null;
   entryId: string | null;
   baselineKrw: MoneyString | null;
   baselineAt: IsoDateTimeString | null;
-  baselineReason: 'season_start' | 'transition_reset' | 'account_opened' | 'season_reset' | null;
+  baselineReason: 'carry_over' | 'transition_reset' | 'account_opened' | 'season_reset' | 'season_start' | null;
   totalAssetKrw: MoneyString | null;
   pnlKrw: MoneyString | null;
   returnRate: PercentString | null;
@@ -67,13 +62,33 @@ export interface GeneralSeasonResetDto {
   targetKrwBalance: MoneyString;
 }
 
+/** What the first entry offers; null once entered, or when no choice is needed. */
+export interface GeneralSeasonEntryOfferDto {
+  /** False while the previous season's closing assets are not secured yet. */
+  resetAvailable: boolean;
+  resetReason: 'PREVIOUS_SEASON_PENDING' | null;
+  targetKrwBalance: MoneyString;
+}
+
+/** The season before the running one, for this member. Final figures only. */
+export interface GeneralSeasonPreviousDto {
+  season: GeneralSeasonDto;
+  state: 'settled' | 'settling' | 'not_entered';
+  result: GeneralSeasonResultDto | null;
+}
+
 export interface GeneralSeasonCurrentDto {
   state: GeneralSeasonState;
   season: GeneralSeasonDto | null;
   next: GeneralSeasonNextDto | null;
   me: GeneralSeasonStandingDto | null;
+  entry: GeneralSeasonEntryOfferDto | null;
   /** The free reset; null unless a season is active. */
   reset: GeneralSeasonResetDto | null;
+  /** Null when no season ran before the running one. */
+  previous: GeneralSeasonPreviousDto | null;
+  /** The settlement that finished last, whichever season it was: results read before it are old. */
+  latestSettled: { seasonId: string; settledAt: IsoDateTimeString } | null;
   /** The first season ended the ad top-up and the ad reset, for good. */
   adFundingClosed: boolean;
 }
@@ -89,6 +104,23 @@ export interface GeneralSeasonResultDto {
   totalAssetKrw: MoneyString | null;
   pnlKrw: MoneyString | null;
   settledAt: IsoDateTimeString;
+}
+
+/** My finished seasons, and the ones I took part in that ended but are still being settled. */
+export interface GeneralSeasonResultsDto {
+  results: GeneralSeasonResultDto[];
+  settling: GeneralSeasonDto[];
+}
+
+export interface GeneralSeasonEntryResultDto {
+  tradingAccountId: string;
+  seasonId: string;
+  choice: GeneralSeasonChoice;
+  /** True when this very choice had already been confirmed: nothing was done twice. */
+  duplicate: boolean;
+  enteredAt: IsoDateTimeString;
+  baselineKrw: MoneyString;
+  baselineAt: IsoDateTimeString;
 }
 
 export interface GeneralSeasonResetResultDto {
@@ -127,19 +159,28 @@ export async function getGeneralSeasonUserSummary(userId: string, signal?: Abort
   return { ...data, portfolio: null };
 }
 
-export async function getGeneralSeasonResults(signal?: AbortSignal) {
-  const response = await apiClient.get<ApiSuccessResponse<{ results: GeneralSeasonResultDto[] }>>(
+export async function getGeneralSeasonResults(signal?: AbortSignal): Promise<GeneralSeasonResultsDto> {
+  const response = await apiClient.get<ApiSuccessResponse<GeneralSeasonResultsDto>>(
     '/general-seasons/results', { signal },
   );
-  return response.data.data.results;
+  return response.data.data;
 }
 
-/** 이어가기 / 초기화 for a season that has not started; the last one before the start applies. */
-export async function putGeneralSeasonChoice(seasonId: string, choice: GeneralSeasonChoice) {
-  const response = await apiClient.put<ApiSuccessResponse<GeneralSeasonNextDto>>(
-    `/general-seasons/${encodeURIComponent(seasonId)}/choice`, { choice },
+/**
+ * Takes part in the running season: 이어가기 or 초기화, once per account and
+ * season. The server measures the assets itself; the same choice sent again
+ * returns the entry it already made.
+ */
+export async function enterGeneralSeason(
+  accountId: string,
+  payload: { seasonId: string; choice: GeneralSeasonChoice },
+) {
+  const response = await apiClient.post<ApiSuccessResponse<GeneralSeasonEntryResultDto>>(
+    `/trading-accounts/${encodeURIComponent(accountId)}/season-entry`, payload,
   );
-  return response.data.data;
+  return assertAccountScope(
+    'POST /trading-accounts/:accountId/season-entry', accountId, response.data.data,
+  );
 }
 
 /** The season's one free reset. `seasonId` names the season whose reset it spends. */

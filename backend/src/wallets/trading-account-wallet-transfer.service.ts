@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
@@ -143,6 +144,7 @@ export class TradingAccountWalletTransferService {
         if (isStandaloneAccountMode(lockedAccount.mode))
           await this.performance.assertGeneralAccountReady(lockedAccount, tx);
 
+        await assertGeneralSeasonEntered(tx, lockedAccount);
         await assertBeginnerLearningAccess(tx, lockedAccount, 'transfer');
 
         // ID order prevents opposite-direction transfers from forming a wallet lock cycle.

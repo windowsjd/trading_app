@@ -8,10 +8,8 @@ import { Prisma, type GeneralSeasonStatus } from '../generated/prisma/client';
 import {
   advanceStanding,
   assertSeasonSchedule,
-  firstRankingWaitMs,
-  FIRST_RANKING_WAIT_MS,
+  entersAutomatically,
   generalSeasonPhase,
-  isChoiceOpen,
   rankingRefreshMs,
   RANKING_REFRESH_MS,
   seasonReturnRate,
@@ -49,18 +47,15 @@ describe('general season phase', () => {
     expect(generalSeasonPhase(season('settled'), startAt)).toBe('settled');
   });
 
-  it('opens the choice from its own instant until the start', () => {
-    const upcoming = {
-      ...season('scheduled'),
-      choiceOpensAt: at(startAt, -86_400_000),
-    };
-    expect(isChoiceOpen(upcoming, at(upcoming.choiceOpensAt, -1))).toBe(false);
-    expect(isChoiceOpen(upcoming, upcoming.choiceOpensAt)).toBe(true);
-    expect(isChoiceOpen(upcoming, at(startAt, -1))).toBe(true);
-    expect(isChoiceOpen(upcoming, startAt)).toBe(false);
-    expect(
-      isChoiceOpen({ ...upcoming, status: 'draft' }, at(startAt, -1)),
-    ).toBe(false);
+  it('enters only accounts opened during the season by themselves', () => {
+    const opened = (openedAt: Date) =>
+      entersAutomatically({ openedAt }, { startAt, endAt });
+    expect([
+      opened(at(startAt, -1)),
+      opened(startAt),
+      opened(at(endAt, -1)),
+      opened(endAt),
+    ]).toEqual([false, true, true, false]);
   });
 });
 
@@ -118,33 +113,25 @@ describe('ranking cadence', () => {
     endAt: at(startAt, minutes * 60_000),
   });
 
-  it('uses the fixed intervals for a real season', () => {
+  it('uses the fixed interval for a real season', () => {
     expect(rankingRefreshMs(season('active'))).toBe(RANKING_REFRESH_MS);
-    expect(firstRankingWaitMs(season('active'))).toBe(FIRST_RANKING_WAIT_MS);
   });
 
   it('is fast enough to look at in a ten-minute development season', () => {
     expect(rankingRefreshMs(lasting(10))).toBe(30_000);
-    expect(firstRankingWaitMs(lasting(10))).toBe(120_000);
   });
 });
 
 describe('season schedule input', () => {
-  const valid = {
-    name: '첫 정규 시즌',
-    startAt,
-    endAt,
-    choiceOpensAt: at(startAt, -1),
-  };
+  const valid = { name: '첫 정규 시즌', startAt, endAt };
   it.each([
     ['an empty name', { name: ' ' }],
     ['an end before the start', { endAt: startAt }],
-    ['a choice after the start', { choiceOpensAt: at(startAt, 1) }],
     ['an unreadable instant', { startAt: new Date('x') }],
   ])('refuses %s', (_label, change) => {
     expect(() => assertSeasonSchedule({ ...valid, ...change })).toThrow();
   });
-  it('accepts the planned first season', () => {
+  it('accepts the planned first season without any choice period', () => {
     expect(() => assertSeasonSchedule(valid)).not.toThrow();
   });
 });

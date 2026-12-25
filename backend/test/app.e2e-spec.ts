@@ -225,6 +225,7 @@ import {
   Prisma,
   RefreshTokenSessionStatus,
 } from './../src/generated/prisma/client';
+import { GeneralAccountPerformanceService } from './../src/portfolio/general-account-performance.service';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { RedisService } from './../src/redis/redis.service';
 import { TradingAccountWalletTransferService } from '../src/wallets/trading-account-wallet-transfer.service';
@@ -381,6 +382,7 @@ type PrismaMock = ReturnType<typeof emptyProtectionState> & {
   };
   generalSeasonEntry: {
     count: jest.Mock;
+    create: jest.Mock;
     findFirst: jest.Mock;
     findMany: jest.Mock;
     findUnique: jest.Mock;
@@ -713,6 +715,7 @@ describe('AppController (e2e)', () => {
       generalSeasonChoice: { findUnique: jest.fn(), upsert: jest.fn() },
       generalSeasonEntry: {
         count: jest.fn(),
+        create: jest.fn(),
         findFirst: jest.fn(),
         findMany: jest.fn(),
         findUnique: jest.fn(),
@@ -3808,13 +3811,20 @@ describe('AppController (e2e)', () => {
       status: 'scheduled',
       startAt: hours(24),
       endAt: hours(48),
-      choiceOpensAt: hours(-1),
       settledAt: null,
       rankingCapturedAt: null,
       rankedCount: 0,
     });
     const reset =
       '/api/v1/trading-accounts/general-account-1/season-reset' as const;
+    const entry =
+      '/api/v1/trading-accounts/general-account-1/season-entry' as const;
+    const refusal =
+      (code: string, reason?: string) => (response: request.Response) =>
+        expect(response.body).toMatchObject({
+          success: false,
+          error: { code, ...(reason ? { details: { reason } } : {}) },
+        });
 
     beforeEach(() => {
       resetPrismaMocks();
@@ -3843,8 +3853,12 @@ describe('AppController (e2e)', () => {
         .post(reset)
         .send({ seasonId: 'gs-1', idempotencyKey: 'key-1' })
         .expect(401);
+      await request(server)
+        .post(entry)
+        .send({ seasonId: 'gs-1', choice: 'carry_over' })
+        .expect(401);
       expect(prisma.generalSeason.findMany).not.toHaveBeenCalled();
-      expect(prisma.generalSeasonChoice.upsert).not.toHaveBeenCalled();
+      expect(prisma.generalSeasonEntry.create).not.toHaveBeenCalled();
       expect(prisma.generalAccountReset.create).not.toHaveBeenCalled();
     });
 
@@ -3863,7 +3877,10 @@ describe('AppController (e2e)', () => {
               season: null,
               next: null,
               me: null,
+              entry: null,
               reset: null,
+              previous: null,
+              latestSettled: null,
               adFundingClosed: false,
             },
           });
@@ -3887,64 +3904,94 @@ describe('AppController (e2e)', () => {
       expect(prisma.generalSeasonEntry.findMany).not.toHaveBeenCalled();
     });
 
-    it('PUT choice stores the caller’s own choice for an open period and refuses the rest', async () => {
+    it('PUT choice of an old app is refused: nothing can be reserved before a season', async () => {
       mockActiveUser();
       const token = await createValidAccessToken();
-      const put = (body: object) =>
-        request(app.getHttpServer())
+      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
+      prisma.generalSeason.findUnique.mockResolvedValue(nextSeason());
+      for (const choice of ['reset', 'carry_over'])
+        await request(app.getHttpServer())
           .put('/api/v1/general-seasons/gs-1/choice')
           .set('Authorization', `Bearer ${token}`)
-          .send(body);
-      const expectCode = (code: string) => (response: request.Response) =>
-        expect(response.body).toMatchObject({
-          success: false,
-          error: { code },
-        });
-
-      await put({ choice: 'bonus' })
-        .expect(400)
-        .expect(expectCode('GENERAL_SEASON_INVALID_REQUEST'));
-      prisma.tradingAccount.findFirst.mockResolvedValue(null);
-      await put({ choice: 'reset' })
-        .expect(404)
-        .expect(expectCode('GENERAL_ACCOUNT_NOT_FOUND'));
-      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
-      await put({ choice: 'reset' })
-        .expect(404)
-        .expect(expectCode('GENERAL_SEASON_NOT_FOUND'));
-      prisma.generalSeason.findUnique.mockResolvedValue({
-        ...nextSeason(),
-        startAt: hours(-1),
-      });
-      await put({ choice: 'reset' })
-        .expect(409)
-        .expect(expectCode('GENERAL_SEASON_CHOICE_CLOSED'));
+          .send({ choice })
+          .expect(409)
+          .expect(refusal('GENERAL_SEASON_CHOICE_CLOSED'));
       expect(prisma.generalSeasonChoice.upsert).not.toHaveBeenCalled();
+      expect(prisma.generalAccountReset.create).not.toHaveBeenCalled();
+    });
 
-      prisma.generalSeason.findUnique.mockResolvedValue(nextSeason());
-      prisma.generalSeasonChoice.findUnique.mockResolvedValue({
-        choice: 'reset',
-        chosenAt: new Date(),
+    it('POST season-entry is refused without a running season, an owned general account or a choice, and writes nothing', async () => {
+      mockActiveUser();
+      const token = await createValidAccessToken();
+      const post = (body: object) =>
+        request(app.getHttpServer())
+          .post(entry)
+          .set('Authorization', `Bearer ${token}`)
+          .send(body);
+      const command = { seasonId: 'gs-1', choice: 'carry_over' };
+      for (const body of [
+        {},
+        { seasonId: 'gs-1' },
+        { choice: 'reset' },
+        { seasonId: 'gs-1', choice: 'bonus' },
+      ])
+        await post(body)
+          .expect(400)
+          .expect(refusal('GENERAL_SEASON_INVALID_REQUEST'));
+      prisma.tradingAccount.findFirst.mockResolvedValue(null);
+      await post(command).expect(404);
+      prisma.tradingAccount.findFirst.mockResolvedValue({
+        ...generalAccount,
+        mode: 'beginner',
       });
-      await put({ choice: 'reset', tradingAccountId: 'someone-else' })
-        .expect(200)
+      await post(command)
+        .expect(409)
+        .expect(
+          refusal('GENERAL_SEASON_ENTRY_UNAVAILABLE', 'GENERAL_ACCOUNT_ONLY'),
+        );
+      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
+      prisma.$queryRaw.mockResolvedValue([{ status: 'active' }]);
+      prisma.generalSeasonEntry.findUnique.mockResolvedValue(null);
+      prisma.generalSeason.findUnique.mockResolvedValue(nextSeason());
+      await post(command)
+        .expect(409)
+        .expect(
+          refusal('GENERAL_SEASON_ENTRY_UNAVAILABLE', 'SEASON_NOT_ACTIVE'),
+        );
+      expect(prisma.generalSeasonEntry.create).not.toHaveBeenCalled();
+      expect(prisma.generalAccountReset.create).not.toHaveBeenCalled();
+      expect(prisma.cashWallet.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('a new trade of a general account that has not chosen is refused with the season to enter', async () => {
+      mockActiveUser();
+      const token = await createValidAccessToken();
+      prisma.tradingAccount.findFirst.mockResolvedValue(generalAccount);
+      jest
+        .spyOn(
+          app.get(GeneralAccountPerformanceService),
+          'assertGeneralAccountReady',
+        )
+        .mockResolvedValueOnce({} as never);
+      prisma.$queryRaw.mockResolvedValue([{ seasonId: 'gs-1' }]);
+      await request(app.getHttpServer())
+        .post('/api/v1/trading-accounts/general-account-1/fx/quote')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          fromCurrency: 'KRW',
+          toCurrency: 'USD',
+          sourceAmount: '14000',
+        })
+        .expect(409)
         .expect((response) =>
           expect(response.body).toMatchObject({
-            data: {
-              season: { id: 'gs-1', status: 'upcoming' },
-              choice: 'reset',
-              choiceOpen: true,
+            success: false,
+            error: {
+              code: 'GENERAL_SEASON_ENTRY_REQUIRED',
+              details: { seasonId: 'gs-1' },
             },
           }),
         );
-      const [[stored]] = prisma.generalSeasonChoice.upsert.mock.calls as [
-        [{ create: Record<string, unknown> }],
-      ];
-      expect(stored.create).toMatchObject({
-        tradingAccountId: 'general-account-1',
-        userId: user.id,
-        choice: 'reset',
-      });
     });
 
     it('POST season-reset is refused without a season, an owned general account or its two fields, and writes nothing', async () => {

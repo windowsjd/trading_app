@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import {
   publicSeasonWhere,
   seasonDisplayFields,
@@ -797,6 +798,7 @@ export class FxService {
         await this.requireGeneralPerformanceService().assertGeneralAccountReady(
           context.account,
         );
+        await assertGeneralSeasonEntered(this.prisma, context.account);
       }
 
       return await this.createFxQuote({
@@ -1261,6 +1263,8 @@ export class FxService {
       await this.requireGeneralPerformanceService().assertGeneralAccountReady(
         context.account,
       );
+      // Before the quote lock, which an entry's reset takes after the account.
+      await assertGeneralSeasonEntered(this.prisma, context.account);
     }
     if (context.mode === TradingAccountMode.season) {
       this.assertSeasonExchangeableForExecute(context.season, new Date());
@@ -1312,6 +1316,7 @@ export class FxService {
                 context.account.id,
               )
             : undefined;
+        if (lockedAccount) await assertGeneralSeasonEntered(tx, lockedAccount);
         const transactionNow = await this.readTransactionWallClock(tx);
         if (lockedSeason) {
           if (lockedSeason.account.id !== context.account.id) {

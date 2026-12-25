@@ -39,6 +39,8 @@ import { getExtendedHoursPriceLabel } from '../../features/asset/extendedHours';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import AccountHoldings from '../asset/AccountHoldings';
 import PendingOrders from '../asset/PendingOrders';
+import SeasonEntryNotice from '../../components/tradingAccount/SeasonEntryNotice';
+import { useSeasonEntryRequired } from '../../features/generalSeason/useGeneralSeason';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { TEST_IDS } from '../../constants/testIds';
 import { buildWsUrl } from '../../constants/env';
@@ -140,6 +142,7 @@ export function OrderTradingScreen({
   onSelectAsset?: (assetId: string) => void;
 }) {
   const { assetId, accountId, side } = route.params;
+  const seasonEntryRequired = useSeasonEntryRequired(accountId);
   const rootNavigation = useRootNavigation();
   const isFocused = useIsFocused();
   const isAdmin = useAdminDiagnostics();
@@ -432,6 +435,7 @@ export function OrderTradingScreen({
               keyboardDismissMode="none"
               contentContainerStyle={styles.content}
             >
+              {seasonEntryRequired ? <SeasonEntryNotice /> : null}
               {reviewOrderId && account ? (
                 <QuestLimitReview key={`${accountId}:${reviewOrderId}`} accountId={accountId} orderId={reviewOrderId}
                   focused={isFocused && tab === 'order'} />

@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
 import { buildPagination } from '../common/pagination';
@@ -285,6 +286,8 @@ export class FuturesLimitService {
       assertFuturesOperation('open');
       const now = await this.futures.dbNow(tx);
       await this.futures.assertTradable(locked, now, tx);
+      // A triggered conditional entry was registered before: not a new command.
+      if (!conditionalEntryId) await assertGeneralSeasonEntered(tx, locked);
       await assertBeginnerLearningAccess(tx, locked, 'allTrading');
       const instrument = await this.futures.instrument(
         tx,
@@ -587,6 +590,7 @@ export class FuturesLimitService {
       assertFuturesOperation('open');
       const now = await this.futures.dbNow(tx);
       await this.futures.assertTradable(locked, now, tx);
+      await assertGeneralSeasonEntered(tx, locked);
       await assertBeginnerLearningAccess(tx, locked, 'allTrading');
       const instrument = await this.futures.instrument(tx, row.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))

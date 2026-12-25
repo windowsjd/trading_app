@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import {
   publicSeasonWhere,
   publicTradingAccountWhere,
@@ -1053,6 +1054,7 @@ export class OrdersService {
       );
     }
 
+    await this.assertSeasonEntered(this.prisma, context, inputRequest);
     const asset = await this.findUsableAsset(inputRequest.assetId);
     await assertBeginnerLearningAccess(
       this.prisma,
@@ -1243,6 +1245,25 @@ export class OrdersService {
     };
   }
 
+  /** A triggered conditional order or TP/SL was registered before: its own
+   * quote and order are not a new command of the member. */
+  private async assertSeasonEntered(
+    client: Pick<Prisma.TransactionClient, '$queryRaw'>,
+    context: Pick<TradingContext, 'mode' | 'tradingAccountId'>,
+    request: ParsedOrderRequest,
+  ): Promise<void> {
+    if (
+      request.protectionChildId ||
+      request.conditionalBuyOrderId ||
+      request.conditionalSellOrderId
+    )
+      return;
+    await assertGeneralSeasonEntered(client, {
+      id: context.tradingAccountId,
+      mode: context.mode,
+    });
+  }
+
   private async quoteLimitSellOrderForContext(
     userId: string,
     inputRequest: ParsedOrderRequest,
@@ -1256,6 +1277,7 @@ export class OrdersService {
         'limitPrice is required for limit orders.',
       );
     }
+    await this.assertSeasonEntered(this.prisma, context, inputRequest);
     const asset = await this.findUsableAsset(inputRequest.assetId);
     await assertBeginnerLearningAccess(
       this.prisma,
@@ -1741,6 +1763,7 @@ export class OrdersService {
             )
           : null;
         transactionNow = await this.readTransactionWallClock(tx);
+        await this.assertSeasonEntered(tx, input.context, request);
         const quote = await this.findActiveOrderQuoteForCreateOrThrow(tx, {
           quoteId,
           userId,
@@ -2138,6 +2161,7 @@ export class OrdersService {
             transactionNow,
           );
         }
+        await this.assertSeasonEntered(tx, input.context, request);
 
         const quote = await this.findActiveOrderQuoteForCreateOrThrow(tx, {
           quoteId,
@@ -2609,6 +2633,10 @@ export class OrdersService {
       const now = await this.readTransactionWallClock(tx);
       if (lockedContext)
         limitOrderCreate.assertLockedTradableContext(lockedContext, now);
+      await assertGeneralSeasonEntered(tx, {
+        id: account.id,
+        mode: context.mode,
+      });
       await assertBeginnerLearningAccess(
         tx,
         context,
@@ -6097,6 +6125,7 @@ export class OrdersService {
       quoteAt,
       sourceWorkflow,
     } = input;
+    await this.assertSeasonEntered(this.prisma, input, inputRequest);
     const asset = await this.findUsableAsset(inputRequest.assetId);
     await assertBeginnerLearningAccess(
       this.prisma,

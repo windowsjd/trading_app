@@ -16,8 +16,8 @@ import GeneralAccountHome from './GeneralAccountHome';
 import SeasonAccountHome from './SeasonAccountHome';
 import GeneralRewardSheet from './GeneralRewardSheet';
 import SeasonResetSheet from './SeasonResetSheet';
-import SeasonChoiceSheet from './SeasonChoiceSheet';
-import { generalHomeAction, visibleNextSeason } from '../../features/generalSeason/rules';
+import { generalHomeAction, isSeasonEntryRequired } from '../../features/generalSeason/rules';
+import { useSeasonEntryOffer } from '../../features/generalSeason/useSeasonEntryOffer';
 import { HomeHeaderActions, HomeHeaderTitle } from './HomeHeader';
 import { useHomeCommunityHot } from './HomeCommunityTicker';
 import BannerAdSlot from '../../components/ads/BannerAdSlot';
@@ -70,10 +70,8 @@ export default function HomeScreen({ navigation }: Props) {
   const rewardAccount = selectedAccount?.mode === 'general' ? selectedAccount : null;
   const rewardAccountId = rewardAccount?.id ?? null;
   const [rewardOpen, setRewardOpen] = useState(false);
-  const [choiceOpen, setChoiceOpen] = useState(false);
   const generalSeason = accountContext.general.current;
   const action = generalHomeAction({ current: generalSeason, failed: accountContext.general.query.isError });
-  const nextSeason = visibleNextSeason(generalSeason);
   // A sheet belongs to what opened it: 보상 never turns into 초기화 under the member's finger.
   const [openedAction, setOpenedAction] = useState(action);
   // Header (2026-11-07): the mode title at the left (it opens the account
@@ -95,15 +93,16 @@ export default function HomeScreen({ navigation }: Props) {
     } : { headerTitle: undefined, headerLeft: undefined, headerRight: undefined });
   }, [action, headerAccountId, headerMode, navigation, rewardAccountId]);
   // A sheet never stays over another tab, and belongs to one account.
-  useEffect(() => {
-    if (focused) return;
-    setRewardOpen(false);
-    setChoiceOpen(false);
-  }, [focused]);
-  useEffect(() => {
-    setRewardOpen(false);
-    setChoiceOpen(false);
-  }, [rewardAccountId]);
+  useEffect(() => { if (!focused) setRewardOpen(false); }, [focused]);
+  useEffect(() => { setRewardOpen(false); }, [rewardAccountId]);
+  // 새 시즌 참여: offered once each time general mode is entered, over Home
+  // with nothing open on it; the season row opens it again after that.
+  const openSeasonEntry = () => rootNavigation.navigate('GeneralSeasonEntry');
+  useSeasonEntryOffer({
+    accountId: rewardAccountId,
+    seasonId: isSeasonEntryRequired(generalSeason) ? generalSeason?.season?.id ?? null : null,
+    focused, busy: rewardOpen, open: openSeasonEntry,
+  });
   // Mounted whatever Home shows below (a failed accounts re-read keeps the
   // selection), so an attempt in flight or awaiting its re-check survives.
   // In a season only the sheet that was already open stays, to show its ad's result.
@@ -124,15 +123,6 @@ export default function HomeScreen({ navigation }: Props) {
           accountId={rewardAccount.id}
           current={generalSeason}
           onClose={() => setRewardOpen(false)}
-        />
-      ) : null}
-      {nextSeason?.choiceOpen ? (
-        <SeasonChoiceSheet
-          key={`choice:${rewardAccount.id}:${nextSeason.season.id}`}
-          visible={choiceOpen && focused}
-          accountId={rewardAccount.id}
-          next={nextSeason}
-          onClose={() => setChoiceOpen(false)}
         />
       ) : null}
     </>
@@ -199,7 +189,7 @@ export default function HomeScreen({ navigation }: Props) {
             communityHot={communityHot}
             onOpenMarket={openMarket}
             onOpenRanking={openGeneralRanking}
-            onOpenChoice={() => setChoiceOpen(true)}
+            onOpenEntry={openSeasonEntry}
           />
         ) : (
           <SeasonAccountHome

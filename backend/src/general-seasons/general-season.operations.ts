@@ -13,7 +13,7 @@ import {
   GeneralSeasonScheduleError,
   MIN_APPROVAL_LEAD_MS,
 } from './general-season.policy';
-import { findPendingBoundary } from './general-season-state';
+import { findPendingClosing } from './general-season-state';
 
 /**
  * Operator operations on general seasons (scripts/general-season.ts). The app
@@ -33,7 +33,6 @@ export type SeasonScheduleInput = {
   name: string;
   startAt: Date;
   endAt: Date;
-  choiceOpensAt: Date;
 };
 
 async function lockSeason(tx: Tx, id: string) {
@@ -81,7 +80,6 @@ export async function prepareGeneralSeason(
     status: 'draft' as const,
     startAt: input.startAt,
     endAt: input.endAt,
-    choiceOpensAt: input.choiceOpensAt,
   };
   if (apply) await tx.generalSeason.create({ data });
   return { season: data };
@@ -136,7 +134,6 @@ export async function rescheduleGeneralSeason(
     name: (changes.name ?? season.name).trim(),
     startAt: changes.startAt ?? season.startAt,
     endAt: changes.endAt ?? season.endAt,
-    choiceOpensAt: changes.choiceOpensAt ?? season.choiceOpensAt,
   };
   assertSeasonSchedule(next);
   if (
@@ -145,7 +142,13 @@ export async function rescheduleGeneralSeason(
   )
     refuse('새 시작 시각이 너무 가깝습니다. 10분 이상 남아야 합니다.');
   await assertNoOverlap(tx, id, next);
-  if (apply) await tx.generalSeason.update({ where: { id }, data: next });
+  if (apply)
+    await tx.generalSeason.update({
+      where: { id },
+      // A season prepared before 2026-12-25 (5) may still carry its retired
+      // choice instant, which a DB check compares with the start.
+      data: { ...next, choiceOpensAt: null },
+    });
   return { before: season, season: { ...season, ...next } };
 }
 
@@ -165,7 +168,7 @@ export async function cancelGeneralSeason(
   return { season: { ...season, status: 'canceled', canceledAt: now } };
 }
 
-/** A price nobody recorded at a boundary, entered by hand with its source. */
+/** A price nobody recorded at a season's end, entered by hand with its source. */
 export async function pinBoundaryPrice(
   tx: Tx,
   input: {
@@ -182,11 +185,11 @@ export async function pinBoundaryPrice(
   const season = await tx.generalSeason.findFirst({
     where: {
       status: { in: [...APPROVED_SEASON_STATUSES] },
-      OR: [{ startAt: input.boundaryAt }, { endAt: input.boundaryAt }],
+      endAt: input.boundaryAt,
     },
     select: { id: true },
   });
-  if (!season) refuse('승인된 시즌의 시작·종료 시각이 아닙니다.');
+  if (!season) refuse('승인된 시즌의 종료 시각이 아닙니다.');
   if (now.getTime() < input.boundaryAt.getTime() + BOUNDARY_GRACE_MS)
     refuse('경계 시각이 지난 뒤에 고정할 수 있습니다.');
   if (!/^\d{1,16}(\.\d{1,8})?$/u.test(input.price) || Number(input.price) <= 0)
@@ -225,7 +228,7 @@ export async function pinBoundaryPrice(
   return { price: data };
 }
 
-/** Lets a season start or settle without one account that cannot be valued. */
+/** Lets a season settle without one participant that cannot be valued. */
 export async function excludeSeasonEntry(
   tx: Tx,
   input: { seasonId: string; tradingAccountId: string; reason: string },
@@ -237,15 +240,14 @@ export async function excludeSeasonEntry(
   await tx.$queryRaw`SELECT "id" FROM "trading_accounts" WHERE "id" = ${input.tradingAccountId} FOR UPDATE`;
   const account = await tx.tradingAccount.findUnique({
     where: { id: input.tradingAccountId },
-    select: { id: true, userId: true, mode: true, openedAt: true },
+    select: { id: true, mode: true },
   });
   if (account?.mode !== 'general') refuse('일반계정을 찾을 수 없습니다.');
   const season =
     (await tx.generalSeason.findUnique({ where: { id: input.seasonId } })) ??
     refuse(`시즌 ${input.seasonId}을(를) 찾을 수 없습니다.`);
-  const phase = generalSeasonPhase(season, now);
-  if (phase !== 'active' && phase !== 'ended')
-    refuse('진행 중이거나 정산 전인 시즌에서만 제외할 수 있습니다.');
+  if (generalSeasonPhase(season, now) !== 'ended')
+    refuse('종료되고 정산 전인 시즌에서만 제외할 수 있습니다.');
   const key = {
     generalSeasonId: season.id,
     tradingAccountId: account.id,
@@ -253,13 +255,7 @@ export async function excludeSeasonEntry(
   const entry = await tx.generalSeasonEntry.findUnique({
     where: { generalSeasonId_tradingAccountId: key },
   });
-  const waitsForStart = !entry && account.openedAt < season.startAt;
-  const waitsForClosing =
-    phase === 'ended' &&
-    entry !== null &&
-    entry.closingTotalKrw === null &&
-    entry.excludedAt === null;
-  if (!waitsForStart && !waitsForClosing)
+  if (!entry || entry.closingTotalKrw !== null || entry.excludedAt !== null)
     refuse('이 계정은 처리를 기다리고 있지 않습니다. 제외할 필요가 없습니다.');
   const excluded = {
     excludedAt: now,
@@ -267,18 +263,11 @@ export async function excludeSeasonEntry(
     currentRank: null,
   };
   if (apply)
-    await tx.generalSeasonEntry.upsert({
+    await tx.generalSeasonEntry.update({
       where: { generalSeasonId_tradingAccountId: key },
-      create: {
-        ...key,
-        userId: account.userId,
-        baselineAt: season.startAt,
-        baselineReason: 'season_start',
-        ...excluded,
-      },
-      update: excluded,
+      data: excluded,
     });
-  return { entry: { ...key, ...excluded, hadBaseline: entry !== null } };
+  return { entry: { ...key, ...excluded } };
 }
 
 const STATUS_WAITING_SAMPLE = 20;
@@ -291,7 +280,7 @@ export async function readGeneralSeasonStatus(
   const seasons = await prisma.generalSeason.findMany({
     orderBy: { startAt: 'desc' },
     take: 10,
-    include: { _count: { select: { entries: true, choices: true } } },
+    include: { _count: { select: { entries: true } } },
   });
   const open = seasons.filter((season) =>
     ['active', 'ended'].includes(generalSeasonPhase(season, now)),
@@ -309,7 +298,7 @@ export async function readGeneralSeasonStatus(
       orderBy: { id: 'asc' },
     });
     for (const account of accounts) {
-      const at = await findPendingBoundary(prisma, account, now);
+      const at = await findPendingClosing(prisma, account, now);
       if (!at) continue;
       waitingAccounts += 1;
       if (waiting.length >= STATUS_WAITING_SAMPLE) continue;
@@ -329,9 +318,7 @@ export async function readGeneralSeasonStatus(
       phase: generalSeasonPhase(season, now),
       startAt: season.startAt.toISOString(),
       endAt: season.endAt.toISOString(),
-      choiceOpensAt: season.choiceOpensAt.toISOString(),
       entries: season._count.entries,
-      choices: season._count.choices,
       ranked: season.rankedCount,
       rankingCapturedAt: season.rankingCapturedAt?.toISOString() ?? null,
     })),

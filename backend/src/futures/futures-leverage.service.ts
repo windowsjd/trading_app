@@ -1,3 +1,4 @@
+import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { setAdminDiagnosticContext } from '../common/admin-diagnostics';
@@ -151,6 +152,7 @@ export class FuturesLeverageService {
             HttpStatus.INTERNAL_SERVER_ERROR,
           );
         await this.futures.assertTradable(locked, now, tx);
+        await assertGeneralSeasonEntered(tx, locked);
         await assertBeginnerLearningAccess(tx, locked, 'allTrading');
         const instrument = await this.futures.instrument(
           tx,

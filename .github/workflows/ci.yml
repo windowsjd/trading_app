@@ -572,10 +572,10 @@ jobs:
           pnpm exec prisma migrate deploy
           pnpm run integration:season-schedule
       # General-mode seasons (docs/general-season-contract.md): approval, start,
-      # live ranking, end, settlement and choices beside a running season-mode
-      # season, then the boundary and resets of an account that holds every
-      # product and pending order. A season takes in every general account of
-      # its database, so each suite has its own.
+      # each member's own entry, live ranking, end and settlement beside a
+      # running season-mode season, then the trade gate, entry and resets of an
+      # account that holds every product and pending order. Seasons are global
+      # to a database, so each suite has its own.
       - name: General season PostgreSQL integration
         if: ${{ !cancelled() }}
         env:

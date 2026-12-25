@@ -96,7 +96,7 @@ describe('계정 초기화 sheet', () => {
     const h = await open(t);
     h.answers[`POST ${PATH}`] = coded(409, 'GENERAL_SEASON_RESET_UNAVAILABLE', { reason: 'TRANSITION_PENDING' });
     await h.press('season-reset-start'); await h.press('season-reset-run');
-    assert.match(h.text('season-reset-refused'), /초기화하지 못했어요\. 자산과 무료 횟수는 그대로예요\.시즌 시작을 처리하고 있어요/u);
+    assert.match(h.text('season-reset-refused'), /초기화하지 못했어요\. 자산과 무료 횟수는 그대로예요\.지난 시즌 결과를 확인하고 있어요/u);
     assert.equal(h.text('season-reset-remaining'), '이번 시즌 무료 초기화 1회 남음');
     assert.equal(h.invalidations.some((read: string) => read.startsWith('tradingAccount/generalSeason/general-account')), true, 'the count is read again');
   });

@@ -120,10 +120,12 @@ type SheetProps = {
   testID?: string;
   /** An inset card with every corner rounded, lifted off the screen edges. */
   floating?: boolean;
+  /** How far below the window's top this sheet's layer starts: a native header's height. */
+  topInset?: number;
   children: React.ReactNode;
 };
 
-function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, children, progress, onMeasured }: SheetProps & {
+function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, topInset = 0, children, progress, onMeasured }: SheetProps & {
   hidden: boolean; progress: Animated.Value; onMeasured: () => void;
 }) {
   const { height } = useWindowDimensions();
@@ -174,7 +176,7 @@ function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testI
       <Animated.View accessibilityViewIsModal onLayout={measure} style={[styles.anchor, floating && {
         left: FLOAT_GAP, right: FLOAT_GAP, bottom: below,
       }, {
-        maxHeight: height * 0.92 - keyboard - (floating ? insets.top + FLOAT_GAP : 0),
+        maxHeight: Math.min(height * 0.92, height - topInset) - keyboard - (floating ? insets.top + FLOAT_GAP : 0),
         marginBottom: keyboard,
         transform: [{ translateY }],
       }]}>

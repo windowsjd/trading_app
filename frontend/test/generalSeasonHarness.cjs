@@ -6,23 +6,33 @@ const { interactionHarness, React, act } = require('./interactionTestHarness.cjs
 const query = require('@tanstack/react-query');
 const { INACTIVE } = require('./generalSeasonMock.cjs');
 
-const HOUR = 3_600_000;
+const DAY = 86_400_000;
 const iso = (offsetMs) => new Date(Date.now() + offsetMs).toISOString();
 
 const SEASON_1 = { id: 'gs-1', name: '2027 시즌 1', status: 'active', startAt: '2027-01-01T15:00:00.000Z', endAt: '2027-03-31T15:00:00.000Z' };
 const SEASON_2 = { id: 'gs-2', name: '2027 시즌 2', status: 'upcoming', startAt: '2027-03-31T15:00:00.000Z', endAt: '2027-06-30T15:00:00.000Z' };
 const RANKED = { state: 'ranked', reason: null, entryId: 'entry-me', baselineKrw: '15000000.00000000', baselineAt: '2027-01-01T15:00:00.000Z',
-  baselineReason: 'season_start', totalAssetKrw: '16500000.00000000', pnlKrw: '1500000.00000000', returnRate: '10.00000000',
+  baselineReason: 'carry_over', totalAssetKrw: '16500000.00000000', pnlKrw: '1500000.00000000', returnRate: '10.00000000',
   rank: 3, participantCount: 1240, tier: 'diamond', valuedAt: '2027-01-05T03:00:00.000Z' };
 const PREPARING = { ...RANKED, state: 'preparing', reason: 'RANKING_PENDING', totalAssetKrw: null, pnlKrw: null, returnRate: null, rank: null, participantCount: null, tier: null };
 const RESET = { limit: 1, used: 0, remaining: 1, available: true, reason: null, targetKrwBalance: '10000000.00000000' };
 
+/** Not entered yet: the member still has to choose 이어가기 or 초기화. */
+const ENTRY_REQUIRED = { ...PREPARING, state: 'entry_required', reason: 'ENTRY_REQUIRED', entryId: null, baselineKrw: null, baselineAt: null, baselineReason: null, valuedAt: null };
+const ENTRY_OFFER = { resetAvailable: true, resetReason: null, targetKrwBalance: '10000000.00000000' };
+/** One `/general-seasons/results` row. */
+const resultRow = (patch = {}) => ({ entryId: 'entry-1', season: { ...SEASON_1, status: 'settled' }, rank: 12, participantCount: 1240, tier: 'gold',
+  returnRate: '23.45000000', baselineKrw: '15000000.00000000', totalAssetKrw: '18517500.00000000', pnlKrw: '3517500.00000000',
+  settledAt: '2027-04-01T00:10:00.000Z', ...patch });
+
 /** `/general-seasons/current` while a season runs. */
-const active = (patch = {}) => ({ state: 'active', season: SEASON_1, next: null, me: RANKED, reset: RESET, adFundingClosed: true, ...patch });
-/** The next season with its choice open. */
-const nextSeason = (patch = {}) => ({ season: SEASON_2, choiceOpensAt: iso(-HOUR), choiceClosesAt: SEASON_2.startAt, choiceOpen: true,
-  choice: 'carry_over', chosenAt: null, ...patch });
-const upcoming = (patch = {}) => ({ ...INACTIVE, state: 'upcoming', next: nextSeason({ season: { ...SEASON_1, status: 'upcoming' } }), ...patch });
+const active = (patch = {}) => ({ ...INACTIVE, state: 'active', season: SEASON_1, me: RANKED, reset: RESET, adFundingClosed: true, ...patch });
+/** The same season before this member entered it. */
+const entryRequired = (patch = {}) => active({ me: ENTRY_REQUIRED, entry: ENTRY_OFFER,
+  reset: { ...RESET, available: false, reason: 'ENTRY_REQUIRED' }, ...patch });
+/** The approved next season, starting in ten days: near enough to be announced. */
+const nextSeason = (patch = {}) => ({ season: { ...SEASON_2, startAt: iso(10 * DAY), endAt: iso(100 * DAY), ...patch } });
+const upcoming = (patch = {}) => ({ ...INACTIVE, state: 'upcoming', next: { season: { ...SEASON_1, status: 'upcoming' } }, ...patch });
 
 const coded = (status, code, details) =>
   Object.assign(new Error(code), { response: { status, data: { success: false, error: { code, message: code, ...(details ? { details } : {}) } } } });
@@ -31,7 +41,7 @@ const strings = (node) => node.children.flatMap((child) => (typeof child === 'st
 
 /** The sheet's and button's own motion and layout have their suites; here they are thin hosts. */
 const sheetMocks = {
-  '../../components/common/ScreenSheetHost': { __esModule: true, SheetPortal: ({ children }) => children },
+  '../../components/common/ScreenSheetHost': { __esModule: true, SheetPortal: ({ children }) => children, ScreenSheetHost: ({ children }) => children },
   '../../components/common/InlineBottomSheet': { __esModule: true, default: ({ visible, children, testID, title, onClose, dismissible }) =>
     (visible ? React.createElement('Sheet', { testID, title, onClose, dismissible }, children) : null) },
   '../../components/common/CTAButton': { __esModule: true, default: ({ testID, label, state = 'enabled', onPress }) =>
@@ -64,6 +74,7 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
     get: (path) => answer('GET', path), put: (path, body) => answer('PUT', path, body), post: (path, body) => answer('POST', path, body),
   } };
   h.client = new query.QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  h.client.setQueryData(['me'], { id: 'user-1' });
   const invalidate = h.client.invalidateQueries.bind(h.client);
   h.client.invalidateQueries = (config, options) => { h.invalidations.push((config?.queryKey ?? []).join('/')); return invalidate(config, options); };
   Object.assign(ui.native, {
@@ -90,6 +101,7 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
     '../../features/me/api': { getMe: async () => ({ nickname: 'me', profileImageUrl: null }) },
     '../../app/navigation/navigationHooks': { useRootNavigation: () => ({ navigate: (...args) => h.navigation.push(args) }) },
     '@react-navigation/native': { useIsFocused: () => h.focused },
+    '@react-navigation/elements': { useHeaderHeight: () => 56 },
     '../../services/api/sessionOwnership': { getSessionGeneration: () => h.generation, isCurrentSession: (owner) => owner === h.generation },
     ...extra,
   });
@@ -114,4 +126,5 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
   return h;
 }
 
-module.exports = { generalSeasonHarness, sheetMocks, active, upcoming, nextSeason, coded, iso, SEASON_1, SEASON_2, RANKED, PREPARING, RESET, INACTIVE, React, act, query };
+module.exports = { generalSeasonHarness, sheetMocks, active, entryRequired, upcoming, nextSeason, resultRow, coded, iso, SEASON_1, SEASON_2, RANKED, PREPARING,
+  ENTRY_REQUIRED, ENTRY_OFFER, RESET, INACTIVE, React, act, query };

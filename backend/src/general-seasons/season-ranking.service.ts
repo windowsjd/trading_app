@@ -100,12 +100,31 @@ export class SeasonRankingService {
       : { ranked, valued: valuations.length, unvalued };
   }
 
+  /** Whether someone confirmed their entry since the last ranking. */
+  async hasUnrankedEntrants(seasonId: string): Promise<boolean> {
+    const entrant = await this.prisma.generalSeasonEntry.findFirst({
+      where: {
+        generalSeasonId: seasonId,
+        currentRank: null,
+        baselineKrw: { gt: 0 },
+        closingTotalKrw: null,
+        excludedAt: null,
+        user: { status: 'active' },
+        tradingAccount: { status: 'active' },
+      },
+      select: { id: true },
+    });
+    return entrant !== null;
+  }
+
   /** Re-ranks the stored values, e.g. right after a member's reset. */
   async republish(seasonId: string): Promise<number | null> {
     return this.publish(seasonId, null, []);
   }
 
-  /** `valuedAt` null: no new values, so the next instant after the last one. */
+  /** `valuedAt` null: no new values, so the next instant after the last one —
+   * never "now", or entries arriving on every tick would keep postponing the
+   * next full valuation. */
   private async publish(
     seasonId: string,
     valuedAt: Date | null,
@@ -122,13 +141,7 @@ export class SeasonRankingService {
       async (tx) => {
         const season = await this.lockSeason(tx, seasonId);
         const capturedAt =
-          valuedAt ??
-          new Date(
-            Math.max(
-              Date.now(),
-              (season?.rankingCapturedAt?.getTime() ?? 0) + 1,
-            ),
-          );
+          valuedAt ?? new Date((season?.rankingCapturedAt?.getTime() ?? 0) + 1);
         if (
           !season ||
           generalSeasonPhase(season, capturedAt) !== 'active' ||
@@ -205,7 +218,8 @@ export class SeasonRankingService {
 
   /**
    * Final rank, tier, PnL and return of an ended season whose every entry is
-   * closed, once. Returns null while one is still open or already settled.
+   * closed, once. Only participants get a result; there may be none. Returns
+   * null while one is still open or the season is already settled.
    */
   async finalize(seasonId: string): Promise<number | null> {
     return this.prisma.$transaction(
@@ -217,11 +231,13 @@ export class SeasonRankingService {
           entries.some((entry) => !entry.closingTotalKrw && !entry.excludedAt)
         )
           return null;
-        // Nor may a member's account still be missing from it altogether.
+        // Nor may an account opened during the season still miss its automatic
+        // entry. An older account without one never took part: no result.
         const [{ missing }] = await tx.$queryRaw<[{ missing: boolean }]>`
           SELECT EXISTS (
             SELECT 1 FROM "trading_accounts" a
             WHERE a."mode" = 'general' AND a."status" <> 'closed'
+              AND a."opened_at" >= ${season.startAt}
               AND a."opened_at" < ${season.endAt}
               AND NOT EXISTS (
                 SELECT 1 FROM "general_season_entries" e

@@ -35,8 +35,16 @@ import { ConditionalBuyService } from '../src/conditional/conditional-buy.servic
 import { ConditionalSellService } from '../src/conditional/conditional-sell.service';
 import { EntryTpSlService } from '../src/conditional/entry-tp-sl.service';
 import { FuturesLimitService } from '../src/futures/futures-limit.service';
+import { FuturesLiquidationService } from '../src/futures/futures-liquidation.service';
 import { FuturesConditionalEntryService } from '../src/futures/futures-conditional-entry.service';
 import { FuturesTpSlService } from '../src/futures/futures-tp-sl.service';
+import { FuturesLeverageService } from '../src/futures/futures-leverage.service';
+import { TradingAccountWalletTransferService } from '../src/wallets/trading-account-wallet-transfer.service';
+import { TradingAccountWalletFxTransferService } from '../src/wallets/trading-account-wallet-fx-transfer.service';
+import {
+  GeneralSeasonEntryService,
+  type SeasonEntryChoice,
+} from '../src/general-seasons/general-season-entry.service';
 import { FxService } from '../src/fx/fx.service';
 import { BoundaryPriceService } from '../src/general-seasons/boundary-price.service';
 import { GeneralSeasonResetService } from '../src/general-seasons/general-season-reset.service';
@@ -46,11 +54,11 @@ import { SeasonRankingService } from '../src/general-seasons/season-ranking.serv
 import { auditGeneralAccounts } from './lib/audit-general-accounts';
 
 /**
- * General season boundary and resets on an account that holds EVERYTHING —
- * KR/US stocks, crypto, isolated and cross Futures, every pending order type —
- * on actual PostgreSQL, through the product's own order and Futures services
- * (docs/general-season-contract.md §3, §6, §7). Needs its own empty database:
- * a season takes in every general account it finds.
+ * General season entry, trade gate, closings and resets on accounts that hold
+ * EVERYTHING — KR/US stocks, crypto, isolated and cross Futures, every pending
+ * order type — on actual PostgreSQL, through the product's own order, Futures,
+ * FX and transfer services (docs/general-season-contract.md §3, §6, §7).
+ * Needs its own empty database.
  */
 if (
   process.env.NODE_ENV !== 'test' ||
@@ -64,10 +72,12 @@ for (const flag of [
   'FUTURES_TP_SL_ORDERS_ENABLED',
   'FUTURES_CONDITIONAL_ENTRY_ENABLED',
   'LIMIT_ORDER_ENABLED',
+  'LOC_SELL_ORDERS_ENABLED',
   'SCHEDULER_LIMIT_ORDER_MATCHING_ENABLED',
 ])
   process.env[flag] = 'true';
 process.env.FUTURES_TRADING_MODE = 'ENABLED';
+process.env.FUTURES_RISK_ENGINE_ENABLED = 'true';
 process.env.CONDITIONAL_ORDERS_ENABLED = 'false';
 process.env.LEGACY_OCO_REGISTRATION_ENABLED = 'false';
 process.env.GENERAL_FX_FEE_RATE = '0.001000';
@@ -115,6 +125,7 @@ const futuresEntries = new FuturesConditionalEntryService(
   futuresLimits,
 );
 const futuresTpSl = new FuturesTpSlService(db, access, app.futures);
+const leverage = new FuturesLeverageService(db, access, app.futures);
 const fx = new FxService(
   db,
   undefined,
@@ -123,13 +134,35 @@ const fx = new FxService(
   performance,
   valuation,
 );
+const transfers = new TradingAccountWalletTransferService(
+  db,
+  access,
+  performance,
+);
+const fxTransfers = new TradingAccountWalletFxTransferService(
+  db,
+  access,
+  fx,
+  transfers,
+);
 const writer = new GeneralSeasonResetWriter(performance, valuation, cancel);
 const ranking = new SeasonRankingService(db, valuation);
 const boundaries = new SeasonBoundaryService(
   db,
   new BoundaryPriceService(db, valuation),
+);
+const entries = new GeneralSeasonEntryService(
+  db,
+  access,
+  valuation,
+  boundaries,
   writer,
 );
+const enter = (
+  who: { userId: string; accountId: string },
+  seasonId: string,
+  choice: SeasonEntryChoice,
+) => entries.enter(who.userId, who.accountId, { seasonId, choice });
 const resets = new GeneralSeasonResetService(db, access, writer, ranking);
 
 let checks = 0;
@@ -137,14 +170,32 @@ function pass(label: string) {
   checks += 1;
   console.log(`PASS GeneralSeasonReset ${label}`);
 }
-async function refuses(work: Promise<unknown>, expected: string) {
+async function refuses(
+  work: Promise<unknown>,
+  expected: string,
+  label?: string,
+) {
   let observed = 'RESOLVED';
   try {
     await work;
   } catch (error) {
     observed = code(error);
   }
-  assert.equal(observed, expected);
+  assert.equal(observed, expected, label);
+}
+/** `details.reason` of an entry or reset refusal. */
+async function reasonOf(work: Promise<unknown>): Promise<unknown> {
+  try {
+    await work;
+  } catch (error) {
+    const body = (
+      error as {
+        getResponse?: () => { error?: { details?: { reason?: unknown } } };
+      }
+    ).getResponse?.();
+    return body?.error?.details?.reason ?? code(error);
+  }
+  return 'RESOLVED';
 }
 const settle = <T>(work: Promise<T>) =>
   work.then(
@@ -382,7 +433,7 @@ async function fullAccount() {
   });
   await futuresTpSl.create(s.userId, s.accountId, {
     positionId: long.id,
-    stopLoss: { triggerPrice: '70', quantity: '1' },
+    stopLoss: { triggerPrice: '78', quantity: '1' },
     idempotencyKey: randomUUID(),
   });
   await futuresLimits.create(s.userId, s.accountId, {
@@ -419,7 +470,6 @@ async function season(startAt: Date, endAt: Date) {
       status: 'active',
       startAt,
       endAt,
-      choiceOpensAt: startAt,
       approvedAt: startAt,
       activatedAt: startAt,
     },
@@ -549,42 +599,562 @@ async function assertReset(s: Full, before: Awaited<ReturnType<typeof dump>>) {
   return after;
 }
 
-/** C. Carry-over: nothing about the account changes; T decides the baseline. */
+const hasEntry = async (seasonId: string, accountId: string) =>
+  (await db.generalSeasonEntry.count({
+    where: { generalSeasonId: seasonId, tradingAccountId: accountId },
+  })) === 1;
+
+/** Commands of `s` sent and quoted before a season: replays and stale quotes. */
+async function commandsBeforeSeason(s: Full) {
+  await prices(s, FLAT);
+  const buy: OrderRequestBody = {
+    assetId: s.crypto,
+    side: 'buy',
+    orderType: 'market',
+    amount: '20',
+  };
+  const quoteOf = async (body: OrderRequestBody) =>
+    (await orders.quoteOrderForTradingAccount(s.userId, s.accountId, body)).data
+      .quoteId!;
+  const committed = {
+    ...buy,
+    quoteId: await quoteOf(buy),
+    idempotencyKey: randomUUID(),
+  };
+  const order = await orders.createOrderForTradingAccount(
+    s.userId,
+    s.accountId,
+    committed,
+  );
+  const wallets = await db.cashWallet.findMany({
+    where: { tradingAccountId: s.accountId },
+  });
+  const wallet = (walletScope: string, currencyCode: string) =>
+    wallets.find(
+      (row) =>
+        row.walletScope === walletScope && row.currencyCode === currencyCode,
+    )!.id;
+  const transfer = {
+    sourceWalletId: wallet('securities', 'USD'),
+    destinationWalletId: wallet('crypto_spot', 'USD'),
+    amount: '1',
+  };
+  const moved = { ...transfer, idempotencyKey: randomUUID() };
+  await transfers.transfer(s.userId, s.accountId, moved);
+  const limit: OrderRequestBody = {
+    ...buy,
+    orderType: 'limit',
+    limitPrice: '90',
+  };
+  const exchange = {
+    fromCurrency: 'KRW',
+    toCurrency: 'USD',
+    sourceAmount: '14000',
+  };
+  const fxRoute = {
+    sourceWalletId: wallet('securities', 'KRW'),
+    destinationWalletId: wallet('crypto_spot', 'USD'),
+    amount: '14000',
+  };
+  return {
+    orderId: order.data.order.orderId,
+    committed,
+    moved,
+    transfer,
+    buy,
+    limit,
+    exchange,
+    fxRoute,
+    quotes: {
+      market: await quoteOf(buy),
+      limit: await quoteOf(limit),
+      fx: (await fx.quoteForTradingAccount(s.userId, s.accountId, exchange))
+        .data.quoteId,
+      fxTransfer: (await fxTransfers.quote(s.userId, s.accountId, fxRoute)).data
+        .quoteId,
+    },
+  };
+}
+
+/** D. Every NEW financial command waits for the entry — by whichever service,
+ * with an old quote, from any client — and changes nothing. */
+async function tradeGate(
+  s: Full,
+  sent: Awaited<ReturnType<typeof commandsBeforeSeason>>,
+) {
+  await prices(s, FLAT);
+  const { userId, accountId } = s;
+  const key = () => ({ idempotencyKey: randomUUID() });
+  const quote = (body: OrderRequestBody) =>
+    orders.quoteOrderForTradingAccount(userId, accountId, body);
+  const create = (body: OrderRequestBody, quoteId: string) =>
+    orders.createOrderForTradingAccount(userId, accountId, {
+      ...body,
+      quoteId,
+      ...key(),
+    });
+  const where = { where: { tradingAccountId: accountId } };
+  const one = {
+    buy: await db.conditionalBuyOrder.findFirstOrThrow(where),
+    sell: await db.conditionalSellOrder.findFirstOrThrow(where),
+    plan: await db.entryTpSlPlan.findFirstOrThrow(where),
+    limit: await db.futuresLimitOrder.findFirstOrThrow(where),
+    entry: await db.futuresConditionalEntry.findFirstOrThrow(where),
+    tpSl: await db.futuresTpSlSetting.findFirstOrThrow(where),
+  };
+  const change = () => ({ ...key(), expectedRevision: 0 });
+  const instrumentId = s.instruments[0].instrument.id;
+  const position = {
+    instrumentId,
+    direction: 'long',
+    quantity: '1',
+    leverage: 5,
+    ...key(),
+  };
+  const sell = { assetId: s.crypto, side: 'sell', quantity: '1' };
+  const before = await dump(accountId);
+  const commands: Array<[string, () => Promise<unknown>]> = [
+    ['market BUY quote', () => quote(sent.buy)],
+    ['market SELL quote', () => quote({ ...sell, orderType: 'market' })],
+    ['limit BUY quote', () => quote(sent.limit)],
+    [
+      'limit SELL quote',
+      () => quote({ ...sell, orderType: 'limit', limitPrice: '120' }),
+    ],
+    [
+      'stock BUY quote',
+      () =>
+        quote({
+          assetId: stocks.domestic_stock,
+          side: 'buy',
+          orderType: 'market',
+          quantity: '1',
+        }),
+    ],
+    [
+      'LOC SELL quote',
+      () =>
+        quote({
+          assetId: stocks.domestic_stock,
+          side: 'sell',
+          orderType: 'limit',
+          limitPrice: '70000',
+          quantity: '1',
+          limitOnClose: true,
+        }),
+    ],
+    ['market order, old quote', () => create(sent.buy, sent.quotes.market)],
+    ['limit order, old quote', () => create(sent.limit, sent.quotes.limit)],
+    [
+      'limit order change',
+      () =>
+        orders.modifyOrderForTradingAccount(userId, accountId, s.limitBuy, {
+          ...change(),
+          limitPrice: '91',
+          amount: '90',
+        }),
+    ],
+    [
+      'conditional BUY',
+      () =>
+        conditionalBuy.create(userId, accountId, {
+          assetId: s.crypto,
+          triggerCondition: 'at_or_below',
+          triggerPrice: '94',
+          executionType: 'market',
+          amount: '10',
+          ...key(),
+        }),
+    ],
+    [
+      'conditional BUY change',
+      () =>
+        conditionalBuy.modify(userId, accountId, one.buy.id, {
+          ...change(),
+          triggerCondition: 'at_or_below',
+          executionType: 'market',
+          triggerPrice: '93',
+          amount: '50',
+        }),
+    ],
+    [
+      'stop-loss',
+      () =>
+        conditionalSell.create(userId, accountId, {
+          assetId: s.crypto,
+          kind: 'protection',
+          stopLoss: {
+            triggerPrice: '84',
+            executionType: 'market',
+            quantity: '1',
+          },
+          ...key(),
+        }),
+    ],
+    [
+      'stop-loss change',
+      () =>
+        conditionalSell.modify(userId, accountId, one.sell.id, {
+          ...change(),
+          executionType: 'market',
+          triggerPrice: '83',
+          quantity: '1',
+        }),
+    ],
+    [
+      'entry plan',
+      () =>
+        plans.create(userId, accountId, {
+          entryType: 'spot_limit_order',
+          entryId: s.limitBuy,
+          takeProfit: { triggerPrice: '130', ratio: 50 },
+          ...key(),
+        }),
+    ],
+    [
+      'entry plan change',
+      () =>
+        plans.modify(userId, accountId, one.plan.id, {
+          ...change(),
+          triggerPrice: '79',
+          ratio: 50,
+        }),
+    ],
+    [
+      'Futures open',
+      () =>
+        app.futures.execute(userId, accountId, {
+          ...position,
+          operation: 'open',
+          direction: 'short',
+          ...key(),
+        }),
+    ],
+    [
+      'Futures add',
+      () =>
+        app.futures.execute(userId, accountId, {
+          ...position,
+          operation: 'increase',
+          positionId: s.long.id,
+          ...key(),
+        }),
+    ],
+    [
+      'Futures limit entry',
+      () =>
+        futuresLimits.create(userId, accountId, {
+          instrumentId: s.instruments[1].instrument.id,
+          direction: 'long',
+          marginMode: 'isolated',
+          quantity: '1',
+          leverage: 5,
+          limitPrice: '80',
+          ...key(),
+        }),
+    ],
+    [
+      'Futures limit entry change',
+      () =>
+        futuresLimits.modify(userId, accountId, one.limit.id, {
+          ...change(),
+          limitPrice: '81',
+          quantity: '1',
+        }),
+    ],
+    [
+      'Futures conditional entry',
+      () =>
+        futuresEntries.create(userId, accountId, {
+          instrumentId: s.instruments[1].instrument.id,
+          direction: 'long',
+          marginMode: 'isolated',
+          leverage: 4,
+          quantity: '1',
+          triggerCondition: 'at_or_above',
+          triggerPrice: '150',
+          executionType: 'market',
+          ...key(),
+        }),
+    ],
+    [
+      'Futures conditional entry change',
+      () =>
+        futuresEntries.modify(userId, accountId, one.entry.id, {
+          ...change(),
+          triggerCondition: 'at_or_above',
+          executionType: 'market',
+          triggerPrice: '141',
+          quantity: '1',
+        }),
+    ],
+    [
+      'Futures TP/SL',
+      () =>
+        futuresTpSl.create(userId, accountId, {
+          positionId: s.long.id,
+          takeProfit: { triggerPrice: '150', quantity: '1' },
+          ...key(),
+        }),
+    ],
+    [
+      'Futures TP/SL change',
+      () =>
+        futuresTpSl.modify(userId, accountId, one.tpSl.id, {
+          ...change(),
+          triggerPrice: '77',
+          quantity: '1',
+        }),
+    ],
+    [
+      'leverage change',
+      () =>
+        leverage.change(userId, accountId, s.long.id, {
+          leverage: 10,
+          fromLeverage: 5,
+          ...key(),
+        }),
+    ],
+    [
+      'FX quote',
+      () => fx.quoteForTradingAccount(userId, accountId, sent.exchange),
+    ],
+    [
+      'FX, old quote',
+      () =>
+        fx.executeForTradingAccount(userId, accountId, {
+          ...sent.exchange,
+          quoteId: sent.quotes.fx,
+          ...key(),
+        }),
+    ],
+    [
+      'transfer',
+      () =>
+        transfers.transfer(userId, accountId, { ...sent.transfer, ...key() }),
+    ],
+    [
+      'FX transfer quote',
+      () => fxTransfers.quote(userId, accountId, sent.fxRoute),
+    ],
+    [
+      'FX transfer, old quote',
+      () =>
+        fxTransfers.execute(userId, accountId, {
+          quoteId: sent.quotes.fxTransfer,
+          ...key(),
+        }),
+    ],
+  ];
+  for (const [label, run] of commands)
+    await refuses(run(), 'GENERAL_SEASON_ENTRY_REQUIRED', label);
+  assert.deepEqual(await dump(accountId), before, 'refusals write nothing');
+  // A command that already succeeded still answers its own retry.
+  const replay = await orders.createOrderForTradingAccount(
+    userId,
+    accountId,
+    sent.committed,
+  );
+  assert.equal(replay.data.order.orderId, sent.orderId);
+  await transfers.transfer(userId, accountId, sent.moved);
+  assert.deepEqual(await dump(accountId), before, 'replays write nothing');
+  pass(
+    `${commands.length} new commands wait for the entry; finished ones still replay`,
+  );
+}
+
+/** D. What was registered before the season goes on without its owner. */
+async function automationContinues(s: Full, seasonId: string) {
+  const { userId, accountId } = s;
+  const where = { where: { tradingAccountId: accountId } };
+  // A cancellation releases its reservation.
+  const stockLimit = await db.order.findFirstOrThrow({
+    where: {
+      tradingAccountId: accountId,
+      assetId: stocks.domestic_stock,
+      status: 'submitted',
+    },
+  });
+  const krw = () =>
+    db.cashWallet.findFirstOrThrow({
+      where: { tradingAccountId: accountId, currencyCode: 'KRW' },
+    });
+  assert.equal((await krw()).reservedAmount.gt(0), true);
+  await orders.cancelOrderForTradingAccount(userId, accountId, stockLimit.id);
+  assert.equal((await krw()).reservedAmount.isZero(), true);
+
+  // A conditional BUY, a limit BUY and a stop-loss, as the price falls.
+  await prices(s, { ...FLAT, crypto: '94' });
+  const watch = await db.conditionalBuyOrder.findFirstOrThrow(where);
+  assert.equal((await conditionalBuy.evaluate(watch.id)).state, 'ordered');
+  await tick();
+  await prices(s, { ...FLAT, crypto: '84' });
+  await matcher.matchDueLimitOrders({ now: await now() });
+  assert.equal(
+    (await db.order.findUniqueOrThrow({ where: { id: s.limitBuy } })).status,
+    'executed',
+  );
+  const stop = await db.conditionalSellOrder.findFirstOrThrow({
+    where: { tradingAccountId: accountId, triggerPrice: '85' },
+  });
+  assert.equal((await conditionalSell.evaluate(stop.id)).state, 'ordered');
+
+  // Futures: the member's own reduce and close, a limit entry, a stop-loss.
+  await prices(s, FLAT);
+  const lower = (operation: 'reduce' | 'close', id: string, terms: object) =>
+    app.futures.execute(userId, accountId, {
+      operation,
+      positionId: id,
+      idempotencyKey: randomUUID(),
+      ...terms,
+    });
+  const short = await db.futuresPosition.findFirstOrThrow({
+    where: { tradingAccountId: accountId, direction: 'short' },
+  });
+  await lower('reduce', short.id, {
+    instrumentId: short.instrumentId,
+    direction: 'short',
+    marginMode: 'cross',
+    quantity: '1',
+    leverage: 4,
+  });
+  await lower('close', short.id, {
+    instrumentId: short.instrumentId,
+    direction: 'short',
+    marginMode: 'cross',
+    quantity: '2',
+    leverage: 4,
+  });
+  await futuresLastPrice(s, '79', 0, 0);
+  const pending = await db.futuresLimitOrder.findFirstOrThrow(where);
+  await futuresLimits.evaluate(pending.id);
+  assert.equal(
+    (
+      await db.futuresLimitOrder.findUniqueOrThrow({
+        where: { id: pending.id },
+      })
+    ).status,
+    'executed',
+  );
+  await futuresLastPrice(s, '77.9', 0, 0);
+  const setting = await db.futuresTpSlSetting.findFirstOrThrow(where);
+  assert.equal((await futuresTpSl.evaluate(setting.id)).state, 'ordered');
+  // And the liquidation of what is left, when its Mark falls through.
+  await prices(s, { ...FLAT, mark: '40' });
+  const left = await db.futuresPosition.findFirstOrThrow({
+    where: { tradingAccountId: accountId, status: 'open' },
+  });
+  assert.equal(
+    (await new FuturesLiquidationService(db).liquidate(accountId, left.id))
+      .state,
+    'liquidated',
+  );
+  assert.equal(await hasEntry(seasonId, accountId), false);
+  assert.equal(
+    await db.generalAccountReset.count(where),
+    0,
+    'nobody is reset for staying away',
+  );
+  pass(
+    'earlier orders, stops, cancellations, Futures exits and liquidation go on before the entry',
+  );
+}
+
+/** B. 이어가기: nothing about the account changes; its total at the
+ * confirmation, not at the season's start, is the baseline. */
 async function carryOver() {
   const s = await fullAccount();
-  await prices(s, { crypto: '130', mark: '112', kr: '81000', us: '44' });
+  const idle = await fullAccount();
+  const sent = await commandsBeforeSeason(s);
   await tick();
   const at = await now();
-  const expected = await liveTotal(s.accountId, at);
+  const S1 = await season(at, new Date(at.getTime() + HOUR));
+  // A choice left from the retired pre-season period never does anything.
+  await db.generalSeasonChoice.create({
+    data: {
+      generalSeasonId: S1.id,
+      tradingAccountId: s.accountId,
+      userId: s.userId,
+      choice: 'reset',
+      chosenAt: at,
+    },
+  });
+  await tradeGate(s, sent);
+  await automationContinues(idle, S1.id);
+
+  // The market moved while the member was away.
+  await prices(s, { crypto: '130', mark: '112', kr: '81000', us: '44' });
+  const atStart = await liveTotal(s.accountId, at);
+  await prices(s, { crypto: '90.5', mark: '95', kr: '60500', us: '61' });
   const personal = (await portfolio.getPortfolio(s.userId, s.accountId)).data
     .summary!;
-  await tick();
-  // Everything after T belongs to the season: a sale, an FX, a Futures
-  // reduction, a new holding and different prices.
-  await prices(s, { crypto: '90.5', mark: '95', kr: '60500', us: '61' });
+  const before = await dump(s.accountId);
+  const sentAt = await now();
+  const first = await enter(s, S1.id, 'carry_over');
+  const expected = await liveTotal(s.accountId, await now());
+  const entry = await entryOf(S1.id, s.accountId);
+  assert.equal(entry.baselineKrw!.toFixed(8), expected.toFixed(8));
+  assert.equal(entry.baselineKrw!.eq(atStart), false);
+  assert.deepEqual(
+    [
+      entry.baselineReason,
+      entry.returnRate!.toFixed(8),
+      entry.maxDrawdown.toFixed(8),
+      entry.totalFillCount,
+      entry.baselineAt >= sentAt,
+      first.data.duplicate,
+      first.data.baselineKrw,
+    ],
+    [
+      'carry_over',
+      '0.00000000',
+      '0.00000000',
+      0,
+      true,
+      false,
+      expected.toFixed(8),
+    ],
+  );
+  assert.deepEqual(
+    await dump(s.accountId),
+    before,
+    'carry-over writes nothing to the account',
+  );
+  const after = (await portfolio.getPortfolio(s.userId, s.accountId)).data
+    .summary!;
+  assert.deepEqual(
+    [after.cumulativeExternalFundingKrw, after.returnRate],
+    [personal.cumulativeExternalFundingKrw, personal.returnRate],
+    'the personal principal and return go on',
+  );
+  pass('carry-over keeps every row; the baseline is the total when confirmed');
+
+  // Once is once: a retry finds its own result, the other choice is refused.
+  const again = await enter(s, S1.id, 'carry_over');
+  assert.deepEqual(
+    [again.data.duplicate, again.data.enteredAt, again.data.baselineKrw],
+    [true, first.data.enteredAt, first.data.baselineKrw],
+  );
+  await refuses(enter(s, S1.id, 'reset'), 'GENERAL_SEASON_ALREADY_ENTERED');
+  assert.deepEqual(await dump(s.accountId), before);
+  await refuses(
+    entries.enter(randomUUID(), s.accountId, {
+      seasonId: S1.id,
+      choice: 'carry_over',
+    }),
+    'TRADING_ACCOUNT_NOT_FOUND',
+  );
+  assert.equal(
+    await reasonOf(enter(idle, 'nowhere', 'carry_over')),
+    'SEASON_NOT_ACTIVE',
+  );
+  // Trading is open again.
   await trade(s, {
     assetId: stocks.domestic_stock,
     side: 'sell',
     orderType: 'market',
-    quantity: '10',
+    quantity: '1',
   });
-  await trade(s, {
-    assetId: s.instruments[1].asset.id,
-    side: 'buy',
-    orderType: 'market',
-    amount: '100',
-  }).catch(async (error: unknown) => {
-    // The second fixture asset has no Spot price yet.
-    assert.equal(typeof code(error), 'string');
-    await spotPrice(s, '10', 1, 0);
-    await trade(s, {
-      assetId: s.instruments[1].asset.id,
-      side: 'buy',
-      orderType: 'market',
-      amount: '100',
-    });
-  });
-  await prices(s, { crypto: '90.5', mark: '95', kr: '60500', us: '61' });
   await app.futures.execute(s.userId, s.accountId, {
     instrumentId: s.instruments[0].instrument.id,
     operation: 'reduce',
@@ -594,47 +1164,15 @@ async function carryOver() {
     leverage: 5,
     idempotencyKey: randomUUID(),
   });
-  const S1 = await season(at, new Date(at.getTime() + HOUR));
-  const before = await dump(s.accountId);
-  const boundary = { at, ending: null, starting: S1 };
-  assert.deepEqual(await boundaries.pendingAccounts(boundary), [s.accountId]);
-  const settled = await boundaries.settleAccount(boundary, s.accountId);
-  assert.equal(settled.done, true);
-  const entry = await entryOf(S1.id, s.accountId);
-  assert.equal(entry.baselineKrw!.toFixed(8), expected.toFixed(8));
-  assert.deepEqual(
-    [
-      entry.baselineReason,
-      entry.baselineAt.getTime(),
-      entry.returnRate!.toFixed(8),
-    ],
-    ['season_start', at.getTime(), '0.00000000'],
-  );
-  assert.deepEqual(
-    await dump(s.accountId),
-    before,
-    'carry-over writes nothing to the account',
-  );
   assert.equal(
-    (await portfolio.getPortfolio(s.userId, s.accountId)).data.summary!
-      .cumulativeExternalFundingKrw,
-    personal.cumulativeExternalFundingKrw,
-    'the personal principal goes on',
+    (await entryOf(S1.id, s.accountId)).baselineKrw!.toFixed(8),
+    expected.toFixed(8),
   );
-  // Repeats and later prices never move a stored baseline or pinned price.
-  await boundaries.settleAccount(boundary, s.accountId);
-  assert.equal(
-    (await entryOf(S1.id, s.accountId)).updatedAt.getTime(),
-    entry.updatedAt.getTime(),
-  );
-  await assert.rejects(
-    db.generalSeasonBoundaryPrice.updateMany({ data: { price: '1' } }),
-  );
-  pass('carry-over keeps every row; the baseline is the total at T');
-  return { s, S1, at, expected };
+  pass('a confirmed entry is final, replayable and reopens trading');
+  return { s, idle, S1 };
 }
 
-/** E. The free reset of an account that holds everything. */
+/** C. The free reset of an account that holds everything. */
 async function freeReset({ s, S1 }: Awaited<ReturnType<typeof carryOver>>) {
   const idempotencyKey = randomUUID();
   const body = { seasonId: S1.id, idempotencyKey };
@@ -798,9 +1336,10 @@ async function freeReset({ s, S1 }: Awaited<ReturnType<typeof carryOver>>) {
   assert.equal(D(read.returnRate).lt(1.5), true);
 }
 
-/** D. Transition reset: the old season's result first, then a new start. */
-async function transitionReset({
+/** C/E. 초기화 at entry: the old season's result first, then a new start. */
+async function entryReset({
   s,
+  idle,
   S1,
 }: Awaited<ReturnType<typeof carryOver>>) {
   await tick();
@@ -818,20 +1357,35 @@ async function transitionReset({
       chosenAt: at,
     },
   });
-  // Until its boundary is settled the account cannot be reset by hand.
-  await refuses(
-    resets.reset(s.userId, s.accountId, {
-      seasonId: S2.id,
-      idempotencyKey: randomUUID(),
-    }),
-    'GENERAL_SEASON_RESET_UNAVAILABLE',
+  // Right after the end the closing total is not secured: no reset of any
+  // kind may clear what it is rebuilt from.
+  const before = await dump(s.accountId);
+  const free = () => ({ seasonId: S2.id, idempotencyKey: randomUUID() });
+  assert.equal(
+    await reasonOf(resets.reset(s.userId, s.accountId, free())),
+    'ENTRY_REQUIRED',
   );
-  // Prices move and vanish after T: the closing total does not care.
+  assert.equal(
+    await reasonOf(enter(s, S2.id, 'reset')),
+    'PREVIOUS_SEASON_PENDING',
+  );
+  assert.deepEqual(await dump(s.accountId), before);
+  assert.equal(await hasEntry(S2.id, s.accountId), false);
+  // Who never took part has nothing to secure, and may reset at once.
+  const idleBefore = await dump(idle.accountId);
+  await enter(idle, S2.id, 'reset');
+  assert.equal(
+    (await dump(idle.accountId)).ledger.length,
+    4 + idleBefore.ledger.length,
+  );
+  assert.equal(await hasEntry(S1.id, idle.accountId), false);
+
+  // Prices move after the end: the closing total does not care.
+  const ended = { ...S1, endAt: at };
   await prices(s, { ...FLAT, kr: '40000' });
-  const boundary = { at, ending: S1, starting: S2 };
   const outcomes = await Promise.all([
-    boundaries.settleAccount(boundary, s.accountId),
-    boundaries.settleAccount(boundary, s.accountId),
+    boundaries.closeAccount(ended, s.accountId),
+    boundaries.closeAccount(ended, s.accountId),
   ]);
   assert.deepEqual(
     outcomes.map((outcome) => outcome.done),
@@ -840,23 +1394,88 @@ async function transitionReset({
   const closed = await entryOf(S1.id, s.accountId);
   assert.equal(closed.closingTotalKrw!.toFixed(8), expected.toFixed(8));
   assert.equal(closed.closingAt!.getTime(), at.getTime());
+  pass('a reset at entry waits until the ended season’s closing is secured');
+
+  // A pre-confirmation order and transfer wait behind the reset, with a
+  // second reset, the other choice and an old quote.
+  await db.$executeRaw`
+    UPDATE "cash_wallets" SET "updated_at" = now()
+    WHERE "trading_account_id" = ${s.accountId}
+  `;
+  const pending = await dump(s.accountId);
+  const hold = await holdRowLock(
+    (tx) =>
+      tx.$queryRaw`SELECT id FROM trading_accounts WHERE id = ${s.accountId} FOR UPDATE`,
+  );
+  const winner = settle(enter(s, S2.id, 'reset'));
+  await untilLockWaiting();
+  const others = [
+    settle(enter(s, S2.id, 'reset')),
+    settle(enter(s, S2.id, 'carry_over')),
+  ];
+  const wallets = await db.cashWallet.findMany({
+    where: { tradingAccountId: s.accountId, currencyCode: 'USD' },
+  });
+  const usd = (scope: string) =>
+    wallets.find((wallet) => wallet.walletScope === scope)!.id;
+  const late = [
+    settle(
+      conditionalBuy.create(s.userId, s.accountId, {
+        assetId: s.crypto,
+        triggerCondition: 'at_or_below',
+        triggerPrice: '94',
+        executionType: 'market',
+        amount: '10',
+        idempotencyKey: randomUUID(),
+      }),
+    ),
+    settle(
+      transfers.transfer(s.userId, s.accountId, {
+        sourceWalletId: usd('securities'),
+        destinationWalletId: usd('crypto_spot'),
+        amount: '1',
+        idempotencyKey: randomUUID(),
+      }),
+    ),
+  ];
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await hold.release();
+  const results = await Promise.all([winner, ...others]);
+  assert.deepEqual(
+    results.map((result) =>
+      result.ok ? result.value.data.duplicate : result.code,
+    ),
+    [false, true, 'GENERAL_SEASON_ALREADY_ENTERED'],
+  );
+  assert.deepEqual(
+    (await Promise.all(late)).map((result) => result.ok || result.code),
+    ['GENERAL_SEASON_ENTRY_REQUIRED', 'GENERAL_SEASON_ENTRY_REQUIRED'],
+    'a command sent before the confirmation never uses the new assets',
+  );
   const next = await entryOf(S2.id, s.accountId);
   assert.deepEqual(
-    [next.baselineReason, next.baselineKrw!.toFixed(0)],
-    ['transition_reset', '10000000'],
-  );
-  const rows = await db.generalAccountReset.findMany({
-    where: { tradingAccountId: s.accountId },
-    orderBy: { sequence: 'asc' },
-  });
-  assert.deepEqual(
-    rows.map((row) => [row.source, row.sequence, row.generalSeasonId]),
     [
-      ['season_free', 1, S1.id],
-      ['season_transition', 2, S2.id],
+      next.baselineReason,
+      next.baselineKrw!.toFixed(0),
+      next.returnRate!.toFixed(0),
     ],
+    ['transition_reset', '10000000', '0'],
   );
-  // The transition reset did not spend the new season's own free reset.
+  const cleared = await dump(s.accountId);
+  assert.equal(cleared.orders.length, pending.orders.length);
+  assert.equal(
+    cleared.conditionalBuys.every((row) => row.status !== 'watching'),
+    true,
+  );
+  const read = (await portfolio.getPortfolio(s.userId, s.accountId)).data
+    .summary!;
+  assert.deepEqual(
+    [read.totalAssetKrw, read.cumulativeExternalFundingKrw, read.returnRate],
+    ['10000000.00000000', '10000000.00000000', '0.00000000'],
+  );
+  pass('one confirmation wins; requests sent before it never touch new assets');
+
+  // It did not spend the season's own free reset, and trading is open.
   await prices(s, FLAT);
   await trade(s, {
     assetId: stocks.domestic_stock,
@@ -864,96 +1483,180 @@ async function transitionReset({
     orderType: 'market',
     quantity: '1',
   });
-  const free = await resets.reset(s.userId, s.accountId, {
-    seasonId: S2.id,
-    idempotencyKey: randomUUID(),
-  });
-  assert.deepEqual([free.data.duplicate, free.data.sequence], [false, 3]);
+  const spent = await resets.reset(s.userId, s.accountId, free());
+  assert.deepEqual(
+    [spent.data.duplicate, spent.data.sequence, spent.data.remaining],
+    [false, 3, 0],
+  );
+  assert.deepEqual(
+    (
+      await db.generalAccountReset.findMany({
+        where: { tradingAccountId: s.accountId },
+        orderBy: { sequence: 'asc' },
+      })
+    ).map((row) => [row.source, row.sequence, row.generalSeasonId]),
+    [
+      ['season_free', 1, S1.id],
+      ['season_transition', 2, S2.id],
+      ['season_free', 3, S2.id],
+    ],
+  );
+  // A lost answer is still found after a later reset moved the baseline.
+  assert.equal((await enter(s, S2.id, 'reset')).data.duplicate, true);
+  await refuses(
+    enter(s, S2.id, 'carry_over'),
+    'GENERAL_SEASON_ALREADY_ENTERED',
+  );
   assert.equal(
     (await entryOf(S1.id, s.accountId)).closingTotalKrw!.toFixed(8),
     expected.toFixed(8),
     'a later reset never changes the finished season',
   );
-  pass(
-    'transition reset settles the old season first and keeps the free reset',
-  );
+  pass('the entry reset is separate from the free reset and keeps old results');
   return S2;
 }
 
-/** E/F. Nothing can be valued: the reset still works, with no made-up total. */
-async function resetWithoutPrices(seasonId: string) {
-  const s = await fullAccount();
-  await db.generalSeasonEntry.create({
-    data: {
-      generalSeasonId: seasonId,
-      tradingAccountId: s.accountId,
-      userId: s.userId,
-      baselineAt: await now(),
-      baselineReason: 'season_start',
-      excludedAt: await now(),
-      excludedReason: 'no price',
-    },
+/** An account from before the first season: its owner has to choose. */
+const openedLongAgo = (s: Full) =>
+  db.tradingAccount.update({
+    where: { id: s.accountId },
+    data: { openedAt: new Date(Date.now() - 24 * HOUR) },
   });
+
+/** D. An earlier limit order fills in the very moment of the reset. */
+async function fillAgainstReset(seasonId: string) {
+  const outcomes = new Set<string>();
+  for (const first of ['fill', 'reset'] as const) {
+    const s = await fullAccount();
+    await openedLongAgo(s);
+    await tick();
+    await prices(s, { ...FLAT, crypto: '84' });
+    const before = await dump(s.accountId);
+    const hold = await holdRowLock(
+      (tx) =>
+        tx.$queryRaw`SELECT id FROM trading_accounts WHERE id = ${s.accountId} FOR UPDATE`,
+    );
+    const steps = {
+      fill: async () => matcher.matchDueLimitOrders({ now: await now() }),
+      reset: () => enter(s, seasonId, 'reset'),
+    };
+    const one = steps[first]();
+    await untilLockWaiting();
+    const two = steps[first === 'fill' ? 'reset' : 'fill']();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await hold.release();
+    await Promise.all([one, two]);
+    const order = await db.order.findUniqueOrThrow({
+      where: { id: s.limitBuy },
+    });
+    outcomes.add(order.status);
+    if (order.status === 'canceled') await assertReset(s, before);
+    const after = await dump(s.accountId);
+    assert.equal(
+      after.positions.every((row) => D(row.quantity as string).isZero()),
+      true,
+      'what the order bought was cleared too',
+    );
+    assert.equal(
+      after.wallets.every(
+        (row) =>
+          D(row.reservedAmount as string).isZero() &&
+          D(row.balanceAmount as string).eq(
+            row.currencyCode === 'KRW' ? 10_000_000 : 0,
+          ),
+      ),
+      true,
+    );
+  }
+  assert.deepEqual([...outcomes].sort(), ['canceled', 'executed']);
+  pass('a fill racing the entry reset is settled before it or canceled by it');
+}
+
+/** B/C. Nothing can be valued: 이어가기 waits, 초기화 still works, and no
+ * total is made up; a failed reset leaves everything as it was. */
+async function withoutPrices(seasonId: string) {
+  const s = await fullAccount();
+  await openedLongAgo(s);
+  // While its waiting limit order fills, a reset waits for that fill — or
+  // cancels the order first. Never both, never half.
+  await fillAgainstReset(seasonId);
   await db.futuresMarkSnapshot.deleteMany({
     where: { instrumentId: { in: s.instruments.map((i) => i.instrument.id) } },
   });
   tradingSessions.reset();
   const before = await dump(s.accountId);
-  await resets.reset(s.userId, s.accountId, {
-    seasonId,
-    idempotencyKey: randomUUID(),
-  });
+  assert.equal(
+    await reasonOf(enter(s, seasonId, 'carry_over')),
+    'VALUATION_UNAVAILABLE',
+  );
+  assert.equal(await hasEntry(seasonId, s.accountId), false);
+  assert.deepEqual(await dump(s.accountId), before);
+  pass('an account that cannot be valued gets no baseline and loses nothing');
+
+  await db.$executeRawUnsafe(`
+    CREATE FUNCTION it_entry_fault() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'injected'; END $$`);
+  await db.$executeRawUnsafe(`
+    CREATE TRIGGER it_entry_fault BEFORE INSERT ON general_season_entries
+    FOR EACH ROW EXECUTE FUNCTION it_entry_fault()`);
+  await assert.rejects(enter(s, seasonId, 'reset'));
+  await db.$executeRawUnsafe(
+    `DROP TRIGGER it_entry_fault ON general_season_entries`,
+  );
+  await db.$executeRawUnsafe(`DROP FUNCTION it_entry_fault()`);
+  assert.deepEqual(await dump(s.accountId), before);
+  assert.equal(await hasEntry(seasonId, s.accountId), false);
+  pass('a reset that fails on its last write restores every row');
+
+  await enter(s, seasonId, 'reset');
   await assertReset(s, before);
   const row = await db.generalAccountReset.findFirstOrThrow({
     where: { tradingAccountId: s.accountId },
   });
   assert.deepEqual(
-    [row.closingTotalAssetKrw, row.closingInvestmentPnlKrw],
-    [null, null],
+    [row.source, row.closingTotalAssetKrw, row.closingInvestmentPnlKrw],
+    ['season_transition', null, null],
   );
-  const entry = await entryOf(seasonId, s.accountId);
-  assert.deepEqual(
-    [entry.baselineReason, entry.excludedAt],
-    ['season_reset', null],
-    'a reset re-admits an account that could not be valued',
-  );
+  // Its orders and watches stay dead, however far the price goes.
+  await prices(s, { crypto: '10', mark: '10', kr: '10000', us: '5' });
+  await matcher.matchDueLimitOrders({ now: await now() });
+  await assertReset(s, before);
   pass('missing prices never block a reset and never become a total');
 }
 
-/** C. A price nobody has at T keeps the account waiting, never at zero. */
-async function missingPriceWaits(starting: { id: string }) {
-  void starting;
+/** E. A price nobody has at the end keeps the closing open: the member may
+ * carry over, but not clear what the closing is rebuilt from. */
+async function missingPriceWaits(S2: { id: string }) {
   const s = await fullAccount();
+  await openedLongAgo(s);
+  await prices(s, FLAT);
+  await enter(s, S2.id, 'carry_over');
   await tick();
   const at = await now();
   await db.futuresMarkSnapshot.deleteMany({
     where: { instrumentId: s.instruments[1].instrument.id },
   });
-  await db.generalSeason.updateMany({
-    where: { status: 'active' },
-    data: { status: 'ended', endAt: at, endedAt: at },
-  });
+  await endSeason(S2.id, at);
   const S3 = await season(at, new Date(at.getTime() + HOUR));
-  const boundary = { at, ending: null, starting: S3 };
-  const waiting = await boundaries.settleAccount(boundary, s.accountId);
+  const ended = await db.generalSeason.findUniqueOrThrow({
+    where: { id: S2.id },
+  });
+  const waiting = await boundaries.closeAccount(ended, s.accountId);
   assert.equal(waiting.done, false);
   assert.deepEqual(waiting.missing, [
     { kind: 'futures_mark', refId: s.instruments[1].instrument.id },
   ]);
-  assert.equal(
-    await db.generalSeasonEntry.count({
-      where: { generalSeasonId: S3.id, tradingAccountId: s.accountId },
-    }),
-    0,
-    'no baseline is invented',
-  );
-  // A Mark that arrives with a later time never becomes the price at T.
+  assert.equal((await entryOf(S2.id, s.accountId)).closingTotalKrw, null);
+  // A Mark that arrives with a later time never becomes the price at the end.
   await tick();
   await prices(s, { ...FLAT, mark: '250' });
+  assert.equal((await boundaries.closeAccount(ended, s.accountId)).done, false);
+  const before = await dump(s.accountId);
   assert.equal(
-    (await boundaries.settleAccount(boundary, s.accountId)).done,
-    false,
+    await reasonOf(enter(s, S3.id, 'reset')),
+    'PREVIOUS_SEASON_PENDING',
   );
+  assert.deepEqual(await dump(s.accountId), before);
   await db.generalSeasonBoundaryPrice.create({
     data: {
       boundaryAt: at,
@@ -966,15 +1669,29 @@ async function missingPriceWaits(starting: { id: string }) {
       capturedAt: await now(),
     },
   });
+  // Carried over meanwhile, the account trades on; the closing is still T's.
+  await enter(s, S3.id, 'carry_over');
+  await prices(s, FLAT);
+  await trade(s, {
+    assetId: stocks.domestic_stock,
+    side: 'sell',
+    orderType: 'market',
+    quantity: '10',
+  });
+  assert.equal((await boundaries.closeAccount(ended, s.accountId)).done, true);
+  const closing = (await entryOf(S2.id, s.accountId)).closingTotalKrw!;
+  const baseline = (await entryOf(S2.id, s.accountId)).baselineKrw!;
+  // One contract of a 3-contract short, 1 USD against it at 1,400 KRW.
+  assert.equal(closing.sub(baseline).abs().lt(10_000), true);
+  await resets.reset(s.userId, s.accountId, {
+    seasonId: S3.id,
+    idempotencyKey: randomUUID(),
+  });
   assert.equal(
-    (await boundaries.settleAccount(boundary, s.accountId)).done,
+    (await entryOf(S2.id, s.accountId)).closingTotalKrw!.eq(closing),
     true,
   );
-  assert.equal(
-    (await entryOf(S3.id, s.accountId)).baselineKrw!.gt(10_000_000),
-    true,
-  );
-  pass('a missing boundary price waits for evidence instead of guessing');
+  pass('a missing closing price waits for evidence and blocks only a reset');
 }
 
 async function main() {
@@ -982,8 +1699,8 @@ async function main() {
   await stock('domestic_stock');
   const carried = await carryOver();
   await freeReset(carried);
-  const S2 = await transitionReset(carried);
-  await resetWithoutPrices(S2.id);
+  const S2 = await entryReset(carried);
+  await withoutPrices(S2.id);
   await missingPriceWaits(S2);
   const audit = await auditGeneralAccounts(db);
   const resetFindings = audit.findings.filter((finding) =>

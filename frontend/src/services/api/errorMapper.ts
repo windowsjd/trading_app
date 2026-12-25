@@ -610,8 +610,12 @@ export function getErrorMessageFromCode(
       return '시즌 정보를 찾을 수 없습니다. 새로고침한 뒤 다시 확인해주세요.';
     case ERROR_CODE.GENERAL_ACCOUNT_NOT_FOUND:
       return '일반 투자 계정이 필요합니다.';
-    case ERROR_CODE.GENERAL_SEASON_CHOICE_CLOSED:
-      return '지금은 선택할 수 있는 기간이 아닙니다.';
+    case ERROR_CODE.GENERAL_SEASON_ENTRY_REQUIRED:
+      return '새 시즌 참여 방법을 먼저 선택해주세요. 홈의 시즌 안내에서 선택하면 바로 거래할 수 있습니다.';
+    case ERROR_CODE.GENERAL_SEASON_ENTRY_UNAVAILABLE:
+      return '지금은 시즌에 참여할 수 없습니다. 잠시 후 다시 시도해주세요.';
+    case ERROR_CODE.GENERAL_SEASON_ALREADY_ENTERED:
+      return '이미 참여 방법을 선택한 시즌입니다.';
     case ERROR_CODE.GENERAL_SEASON_RESET_UNAVAILABLE:
       return '지금은 계정을 초기화할 수 없습니다. 잠시 후 다시 시도해주세요.';
     case ERROR_CODE.GENERAL_SEASON_RESET_ALREADY_USED:

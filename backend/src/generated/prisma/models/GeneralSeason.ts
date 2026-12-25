@@ -248,7 +248,7 @@ export type GeneralSeasonGroupByOutputType = {
   status: $Enums.GeneralSeasonStatus
   startAt: Date
   endAt: Date
-  choiceOpensAt: Date
+  choiceOpensAt: Date | null
   approvedAt: Date | null
   activatedAt: Date | null
   endedAt: Date | null
@@ -289,7 +289,7 @@ export type GeneralSeasonWhereInput = {
   status?: Prisma.EnumGeneralSeasonStatusFilter<"GeneralSeason"> | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   endAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
-  choiceOpensAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
+  choiceOpensAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   activatedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   endedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
@@ -310,7 +310,7 @@ export type GeneralSeasonOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   startAt?: Prisma.SortOrder
   endAt?: Prisma.SortOrder
-  choiceOpensAt?: Prisma.SortOrder
+  choiceOpensAt?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   endedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -334,7 +334,7 @@ export type GeneralSeasonWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumGeneralSeasonStatusFilter<"GeneralSeason"> | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   endAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
-  choiceOpensAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
+  choiceOpensAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   approvedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   activatedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   endedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
@@ -355,7 +355,7 @@ export type GeneralSeasonOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   startAt?: Prisma.SortOrder
   endAt?: Prisma.SortOrder
-  choiceOpensAt?: Prisma.SortOrder
+  choiceOpensAt?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   activatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   endedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -381,7 +381,7 @@ export type GeneralSeasonScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumGeneralSeasonStatusWithAggregatesFilter<"GeneralSeason"> | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeason"> | Date | string
   endAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeason"> | Date | string
-  choiceOpensAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeason"> | Date | string
+  choiceOpensAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
   approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
   activatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
   endedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
@@ -399,7 +399,7 @@ export type GeneralSeasonCreateInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -420,7 +420,7 @@ export type GeneralSeasonUncheckedCreateInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -441,7 +441,7 @@ export type GeneralSeasonUpdateInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -462,7 +462,7 @@ export type GeneralSeasonUncheckedUpdateInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -483,7 +483,7 @@ export type GeneralSeasonCreateManyInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -501,7 +501,7 @@ export type GeneralSeasonUpdateManyMutationInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -519,7 +519,7 @@ export type GeneralSeasonUncheckedUpdateManyInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -657,7 +657,7 @@ export type GeneralSeasonCreateWithoutResetsInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -677,7 +677,7 @@ export type GeneralSeasonUncheckedCreateWithoutResetsInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -713,7 +713,7 @@ export type GeneralSeasonUpdateWithoutResetsInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -733,7 +733,7 @@ export type GeneralSeasonUncheckedUpdateWithoutResetsInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -753,7 +753,7 @@ export type GeneralSeasonCreateWithoutEntriesInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -773,7 +773,7 @@ export type GeneralSeasonUncheckedCreateWithoutEntriesInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -809,7 +809,7 @@ export type GeneralSeasonUpdateWithoutEntriesInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -829,7 +829,7 @@ export type GeneralSeasonUncheckedUpdateWithoutEntriesInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -849,7 +849,7 @@ export type GeneralSeasonCreateWithoutChoicesInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -869,7 +869,7 @@ export type GeneralSeasonUncheckedCreateWithoutChoicesInput = {
   status?: $Enums.GeneralSeasonStatus
   startAt: Date | string
   endAt: Date | string
-  choiceOpensAt: Date | string
+  choiceOpensAt?: Date | string | null
   approvedAt?: Date | string | null
   activatedAt?: Date | string | null
   endedAt?: Date | string | null
@@ -905,7 +905,7 @@ export type GeneralSeasonUpdateWithoutChoicesInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -925,7 +925,7 @@ export type GeneralSeasonUncheckedUpdateWithoutChoicesInput = {
   status?: Prisma.EnumGeneralSeasonStatusFieldUpdateOperationsInput | $Enums.GeneralSeasonStatus
   startAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  choiceOpensAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  choiceOpensAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   activatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   endedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1091,9 +1091,9 @@ export type $GeneralSeasonPayload<ExtArgs extends runtime.Types.Extensions.Inter
     startAt: Date
     endAt: Date
     /**
-     * Members choose 이어가기/초기화 for THIS season in [choiceOpensAt, startAt).
+     * Retired choice period before the start. Never read or written now.
      */
-    choiceOpensAt: Date
+    choiceOpensAt: Date | null
     approvedAt: Date | null
     activatedAt: Date | null
     endedAt: Date | null

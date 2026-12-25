@@ -14,7 +14,9 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model GeneralSeasonChoice
- * The member's 이어가기/초기화 for one coming season. No row = carry over.
+ * Retired (2026-12-25 (5)): choices made before a season started. Rows stay
+ * until their member leaves; nothing reads or writes them, and none ever
+ * causes a reset. Participation is confirmed by a GeneralSeasonEntry.
  */
 export type GeneralSeasonChoiceModel = runtime.Types.Result.DefaultSelection<Prisma.$GeneralSeasonChoicePayload>
 
