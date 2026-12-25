@@ -76,3 +76,30 @@ for (const method of ['market', 'limit', 'conditional'] as const) {
     assert.equal(h.text().includes('체결 완료'), false);
   });
 }
+
+test('compact trading chrome keeps 가용 증거금 mounted only while the quest guide highlights futures-funding', async t => {
+  const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+  const h = beginner(questProgress(6), {
+    dimensions: { width: 320, height: 740, fontScale: 2 },
+    guide: { highlightedTarget: 'futures-funding' },
+  });
+  await h.start(); t.after(h.close);
+  let topView = h.node('trading-header').parent;
+  while (topView && typeof topView.props?.onLayout !== 'function') topView = topView.parent;
+  const footerView = h.node('futures-footer');
+  assert.equal(topView !== null && footerView !== undefined, true);
+  // Measure full chrome tall enough to trigger useCompactTradingChrome (740 - 320 - 300 = 120 < 128).
+  const { act } = createRequire(import.meta.url)('react-test-renderer');
+  await act(async () => {
+    topView.props.onLayout(layout(320));
+    footerView.props.onLayout(layout(300));
+  });
+  // Header collapses, while 가용 증거금 stays mounted for the active futures-funding step.
+  assert.equal(h.node('futures-header-last') === undefined, true, 'header price collapses on compact screen');
+  assert.equal(h.node('futures-available-collateral') !== undefined, true, 'futures-funding target stays mounted while highlighted');
+  // Moving to the next step restores normal compact footer behavior.
+  h.guide = { highlightedTarget: 'futures-instrument' };
+  await h.update();
+  assert.equal(h.node('futures-available-collateral') === undefined, true, 'footer figures collapse once guide moves on');
+  assert.equal(h.node('futures-submit') !== undefined, true, 'main submit button stays mounted');
+});

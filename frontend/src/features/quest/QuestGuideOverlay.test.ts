@@ -13,7 +13,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const SCREEN = { x: 0, y: 0, width: 390, height: 844 };
 const VIEWPORT = { x: 0, y: 100, width: 390, height: 660 };
 
-function harness(reducedMotion = false) {
+function harness(reducedMotion = false, insets = { top: 47, bottom: 34, left: 0, right: 0 }) {
   const h: any = { loops: [], timings: [], reveals: [], actions: [], rects: { root: SCREEN, viewport: VIEWPORT, target: { x: 24, y: 300, width: 120, height: 80 },
     quote: { x: 24, y: 420, width: 300, height: 60 } } };
   class Value {
@@ -43,7 +43,7 @@ function harness(reducedMotion = false) {
   const Overlay = load(resolve('src/features/quest/QuestGuideOverlay.tsx'), {
     'react-native': native,
     'react-native-svg': { default: 'Svg', Path: 'Path', Circle: 'Circle', Defs: 'Defs', LinearGradient: 'LinearGradient', Rect: 'Rect', Stop: 'Stop', __esModule: true },
-    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }) },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => insets },
     './questGuideBridge': bridge,
   }).default;
   const measurable = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
@@ -177,7 +177,8 @@ describe('QuestGuideOverlay', () => {
   it('asks for room first, then compacts and scrolls its own text instead of covering the control', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const h = harness();
-    // Large text beside a mid-screen target: too tall for either side.
+    // Large text beside a mid-screen target on a short phone: too tall for either side even across the safe area.
+    h.rects.root = { x: 0, y: 0, width: 320, height: 574 };
     h.rects.viewport = { x: 0, y: 100, width: 320, height: 440 };
     h.rects.target = { x: 24, y: 250, width: 272, height: 60 };
     await h.render(spotlight('1:fx:2:ok', { anchor: '1:fx:2:tall' }));
@@ -203,6 +204,7 @@ describe('QuestGuideOverlay', () => {
   it('drops only the quest label and title when that is enough room', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const h = harness();
+    h.rects.root = { x: 0, y: 0, width: 320, height: 654 };
     h.rects.viewport = { x: 0, y: 100, width: 320, height: 520 };
     h.rects.target = { x: 24, y: 250, width: 272, height: 60 };
     await h.render(spotlight('1:fx:2:ok', { anchor: '1:fx:2:medium' }));
@@ -613,6 +615,144 @@ describe('QuestGuideOverlay', () => {
     await tick(t);
     assert.deepEqual(ring(), [634, 112]);
     assert.equal(h.has('quest-guide-show-next'), false);
+  });
+
+  it('expands card placement into dimmed header/footer safe area when the scrolling viewport is too tight, without overlapping the target', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    // 320×640 phone with Android 3-button insets: fixed header+tabs (0..235) and footer (395..640) leave a 160px viewport.
+    const h = harness(false, { top: 24, bottom: 48, left: 0, right: 0 });
+    h.rects.root = { x: 0, y: 0, width: 320, height: 640 };
+    h.rects.futuresViewport = { x: 0, y: 235, width: 320, height: 160 };
+    h.rects.direction = { x: 120, y: 245, width: 188, height: 45 };
+    const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+      const rect = h.rects[key];
+      callback(rect.x, rect.y, rect.width, rect.height);
+    } });
+    h.cleanups.push(
+      bridge.questGuideTarget('futures-viewport')(measured('futuresViewport')),
+      bridge.questGuideTarget('futures-direction')(measured('direction')),
+    );
+    await h.render(spotlight('1:futures:2:dir', {
+      anchor: '1:futures:2:futures-direction', screen: 'futures', step: 2, targets: ['futures-direction'],
+    }));
+    t.after(h.close);
+    await tick(t);
+    await measureCard(h, 60, 44, 50); // fullHeight = 50 + 6 + 60 + 44 + 40 = 200
+    const style = flat(h.find('quest-guide-card').props.style);
+    const cardTop = style.top as number;
+    assert.equal(style.opacity === 0, false, 'full card appears right away in expanded safe area');
+    assert.equal(h.has('quest-guide-head'), true, 'keeps full quest header instead of compacting unnecessarily');
+    assert.equal(style.maxHeight === undefined, true);
+    assert.equal(cardTop >= 296 + 12, true, `placed below the highlighted direction button (${cardTop})`);
+    assert.equal(cardTop + 200 <= 640 - 48 - 12, true, 'never invades the bottom safe area inset');
+  });
+
+  it('places the card over the dimmed header above a tall position card and respects horizontal and vertical safe areas', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = harness(false, { top: 24, bottom: 24, left: 12, right: 12 });
+    h.rects.root = { x: 0, y: 0, width: 360, height: 780 };
+    // 포지션 tab has no footer: viewport stretches to the screen bottom while header+tabs occupy 0..250.
+    h.rects.futuresViewport = { x: 0, y: 250, width: 360, height: 530 };
+    h.rects.position = { x: 16, y: 262, width: 328, height: 470 };
+    const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+      const rect = h.rects[key];
+      callback(rect.x, rect.y, rect.width, rect.height);
+    } });
+    h.cleanups.push(
+      bridge.questGuideTarget('futures-viewport')(measured('futuresViewport')),
+      bridge.questGuideTarget('futures-position')(measured('position')),
+    );
+    await h.render(spotlight('1:futures:5:pos', {
+      anchor: '1:futures:5:futures-position', screen: 'futures', step: 5, targets: ['futures-position'],
+    }));
+    t.after(h.close);
+    await tick(t);
+    await measureCard(h, 90, 44, 50); // fullHeight = 230, compactHeight = 174
+    await Renderer.act(async () => { t.mock.timers.tick(600); });
+    const style = flat(h.find('quest-guide-card').props.style);
+    const cardTop = style.top as number;
+    const cardLeft = style.left as number;
+    const cardWidth = style.width as number;
+    assert.equal(style.opacity === 0, false);
+    assert.equal(h.has('quest-guide-head'), false, 'compacts to fit neatly above the position card');
+    assert.equal(cardTop >= 24 + 12, true, 'respects top safe area inset');
+    assert.equal(cardTop + 174 <= 256 - 12, true, 'stays completely above the 6px position ring');
+    assert.equal(cardLeft >= 12 + 12 && cardLeft + cardWidth <= 360 - 12 - 12, true, 'respects horizontal safe area insets');
+  });
+
+  it('never highlights a scrolled target hidden behind the fixed header or below the sticky footer even when card placement expands', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = harness(false, { top: 24, bottom: 48, left: 0, right: 0 });
+    h.rects.root = { x: 0, y: 0, width: 320, height: 640 };
+    h.rects.orderViewport = { x: 0, y: 220, width: 320, height: 200 }; // 220..420
+    // Target is wholly above order-viewport, behind the fixed header (inside screenArea 24..592).
+    h.rects.input = { x: 16, y: 120, width: 288, height: 50 };
+    const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+      const rect = h.rects[key];
+      callback(rect.x, rect.y, rect.width, rect.height);
+    } });
+    h.cleanups.push(
+      bridge.questGuideTarget('order-viewport')(measured('orderViewport')),
+      bridge.questGuideTarget('order-input')(measured('input')),
+    );
+    await h.render(spotlight('1:order:4:hidden', {
+      anchor: '1:order:4:order-input', screen: 'order', step: 4, targets: ['order-input'],
+    }));
+    t.after(h.close);
+    await tick(t);
+    await tick(t);
+    await tick(t);
+    assert.equal(h.has('quest-guide-ring'), false, 'scrolled-away target behind header is never ringed');
+    assert.equal(h.has('quest-guide-card'), false, 'no card for an invisible target');
+    // Partially clipped under the sticky footer: ring stays clipped to the viewport bottom.
+    h.rects.input = { x: 16, y: 390, width: 288, height: 60 };
+    await tick(t);
+    await tick(t);
+    assert.equal(h.has('quest-guide-ring'), true);
+    const ring = flat(h.find('quest-guide-ring').props.style);
+    assert.equal((ring.top as number) + (ring.height as number) <= 420, true, 'ring never spills over the sticky footer');
+  });
+
+  it('moves the card into the dimmed header above the keyboard when the keyboard crowds the viewport, and restores on hide', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = harness(false, { top: 24, bottom: 34, left: 0, right: 0 });
+    h.rects.root = { x: 0, y: 0, width: 390, height: 844 };
+    h.rects.orderViewport = { x: 0, y: 220, width: 390, height: 420 };
+    h.rects.input = { x: 16, y: 260, width: 358, height: 60 };
+    const measured = (key: string) => ({ measureInWindow: (callback: (...args: number[]) => void) => {
+      const rect = h.rects[key];
+      callback(rect.x, rect.y, rect.width, rect.height);
+    } });
+    h.cleanups.push(
+      bridge.questGuideTarget('order-viewport')(measured('orderViewport')),
+      bridge.questGuideTarget('order-input')(measured('input')),
+    );
+    await h.render(spotlight('1:order:4:kbd', {
+      anchor: '1:order:4:order-input', screen: 'order', step: 4, targets: ['order-input'],
+    }));
+    t.after(h.close);
+    await tick(t);
+    await measureCard(h, 60, 44, 50); // fullHeight = 200, compactHeight = 144
+    const beforeTop = flat(h.find('quest-guide-card').props.style).top as number;
+    assert.equal(beforeTop >= 326 + 12, true, 'starts below the input inside the viewport');
+    // Keyboard rises to y=430 and shrinks the viewport to 220..380: neither side inside viewport fits.
+    h.rects.orderViewport = { x: 0, y: 220, width: 390, height: 160 };
+    await Renderer.act(async () => h.keyboard.keyboardDidShow({ endCoordinates: { screenY: 430 } }));
+    await tick(t);
+    const duringStyle = flat(h.find('quest-guide-card').props.style);
+    const duringTop = duringStyle.top as number;
+    const duringHeight = (duringStyle.maxHeight as number | undefined) ?? (h.has('quest-guide-head') ? 200 : 144);
+    assert.equal(duringTop >= 24 + 12, true, 'respects top safe area while keyboard is open');
+    assert.equal(duringTop + duringHeight <= 254 - 12, true, 'moves above the input into the dimmed header');
+    assert.equal(duringTop + duringHeight <= 430, true, 'never enters the keyboard region');
+    // Keyboard closes: restores cleanly below the input without blinking or re-fading.
+    const shownFades = fades(h);
+    h.rects.orderViewport = { x: 0, y: 220, width: 390, height: 420 };
+    await Renderer.act(async () => h.keyboard.keyboardDidHide());
+    await tick(t);
+    const afterTop = flat(h.find('quest-guide-card').props.style).top as number;
+    assert.equal(afterTop >= 326 + 12, true, 'returns below the input once room is back');
+    assert.equal(fades(h), shownFades, 'no extra fade-in on keyboard hide');
   });
 });
 

@@ -39,13 +39,13 @@ Light/Dark × 글꼴 1/2배 464화면으로 검사한다 — 헤더·밑줄 탭�
   확인). `authEmailMocks.js`에는 이번에 sessionOwnership의 나머지 내보내기만 더했다.
 
 
-퀘스트 강조 영역(2026-11-10)은 `NODE_PATH=/path/to/browser-tools/node_modules BROWSER_EXECUTABLE_PATH=…
-node test/browser/questSpotlightBrowser.cjs` (`QUEST_SPOTLIGHT_CONFIGS=base,nav3,compact,mid,small,wide,large`, 기본 전부; 출력
+퀘스트 강조 영역(2026-11-10; 2026-12-25 안전영역·포인터 클릭 검증 보강)은 `NODE_PATH=/path/to/browser-tools/node_modules BROWSER_EXECUTABLE_PATH=…
+node test/browser/questSpotlightBrowser.cjs` (`QUEST_SPOTLIGHT_CONFIGS=base,nav3,compact,mid,small,wide,large`, 기본 전부; 선택 `QUEST_SPOTLIGHT_THEME=light|dark`; 출력
 `QUEST_SPOTLIGHT_OUTPUT`; 저장된 결과만 다시 판정은 `QUEST_SPOTLIGHT_REPORT=<quest-spotlight.json>`). 전체 앱 fixture(`mainTabHeadersFixture.jsx` + `beginnerMocks.js`)로 10개 퀘스트를 모든 단계까지 실제
 화면·버튼으로 진행한다(390×844 · 390×844 상단 24/하단 48 inset · 320×740 글꼴 2배 Dark Reduced Motion · 360×780 글꼴 1.3배
 inset 24 · 2026-11-11 추가: 320×640 inset 24/48 · 430×932 inset 24/48 · 390×844 글꼴 1.5배 inset 24/48). 스크립트는 단계마다 그 단계가 멈춰 표본이 찍힐 때까지 기다리고, 0.5초 이상 보인 단계가 표본 없이 지나가면 실패다.
 표본마다 링이 보이는 대상 전체(상자와 그 안에 그려진 내용, 스크롤 뷰·시트로 잘린 만큼)를 감싸는지, 링이 화면 안인지, 카드가
-화면 안이고 대상과 겹치지 않는지를 확인한다. 예외는 하나: 화면보다 큰 대상 옆에 가장 작은 카드조차 들어갈 자리가 없을 때(화면
+화면과 시스템 안전 영역 안이고 대상과 겹치지 않는지를 확인한다(`cardInSafeArea`). 예외는 하나: 화면보다 큰 대상 옆에 가장 작은 카드조차 들어갈 자리가 없을 때(화면
 기준으로 따로 계산) 그 카드가 여유가 큰 쪽 가장자리에 놓이는 것 — `↘ last resort`로 출력한다. 2026-11-11부터 여러 대상을
 함께 둘 자리가 없는 단계는 한 번에 하나씩 가리키므로(`↘ one at a time`), 스크립트가 카드의 `다른 항목 보기`를 끝까지 눌러 대상마다
 표본을 찍고, 한 번도 링을 받지 못한 대상이 있으면 실패다(`✗ never ringed`). 나뉘기 전 함께 있던 동안(카드가 자리를 기다리며

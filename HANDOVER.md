@@ -1,5 +1,46 @@
 # 프로젝트 인수인계서
 
+## 2026-12-25 (4) — Trading Class 퀘스트 안내 카드 배치 개선 (`main`, 미커밋, 기준 `c84f8b2d` · 검토 기준 `8ea7b9e8`, 프런트만)
+
+**의도: 작은 화면·확대 글꼴·키보드 표시 환경에서 퀘스트 안내 카드가 강조 대상이나 조작해야 할 버튼·입력란을 가리지 않도록, 대상 가시 영역은 그대로 유지한 채 카드 배치 가능 영역만 앱 전체 안전 영역까지 확장한다.** 퀘스트 단계·완료 조건·보상·문구·기능 잠금 정책, 주문 확인·체결·수수료·증거금·청산 로직, 퀘스트 미진행 시 주문 화면 UI/UX, 백엔드·DB 스키마는 변경하지 않았다.
+
+- **확인한 실제 원인:**
+  1. **스크롤 뷰포트에 묶인 카드 배치 (`QuestGuideOverlay.tsx`):** `CHROME_TARGETS`와 `SHEET_VIEWPORT`를 제외한 모든 대상은 카드 배치 영역(`area`)을 `VIEWPORT_TARGET`(`order-viewport`, `futures-viewport` 등)으로 제한했다. 12-24 통합 개편 이후 주문/선물 화면은 상단 고정 헤더·탭과 하단 고정 주문 영역이 생겨, 320×640(인셋 24/48)에서는 `futures-viewport`가 ~160px, 320×740·글꼴 2배에서는 `order-viewport`가 ~205px만 남았고, 360px·1.3배 및 390px·1.5배의 `포지션` 탭에서는 포지션 카드가 뷰포트 대부분을 채웠다. 그 결과 어둡게 가려진 상단 헤더·하단 주문 영역에 충분한 빈 공간이 있는데도 카드가 `숏(Short)`·주문 유형 버튼·입력란·미리보기·`포지션 종료` 위를 덮었다.
+  2. **보유·포지션 탭 뷰포트 하단 안전 영역 누락:** `order-viewport`/`futures-viewport`는 하단 주문 영역이 숨겨지는 `보유`·`포지션` 탭에서 창 끝까지 내려가는데, 기존 `area`가 `screenArea`로 교차 제한되지 않아 하단 시스템 바 인셋 안으로 들어갈 여지가 있었다.
+  3. **추가 발견 — 320×740·글꼴 2배에서 `futures-funding` 대상 언마운트 (`FuturesScreen.tsx`):** `useCompactTradingChrome`은 본문 여유가 부족하면 상단 가격 행과 하단 `FooterFigures`를 접는다. 320×740·글꼴 2배의 선물 퀘스트 0단계(1배 학습 잠금 문구 포함)에서 키보드 없이도 `chrome.compact === true`가 되어 `FooterFigures` 안의 `가용 증거금`(`futures-funding`) 자체가 언마운트되었고, 이로 인해 안내 카드와 `다음` 버튼이 전혀 나타나지 않고 멈췄다.
+- **구현 (`questGuideModel.ts`, `QuestGuideOverlay.tsx`, `FuturesScreen.tsx`):**
+  - **대상 가시 영역과 카드 배치 영역 분리 (`QuestGuideOverlay.tsx`):** 스크롤 대상의 가시성 클리핑(`clip`)과 링 경계(`holeBounds`)는 기존대로 `viewportArea`(시트 대상은 `sheet ∩ screenArea`, 고정 크롬 대상은 `screenArea`)를 유지한다. 따라서 고정 헤더 뒤나 하단 고정 영역 아래로 스크롤돼 가려진 대상은 절대 강조되지 않는다. 반면 카드 배치에는 `screenArea`(상·하·좌·우 시스템 안전 영역 인셋과 키보드 상단 반영)를 확장 가능 영역으로 넘기고, 우선 영역(`area`)도 `viewportArea ∩ screenArea`로 안전 영역을 보장한다. `sameFrame`에 `screenArea`를 포함해 안전 영역·키보드 변화에 즉시 반응하면서도 1px 이하 노이즈에는 흔들리지 않게 했다.
+  - **단계적 배치 우선순위 (`layoutGuideCard`, `questGuideModel.ts`):** 기존 `placeGuideCard`를 재사용해 (1) 우선 `area`에 전체 카드(겹침·스크롤 없음) → (2) 부족하면 `screenArea`에 전체 카드(겹침·스크롤 없음) → (3) 여전히 부족하면 `area`에 압축 카드(스크롤·겹침 없음) → (4) 최종적으로 `screenArea`에 압축 카드(필요 시 본문 스크롤, 그래도 안 들어가면 `overlaps: true`로 기존 `다른 항목 보기` 대상별 순차 안내 발동) 순으로 배치한다. 기존 일반·큰 화면에서 뷰포트 안에 온전히 들어가던 단계는 위치가 바뀌지 않는다.
+  - **선물 `futures-funding` 단계 보호 (`FuturesScreen.tsx`):** `FuturesFooter`에 `compact={chrome.compact && guide?.highlightedTarget !== 'futures-funding'}`만 적용했다. 상단 헤더는 그대로 압축된 채 0단계에서 `가용 증거금` 대상만 유지되고, `다음`으로 넘어가거나 퀘스트 미진행 상태에서는 기존과 100% 동일하게 동작한다.
+- **테스트 보완:**
+  - `questGuideModel.test.ts`: `layoutGuideCard`의 4단계 우선순위(기존 뷰포트 유지, 320×640 확장 배치, 360px/390px 포지션 카드 상단 헤더 배치, 본문 스크롤, 압축 뷰포트 유지, 전체 화면 초과 시 `overlaps` 반환, 메시지 카드 확장) 단위 테스트 추가.
+  - `QuestGuideOverlay.test.ts`: 기존 축소·스크롤 테스트 2건의 모의 화면 높이를 실제 단말기 비율(`root` 320×574 / 320×654)에 맞춰 보정하고, 확장 배치·상단 헤더 배치 및 좌우/상하 안전 영역 준수·스크롤 가림 대상 비강조 및 부분 클리핑·키보드 표시/해제 전환 단위 테스트 4건 추가.
+  - `FuturesLearningGate.test.ts` · `futuresHarness.cjs`: 320×740·2배 환경에서 `futures-funding` 단계일 때만 `가용 증거금`이 유지되고 다음 단계에서 다시 접히는 단위 테스트 추가.
+  - `questSpotlightBrowser.cjs`: `cardInSafeArea`(상·하 안전 영역 인셋 준수) 실패 조건을 추가하고, `포지션 종료`를 키보드 `Enter` 우회 대신 실제 포인터 `.scrollIntoViewIfNeeded() + .click()`으로 강화했으며, 교차 테마 확인용 선택 환경변수 `QUEST_SPOTLIGHT_THEME`를 추가했다.
+- **검증:**
+  - 프런트 단위·정적 검사: `npm run lint:accounts:check` PASS, `npm run lint:guides:check` PASS, `npm run typecheck` PASS, `npm run test` **4,439/4,439 PASS**(0 fail, 0 skip), `EXPO_NO_TELEMETRY=1 HOME=/tmp/expo-home npm run export:web` PASS.
+  - `questSpotlightBrowser.cjs` 전 7개 설정 + 교차 테마(각 10/10 퀘스트, 76단계):
+    - `base`(390×844 라이트 1x): 76표본, 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `nav3`(390×844 라이트 1x, 인셋 24/48): 76표본, 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `wide`(430×932 라이트 1x, 인셋 24/48): 76표본, 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `small`(320×640 라이트 1x, 인셋 24/48, 강화 검증): 77표본(`fx` 1건 순차 안내), 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `compact`(320×740 다크 2x Reduced Motion, 강화 검증): 76표본, 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `mid`(360×780 라이트 1.3x, 인셋 24/24, 강화 검증): 77표본(`fx` 1건 순차 안내), 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - `large`(390×844 라이트 1.5x, 인셋 24/48, 강화 검증): 77표본(`fx` 1건 순차 안내), 문제 0, 안전영역 위반 0, 페이지 오류 0 PASS
+    - 교차 테마: `small` 다크 모드(77표본, 문제 0 PASS), `compact` 라이트 모드(76표본, 문제 0 PASS)
+  - `beginnerBrowser.cjs`: 전체 파트(A·B·R·V·C·D·E·F·G, 19레이아웃·12흐름, 라이트/다크·320/360/390/430·1x/2x) PASS.
+  - `FULL_QUEST_BROWSER=1`: 기본 설정(390×844 라이트 1x) 8개 트레이딩 퀘스트(10/10 완료) PASS, `QUEST_COMPACT=1`(320×740 다크 2x) 8개 트레이딩 퀘스트(10/10 완료) PASS.
+- **회귀·자체 검토 결과:**
+  - `base` 스크린샷 대조로 일반 화면에서 불필요한 카드 이동이 없음을 확인했고, `small`/`compact`/`mid`/`large` 스크린샷에서 숏 버튼·주문 유형·입력란·미리보기·보유·포지션 카드·`가용 증거금`의 겹침 해소와 안전 영역 여백을 확인했다.
+  - 변경된 모든 테스트 단언은 원시값/boolean 비교만 사용해 대형 객체 출력(OOM) 위험이 없다.
+- **잔여·미검증 사항:**
+  - 브라우저 검증은 모두 RN-Web(Playwright/Chromium) 관찰이며, 샌드박스 내 한글 시스템 글꼴(`fonts-nanum` 등)이 없어 브라우저 스크린샷의 한글은 폴백 글리프로 렌더링되었다(배치 계산 자체는 실제 측정 높이 기반).
+  - 실기기(iOS/Android)의 실제 소프트웨어 키보드 애니메이션, 시스템 안전 영역(노치/제스처 바/3버튼 바), 한글 시스템 글꼴 1.3~2배 확대 및 VoiceOver/TalkBack은 실기기 확인이 필요하다.
+  - GitHub Actions 및 백엔드 테스트는 백엔드 무변경으로 실행하지 않았다.
+- **주요 변경 파일 (미커밋, `HEAD` `c84f8b2d`):**
+  - 제품 코드: `frontend/src/features/quest/questGuideModel.ts`, `frontend/src/features/quest/QuestGuideOverlay.tsx`, `frontend/src/screens/futures/FuturesScreen.tsx`.
+  - 테스트·문서: `frontend/src/features/quest/questGuideModel.test.ts`, `frontend/src/features/quest/QuestGuideOverlay.test.ts`, `frontend/src/screens/futures/FuturesLearningGate.test.ts`, `frontend/test/futuresHarness.cjs`, `frontend/test/browser/questSpotlightBrowser.cjs`, `frontend/test/browser/README.md`, `HANDOVER.md`.
+
 ## 2026-12-25 (3) — 일반모드 시즌제 도입 (`main`, 미커밋, 기준 `8ea7b9e8`, 백엔드·프런트·DB)
 
 **의도: 일반모드의 장기 투자 기록은 이어가면서 3개월마다 새로 겨룰 수 있게 한다. 코드 배포와 시즌 오픈은 서로 다른 일이다.** 운영자가 승인한 시즌이 없으면 일반모드는 지금과 똑같이 동작한다. 운영 시즌을 만들거나 승인하지 않았고 운영 DB도 건드리지 않았다. 정책·API·운영 절차의 기준 문서: `backend/docs/general-season-contract.md`.

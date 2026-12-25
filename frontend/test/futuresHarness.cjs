@@ -195,6 +195,10 @@ function futuresHarness(options = {}) {
   };
   // The member's stars (선물 list): a test's own favorites server.
   if (options.favoritesApi) mocks['../../features/market/favoritesApi'] = options.favoritesApi;
+  if ('guide' in options) {
+    h.guide = options.guide;
+    mocks['../../features/quest/QuestGuideProvider'] = { useQuestGuide: () => h.guide };
+  }
   // One footer/price-fill store for the screen and the entry forms it draws
   // (each load is its own module: separate copies would never meet).
   mocks['../order/OrderAside'] = load(resolve(__dirname, '../src/screens/order/OrderAside.tsx'), mocks);

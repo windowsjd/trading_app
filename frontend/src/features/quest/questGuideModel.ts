@@ -649,3 +649,55 @@ export function placeGuideCard(input: {
   // with more room, so it covers as little of the control as it can.
   return roomBelow >= roomAbove ? at(x, Math.max(top, bottom - minHeight), minHeight) : at(x, top, minHeight);
 }
+
+export type GuideCardPlacement = {
+  x: number;
+  y: number;
+  maxHeight: number | null;
+  overlaps: boolean;
+  compact: boolean;
+};
+
+/**
+ * Places the step card with the smallest sacrifice:
+ *  1. Full card (label, title, body, actions) inside `area` (the preferred
+ *     safe viewport area), without scrolling or covering `hole`.
+ *  2. Full card inside `expandedArea` (the whole safe area above any keyboard),
+ *     when the scrolling viewport alone is too tight (fixed header / footer).
+ *  3. Compact card (body + actions, dropping the quest label and title) inside
+ *     `area` if it fits without scrolling or overlapping; otherwise inside
+ *     `expandedArea` (scrolling its text inside `maxHeight` if still needed,
+ *     and only reporting `overlaps` when not even `minHeight` fits anywhere in
+ *     `expandedArea`).
+ */
+export function layoutGuideCard(input: {
+  area: GuideRect;
+  expandedArea?: GuideRect;
+  hole: GuideRect | null;
+  card: { width: number; fullHeight: number; compactHeight: number; minHeight: number };
+  placement: 'auto' | 'top-right';
+}): GuideCardPlacement {
+  const { area, hole, card, placement } = input;
+  const expanded = input.expandedArea ?? area;
+  const canExpand = !sameRect(area, expanded);
+  const fits = (result: ReturnType<typeof placeGuideCard>) => result.maxHeight === null && !result.overlaps;
+
+  const fullInArea = placeGuideCard({ area, hole, placement, card: { width: card.width, height: card.fullHeight } });
+  if (fits(fullInArea)) return { ...fullInArea, compact: false };
+
+  if (canExpand) {
+    const fullExpanded = placeGuideCard({ area: expanded, hole, placement, card: { width: card.width, height: card.fullHeight } });
+    if (fits(fullExpanded)) return { ...fullExpanded, compact: false };
+  }
+
+  const compactCard = { width: card.width, height: card.compactHeight, minHeight: card.minHeight };
+  const compactInArea = placeGuideCard({ area, hole, placement, card: compactCard });
+  if (fits(compactInArea)) return { ...compactInArea, compact: true };
+
+  if (canExpand) {
+    const compactExpanded = placeGuideCard({ area: expanded, hole, placement, card: compactCard });
+    if (!compactExpanded.overlaps || compactInArea.overlaps) return { ...compactExpanded, compact: true };
+  }
+
+  return { ...compactInArea, compact: true };
+}

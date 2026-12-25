@@ -10,6 +10,7 @@ import {
   followGuideFocus,
   guideAllowsRoute,
   guidePracticeTabs,
+  layoutGuideCard,
   leaveGuideTab,
   observeGuideProgress,
   placeGuideCard,
@@ -361,5 +362,98 @@ describe('step card placement', () => {
     assert.deepEqual(unionRects([{ x: 10, y: 10, width: 100, height: 20 }, { x: 20, y: 40, width: 120, height: 20 }]),
       { x: 10, y: 10, width: 130, height: 50 });
     assert.equal(unionRects([]), null);
+  });
+
+  it('prefers the existing viewport area, expands to the full safe area before compacting, and compacts/scrolls only when still tight', () => {
+    const screen = { x: 0, y: 24, width: 320, height: 568 }; // 24..592 (320×640 with 24/48 insets)
+    const viewport = { x: 0, y: 235, width: 320, height: 160 }; // 235..395 (between fixed header and footer)
+    const spec = { width: 296, fullHeight: 205, compactHeight: 145, minHeight: 120 };
+
+    // 1. Existing large viewport: stays inside viewport with full card, unchanged.
+    const largeViewport = { x: 0, y: 100, width: 390, height: 600 };
+    const largeScreen = { x: 0, y: 24, width: 390, height: 772 };
+    const normal = layoutGuideCard({
+      area: largeViewport, expandedArea: largeScreen,
+      hole: { x: 16, y: 150, width: 358, height: 52 },
+      card: { width: 360, fullHeight: 200, compactHeight: 140, minHeight: 110 },
+      placement: 'auto',
+    });
+    assert.equal(normal.compact, false);
+    assert.equal(normal.overlaps, false);
+    assert.equal(normal.maxHeight === null, true);
+    assert.equal(normal.y >= 202 + 12 && normal.y + 200 <= largeViewport.y + largeViewport.height - 12, true);
+
+    // 2. Small screen (320×640 futures-direction): viewport too tight, full card fits in expanded safe area over footer.
+    const expandedFull = layoutGuideCard({
+      area: viewport, expandedArea: screen,
+      hole: { x: 120, y: 239, width: 188, height: 57 },
+      card: spec, placement: 'auto',
+    });
+    assert.equal(expandedFull.compact, false);
+    assert.equal(expandedFull.overlaps, false);
+    assert.equal(expandedFull.maxHeight === null, true);
+    assert.equal(expandedFull.y, 239 + 57 + 12);
+    assert.equal(expandedFull.y + spec.fullHeight <= screen.y + screen.height - 12, true);
+
+    // 3. Mid/large screen tall position card: fills viewport, compact card fits above over dimmed header inside safe area.
+    const midScreen = { x: 0, y: 24, width: 360, height: 732 }; // 24..756
+    const midViewport = { x: 0, y: 250, width: 360, height: 506 }; // 250..756
+    const posHole = { x: 10, y: 254, width: 340, height: 480 };
+    const aboveHeader = layoutGuideCard({
+      area: midViewport, expandedArea: midScreen, hole: posHole,
+      card: { width: 336, fullHeight: 240, compactHeight: 180, minHeight: 130 },
+      placement: 'auto',
+    });
+    assert.equal(aboveHeader.compact, true);
+    assert.equal(aboveHeader.overlaps, false);
+    assert.equal(aboveHeader.maxHeight === null, true);
+    assert.equal(aboveHeader.y >= midScreen.y + 12, true);
+    assert.equal(aboveHeader.y + 180 <= posHole.y - 12, true);
+
+    // 4. Compact card still too tall for room above header -> scrolls inside expanded safe area without overlap.
+    const scrolledHeader = layoutGuideCard({
+      area: midViewport, expandedArea: midScreen, hole: posHole,
+      card: { width: 336, fullHeight: 290, compactHeight: 240, minHeight: 130 },
+      placement: 'auto',
+    });
+    assert.equal(scrolledHeader.compact, true);
+    assert.equal(scrolledHeader.overlaps, false);
+    assert.equal(scrolledHeader.maxHeight, posHole.y - 12 - (midScreen.y + 12));
+    assert.equal(scrolledHeader.y, midScreen.y + 12);
+
+    // 5. Compact fits inside viewport without scrolling -> stays in viewport instead of expanding.
+    const compactArea = { x: 0, y: 80, width: 320, height: 500 }; // 80..580
+    const compactScreen = { x: 0, y: 47, width: 320, height: 533 }; // 47..580
+    const compactInArea = layoutGuideCard({
+      area: compactArea, expandedArea: compactScreen,
+      hole: { x: 16, y: 260, width: 288, height: 60 },
+      card: { width: 296, fullHeight: 290, compactHeight: 220, minHeight: 130 },
+      placement: 'auto',
+    });
+    assert.equal(compactInArea.compact, true);
+    assert.equal(compactInArea.overlaps, false);
+    assert.equal(compactInArea.maxHeight === null, true);
+    assert.equal(compactInArea.y >= compactArea.y + 12 && compactInArea.y + 220 <= compactArea.y + compactArea.height - 12, true);
+
+    // 6. Control fills the entire safe area -> reports overlaps so multi-target steps split one at a time.
+    const crowded = layoutGuideCard({
+      area: midViewport, expandedArea: midScreen,
+      hole: { x: 10, y: 60, width: 340, height: 660 },
+      card: { width: 336, fullHeight: 260, compactHeight: 200, minHeight: 130 },
+      placement: 'auto',
+    });
+    assert.equal(crowded.compact, true);
+    assert.equal(crowded.overlaps, true);
+    assert.equal(crowded.maxHeight, 130);
+
+    // 7. Message card (hole: null) stays in viewport when it fits, expands when viewport is too short.
+    const messageExpanded = layoutGuideCard({
+      area: viewport, expandedArea: screen, hole: null,
+      card: spec, placement: 'auto',
+    });
+    assert.equal(messageExpanded.compact, false);
+    assert.equal(messageExpanded.overlaps, false);
+    assert.equal(messageExpanded.maxHeight === null, true);
+    assert.equal(messageExpanded.y + spec.fullHeight <= screen.y + screen.height - 12, true);
   });
 });

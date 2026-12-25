@@ -136,6 +136,9 @@ function sampler() {
           const ringBox = R(ring.getBoundingClientRect());
           const cardBox = R(card.getBoundingClientRect());
           const text = card.querySelector('[data-testid="quest-guide-text"]');
+          const params = new URLSearchParams(location.search);
+          const topInset = Number(params.get('topInset') ?? 0);
+          const bottomInset = Number(params.get('bottomInset') ?? 0);
           const sample = {
             anchor: view.anchor, key: sampleKey, targetIds: view.targets, shownIds, oneAtATime: shownIds.length < view.targets.length,
             pager: card.querySelector('[data-testid="quest-guide-show-next"]')?.textContent ?? null,
@@ -145,6 +148,7 @@ function sampler() {
             ringCoversTargets: contains(ringBox, targets), ringCoversDrawn: contains(ringBox, drawn),
             ringOnScreen: ringBox.left >= -0.5 && ringBox.top >= -0.5 && ringBox.right <= innerWidth + 0.5 && ringBox.bottom <= innerHeight + 0.5,
             cardOnScreen: cardBox.left >= -0.5 && cardBox.top >= -0.5 && cardBox.right <= innerWidth + 0.5 && cardBox.bottom <= innerHeight + 0.5,
+            cardInSafeArea: cardBox.left >= -0.5 && cardBox.top >= topInset - 0.5 && cardBox.right <= innerWidth + 0.5 && cardBox.bottom <= innerHeight - bottomInset + 0.5,
             cardCoversTarget: intersects(cardBox, targets),
             cardTextScrolls: !!text && text.scrollHeight > text.clientHeight + 1,
             compactCard: !card.querySelector('[data-testid="quest-guide-head"]'),
@@ -153,9 +157,8 @@ function sampler() {
           // than the screen not even the smallest card fits, so that card sits at
           // the roomier edge over the target. Judged here from the screen itself
           // (window minus the fixture's safe-area insets), not from the model.
-          const params = new URLSearchParams(location.search);
-          const roomAbove = ringBox.top - Number(params.get('topInset') ?? 0);
-          const roomBelow = innerHeight - Number(params.get('bottomInset') ?? 0) - ringBox.bottom;
+          const roomAbove = ringBox.top - topInset;
+          const roomBelow = innerHeight - bottomInset - ringBox.bottom;
           sample.lastResort = sample.cardCoversTarget && sample.compactCard
             && cardBox.bottom - cardBox.top > Math.max(roomAbove, roomBelow)
             && (cardBox.top + cardBox.bottom < ringBox.top + ringBox.bottom) === (roomAbove >= roomBelow);
@@ -237,7 +240,11 @@ async function runConfig(name, browser, base) {
       await page.waitForTimeout(700);
     }
   };
-  const open = async (query) => { await page.goto(`${base}/?${query}${cfg.query ? '&' + cfg.query : ''}`); await id('home-account-title').waitFor(); };
+  const themeOverride = process.env.QUEST_SPOTLIGHT_THEME;
+  const extraQuery = themeOverride
+    ? [cfg.query.replace(/(?:^|&)theme=[^&]*/g, '').replace(/^&/, ''), `theme=${themeOverride}`].filter(Boolean).join('&')
+    : cfg.query;
+  const open = async (query) => { await page.goto(`${base}/?${query}${extraQuery ? '&' + extraQuery : ''}`); await id('home-account-title').waitFor(); };
   // The beginner's 퀘스트 is a hidden tab opened from Home's header (2026-11-07): navigate as that button does.
   const start = async (key) => {
     // Web-fixture artifact: focus on Home's 퀘스트 badge (8 px past the edge, as at HEAD) can scroll an
@@ -317,9 +324,10 @@ async function runConfig(name, browser, base) {
     await id('futures-amount').fill('102'); await settle(); await shot(`${key}-submit`);
     await showControl('futures-submit'); await id('futures-submit').click(); await id('order-confirm-submit').click();
     await settle(900); await shot(`${key}-position-tab`); await id('futures-tab-positions').click(); await settle(900); await shot(`${key}-position`);
-    // The position card can be taller than the screen: press as a keyboard user would (the guide card may sit over it).
+    // With expanded safe-area placement the card stays clear of the position card,
+    // so 포지션 종료 is directly clickable once scrolled into view.
     const close = page.getByRole('button', { name: '포지션 종료', exact: true }).filter({ visible: true }).first();
-    await close.focus(); await page.keyboard.press('Enter');
+    await close.scrollIntoViewIfNeeded(); await close.click();
     await id('futures-close-submit').waitFor(); await settle(450); await id('futures-close-submit').click(); await finish(key); done.push(key);
   }
   const trading = await page.evaluate(() => window.__audit);
@@ -359,7 +367,7 @@ function summarize(report) {
   for (const r of report) {
     if (r.failed) { console.log(`CONFIG ${r.name} FAILED: ${r.failed}`); failed = true; continue; }
     const samples = Object.values(r.samples);
-    const bad = samples.filter((s) => !s.ringCoversTargets || !s.ringCoversDrawn || !s.ringOnScreen || !s.cardOnScreen || (s.cardCoversTarget && !s.lastResort));
+    const bad = samples.filter((s) => !s.ringCoversTargets || !s.ringCoversDrawn || !s.ringOnScreen || !s.cardOnScreen || s.cardInSafeArea === false || (s.cardCoversTarget && !s.lastResort));
     console.log(`CONFIG ${r.name}: quests ${r.done.length}/10 [${r.done.join(',')}], steps ${new Set(samples.map((s) => s.anchor)).size}, samples ${samples.length}, problems ${bad.length}, pageErrors ${r.errors.length}${r.auditError ? ', auditError ' + r.auditError.slice(0, 200) : ''}`);
     // Every control of every step must have been ringed (together, or in its turn).
     const steps = new Map();
@@ -384,7 +392,7 @@ function summarize(report) {
     // Informational: a current step that drew nothing for a second or more (e.g. typing scrolled its control away).
     for (const [a, frames] of Object.entries(r.blank ?? {}).filter(([, frames]) => frames >= 60)) console.log('  ◌ blank while current', a, `${frames} frames`);
     if (bad.length || neverSampled.length || r.missed || r.done.length !== 10 || r.errors.length || r.auditError) failed = true;
-    for (const s of bad) console.log('  ✗', s.anchor, JSON.stringify({ scrollX: s.pageScrollX, docWidth: s.docWidth, title: s.title, targetIds: s.targetIds, coversTargets: s.ringCoversTargets, coversDrawn: s.ringCoversDrawn, ringOnScreen: s.ringOnScreen, cardOnScreen: s.cardOnScreen, cardCoversTarget: s.cardCoversTarget, ring: s.ring, targets: s.targets, drawn: s.drawn }));
+    for (const s of bad) console.log('  ✗', s.anchor, JSON.stringify({ scrollX: s.pageScrollX, docWidth: s.docWidth, title: s.title, targetIds: s.targetIds, coversTargets: s.ringCoversTargets, coversDrawn: s.ringCoversDrawn, ringOnScreen: s.ringOnScreen, cardOnScreen: s.cardOnScreen, cardInSafeArea: s.cardInSafeArea, cardCoversTarget: s.cardCoversTarget, ring: s.ring, targets: s.targets, drawn: s.drawn }));
   }
   if (failed) process.exitCode = 1;
   else console.log('quest spotlight browser checks passed');

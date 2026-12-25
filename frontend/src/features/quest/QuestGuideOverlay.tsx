@@ -34,7 +34,7 @@ import {
   clipBelow,
   inflateRect,
   intersectRects,
-  placeGuideCard,
+  layoutGuideCard,
   sameRect,
   unionRects,
   type GuideAction,
@@ -75,11 +75,11 @@ const tabBarHeight = (fontScale: number) => 49 + Math.ceil(14 * Math.max(0, font
 const DIM_LIGHT = 'rgba(16,24,40,0.5)';
 const DIM_DARK = 'rgba(0,0,0,0.62)';
 
-type Frame = { key: string; screen: QuestGuideScreen; root: GuideRect; area: GuideRect; hole: GuideRect | null };
+type Frame = { key: string; screen: QuestGuideScreen; root: GuideRect; area: GuideRect; screenArea: GuideRect; hole: GuideRect | null };
 
 /** Sub-pixel measurement noise is not a move. */
 const sameFrame = (a: Frame, b: Frame) => a.key === b.key && a.screen === b.screen
-  && sameRect(a.root, b.root) && sameRect(a.area, b.area) && sameRect(a.hole, b.hole);
+  && sameRect(a.root, b.root) && sameRect(a.area, b.area) && sameRect(a.screenArea, b.screenArea) && sameRect(a.hole, b.hole);
 
 function measure(node: QuestGuideMeasurable | null): Promise<GuideRect | null> {
   return new Promise(resolve => {
@@ -235,10 +235,17 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
       const local = (rect: GuideRect) => ({ ...rect, x: rect.x - root.x, y: rect.y - root.y });
       const keyboard = keyboardTop.current - root.y;
       const aboveKeyboard = (rect: GuideRect) => keyboard < rect.y + rect.height ? { ...rect, height: Math.max(0, keyboard - rect.y) } : rect;
-      const screenArea = aboveKeyboard({ x: 0, y: insets.top, width: root.width, height: Math.max(0, root.height - insets.top - insets.bottom) });
-      let area = viewport ? aboveKeyboard(local(viewport)) : screenArea;
-      // What of the target can be seen: the screen's area, or its sheet's.
-      const clip = sheet ? intersectRects(local(sheet), area) : area;
+      const leftInset = insets.left ?? 0;
+      const rightInset = insets.right ?? 0;
+      const screenArea = aboveKeyboard({
+        x: leftInset,
+        y: insets.top,
+        width: Math.max(0, root.width - leftInset - rightInset),
+        height: Math.max(0, root.height - insets.top - insets.bottom),
+      });
+      const viewportArea = viewport ? aboveKeyboard(local(viewport)) : screenArea;
+      // What of the target can be seen: the screen's scrolling viewport, or its sheet's.
+      const clip = sheet ? intersectRects(local(sheet), screenArea) : viewportArea;
       let hole: GuideRect | null = null;
       const rects = parts.filter((part): part is GuideRect => !!part).map(local);
       targets.forEach((id, index) => { if (rects[index]) targetTops.current[id] = rects[index].y; });
@@ -248,7 +255,6 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
       // against the whole screen; the rest against the scrolling viewport.
       const pinned = rects.filter((_, index) => !sheet && CHROME_TARGETS.has(targets[index]));
       const scrolled = rects.filter((_, index) => sheet || !CHROME_TARGETS.has(targets[index]));
-      if (pinned.length) area = screenArea;
       let union = unionRects(scrolled);
       if (union && header) union = clipBelow(union, local(header), MIN_LIST_HEIGHT);
       if (union || pinned.length) {
@@ -263,14 +269,18 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
           return false;
         }
         const visible = unionRects([seen, ...seenPinned].filter((rect): rect is GuideRect => !!rect));
-        hole = visible ? intersectRects(inflateRect(visible, HOLE_PADDING), area) : null;
+        const holeBounds = pinned.length || sheet ? screenArea : viewportArea;
+        hole = visible ? intersectRects(inflateRect(visible, HOLE_PADDING), holeBounds) : null;
         if (!hole) {
           last = null;
           setFrame(null);
           return true;
         }
       }
-      const next: Frame = { key: viewKey, screen, root, area, hole };
+      // Card placement prefers the safe portion of the scrolling viewport first,
+      // and expands into `screenArea` (dimmed header/footer) when room is tight.
+      const area = !pinned.length && viewport ? intersectRects(viewportArea, screenArea) ?? screenArea : screenArea;
+      const next: Frame = { key: viewKey, screen, root, area, screenArea, hole };
       const still = last !== null && sameFrame(last, next);
       last = next;
       setFrame(current => current?.key === viewKey
@@ -289,7 +299,7 @@ export default function QuestGuideOverlay({ view, quest, reducedMotion, notice =
       active = false;
       clearTimeout(timer);
     };
-  }, [viewKey, screen, targetList, headerTarget, sheetTarget, keyboardRevision, insets.top, insets.bottom]);
+  }, [viewKey, screen, targetList, headerTarget, sheetTarget, keyboardRevision, insets.top, insets.bottom, insets.left, insets.right]);
 
   const held = notice ? <HeldNotice onExit={() => onAction('exit', null)} /> : null;
   if (view.kind === 'none') return held ? <View pointerEvents="box-none" style={styles.root}>{held}</View> : null;
@@ -400,20 +410,23 @@ function GuideLayer({ frame, view, quest, fadeIn, shownAnchor, onAction, request
   const cardWidth = Math.max(0, Math.min(360, frame.area.width - 24));
   const placement = view.kind === 'spotlight' ? view.placement : 'auto';
   const measured = headHeight !== null && textHeight !== null && actionsHeight !== null;
-  const full = measured
-    ? placeGuideCard({ area: frame.area, hole, placement,
-      card: { width: cardWidth, height: Math.ceil(headHeight + TEXT_GAP + textHeight + actionsHeight + CARD_CHROME) } })
+  const placed = measured
+    ? layoutGuideCard({
+      area: frame.area,
+      expandedArea: frame.screenArea,
+      hole,
+      placement,
+      card: {
+        width: cardWidth,
+        fullHeight: Math.ceil(headHeight + TEXT_GAP + textHeight + actionsHeight + CARD_CHROME),
+        compactHeight: Math.ceil(textHeight + actionsHeight + CARD_CHROME),
+        minHeight: Math.ceil(Math.min(textHeight, MIN_TEXT_HEIGHT) + actionsHeight + CARD_CHROME),
+      },
+    })
     : null;
-  // Too tall as it is: drop the quest label and title, keep the instruction,
-  // and only then let the instruction scroll inside the card.
-  const compact = full !== null && (full.maxHeight !== null || full.overlaps);
-  const placed = compact
-    ? placeGuideCard({ area: frame.area, hole, placement, card: {
-      width: cardWidth,
-      height: Math.ceil(textHeight + actionsHeight + CARD_CHROME),
-      minHeight: Math.ceil(Math.min(textHeight, MIN_TEXT_HEIGHT) + actionsHeight + CARD_CHROME),
-    } })
-    : full;
+  // Too tall even in the expanded safe area: drop the quest label and title,
+  // keep the instruction, and only then let the instruction scroll inside the card.
+  const compact = placed?.compact ?? false;
 
   // A card never sits on the control it explains. When it does not fit as it
   // is, the screen may scroll the control up once to make room; the card is

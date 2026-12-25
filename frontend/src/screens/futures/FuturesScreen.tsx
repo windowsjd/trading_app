@@ -1558,7 +1558,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
             </View>
           ) : null}
         </View>
-        {tab === 'order' ? <FuturesFooter compact={chrome.compact} onLayout={chrome.onFooterLayout} /> : null}
+        {/* Keep 가용 증거금 mounted while the beginner guide is explaining it on compact screens. */}
+        {tab === 'order' ? <FuturesFooter compact={chrome.compact && guide?.highlightedTarget !== 'futures-funding'} onLayout={chrome.onFooterLayout} /> : null}
       </KeyboardAvoidingView>
       {method === 'market' ? (
         <OrderConfirmSheet
