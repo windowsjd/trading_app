@@ -150,12 +150,12 @@ describe('TiingoFxCollectorService', () => {
     await f.collector.onModuleDestroy();
   });
 
-  it('goes quiet over Christmas once the closing rate is stored, and resumes at the reopen', async () => {
-    jest.setSystemTime(new Date('2026-12-24T21:00:00Z'));
+  it('goes quiet over the official weekend once the closing rate is stored, and resumes at reopen', async () => {
+    jest.setSystemTime(new Date('2026-12-18T22:00:00Z'));
     const f = setup(new FakeLocks(), [
       {
         sourceName: 'tiingo_fx_usdkrw',
-        effectiveAt: new Date('2026-12-24T20:59:50Z'),
+        effectiveAt: new Date('2026-12-18T21:59:50Z'),
       },
     ]);
     const until = async (end: string, stepSeconds: number) => {
@@ -164,10 +164,11 @@ describe('TiingoFxCollectorService', () => {
         jest.setSystemTime(Date.now() + stepSeconds * 1000);
       }
     };
-    await until('2026-12-24T22:30:00Z', 30);
+    await until('2026-12-18T23:30:00Z', 30);
     expect(f.tiingo.poll).toHaveBeenCalledTimes(18);
+    expect(usdKrwCollectionStatus.read().state).toBe('market_closed');
     f.tiingo.poll.mockClear();
-    await until('2026-12-28T01:00:00Z', 600);
+    await until('2026-12-21T01:00:00Z', 600);
     expect(f.tiingo.poll).not.toHaveBeenCalled();
     await f.collector.cycle();
     expect(f.tiingo.poll).toHaveBeenCalledTimes(1);
@@ -191,7 +192,7 @@ describe('TiingoFxCollectorService', () => {
     const f = setup(new FakeLocks(), [
       {
         sourceName: 'tiingo_fx_usdkrw',
-        effectiveAt: new Date('2026-12-22T14:40:00Z'),
+        effectiveAt: new Date('2026-12-22T14:55:00Z'),
       },
       {
         sourceName: 'korea_exim_exchange_rate',
@@ -202,6 +203,7 @@ describe('TiingoFxCollectorService', () => {
     await f.collector.cycle();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'backup_active',
       activeSource: 'korea_exim_exchange_rate',
       lastSwitch: { from: null, reason: 'fx_source_outage' },
     });
@@ -213,8 +215,80 @@ describe('TiingoFxCollectorService', () => {
     await f.collector.cycle();
     expect(log).toHaveBeenCalledTimes(1);
     expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'tiingo_healthy',
       activeSource: 'tiingo_fx_usdkrw',
-      lastSwitch: { from: 'korea_exim_exchange_rate', reason: null },
+      lastSwitch: {
+        from: 'korea_exim_exchange_rate',
+        reason: 'tiingo_recovered',
+      },
+    });
+  });
+
+  it('distinguishes transient failure, stale quote, reopen missing, recovery, and unavailable (no fake Tiingo active)', async () => {
+    // Transient failure (< 3m with consecutiveFailures > 0).
+    const f = setup(new FakeLocks(), [
+      {
+        sourceName: 'tiingo_fx_usdkrw',
+        effectiveAt: new Date('2026-12-22T14:59:30Z'),
+      },
+    ]);
+    usdKrwCollectionStatus.failed('tiingo', {
+      code: 'PROVIDER_TIMEOUT',
+      category: 'timeout',
+      cause: 'ETIMEDOUT',
+      httpStatus: null,
+    });
+    await f.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'tiingo_transient_failure',
+      activeSource: 'tiingo_fx_usdkrw',
+    });
+
+    // Stale (> 60s, <= 3m) takes precedence even when consecutiveFailures > 0,
+    // because execution is already blocked by freshness.
+    jest.setSystemTime(new Date('2026-12-22T15:01:30Z'));
+    await f.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'tiingo_stale',
+      activeSource: 'tiingo_fx_usdkrw',
+    });
+
+    // Stale (> 60s, <= 3m, 0 request failures).
+    usdKrwCollectionStatus.succeeded('tiingo');
+    await f.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'tiingo_stale',
+      activeSource: 'tiingo_fx_usdkrw',
+    });
+
+    // Outage (> 3m) with NO valid backup (even though Tiingo is < 7200s): must be unavailable, NOT active Tiingo.
+    jest.setSystemTime(new Date('2026-12-22T15:05:00Z'));
+    await f.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'unavailable',
+      activeSource: null,
+      lastSwitch: { to: null, reason: 'fx_source_outage' },
+    });
+
+    // Recovering (confirmations > 0 during outage).
+    usdKrwCollectionStatus.update({ tiingo: { confirmations: 2 } });
+    await f.collector.cycle();
+    expect(usdKrwCollectionStatus.read().state).toBe('tiingo_recovering');
+
+    // Reopen grace expired without post-reopen quote.
+    usdKrwCollectionStatus.reset();
+    const reopened = setup(new FakeLocks(), [
+      {
+        sourceName: 'tiingo_fx_usdkrw',
+        effectiveAt: new Date('2026-12-18T21:59:00Z'),
+      },
+    ]);
+    jest.setSystemTime(new Date('2026-12-21T01:16:00Z'));
+    await reopened.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'reopen_quote_missing',
+      activeSource: null,
+      lastSwitch: { reason: 'fx_reopen_quote_missing' },
     });
   });
 });

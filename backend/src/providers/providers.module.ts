@@ -61,6 +61,7 @@ import { TiingoCandleService } from './tiingo/tiingo-candle.service';
 import { TiingoCollectorLeaseService } from './tiingo/tiingo-collector-lease.service';
 import { TiingoFxService } from './tiingo/tiingo-fx.service';
 import { TiingoFxCollectorService } from './tiingo/tiingo-fx-collector.service';
+import { UsdKrwModeHistoryService } from './usd-krw-mode-history.service';
 import { TiingoSnapshotWriterService } from './tiingo/tiingo-snapshot-writer.service';
 import { TiingoDiagnosticsService } from './tiingo/tiingo-diagnostics.service';
 import { MarketDisplayPriceService } from './market-display-price.service';
@@ -154,6 +155,7 @@ import { MarketEstimatedQuoteService } from './market-estimated-quote.service';
     // USD/KRW primary source (TIINGO_FX_ENABLED), apart from the equities.
     TiingoFxService,
     TiingoFxCollectorService,
+    UsdKrwModeHistoryService,
     MarketDisplayPriceService,
     MarketEstimatedQuoteService,
   ],

@@ -11,8 +11,10 @@ import type { PrismaService as PrismaServiceType } from '../src/prisma/prisma.se
 
 /**
  * USD/KRW policy on real PostgreSQL (docs/usd-krw-rate-system.md): Tiingo
- * ingestion, exchanges and crypto orders while the FX market is open, closed
- * and in an outage, and the past-instant lookups used by settlement.
+ * ingestion, 3-minute outage failover, decoupled 15-minute closing/reopen
+ * windows, official weekly hours (no unconfirmed recurring holidays),
+ * cross-workflow consistency, historical mode rollback, and single/batch
+ * past-instant parity.
  *
  * The clock is movable so every market state runs at any real time: `Date` is
  * shifted here, and `clock_timestamp()` — the DB clock of the financial
@@ -55,6 +57,7 @@ Object.defineProperty(ShiftedDate, Symbol.hasInstance, {
 
 const TIINGO = 'tiingo_fx_usdkrw';
 const EXIM = 'korea_exim_exchange_rate';
+const ERA = 'exchange_rate_api';
 const seconds = (count: number) => new Date(Date.now() + count * 1000);
 
 async function main() {
@@ -117,6 +120,8 @@ async function main() {
     await import('../src/providers/tiingo/tiingo-fx.service.js');
   const { findUsdKrwRatesAtOrBefore } =
     await import('../src/providers/fx-rate-snapshot-query.js');
+  const { recordUsdKrwProviderMode } =
+    await import('../src/providers/usd-krw-mode-history.service.js');
 
   const db: PrismaServiceType = new PrismaService();
   const passed: string[] = [];
@@ -179,6 +184,7 @@ async function main() {
 
     // --- Tuesday 10:00 New York: open ---------------------------------
     await travel('2026-12-22T15:00:00Z');
+    await recordUsdKrwProviderMode(db, true, new Date('2026-12-22T00:00:00Z'));
     const createUser = () =>
       db.user.create({
         data: {
@@ -264,7 +270,7 @@ async function main() {
     });
 
     await check(
-      'open: a quote older than 60 s refuses the execution, whatever its receive time',
+      'open: a quote older than 60 s (<= 3 min) refuses execution without switching source',
       async () => {
         await travel('2026-12-22T15:10:00Z');
         await rate(TIINGO, seconds(-57), '1332.305', seconds(-1));
@@ -280,7 +286,7 @@ async function main() {
     );
 
     await check(
-      'open: a source change between quote and execute needs a new quote or stays within the tolerance',
+      'open: a source change between quote and execute needs a new quote or stays within tolerance',
       async () => {
         await travel('2026-12-22T15:20:00Z');
         await rate(TIINGO, seconds(-1), '1332');
@@ -297,11 +303,16 @@ async function main() {
       },
     );
 
-    // --- Outage --------------------------------------------------------
+    // --- 3-minute Outage & Cross-Workflow Consistency ------------------
     await check(
-      'outage: the notice serves exchanges only within 20 bps, both ways at a loss',
+      'outage (> 3 min): switches to notice within 20 bps for FX, blocks > 20 bps without jumping to ERA, never serves outaged Tiingo to quotes',
       async () => {
-        await travel('2026-12-22T15:40:00Z');
+        // 3 minutes 10 seconds after 15:20:00Z -> outage confirmed!
+        await travel('2026-12-22T15:23:10Z');
+        // Without any backup, even at 3m10s (< 5m quote limit), fx_quote MUST reject (never fallback to outaged Tiingo).
+        const sell = exchange('USD', '10');
+        await rejects(sell.quote(), 'FX_RATE_UNAVAILABLE');
+
         const near = await rate(
           EXIM,
           new Date('2026-12-21T15:00:00Z'),
@@ -309,8 +320,7 @@ async function main() {
           new Date('2026-12-22T02:05:00Z'),
         );
         const before = await wallets();
-        // The worst case for the policy: bought before, sold on the switch.
-        const sell = exchange('USD', '10');
+        // Worst case for arbitrage: bought before switch, sold after switch.
         const quote = await sell.quote();
         await sell.execute(quote.data.quoteId);
         assert.equal((await executedSource()).source, EXIM);
@@ -320,22 +330,65 @@ async function main() {
         const cost = (10 / 0.999) * 1332;
         assert.ok(gained < cost, `no profit from the switch: ${gained}`);
 
+        // Move EXIM to +60 bps (valid <= 200 bps for valuation, fails 20 bps for FX)
+        // AND insert a fresh ERA within 10 bps: valuation uses EXIM, FX blocks instead of jumping to ERA!
         await db.fxRateSnapshot.update({
           where: { id: near.id },
           data: { rate: '1340' },
         });
+        const eraRow = await rate(ERA, seconds(-5), '1332.5', seconds(-5));
         await rejects(sell.quote(), 'FX_RATE_UNAVAILABLE');
-        // The same notice is still usable where no currency is exchanged.
         const live = await valuation.calculateTradingAccountValuation(
           accountId,
           new Date(),
           'live_portfolio_valuation',
         );
-        assert.ok(Number(live.usdCashKrw) > 0);
+        assert.equal(live.fxRateSourceDecision?.selectedSnapshotId, near.id);
+        await db.fxRateSnapshot.delete({ where: { id: eraRow.id } });
       },
     );
 
-    // --- Christmas weekend ----------------------------------------------
+    // --- Unconfirmed holiday (Dec 24 21:00Z / Dec 25 15:00Z) -----------
+    await check(
+      'unconfirmed holiday: Dec 25 before Friday 17:00 EST is open and triggers outage after 3 min',
+      async () => {
+        await travel('2026-12-25T15:00:00Z');
+        await rate(
+          TIINGO,
+          new Date('2026-12-24T21:00:00Z'),
+          '1332.305',
+          new Date('2026-12-24T21:00:05Z'),
+        );
+        // Without Dec 24 notice, fails closed (NOT treated as a guessed Christmas closure).
+        await rejects(
+          fx.currentRate({ baseCurrency: 'USD', quoteCurrency: 'KRW' }),
+          'FX_RATE_UNAVAILABLE',
+        );
+        // With Dec 24 notice (valid on Christmas Day), falls back to EXIM while market stays open.
+        const eximDec24 = await rate(
+          EXIM,
+          new Date('2026-12-23T15:00:00Z'),
+          '1334.6',
+          new Date('2026-12-24T02:05:00Z'),
+        );
+        const current = await fx.currentRate({
+          baseCurrency: 'USD',
+          quoteCurrency: 'KRW',
+        });
+        assert.equal(current.data.sourceName, EXIM);
+        assert.equal(current.data.fallbackUsed, true);
+        assert.equal(current.data.market?.state, 'open');
+        assert.equal(current.data.market?.usingClosingRate, false);
+        // Move Dec 24 EXIM beyond the 20 bps FX-exchange guard so reopen expiry
+        // below verifies safe refusal when no exchange-eligible backup exists.
+        await db.fxRateSnapshot.update({
+          where: { id: eximDec24.id },
+          data: { rate: '1340' },
+        });
+      },
+    );
+
+    // --- Official Friday-Sunday weekend (Fri Dec 25 22:00Z -> Mon Dec 28 01:00Z) ---
     const asset = await db.asset.create({
       data: {
         symbol: `FX${randomUUID().slice(0, 8)}`,
@@ -347,19 +400,30 @@ async function main() {
         settlementCurrency: 'USD',
       },
     });
+    // Valid closing quote 10 minutes before official Friday 22:00Z close (verifies 15m window != 3m outage).
     const close = await rate(
       TIINGO,
-      new Date('2026-12-24T21:00:00.076Z'),
+      new Date('2026-12-25T21:50:00Z'),
       '1332.305',
-      new Date('2026-12-24T21:00:12Z'),
+      new Date('2026-12-25T21:50:05Z'),
+    );
+    // Anomalous post-close quote stamped during the weekend must NEVER override the closing rate.
+    const postCloseInvalid = await rate(
+      TIINGO,
+      new Date('2026-12-26T05:00:00Z'),
+      '1999.000',
+      new Date('2026-12-26T05:00:01Z'),
     );
     await check(
-      'closed: exchange and crypto order on the closing rate, 40 h after it',
+      'closed: exchange and crypto order use pre-close rate (ignoring post-close data) across weekend',
       async () => {
         await travel('2026-12-26T13:00:00Z');
         const quote = await buy.quote();
         await buy.execute(quote.data.quoteId);
-        assert.equal((await executedSource()).source, TIINGO);
+        assert.deepEqual(await executedSource(), {
+          source: TIINGO,
+          rate: '1332.30500000',
+        });
 
         await db.cashWallet.updateMany({
           where: {
@@ -417,8 +481,30 @@ async function main() {
     );
 
     await check(
-      'reopened without a quote: the closing rate ends after 15 minutes',
+      'reopened without a quote: full 15-minute reopen grace holds past 3 min, then fails safe',
       async () => {
+        // 5 minutes after reopen (> 3m outage threshold): closing rate STILL active!
+        await travel('2026-12-28T01:05:00Z');
+        await db.assetPriceSnapshot.create({
+          data: {
+            assetId: asset.id,
+            price: '100',
+            currencyCode: 'USD',
+            sourceType: 'provider_api',
+            sourceName: 'binance_public_rest_24hr_ticker',
+            effectiveAt: seconds(-1),
+            capturedAt: seconds(-1),
+          },
+        });
+        const midGraceQuote = await buy.quote();
+        await buy.execute(midGraceQuote.data.quoteId);
+        assert.deepEqual(await executedSource(), {
+          source: TIINGO,
+          rate: '1332.30500000',
+        });
+
+        // Clean up invalid post-close row before testing reopen expiry.
+        await db.fxRateSnapshot.delete({ where: { id: postCloseInvalid.id } });
         await travel('2026-12-28T01:14:57Z');
         const quote = await buy.quote();
         await travel('2026-12-28T01:15:02Z');
@@ -433,7 +519,7 @@ async function main() {
 
     // --- Ingestion on the real table -------------------------------------
     await check(
-      'ingestion: recovery needs three quotes, then repeats store nothing',
+      'ingestion: recovery needs three fresh quotes, then repeats store nothing',
       async () => {
         await travel('2026-12-28T02:00:00Z');
         let quotedAt = new Date();
@@ -490,23 +576,22 @@ async function main() {
       },
     );
 
-    // --- Past instants (settlement, pinned evidence) -----------------------
+    // --- Past instants: Live = Past AsOf = Settlement = Batch SQL + Mode History ---
     await check(
-      'past instants: held rows only, old history unchanged, SQL = settlement policy',
+      'past instants: held rows only, deviation parity, live = asOf = settlement = SQL, mode rollback preserved',
       async () => {
         await db.fxRateSnapshot.updateMany({
           where: { sourceName: EXIM },
           data: { rate: '1334.6' },
         });
-        // USD cash only: the settlement needs exactly one rate.
         const cashAccountId = await openAccount();
         await db.cashWallet.updateMany({
           where: { tradingAccountId: cashAccountId, currencyCode: 'USD' },
           data: { balanceAmount: '10' },
         });
-        // Before Tiingo: the original priority (EXIM above ExchangeRate-API).
+        // Pre-Tiingo era: legacy priority (EXIM above ExchangeRate-API).
         await rate(EXIM, new Date('2026-11-02T15:00:00Z'), '1390');
-        await rate('exchange_rate_api', new Date('2026-11-05T00:00:00Z'), '1');
+        await rate(ERA, new Date('2026-11-05T00:00:00Z'), '1');
         // Quoted before the instant, received after it.
         await rate(
           TIINGO,
@@ -515,15 +600,41 @@ async function main() {
           new Date('2026-12-24T12:00:30Z'),
         );
         await rate(TIINGO, new Date('2026-12-24T11:59:30Z'), '1331');
+
+        // Tiingo outage + EXIM deviating (> 200 bps) + fresh ERA -> ALL paths pick ERA!
+        await rate(TIINGO, new Date('2026-12-29T14:50:00Z'), '1330');
+        await rate(
+          EXIM,
+          new Date('2026-12-28T15:00:00Z'),
+          '1450', // +902 bps deviation!
+          new Date('2026-12-29T02:05:00Z'),
+        );
+        await rate(ERA, new Date('2026-12-29T14:59:00Z'), '1332');
+
+        // Explicit rollback recorded on 2026-12-30 00:00Z -> legacy priority ignores Tiingo & deviation!
+        await recordUsdKrwProviderMode(
+          db,
+          false,
+          new Date('2026-12-30T00:00:00Z'),
+        );
+        await rate(
+          EXIM,
+          new Date('2026-12-29T15:00:00Z'),
+          '1480',
+          new Date('2026-12-30T02:05:00Z'),
+        );
+
         const expected: Record<string, string | undefined> = {
           '2026-11-01T00:00:00.000Z': undefined,
           '2026-11-06T00:00:00.000Z': '1390',
           '2026-12-22T15:00:00.000Z': '1332.305',
-          '2026-12-22T15:40:00.000Z': '1334.6',
+          '2026-12-22T15:23:10.000Z': '1334.6',
           '2026-12-24T12:00:10.000Z': '1331',
-          '2026-12-24T21:00:05.000Z': '9999',
           '2026-12-26T00:00:00.000Z': '1332.305',
           '2026-12-28T00:30:00.000Z': '1332.305',
+          '2026-12-29T15:00:00.000Z': '1332', // outage + deviating EXIM -> ERA
+          '2026-12-29T19:00:00.000Z': undefined, // long outage (>7200s) + deviating EXIM + stale ERA -> fail closed!
+          '2026-12-30T15:00:00.000Z': '1480', // rolled back -> legacy EXIM
         };
         const found = await findUsdKrwRatesAtOrBefore(
           db,
@@ -535,7 +646,22 @@ async function main() {
             value && new Prisma.Decimal(value).toFixed(),
             at,
           );
-          if (!value) continue;
+          const asOf = await valuation.selectUsdKrwAsOf(new Date(at));
+          assert.equal(
+            asOf?.snapshot.id ?? null,
+            found.get(at)?.snapshotId ?? null,
+            `selectUsdKrwAsOf parity at ${at}`,
+          );
+          if (!value) {
+            await assert.rejects(
+              valuation.calculateTradingAccountValuation(
+                cashAccountId,
+                new Date(at),
+                'season_settlement',
+              ),
+            );
+            continue;
+          }
           const settled = await valuation.calculateTradingAccountValuation(
             cashAccountId,
             new Date(at),
@@ -544,9 +670,23 @@ async function main() {
           assert.equal(
             settled.fxRateSourceDecision?.selectedSnapshotId,
             found.get(at)?.snapshotId,
+            `season_settlement parity at ${at}`,
           );
         }
-        // Rolling back the switch re-prices nothing that is already past.
+
+        // Live valuation at 2026-12-29T15:00:00Z (Tiingo enabled) matches settlement & SQL identically!
+        await travel('2026-12-29T15:00:00Z');
+        const liveOutage = await valuation.calculateTradingAccountValuation(
+          cashAccountId,
+          new Date('2026-12-29T15:00:00Z'),
+          'live_portfolio_valuation',
+        );
+        assert.equal(
+          liveOutage.fxRateSourceDecision?.selectedSnapshotId,
+          found.get('2026-12-29T15:00:00.000Z')?.snapshotId,
+        );
+
+        // Toggling the current env switch re-prices NOTHING that is already past.
         process.env.TIINGO_FX_ENABLED = 'false';
         const rolledBack = await findUsdKrwRatesAtOrBefore(
           db,

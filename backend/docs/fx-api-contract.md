@@ -7,11 +7,13 @@
   `/api/v1/trading-accounts/:accountId/fx/*` season/general behavior.
 - **With `TIINGO_FX_ENABLED=true` (2026-12-26) provider selection, freshness and
   on-demand refresh follow `docs/usd-krw-rate-system.md`** (Tiingo mid price
-  first, closing rate while the FX market is closed, the Korea EXIM notice as an
-  outage backup). The provider-order statements below describe the default
-  (switch off). Request/response shapes, fees, quote TTL, `maxChangeBps` and
-  error codes are the same in both; `GET /fx/rates/current` adds the optional
-  `market` object `{ state, usingClosingRate, reopensAt }`.
+  first, 3-minute open-market outage failover to Korea EXIM daily notice /
+  ExchangeRate-API with two-stage selection consistency, official weekly closing
+  rate while the FX market is closed with independent 15-minute close/reopen
+  windows). The provider-order statements below describe the default (switch
+  off). Request/response shapes, fees, quote TTL, `maxChangeBps` and error codes
+  are the same in both; `GET /fx/rates/current` adds the optional `market`
+  object `{ state, usingClosingRate, reopensAt }`.
 - `/fx quote` can use fresh `provider_api` USD/KRW first, preferring Korea EXIM exchange (`korea_exim_exchange_rate`) and falling back to ExchangeRate-API (`exchange_rate_api`), with approved safe `admin_manual` fallback only.
 - `GET /api/v1/fx/rates/current` uses the same fresh provider source priority for DB rows: fresh Korea EXIM first, then fresh ExchangeRate-API, then approved `admin_manual` fallback only. A stale Korea EXIM row must not outrank a fresh ExchangeRate-API row.
 - `/fx quote` stores an active durable quote and returns `quoteId`, `expiresAt`, and `maxChangeBps`.

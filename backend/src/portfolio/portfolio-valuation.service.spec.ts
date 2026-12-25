@@ -919,6 +919,89 @@ describe('PortfolioValuationService source eligibility', () => {
     expect(prisma.assetPriceSnapshot.findFirst).not.toHaveBeenCalled();
     expect(prisma.fxRateSnapshot.findFirst).not.toHaveBeenCalled();
   });
+
+  it('reproduces historical Tiingo enablement/rollback via fxProviderModeHistory and bounds admin_manual by capturedAt', async () => {
+    const at = new Date('2026-12-22T15:00:00.000Z');
+    const tiingoRow = {
+      id: 'tiingo-outage',
+      baseCurrency: CurrencyCode.USD,
+      quoteCurrency: CurrencyCode.KRW,
+      rate: new Prisma.Decimal('1400.00000000'),
+      sourceType: FxRateSourceType.provider_api,
+      sourceName: 'tiingo_fx_usdkrw',
+      effectiveAt: new Date('2026-12-22T14:50:00.000Z'),
+      capturedAt: new Date('2026-12-22T14:50:01.000Z'),
+      createdAt: new Date('2026-12-22T14:50:01.000Z'),
+      approvedByUserId: null,
+    };
+    const deviatingExim = {
+      id: 'exim-deviating',
+      baseCurrency: CurrencyCode.USD,
+      quoteCurrency: CurrencyCode.KRW,
+      rate: new Prisma.Decimal('1500.00000000'),
+      sourceType: FxRateSourceType.provider_api,
+      sourceName: 'korea_exim_exchange_rate',
+      effectiveAt: new Date('2026-12-21T15:00:00.000Z'),
+      capturedAt: new Date('2026-12-22T02:05:00.000Z'),
+      createdAt: new Date('2026-12-22T02:05:00.000Z'),
+      approvedByUserId: null,
+    };
+
+    // Case 1: Mode history says Tiingo WAS enabled at `at` (even if current env switch is OFF).
+    // Outaged Tiingo (10 min <= 7200s) + deviating EXIM (> 200 bps) -> rejects EXIM, keeps Tiingo!
+    const prismaTiingo = {
+      ...createPrismaMock(),
+      fxProviderModeHistory: {
+        findFirst: jest.fn().mockResolvedValue({ tiingoEnabled: true }),
+      },
+    };
+    prismaTiingo.fxRateSnapshot.findMany.mockImplementation(
+      ({ where }: { where: { sourceName: string | { in: string[] } } }) =>
+        Promise.resolve(
+          typeof where.sourceName === 'string'
+            ? [tiingoRow]
+            : [deviatingExim],
+        ),
+    );
+    const serviceTiingo = new PortfolioValuationService(prismaTiingo as never);
+    const asOfTiingo = await serviceTiingo.selectUsdKrwAsOf(at);
+    expect(asOfTiingo?.snapshot.id).toBe('tiingo-outage');
+
+    // Case 2: Mode history says Tiingo was ROLLED BACK (false) at `at`.
+    // Legacy priority picks EXIM without querying Tiingo or applying 200 bps deviation!
+    const prismaRollback = {
+      ...createPrismaMock(),
+      fxProviderModeHistory: {
+        findFirst: jest.fn().mockResolvedValue({ tiingoEnabled: false }),
+      },
+    };
+    prismaRollback.fxRateSnapshot.findMany.mockResolvedValue([deviatingExim]);
+    const serviceRollback = new PortfolioValuationService(
+      prismaRollback as never,
+    );
+    const asOfRollback = await serviceRollback.selectUsdKrwAsOf(at);
+    expect(asOfRollback?.snapshot.id).toBe('exim-deviating');
+
+    // Case 3: Missing valid provider -> admin_manual fallback enforces capturedAt <= valuationAt.
+    const prismaManual = {
+      ...createPrismaMock(),
+      fxProviderModeHistory: {
+        findFirst: jest.fn().mockResolvedValue({ tiingoEnabled: true }),
+      },
+    };
+    prismaManual.fxRateSnapshot.findMany.mockResolvedValue([]);
+    prismaManual.fxRateSnapshot.findFirst.mockResolvedValue(null);
+    const serviceManual = new PortfolioValuationService(prismaManual as never);
+    expect(await serviceManual.selectUsdKrwAsOf(at)).toBeNull();
+    expect(prismaManual.fxRateSnapshot.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          effectiveAt: { lte: at },
+          capturedAt: { lte: at },
+        }),
+      }),
+    );
+  });
 });
 
 function canonicalParticipant(input: {

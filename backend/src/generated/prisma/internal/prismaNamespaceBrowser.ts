@@ -106,6 +106,7 @@ export const ModelName = {
   GeneralSeasonBoundaryPrice: 'GeneralSeasonBoundaryPrice',
   ExchangeTransaction: 'ExchangeTransaction',
   FxRateSnapshot: 'FxRateSnapshot',
+  FxProviderModeHistory: 'FxProviderModeHistory',
   Quote: 'Quote',
   WalletTransfer: 'WalletTransfer',
   WalletTransferQuote: 'WalletTransferQuote',
@@ -1354,6 +1355,18 @@ export const FxRateSnapshotScalarFieldEnum = {
 } as const
 
 export type FxRateSnapshotScalarFieldEnum = (typeof FxRateSnapshotScalarFieldEnum)[keyof typeof FxRateSnapshotScalarFieldEnum]
+
+
+export const FxProviderModeHistoryScalarFieldEnum = {
+  id: 'id',
+  pair: 'pair',
+  tiingoEnabled: 'tiingoEnabled',
+  effectiveAt: 'effectiveAt',
+  recordedAt: 'recordedAt',
+  note: 'note'
+} as const
+
+export type FxProviderModeHistoryScalarFieldEnum = (typeof FxProviderModeHistoryScalarFieldEnum)[keyof typeof FxProviderModeHistoryScalarFieldEnum]
 
 
 export const QuoteScalarFieldEnum = {

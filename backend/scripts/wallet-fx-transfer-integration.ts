@@ -27,6 +27,7 @@ import { OrderReservationService } from '../src/orders/order-reservation.service
 import { LimitOrderCreateService } from '../src/orders/limit-order-create.service';
 import { LimitOrderCancelService } from '../src/orders/limit-order-cancel.service';
 import type { UsdKrwRefreshService } from '../src/providers/usd-krw-refresh.service';
+import { tiingoFxEnabled } from '../src/providers/usd-krw-provider.config';
 
 if (
   process.env.NODE_ENV !== 'test' ||
@@ -991,7 +992,9 @@ async function postLockBoundary(
         ? 'QUOTE_EXPIRED'
         : boundary === 'season'
           ? 'SEASON_ENDED'
-          : 'PROVIDER_RATE_STALE',
+          : tiingoFxEnabled()
+            ? 'PROVIDER_RATE_UNAVAILABLE'
+            : 'PROVIDER_RATE_STALE',
     );
     assert.equal(refreshCalls, 0);
     assert.deepEqual(await state(s), before);
@@ -1089,7 +1092,7 @@ async function providerPolicies() {
     const body = { quoteId: q.data.quoteId, idempotencyKey: randomUUID() };
     await reject(
       app.composite.execute(s.userId, s.accountId, body),
-      'PROVIDER_RATE_STALE',
+      tiingoFxEnabled() ? 'PROVIDER_RATE_UNAVAILABLE' : 'PROVIDER_RATE_STALE',
     );
     assert.deepEqual(await state(s), before);
     // Refresh must happen before transaction starts; DB-only selector must not
@@ -1158,7 +1161,7 @@ async function providerPolicies() {
         quoteId: priority.data.quoteId,
         idempotencyKey: randomUUID(),
       }),
-      'PROVIDER_RATE_STALE',
+      tiingoFxEnabled() ? 'PROVIDER_RATE_UNAVAILABLE' : 'PROVIDER_RATE_STALE',
     );
     await prisma.fxRateSnapshot.delete({ where: { id: future.id } });
     console.log(

@@ -67,6 +67,8 @@ import { PortfolioValuationService } from './src/portfolio/portfolio-valuation.s
 import { GeneralExternalFundingService } from './src/portfolio/general-external-funding.service';
 import { GeneralAccountPerformanceService } from './src/portfolio/general-account-performance.service';
 import { FxService } from './src/fx/fx.service';
+import { tiingoFxEnabled } from './src/providers/usd-krw-provider.config';
+import { resolveFxMarketState } from './src/providers/fx-market-calendar';
 
 process.env.GENERAL_FX_FEE_RATE = '0.001000';
 const prisma = new PrismaService();
@@ -219,11 +221,37 @@ async function main() {
 
   await rate('1420');
   const staleQuote = await quote(owner, account, 'KRW', 'USD', '1420');
-  const staleAt = new Date(Date.now() - 120_000);
-  await prisma.fxRateSnapshot.updateMany({
-    where: { id: { in: ids.rates } }, data: { capturedAt: staleAt, effectiveAt: staleAt },
-  });
-  await expectCode(execute(owner, account, staleQuote, 'general-fx-stale-' + randomUUID()), 'PROVIDER_RATE_STALE');
+  if (tiingoFxEnabled()) {
+    const expiredAt = new Date(Date.now() - 20 * 86_400_000);
+    await prisma.fxRateSnapshot.updateMany({
+      where: { id: { in: ids.rates } }, data: { capturedAt: expiredAt, effectiveAt: expiredAt },
+    });
+    await expectCode(execute(owner, account, staleQuote, 'general-fx-stale-' + randomUUID()), 'PROVIDER_RATE_UNAVAILABLE');
+    const now = new Date();
+    const market = resolveFxMarketState(now);
+    if (market.state === 'open' && now.getTime() - 120_000 >= market.openedAt.getTime()) {
+      const staleTiingoAt = new Date(now.getTime() - 120_000);
+      const staleTiingo = await prisma.fxRateSnapshot.create({
+        data: {
+          baseCurrency: 'USD', quoteCurrency: 'KRW', rate: '1420',
+          sourceType: 'provider_api', sourceName: 'tiingo_fx_usdkrw',
+          effectiveAt: staleTiingoAt, capturedAt: staleTiingoAt,
+        },
+        select: { id: true },
+      });
+      try {
+        await expectCode(execute(owner, account, staleQuote, 'general-fx-stale-tiingo-' + randomUUID()), 'PROVIDER_RATE_STALE');
+      } finally {
+        await prisma.fxRateSnapshot.delete({ where: { id: staleTiingo.id } });
+      }
+    }
+  } else {
+    const staleAt = new Date(Date.now() - 120_000);
+    await prisma.fxRateSnapshot.updateMany({
+      where: { id: { in: ids.rates } }, data: { capturedAt: staleAt, effectiveAt: staleAt },
+    });
+    await expectCode(execute(owner, account, staleQuote, 'general-fx-stale-' + randomUUID()), 'PROVIDER_RATE_STALE');
+  }
   await rate('1420');
 
   const nullFeeQuote = await quote(owner, account, 'KRW', 'USD', '1420');

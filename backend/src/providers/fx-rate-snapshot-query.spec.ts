@@ -12,8 +12,15 @@ jest.mock('../generated/prisma/client', () => {
 });
 
 import { FxRateSourceType, Prisma } from '../generated/prisma/client';
-import { findUsdKrwProviderSnapshotCandidates } from './fx-rate-snapshot-query';
-import { FX_USD_KRW_LEGACY_SOURCE_PRIORITY } from './source-eligibility.policy';
+import {
+  findUsdKrwProviderSnapshotCandidates,
+  findUsdKrwRatesAtOrBefore,
+} from './fx-rate-snapshot-query';
+import {
+  FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
+  FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
+} from './source-eligibility.policy';
+import { selectUsdKrwAtOrBefore } from './usd-krw-rate.policy';
 
 describe('findUsdKrwProviderSnapshotCandidates', () => {
   const observedAt = new Date('2026-09-10T00:00:00.000Z');
@@ -76,5 +83,275 @@ describe('findUsdKrwProviderSnapshotCandidates', () => {
     );
 
     expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('bounds Tiingo queries to <= closedAt during an official weekend closure', async () => {
+    const saturday = new Date('2026-12-19T12:00:00.000Z');
+    const fridayClose = new Date('2026-12-18T22:00:00.000Z');
+    const closingRow = {
+      ...snapshot('tiingo-close', 'tiingo_fx_usdkrw'),
+      effectiveAt: new Date('2026-12-18T21:59:00.000Z'),
+      capturedAt: new Date('2026-12-18T21:59:05.000Z'),
+    };
+    const findMany = jest.fn().mockResolvedValueOnce([closingRow]);
+
+    const candidates = await findUsdKrwProviderSnapshotCandidates(
+      { fxRateSnapshot: { findMany } } as never,
+      {
+        sourceNames: FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
+        at: saturday,
+      },
+    );
+
+    expect(candidates).toEqual([closingRow]);
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          sourceName: 'tiingo_fx_usdkrw',
+          effectiveAt: expect.objectContaining({ lte: fridayClose }),
+          capturedAt: { lte: saturday },
+        }),
+      }),
+    );
+  });
+
+  it('excludes mid-closure Tiingo rows when querying during an open market session', async () => {
+    const mondayReopenGrace = new Date('2026-12-21T01:05:00.000Z');
+    const fridayClose = new Date('2026-12-18T22:00:00.000Z');
+    const mondayOpen = new Date('2026-12-21T01:00:00.000Z');
+    const closingRow = {
+      ...snapshot('tiingo-close', 'tiingo_fx_usdkrw'),
+      effectiveAt: new Date('2026-12-18T21:59:00.000Z'),
+      capturedAt: new Date('2026-12-18T21:59:05.000Z'),
+    };
+    const findMany = jest.fn().mockResolvedValueOnce([closingRow]);
+
+    const candidates = await findUsdKrwProviderSnapshotCandidates(
+      { fxRateSnapshot: { findMany } } as never,
+      {
+        sourceNames: FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
+        at: mondayReopenGrace,
+      },
+    );
+
+    expect(candidates).toEqual([closingRow]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          sourceName: 'tiingo_fx_usdkrw',
+          NOT: {
+            effectiveAt: { gt: fridayClose, lt: mondayOpen },
+          },
+        }),
+      }),
+    );
+  });
+});
+
+describe('findUsdKrwRatesAtOrBefore (batch SQL parity with selectUsdKrwAtOrBefore)', () => {
+  const TIINGO = 'tiingo_fx_usdkrw';
+  const EXIM = 'korea_exim_exchange_rate';
+  const ERA = 'exchange_rate_api';
+
+  type RowFixture = {
+    id: string;
+    sourceType: 'provider_api' | 'admin_manual';
+    sourceName: string | null;
+    rate: string;
+    effectiveAt: Date;
+    capturedAt: Date;
+    approvedByUserId?: string | null;
+  };
+
+  function batchClient(
+    rows: readonly RowFixture[],
+    modes: readonly { tiingoEnabled: boolean; effectiveAt: Date; recordedAt?: Date }[] = [],
+  ) {
+    const $queryRaw = jest.fn(
+      (strings: TemplateStringsArray, ...values: unknown[]) => {
+        const sql = strings.join('?');
+        const instants = values[0] as string[];
+        if (sql.includes("'admin_manual'")) {
+          return Promise.resolve(
+            instants.flatMap((at) => {
+              const atMs = Date.parse(at);
+              const best = rows
+                .filter(
+                  (r) =>
+                    r.sourceType === 'admin_manual' &&
+                    r.approvedByUserId &&
+                    r.effectiveAt.getTime() <= atMs &&
+                    r.capturedAt.getTime() <= atMs &&
+                    new Prisma.Decimal(r.rate).gt(0),
+                )
+                .sort(
+                  (a, b) =>
+                    b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
+                    b.capturedAt.getTime() - a.capturedAt.getTime(),
+                )[0];
+              return best
+                ? [
+                    {
+                      at,
+                      id: best.id,
+                      rate: best.rate,
+                      effective_at: best.effectiveAt,
+                      captured_at: best.capturedAt,
+                    },
+                  ]
+                : [];
+            }),
+          );
+        }
+        const sourceName = values[1] as string;
+        if (sourceName === TIINGO) {
+          const maxEffs = values[2] as string[];
+          return Promise.resolve(
+            instants.flatMap((at, idx) => {
+              const atMs = Date.parse(at);
+              const maxEffMs = Date.parse(maxEffs[idx]);
+              const best = rows
+                .filter(
+                  (r) =>
+                    r.sourceType === 'provider_api' &&
+                    r.sourceName === TIINGO &&
+                    r.effectiveAt.getTime() <= maxEffMs &&
+                    r.capturedAt.getTime() <= atMs &&
+                    new Prisma.Decimal(r.rate).gt(0),
+                )
+                .sort(
+                  (a, b) =>
+                    b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
+                    b.capturedAt.getTime() - a.capturedAt.getTime(),
+                )[0];
+              const mode = modes
+                .filter(
+                  (m) =>
+                    m.effectiveAt.getTime() <= atMs &&
+                    (m.recordedAt ?? m.effectiveAt).getTime() <= atMs,
+                )
+                .sort(
+                  (a, b) => b.effectiveAt.getTime() - a.effectiveAt.getTime(),
+                )[0];
+              if (!best && !mode) return [];
+              return [
+                {
+                  at,
+                  id: best?.id ?? null,
+                  rate: best?.rate ?? null,
+                  effective_at: best?.effectiveAt ?? null,
+                  captured_at: best?.capturedAt ?? null,
+                  tiingo_enabled: mode ? mode.tiingoEnabled : null,
+                },
+              ];
+            }),
+          );
+        }
+        return Promise.resolve(
+          instants.flatMap((at) => {
+            const atMs = Date.parse(at);
+            const best = rows
+              .filter(
+                (r) =>
+                  r.sourceType === 'provider_api' &&
+                  r.sourceName === sourceName &&
+                  r.effectiveAt.getTime() <= atMs &&
+                  r.capturedAt.getTime() <= atMs &&
+                  new Prisma.Decimal(r.rate).gt(0),
+              )
+              .sort(
+                (a, b) =>
+                  b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
+                  b.capturedAt.getTime() - a.capturedAt.getTime(),
+              )[0];
+            return best
+              ? [
+                  {
+                    at,
+                    id: best.id,
+                    rate: best.rate,
+                    effective_at: best.effectiveAt,
+                    captured_at: best.capturedAt,
+                  },
+                ]
+              : [];
+          }),
+        );
+      },
+    );
+    return { $queryRaw };
+  }
+
+  it('matches single-instant selectUsdKrwAtOrBefore across outage, deviation, outdated EXIM, missing evidence, and mode rollback', async () => {
+    const tOutageDeviatingExim = '2026-12-22T15:00:00.000Z';
+    const tLongOutageNoValid = '2026-12-22T19:00:00.000Z';
+    const tRolledBack = '2026-12-23T15:00:00.000Z';
+
+    const rows: RowFixture[] = [
+      {
+        id: 'tiingo-1400',
+        sourceType: 'provider_api',
+        sourceName: TIINGO,
+        rate: '1400',
+        effectiveAt: new Date('2026-12-22T14:50:00.000Z'),
+        capturedAt: new Date('2026-12-22T14:50:01.000Z'),
+      },
+      // Deviates +714 bps (> 200 bps) from Tiingo 1400: rejected in Tiingo mode, accepted after rollback!
+      {
+        id: 'exim-1500',
+        sourceType: 'provider_api',
+        sourceName: EXIM,
+        rate: '1500',
+        effectiveAt: new Date('2026-12-21T15:00:00.000Z'),
+        capturedAt: new Date('2026-12-22T02:05:00.000Z'),
+      },
+      {
+        id: 'era-1402',
+        sourceType: 'provider_api',
+        sourceName: ERA,
+        rate: '1402',
+        effectiveAt: new Date('2026-12-22T14:59:00.000Z'),
+        capturedAt: new Date('2026-12-22T14:59:05.000Z'),
+      },
+    ];
+    const modes = [
+      { tiingoEnabled: true, effectiveAt: new Date('2026-12-22T00:00:00.000Z') },
+      { tiingoEnabled: false, effectiveAt: new Date('2026-12-23T00:00:00.000Z') },
+    ];
+
+    const client = batchClient(rows, modes);
+    const batch = await findUsdKrwRatesAtOrBefore(client, [
+      tOutageDeviatingExim,
+      tLongOutageNoValid,
+      tRolledBack,
+    ]);
+
+    // 1. Outage + deviating EXIM + fresh ERA -> ERA
+    expect(batch.get(tOutageDeviatingExim)?.snapshotId).toBe('era-1402');
+    // 2. Long outage (> 7200s for both Tiingo & ERA) + deviating EXIM -> absent (fail closed!)
+    expect(batch.has(tLongOutageNoValid)).toBe(false);
+    // 3. Rolled back to legacy mode -> ignores Tiingo & deviation, picks EXIM!
+    expect(batch.get(tRolledBack)?.snapshotId).toBe('exim-1500');
+
+    // Verify 1:1 parity with single-instant `selectUsdKrwAtOrBefore` for every instant.
+    const providerCandidates = rows.map((r) => ({
+      ...r,
+      rate: new Prisma.Decimal(r.rate),
+    }));
+    for (const [iso, tiingoModeAtInstant] of [
+      [tOutageDeviatingExim, true],
+      [tLongOutageNoValid, true],
+      [tRolledBack, false],
+    ] as const) {
+      const single = selectUsdKrwAtOrBefore({
+        candidates: providerCandidates,
+        valuationAt: new Date(iso),
+        tiingoModeAtInstant,
+        isPositiveValue: ({ rate }) => rate.gt(0),
+      });
+      const singleId = single.state === 'selected' ? single.snapshot.id : null;
+      expect(batch.get(iso)?.snapshotId ?? null).toBe(singleId);
+    }
   });
 });

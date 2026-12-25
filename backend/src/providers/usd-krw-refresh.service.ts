@@ -10,12 +10,12 @@ import {
 import { TiingoFxService } from './tiingo/tiingo-fx.service';
 import { ProviderConfigError, ProviderHttpError } from './provider.types';
 import {
-  PROVIDER_SOURCE_NAMES,
   isPositiveDecimal,
   resolveFxProviderEligibility,
 } from './source-eligibility.policy';
 import { tiingoFxEnabled } from './usd-krw-provider.config';
 import {
+  findRepresentativeTiingoCandidate,
   selectUsdKrwProviderSnapshot,
   tiingoFxInactiveReason,
 } from './usd-krw-rate.policy';
@@ -105,9 +105,7 @@ export class UsdKrwRefreshService {
         this.prisma,
         { sourceNames, at },
       );
-      const newestTiingo = candidates.find(
-        ({ sourceName }) => sourceName === PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
-      );
+      const newestTiingo = findRepresentativeTiingoCandidate(candidates, at);
       return {
         selection: selectUsdKrwProviderSnapshot({
           workflow,

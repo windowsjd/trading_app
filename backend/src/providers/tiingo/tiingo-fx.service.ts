@@ -35,6 +35,8 @@ export type TiingoFxPollOutcome =
   | 'unchanged'
   /** Older than the stored quote: ignored. */
   | 'out_of_order'
+  /** Quote timestamp lies strictly after an official market close: ignored. */
+  | 'market_closed'
   /** Newer, but waiting for more consistent quotes (outage or price jump). */
   | 'confirming'
   | 'failed'
@@ -199,6 +201,15 @@ export class TiingoFxService {
     quote: TiingoFxQuote,
     receivedAt: Date,
   ): Promise<TiingoFxPollOutcome> {
+    const quoteMarket = resolveFxMarketState(quote.quotedAt);
+    if (
+      quoteMarket.state === 'closed' &&
+      quote.quotedAt.getTime() > quoteMarket.closedAt.getTime()
+    ) {
+      this.pending = null;
+      return 'market_closed';
+    }
+
     const latest = await this.newestRate(SOURCE, receivedAt);
     if (latest && quote.quotedAt <= latest.effectiveAt) {
       // The stored quote is still the newest one: a pending jump was withdrawn.
@@ -243,6 +254,14 @@ export class TiingoFxService {
       },
       select: { id: true },
     });
+    if (recovering) {
+      usdKrwCollectionStatus.update({
+        tiingo: { lastRecoveredAt: receivedAt.toISOString() },
+      });
+      this.logger.log(
+        `Tiingo USD/KRW feed recovered after outage (${TIINGO_FX_CONFIRMATIONS} confirmed quotes).`,
+      );
+    }
     // Clients re-read the rate on this signal: only a changed rate needs one.
     if (!latest || recovering || !latest.rate.eq(quote.rate))
       await publishFxRateUpdate(this.redis);

@@ -27,11 +27,14 @@ Price snapshots, stored candles, and live candle events already have internal no
 ### Tiingo FX Interbank (USD/KRW, 2026-12-26)
 
 - Source name `tiingo_fx_usdkrw`; `GET /tiingo/fx/usdkrw/top` every 30 s by one
-  server, stored only when the market quote is new. Default off
-  (`TIINGO_FX_ENABLED`), independent of the US-equity Tiingo switch. With it on,
-  the `provider_fx_ingest` job stores the daily Korea EXIM notice once per
-  business day instead of re-reading it, and a failed run waits 10 minutes.
-  Contract: `docs/usd-krw-rate-system.md`.
+  server, stored only when the market quote is new (post-close quotes during
+  official closures are rejected). Default off (`TIINGO_FX_ENABLED`),
+  independent of the US-equity Tiingo switch. Activation/rollback transitions are
+  persisted in `fx_provider_mode_history` for consistent historical evaluation.
+  With it on, outage failover waits 3 min (independent of the 15 min closing and
+  reopen-grace windows), the `provider_fx_ingest` job stores the daily Korea
+  EXIM notice once per business day instead of re-reading it, and a failed run
+  waits 10 minutes. Contract: `docs/usd-krw-rate-system.md`.
 
 ### Korea EXIM Exchange
 

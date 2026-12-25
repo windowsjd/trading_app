@@ -2,12 +2,16 @@ import type { Prisma } from '../generated/prisma/client';
 import { hasEffectiveMarketCalendarForDate } from '../orders/market-holidays.config';
 import { resolveMarketSession } from '../orders/market-calendar.policy';
 import {
+  CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES,
   fxMarketOpenMsBetween,
   resolveFxMarketState,
+  type FxSpecialClosure,
 } from './fx-market-calendar';
 import {
   FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
+  FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
   PROVIDER_SOURCE_NAMES,
+  getProviderFreshnessThresholdsSeconds,
   selectFreshProviderSnapshotBySourcePriority,
   selectProviderSnapshotAtOrBeforeBySourcePriority,
   type ProviderSnapshotCandidate,
@@ -17,28 +21,52 @@ import {
 } from './source-eligibility.policy';
 
 /**
- * The one USD/KRW selection policy (2026-12-26, docs/usd-krw-rate-system.md).
+ * The one USD/KRW selection policy (docs/usd-krw-rate-system.md).
  *
- * Which SOURCE applies depends only on the stored rows and the clock, never on
- * the user, request or workflow, so concurrent requests cannot alternate:
- *  1. Tiingo while it is active: quoting (market open), or its closing rate
- *     while the market is closed and for a short time after it reopens;
- *  2. otherwise the Korea EXIM notice of the current business day, then
- *     ExchangeRate-API, unless too far from the last Tiingo rate.
- * The workflow's freshness threshold then decides whether the active Tiingo
- * rate is recent enough. A quote that is too old for an execution but not yet
- * an outage refuses the execution; it never switches the source.
+ * Two-stage separation of source selection and workflow gating:
+ *  Stage 1 (canonical source selection — workflow-independent):
+ *   1. Tiingo while it is active: quoting within `TIINGO_FX_OUTAGE_MS` (3 min)
+ *      during scheduled open hours, or holding a valid pre-close closing rate
+ *      (within `TIINGO_FX_CLOSING_RATE_WINDOW_MS` = 15 min before `closedAt`,
+ *      never after `closedAt`) while the market is closed and for
+ *      `TIINGO_FX_REOPEN_GRACE_MS` (15 min) after it reopens;
+ *   2. otherwise the first valid backup in fixed priority order
+ *      (`korea_exim_exchange_rate`, then `exchange_rate_api`) that passes its
+ *      validity check and the canonical 200 bps deviation guard against the
+ *      last valid Tiingo quote (while within 72 open-market hours).
+ *
+ *  Stage 2 (workflow gate):
+ *   Applies the workflow's stricter freshness (`fxUsdKrwExecute` 60 s,
+ *   `fxUsdKrwQuote` 300 s, `fxUsdKrwDisplay` 7200 s) and stricter exchange
+ *   deviation (`FX_BACKUP_EXCHANGE_MAX_DEVIATION_BPS` = 20 bps for `fx_quote`
+ *   and `fx_execute`) to the ONE canonical source chosen in Stage 1. A stricter
+ *   workflow failure blocks that workflow safely — it NEVER switches to a
+ *   different provider so valuation, orders, exchanges and settlement cannot
+ *   diverge at the same instant.
  */
 
-const { fxUsdKrwTiingo, fxUsdKrwKoreaExim, fxUsdKrwExchangeRateApi } =
-  PROVIDER_SOURCE_NAMES;
+const { fxUsdKrwTiingo, fxUsdKrwExchangeRateApi } = PROVIDER_SOURCE_NAMES;
 
 /**
- * Open-market time without a new Tiingo quote before the source counts as down
- * (30 polls), and equally: how old a quote may be at the close to be a closing
- * rate, and how long the closing rate still applies after the market reopens.
+ * Open-market time without a new Tiingo quote before the primary source counts
+ * as down and backup failover activates (3 min = 6 polls at 30 s). Managed
+ * independently from closing-rate, reopen-grace and workflow freshness windows.
  */
-export const TIINGO_FX_OUTAGE_MS = 15 * 60_000;
+export const TIINGO_FX_OUTAGE_MS = 3 * 60_000;
+
+/**
+ * Maximum age of the final Tiingo quote BEFORE an official market close for it
+ * to qualify as a valid closing rate (15 min). Independent of
+ * `TIINGO_FX_OUTAGE_MS`.
+ */
+export const TIINGO_FX_CLOSING_RATE_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Grace period AFTER an official market reopen during which the prior closing
+ * rate stays active while waiting for the first new post-reopen Tiingo quote
+ * (15 min). Independent of `TIINGO_FX_OUTAGE_MS`.
+ */
+export const TIINGO_FX_REOPEN_GRACE_MS = 15 * 60_000;
 
 /** KST hour by which today's notice (published around 11:00) must be stored. */
 const KOREA_EXIM_NOTICE_DEADLINE_HOUR = 13;
@@ -47,57 +75,97 @@ export const KOREA_EXIM_MAX_LOOKBACK_DAYS = 14;
 
 /**
  * Largest distance of a backup rate from the last Tiingo rate.
- * - Currency exchange: 20 bps, the cost of a round trip at the lowest exchange
- *   fee (2 × 0.1%), so converting before the switch and back after it cannot
- *   earn the difference between the two sources.
- * - Everything else (order evidence, valuation; the money itself stays in its
- *   own currency): 200 bps, a sanity bound above ordinary daily moves.
+ * - Currency exchange (`fx_quote`, `fx_execute`): 20 bps, the cost of a round
+ *   trip at the lowest exchange fee (2 × 0.1%), so converting before the switch
+ *   and back after it cannot earn the difference between the two sources.
+ * - Canonical sanity bound (orders, valuation, display, settlement): 200 bps,
+ *   above ordinary daily moves while blocking broken feeds.
  */
 export const FX_BACKUP_EXCHANGE_MAX_DEVIATION_BPS = 20;
 export const FX_BACKUP_MAX_DEVIATION_BPS = 200;
 /** After this much open-market time the last Tiingo rate is no reference. */
 const FX_BACKUP_REFERENCE_MAX_AGE_MS = 72 * 60 * 60_000;
 
+type UsdKrwWorkflow = ProviderWorkflow | 'fx_current';
 type UsdKrwCandidate = ProviderSnapshotCandidate & { rate: Prisma.Decimal };
-
 type Rejection = { reason: string; ageSeconds: number | null };
+
+/**
+ * Display / valuation / settlement workflows that may continue showing the
+ * last valid Tiingo rate (within display freshness) when Tiingo is in outage
+ * and NO valid backup exists. Quote and execution workflows are explicitly
+ * excluded so an outaged primary rate (> 3 min) is never served to trades or
+ * quotes even when the quote freshness threshold (5 min) exceeds the outage
+ * threshold.
+ */
+const DISPLAY_FALLBACK_WORKFLOWS: ReadonlySet<UsdKrwWorkflow> = new Set([
+  'fx_current',
+  'assets_with_price',
+  'home_live_valuation',
+  'positions_live_valuation',
+  'live_portfolio_valuation',
+  'daily_portfolio_snapshot',
+  'general_daily_snapshot',
+  'season_settlement',
+]);
 
 /** Null while Tiingo is the active source at `at`, else why it is not. */
 export function tiingoFxInactiveReason(
   quoteAt: Date | null,
   at: Date,
+  specialClosures: readonly FxSpecialClosure[] = CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES,
 ): string | null {
   if (!quoteAt) return 'provider_missing';
-  const market = resolveFxMarketState(at);
-  if (market.state === 'closed')
+  if (quoteAt.getTime() > at.getTime()) return 'effective_at_in_future';
+  const market = resolveFxMarketState(at, specialClosures);
+  if (market.state === 'closed') {
+    if (quoteAt.getTime() > market.closedAt.getTime())
+      return 'fx_closing_rate_invalid';
     return isClosingRate(quoteAt, market.closedAt)
       ? null
       : 'fx_closing_rate_stale';
-  if (isReopening(at, market.openedAt) && quoteAt < market.openedAt)
+  }
+  if (quoteAt.getTime() < market.openedAt.getTime()) {
+    if (quoteAt.getTime() > market.previousCloseAt.getTime())
+      return 'fx_closing_rate_invalid';
+    if (isReopening(at, market.openedAt))
+      return isClosingRate(quoteAt, market.previousCloseAt)
+        ? null
+        : 'fx_closing_rate_stale';
     return isClosingRate(quoteAt, market.previousCloseAt)
-      ? null
-      : 'fx_closing_rate_stale';
-  return fxMarketOpenMsBetween(quoteAt, at) <= TIINGO_FX_OUTAGE_MS
+      ? 'fx_reopen_quote_missing'
+      : 'fx_source_outage';
+  }
+  return fxMarketOpenMsBetween(quoteAt, at, specialClosures) <=
+    TIINGO_FX_OUTAGE_MS
     ? null
     : 'fx_source_outage';
 }
 
 /** True when the closing rate, not a live quote, applies at `at`. */
-export function appliesFxClosingRate(quoteAt: Date, at: Date): boolean {
-  const market = resolveFxMarketState(at);
+export function appliesFxClosingRate(
+  quoteAt: Date,
+  at: Date,
+  specialClosures: readonly FxSpecialClosure[] = CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES,
+): boolean {
+  if (quoteAt.getTime() > at.getTime()) return false;
+  const market = resolveFxMarketState(at, specialClosures);
   return market.state === 'closed'
     ? isClosingRate(quoteAt, market.closedAt)
     : isReopening(at, market.openedAt) &&
-        quoteAt < market.openedAt &&
+        quoteAt.getTime() < market.openedAt.getTime() &&
         isClosingRate(quoteAt, market.previousCloseAt);
 }
 
 /** When a closing rate selected at `at` stops being valid. */
-export function fxClosingRateValidUntil(at: Date): Date {
-  const market = resolveFxMarketState(at);
+export function fxClosingRateValidUntil(
+  at: Date,
+  specialClosures: readonly FxSpecialClosure[] = CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES,
+): Date {
+  const market = resolveFxMarketState(at, specialClosures);
   const opensAt =
     market.state === 'closed' ? market.reopensAt : market.openedAt;
-  return new Date(opensAt.getTime() + TIINGO_FX_OUTAGE_MS);
+  return new Date(opensAt.getTime() + TIINGO_FX_REOPEN_GRACE_MS);
 }
 
 /**
@@ -133,12 +201,13 @@ export function isKoreanBusinessDay(date: string): boolean {
  * previous capturedAt policy, unchanged.
  */
 export function selectUsdKrwProviderSnapshot<T extends UsdKrwCandidate>(input: {
-  workflow: ProviderWorkflow | 'fx_current';
+  workflow: UsdKrwWorkflow;
   candidates: readonly T[];
   expectedSourceNames: readonly string[];
   now: Date;
   freshnessThresholdSeconds: number;
   isPositiveValue: (candidate: T) => boolean;
+  specialClosures?: readonly FxSpecialClosure[];
 }): ProviderSnapshotSelection<T> {
   if (!input.expectedSourceNames.includes(fxUsdKrwTiingo))
     return selectFreshProviderSnapshotBySourcePriority(input);
@@ -159,53 +228,94 @@ export function explainUsdKrwSelection<T extends UsdKrwCandidate>(
 
 /**
  * USD/KRW in effect at a past instant (Season settlement, pinned evidence,
- * history), from rows the server already held then. Data-driven: an instant
- * with no Tiingo row yet resolves exactly by the original source priority, so
- * the past before Tiingo FX — or after a rollback — is never re-priced.
+ * boundary valuation, history), from rows the server already held then
+ * (`effectiveAt <= valuationAt` and `capturedAt <= valuationAt`).
+ *
+ * Uses the EXACT same unified policy as live valuation whenever Tiingo mode
+ * was active at `valuationAt` (whether recorded in `fx_provider_mode_history`
+ * as `tiingoModeAtInstant === true`, or inferred when no mode history exists
+ * and a usable Tiingo row was already held). When Tiingo was explicitly
+ * disabled (`tiingoModeAtInstant === false`) or before the first Tiingo row,
+ * it preserves the legacy priority (`korea_exim_exchange_rate`, then
+ * `exchange_rate_api`).
  */
 export function selectUsdKrwAtOrBefore<T extends UsdKrwCandidate>(input: {
   candidates: readonly T[];
   valuationAt: Date;
   isPositiveValue: (candidate: T) => boolean;
+  tiingoModeAtInstant?: boolean | null;
+  displayFreshnessSeconds?: number;
+  specialClosures?: readonly FxSpecialClosure[];
 }): ProviderSnapshotSelection<T> {
   const at = input.valuationAt;
-  const held = input.candidates.filter(({ capturedAt }) => capturedAt <= at);
-  const pick = (sourceNames: readonly string[]) =>
-    selectProviderSnapshotAtOrBeforeBySourcePriority({
+  const held = input.candidates.filter(
+    (row) =>
+      row.effectiveAt.getTime() <= at.getTime() &&
+      row.capturedAt.getTime() <= at.getTime() &&
+      input.isPositiveValue(row),
+  );
+  const useTiingoPolicy =
+    input.tiingoModeAtInstant === true
+      ? true
+      : input.tiingoModeAtInstant === false
+        ? false
+        : hasTiingoFxRow(held);
+
+  if (!useTiingoPolicy) {
+    return selectProviderSnapshotAtOrBeforeBySourcePriority({
       candidates: held,
-      expectedSourceNames: sourceNames,
+      expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       valuationAt: at,
       isPositiveValue: input.isPositiveValue,
     });
-  const tiingo = pick([fxUsdKrwTiingo]);
-  const legacy = pick(FX_USD_KRW_LEGACY_SOURCE_PRIORITY);
-  if (tiingo.state !== 'selected') return legacy;
-  if (legacy.state !== 'selected') return tiingo;
-  return prefersTiingoAtOrBefore(
-    tiingo.snapshot.effectiveAt,
-    legacy.snapshot,
-    at,
-  )
-    ? tiingo
-    : legacy;
+  }
+
+  return evaluateUsdKrw({
+    workflow: 'season_settlement',
+    candidates: held,
+    expectedSourceNames: FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
+    now: at,
+    freshnessThresholdSeconds:
+      input.displayFreshnessSeconds ??
+      getProviderFreshnessThresholdsSeconds().fxUsdKrwDisplay,
+    isPositiveValue: input.isPositiveValue,
+    specialClosures: input.specialClosures,
+  }).selection;
 }
 
-/**
- * Between the newest Tiingo row and the original policy's choice: Tiingo while
- * it was active, else the current Korea EXIM notice, else the newer rate.
- */
-export function prefersTiingoAtOrBefore(
-  tiingoQuoteAt: Date,
-  legacy: { sourceName: string | null; effectiveAt: Date },
-  at: Date,
-): boolean {
-  if (tiingoFxInactiveReason(tiingoQuoteAt, at) === null) return true;
-  if (
-    legacy.sourceName === fxUsdKrwKoreaExim &&
-    isKoreaEximNoticeCurrent(legacy.effectiveAt, at)
-  )
-    return false;
-  return tiingoQuoteAt > legacy.effectiveAt;
+/** Explains a past-instant USD/KRW selection for admin diagnostics. */
+export function explainUsdKrwAtOrBefore<T extends UsdKrwCandidate>(
+  input: Parameters<typeof selectUsdKrwAtOrBefore<T>>[0],
+): ReadonlyMap<string, string | null> {
+  const at = input.valuationAt;
+  const held = input.candidates.filter(
+    (row) =>
+      row.effectiveAt.getTime() <= at.getTime() &&
+      row.capturedAt.getTime() <= at.getTime() &&
+      input.isPositiveValue(row),
+  );
+  const useTiingoPolicy =
+    input.tiingoModeAtInstant === true
+      ? true
+      : input.tiingoModeAtInstant === false
+        ? false
+        : hasTiingoFxRow(held);
+  if (!useTiingoPolicy) return new Map();
+  return new Map(
+    [
+      ...evaluateUsdKrw({
+        workflow: 'season_settlement',
+        candidates: held,
+        expectedSourceNames: FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
+        now: at,
+        freshnessThresholdSeconds:
+          input.displayFreshnessSeconds ??
+          getProviderFreshnessThresholdsSeconds().fxUsdKrwDisplay,
+        isPositiveValue: input.isPositiveValue,
+        specialClosures: input.specialClosures,
+      }).rejections,
+    ].map(([source, rejection]) => [source, rejection?.reason ?? null]),
+  );
 }
 
 function evaluateUsdKrw<T extends UsdKrwCandidate>(
@@ -215,14 +325,26 @@ function evaluateUsdKrw<T extends UsdKrwCandidate>(
   rejections: Map<string, Rejection | null>;
 } {
   const { now, freshnessThresholdSeconds } = input;
+  const specialClosures =
+    input.specialClosures ?? CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES;
   const rejections = new Map<string, Rejection | null>();
   const newest = (sourceName: string) =>
     newestUsable(input.candidates, sourceName, now, input.isPositiveValue);
   const ageOf = (row: T, basis: 'effectiveAt' | 'capturedAt') =>
     Math.floor((now.getTime() - row[basis].getTime()) / 1000);
 
-  const tiingo = newest(fxUsdKrwTiingo);
-  const inactive = tiingoFxInactiveReason(tiingo?.effectiveAt ?? null, now);
+  const { candidate: tiingo, invalidPostCloseOnly } =
+    selectTiingoCandidateForMarket(
+      input.candidates,
+      now,
+      input.isPositiveValue,
+      specialClosures,
+    );
+  const inactive = tiingoFxInactiveReason(
+    tiingo?.effectiveAt ?? null,
+    now,
+    specialClosures,
+  );
   const tiingoFreshness = (row: T): Rejection | null =>
     ageOf(row, 'capturedAt') > freshnessThresholdSeconds
       ? { reason: 'captured_at_stale', ageSeconds: ageOf(row, 'effectiveAt') }
@@ -233,8 +355,13 @@ function evaluateUsdKrw<T extends UsdKrwCandidate>(
           }
         : null;
 
+  // Stage 1A: Tiingo is active -> Tiingo is the ONE canonical source.
   if (tiingo && inactive === null) {
-    const rejection = appliesFxClosingRate(tiingo.effectiveAt, now)
+    const rejection = appliesFxClosingRate(
+      tiingo.effectiveAt,
+      now,
+      specialClosures,
+    )
       ? null
       : tiingoFreshness(tiingo);
     rejections.set(fxUsdKrwTiingo, rejection);
@@ -254,37 +381,149 @@ function evaluateUsdKrw<T extends UsdKrwCandidate>(
   };
   rejections.set(fxUsdKrwTiingo, primary);
 
-  let backup: T | null = null;
+  // Stage 1B: Tiingo is inactive -> pick ONE canonical backup (workflow-neutral).
+  const tiingoReference = invalidPostCloseOnly ? null : tiingo;
+  const canonicalBackupMaxAgeSeconds = Math.max(
+    freshnessThresholdSeconds,
+    getProviderFreshnessThresholdsSeconds().fxUsdKrwDisplay,
+  );
+  let canonicalBackup: T | null = null;
   for (const name of FX_USD_KRW_LEGACY_SOURCE_PRIORITY) {
     const row = newest(name);
-    const reason = !row
+    if (canonicalBackup) {
+      rejections.set(name, {
+        reason: row ? 'higher_priority_backup_selected' : 'provider_missing',
+        ageSeconds: row ? ageOf(row, 'capturedAt') : null,
+      });
+      continue;
+    }
+    const canonicalReason = !row
       ? 'provider_missing'
-      : (backupStaleReason(row, now, freshnessThresholdSeconds) ??
-        (exceedsDeviation(row, tiingo, input.workflow, now)
+      : (backupStaleReason(row, now, canonicalBackupMaxAgeSeconds) ??
+        (exceedsDeviation(
+          row,
+          tiingoReference,
+          FX_BACKUP_MAX_DEVIATION_BPS,
+          now,
+          specialClosures,
+        )
           ? 'backup_rate_deviation_exceeded'
           : null));
     rejections.set(
       name,
-      reason
-        ? { reason, ageSeconds: row ? ageOf(row, 'capturedAt') : null }
+      canonicalReason
+        ? {
+            reason: canonicalReason,
+            ageSeconds: row ? ageOf(row, 'capturedAt') : null,
+          }
         : null,
     );
-    if (!reason) backup ??= row;
+    if (!canonicalReason) canonicalBackup = row;
   }
-  if (backup)
-    return {
-      selection: selected(backup, ageOf(backup, 'capturedAt'), primary.reason),
-      rejections,
-    };
 
-  // No safe backup: a display threshold longer than the outage window may
-  // still show the last Tiingo rate (never an execution or a quote).
-  if (tiingo && tiingoFreshness(tiingo) === null)
+  // Stage 2: Apply workflow-specific freshness and exchange deviation gates to
+  // the ONE canonical backup. A stricter gate failure blocks safely rather
+  // than switching to a different provider.
+  if (canonicalBackup) {
+    const workflowLimitBps =
+      input.workflow === 'fx_quote' || input.workflow === 'fx_execute'
+        ? FX_BACKUP_EXCHANGE_MAX_DEVIATION_BPS
+        : FX_BACKUP_MAX_DEVIATION_BPS;
+    const workflowRejection =
+      backupStaleReason(canonicalBackup, now, freshnessThresholdSeconds) ??
+      (exceedsDeviation(
+        canonicalBackup,
+        tiingoReference,
+        workflowLimitBps,
+        now,
+        specialClosures,
+      )
+        ? 'backup_rate_deviation_exceeded'
+        : null);
+    if (!workflowRejection) {
+      return {
+        selection: selected(
+          canonicalBackup,
+          ageOf(canonicalBackup, 'capturedAt'),
+          primary.reason,
+        ),
+        rejections,
+      };
+    }
+    if (canonicalBackup.sourceName) {
+      rejections.set(canonicalBackup.sourceName, {
+        reason: workflowRejection,
+        ageSeconds: ageOf(canonicalBackup, 'capturedAt'),
+      });
+    }
+    return { selection: notSelected(primary), rejections };
+  }
+
+  // No valid canonical backup exists: display / valuation / settlement
+  // workflows may continue using the last valid Tiingo quote while within
+  // display freshness (never quote or execute workflows, and never post-close
+  // invalid data).
+  if (
+    DISPLAY_FALLBACK_WORKFLOWS.has(input.workflow) &&
+    tiingo &&
+    !invalidPostCloseOnly &&
+    tiingoFreshness(tiingo) === null
+  ) {
     return {
       selection: selected(tiingo, ageOf(tiingo, 'effectiveAt'), null),
       rejections,
     };
+  }
+
   return { selection: notSelected(primary), rejections };
+}
+
+function selectTiingoCandidateForMarket<T extends UsdKrwCandidate>(
+  candidates: readonly T[],
+  now: Date,
+  isPositiveValue: (candidate: T) => boolean,
+  specialClosures: readonly FxSpecialClosure[],
+): { candidate: T | null; invalidPostCloseOnly: boolean } {
+  const usable = candidates
+    .filter(
+      (row) =>
+        row.sourceName === fxUsdKrwTiingo &&
+        row.sourceType === 'provider_api' &&
+        row.effectiveAt.getTime() <= now.getTime() &&
+        row.capturedAt.getTime() <= now.getTime() &&
+        isPositiveValue(row),
+    )
+    .sort(
+      (a, b) =>
+        b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
+        b.capturedAt.getTime() - a.capturedAt.getTime(),
+    );
+  if (usable.length === 0)
+    return { candidate: null, invalidPostCloseOnly: false };
+
+  const market = resolveFxMarketState(now, specialClosures);
+  if (market.state === 'closed') {
+    const preClose = usable.find(
+      (row) => row.effectiveAt.getTime() <= market.closedAt.getTime(),
+    );
+    return preClose
+      ? { candidate: preClose, invalidPostCloseOnly: false }
+      : { candidate: usable[0], invalidPostCloseOnly: true };
+  }
+
+  // Open market: prefer a quote produced at or after reopen, else a pre-close
+  // quote (never letting an anomalous mid-closure quote shadow a valid close).
+  const postReopen = usable.find(
+    (row) => row.effectiveAt.getTime() >= market.openedAt.getTime(),
+  );
+  if (postReopen) return { candidate: postReopen, invalidPostCloseOnly: false };
+
+  const preClose = usable.find(
+    (row) => row.effectiveAt.getTime() <= market.previousCloseAt.getTime(),
+  );
+  return preClose
+    ? { candidate: preClose, invalidPostCloseOnly: false }
+    : { candidate: usable[0], invalidPostCloseOnly: true };
 }
 
 function newestUsable<T extends UsdKrwCandidate>(
@@ -332,33 +571,36 @@ function backupStaleReason(
 function exceedsDeviation(
   backup: UsdKrwCandidate,
   reference: UsdKrwCandidate | null,
-  workflow: ProviderWorkflow | 'fx_current',
+  limitBps: number,
   now: Date,
+  specialClosures: readonly FxSpecialClosure[],
 ): boolean {
   if (
     !reference ||
-    fxMarketOpenMsBetween(reference.effectiveAt, now) >
+    fxMarketOpenMsBetween(reference.effectiveAt, now, specialClosures) >
       FX_BACKUP_REFERENCE_MAX_AGE_MS
   )
     return false;
-  const limit =
-    workflow === 'fx_quote' || workflow === 'fx_execute'
-      ? FX_BACKUP_EXCHANGE_MAX_DEVIATION_BPS
-      : FX_BACKUP_MAX_DEVIATION_BPS;
   return backup.rate
     .sub(reference.rate)
     .abs()
     .div(reference.rate)
     .mul(10_000)
-    .gt(limit);
+    .gt(limitBps);
 }
 
 function isClosingRate(quoteAt: Date, closedAt: Date): boolean {
-  return quoteAt.getTime() >= closedAt.getTime() - TIINGO_FX_OUTAGE_MS;
+  const quoteMs = quoteAt.getTime();
+  const closeMs = closedAt.getTime();
+  return (
+    quoteMs >= closeMs - TIINGO_FX_CLOSING_RATE_WINDOW_MS && quoteMs <= closeMs
+  );
 }
 
 function isReopening(at: Date, openedAt: Date): boolean {
-  return at.getTime() <= openedAt.getTime() + TIINGO_FX_OUTAGE_MS;
+  const atMs = at.getTime();
+  const openMs = openedAt.getTime();
+  return atMs >= openMs && atMs <= openMs + TIINGO_FX_REOPEN_GRACE_MS;
 }
 
 function selected<T extends UsdKrwCandidate>(
@@ -410,6 +652,40 @@ export function hasTiingoFxRow(
   candidates: readonly { sourceName: string | null }[],
 ): boolean {
   return candidates.some(({ sourceName }) => sourceName === fxUsdKrwTiingo);
+}
+
+/**
+ * Selects the representative Tiingo candidate for market state checks,
+ * preventing anomalous post-close rows from shadowing a genuine closing quote.
+ */
+export function findRepresentativeTiingoCandidate<
+  T extends Pick<ProviderSnapshotCandidate, 'sourceName' | 'effectiveAt'>,
+>(
+  candidates: readonly T[],
+  at: Date,
+  specialClosures: readonly FxSpecialClosure[] = CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES,
+): T | undefined {
+  const tiingoRows = candidates.filter(
+    ({ sourceName }) => sourceName === fxUsdKrwTiingo,
+  );
+  if (tiingoRows.length === 0) return undefined;
+  const market = resolveFxMarketState(at, specialClosures);
+  if (market.state === 'closed') {
+    return (
+      tiingoRows.find(
+        (row) => row.effectiveAt.getTime() <= market.closedAt.getTime(),
+      ) ?? tiingoRows[0]
+    );
+  }
+  return (
+    tiingoRows.find(
+      (row) => row.effectiveAt.getTime() >= market.openedAt.getTime(),
+    ) ??
+    tiingoRows.find(
+      (row) => row.effectiveAt.getTime() <= market.previousCloseAt.getTime(),
+    ) ??
+    tiingoRows[0]
+  );
 }
 
 /** Rejections that mean "too old", for the callers' *_STALE error codes. */

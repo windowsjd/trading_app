@@ -5,6 +5,9 @@ import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { UsdKrwRefreshService } from '../src/providers/usd-krw-refresh.service';
+import { TiingoFxService } from '../src/providers/tiingo/tiingo-fx.service';
+import { tiingoFxEnabled } from '../src/providers/usd-krw-provider.config';
+import { resolveFxMarketState } from '../src/providers/fx-market-calendar';
 import { ExchangeRateIngestionService } from '../src/providers/exchange-rate/exchange-rate.ingestion.service';
 import {
   buildProviderConfig,
@@ -761,8 +764,62 @@ async function providerFxPreparation() {
             EXCHANGE_RATE_API_KEY: 'fixture-only',
           }),
       } as ProviderConfigService;
+      let tiingoCalls = 0;
       let primaryCalls = 0;
       let fallbackCalls = 0;
+      const tiingoMode = tiingoFxEnabled();
+      const marketAtStart = resolveFxMarketState(new Date());
+      const openMarketTiingo = tiingoMode && marketAtStart.state === 'open';
+      const tiingo = tiingoMode
+        ? new TiingoFxService(
+            client,
+            {
+              getJson: async () => {
+                assert.equal(
+                  transactionScope.getStore(),
+                  undefined,
+                  'Tiingo network outside transaction',
+                );
+                await Promise.resolve();
+                tiingoCalls++;
+                if (
+                  !openMarketTiingo ||
+                  scenario === 'fallback' ||
+                  scenario === 'failure'
+                ) {
+                  throw new ProviderHttpError(
+                    'tiingo_fx_usdkrw',
+                    'PROVIDER_TIMEOUT',
+                    'fixture failure',
+                  );
+                }
+                const mid = scenario === 'requote' ? 1420 : 1400;
+                const receivedAt = new Date();
+                return {
+                  receivedAt,
+                  json: [
+                    {
+                      ticker: 'usdkrw',
+                      quoteTimestamp: new Date(
+                        receivedAt.getTime() - 1000,
+                      ).toISOString(),
+                      bidPrice: mid - 0.2,
+                      askPrice: mid + 0.2,
+                      midPrice: mid,
+                    },
+                  ],
+                };
+              },
+            } as never,
+            {
+              getConfig: () => ({
+                token: 'fixture-only',
+                restBaseUrl: 'https://api.tiingo.com',
+                httpTimeoutMs: 5000,
+              }),
+            } as never,
+          )
+        : undefined;
       const primary = new KoreaEximExchangeIngestionService(client, config, {
         fetchDailyExchangeRates: async () => {
           assert.equal(
@@ -784,7 +841,12 @@ async function providerFxPreparation() {
               {
                 RESULT: 1,
                 CUR_UNIT: 'USD',
-                DEAL_BAS_R: scenario === 'requote' ? '1500' : '1400',
+                DEAL_BAS_R:
+                  scenario === 'requote'
+                    ? tiingoMode
+                      ? '1420'
+                      : '1500'
+                    : '1400',
               },
             ],
           };
@@ -816,7 +878,12 @@ async function providerFxPreparation() {
           };
         },
       } as never);
-      const coordinator = new UsdKrwRefreshService(client, primary, secondary);
+      const coordinator = new UsdKrwRefreshService(
+        client,
+        primary,
+        secondary,
+        tiingo,
+      );
       const svc = new OrdersService(
         client,
         ranking,
@@ -827,34 +894,60 @@ async function providerFxPreparation() {
         undefined,
         coordinator,
       );
+      const prevIngestion = process.env.PROVIDER_INGESTION_ENABLED;
+      if (tiingoMode) process.env.PROVIDER_INGESTION_ENABLED = 'true';
       const body = await quote(f, svc, '100');
       const secondBody =
         scenario === 'concurrent' ? await quote(f, svc, '100') : null;
-      // Only this harness's observations are aged. The EXIM 68-second row is
-      // quote-fresh but execution-stale; no fresh fallback is left.
-      const capturedAt = new Date(Date.now() - 68000);
+      const nowMs = Date.now();
+      const expired = new Date(nowMs - 20 * 86_400_000);
+      const capturedAt = new Date(nowMs - 68000);
       await db.fxRateSnapshot.updateMany({
         where: { id: { in: rates } },
-        data: {
-          capturedAt,
-          effectiveAt: kstSearchDateToUtcMidnight(
-            formatKstSearchDate(new Date()),
-          ),
-        },
+        data: tiingoMode
+          ? { capturedAt: expired, effectiveAt: expired }
+          : {
+              capturedAt,
+              effectiveAt: kstSearchDateToUtcMidnight(
+                formatKstSearchDate(new Date()),
+              ),
+            },
       });
       const old = await db.fxRateSnapshot.create({
-        data: {
-          baseCurrency: 'USD',
-          quoteCurrency: 'KRW',
-          rate: '1400',
-          sourceType: 'provider_api',
-          sourceName: 'korea_exim_exchange_rate',
-          effectiveAt: kstSearchDateToUtcMidnight(
-            formatKstSearchDate(new Date()),
-          ),
-          capturedAt:
-            scenario === 'fresh' ? new Date(Date.now() - 30000) : capturedAt,
-        },
+        data: tiingoMode
+          ? (() => {
+              const effectiveAt =
+                marketAtStart.state === 'closed'
+                  ? scenario === 'fresh'
+                    ? new Date(marketAtStart.closedAt.getTime() - 30_000)
+                    : new Date(marketAtStart.closedAt.getTime() - 20 * 60_000)
+                  : scenario === 'fresh'
+                    ? new Date(nowMs - 20_000)
+                    : scenario === 'fallback' || scenario === 'failure'
+                      ? new Date(nowMs - 240_000)
+                      : capturedAt;
+              return {
+                baseCurrency: 'USD',
+                quoteCurrency: 'KRW',
+                rate: '1400',
+                sourceType: 'provider_api',
+                sourceName: 'tiingo_fx_usdkrw',
+                effectiveAt,
+                capturedAt: effectiveAt,
+              };
+            })()
+          : {
+              baseCurrency: 'USD',
+              quoteCurrency: 'KRW',
+              rate: '1400',
+              sourceType: 'provider_api',
+              sourceName: 'korea_exim_exchange_rate',
+              effectiveAt: kstSearchDateToUtcMidnight(
+                formatKstSearchDate(new Date()),
+              ),
+              capturedAt:
+                scenario === 'fresh' ? new Date(nowMs - 30000) : capturedAt,
+            },
       });
       rates.push(old.id);
       let orderId: string | undefined;
@@ -894,7 +987,9 @@ async function providerFxPreparation() {
           await expectCode(
             run(),
             scenario === 'failure'
-              ? 'PROVIDER_RATE_STALE'
+              ? tiingoMode
+                ? 'PROVIDER_RATE_UNAVAILABLE'
+                : 'PROVIDER_RATE_STALE'
               : 'RATE_CHANGED_REQUOTE_REQUIRED',
           );
           assert.deepEqual(
@@ -930,40 +1025,68 @@ async function providerFxPreparation() {
               const selected = await db.fxRateSnapshot.findUniqueOrThrow({
                 where: { id: response.data.order.fxRateSnapshotId! },
               });
-              assert.equal(
-                selected.sourceName,
-                scenario === 'fallback'
+              const expectedSource = tiingoMode
+                ? scenario === 'fallback'
                   ? 'exchange_rate_api'
-                  : 'korea_exim_exchange_rate',
-              );
+                  : scenario === 'fresh' || openMarketTiingo
+                    ? 'tiingo_fx_usdkrw'
+                    : 'korea_exim_exchange_rate'
+                : scenario === 'fallback'
+                  ? 'exchange_rate_api'
+                  : 'korea_exim_exchange_rate';
+              assert.equal(selected.sourceName, expectedSource);
               assert.ok(selected.rate.eq(1400));
               const executionAt = new Date(response.data.order.executedAt!);
-              assert.ok(
-                executionAt.getTime() - selected.capturedAt.getTime() <= 60000,
-              );
+              if (!tiingoMode || marketAtStart.state === 'open') {
+                assert.ok(
+                  executionAt.getTime() - selected.capturedAt.getTime() <=
+                    60000,
+                );
+              }
               assert.ok(selected.capturedAt <= executionAt);
               assert.equal(selected.id === old.id, scenario === 'fresh');
             }
           }
-          const calls = primaryCalls + fallbackCalls;
+          const calls = tiingoCalls + primaryCalls + fallbackCalls;
           const after = await state(f);
           await run(); // committed create or executed-order replay
           assert.equal(
-            primaryCalls + fallbackCalls,
+            tiingoCalls + primaryCalls + fallbackCalls,
             calls,
             'replay does not refresh',
           );
           assert.deepEqual(await state(f), after);
         }
-        assert.equal(
-          primaryCalls,
-          scenario === 'fresh' || scenario === 'krw' ? 0 : 1,
-        );
-        assert.equal(
-          fallbackCalls,
-          scenario === 'fallback' || scenario === 'failure' ? 1 : 0,
-        );
+        if (tiingoMode) {
+          assert.equal(
+            tiingoCalls,
+            scenario === 'fresh' || scenario === 'krw' ? 0 : 1,
+          );
+          const needsBackup =
+            scenario === 'fallback' ||
+            scenario === 'failure' ||
+            (!openMarketTiingo && scenario !== 'fresh' && scenario !== 'krw');
+          assert.equal(primaryCalls, needsBackup ? 1 : 0);
+          assert.equal(
+            fallbackCalls,
+            scenario === 'fallback' || scenario === 'failure' ? 1 : 0,
+          );
+        } else {
+          assert.equal(
+            primaryCalls,
+            scenario === 'fresh' || scenario === 'krw' ? 0 : 1,
+          );
+          assert.equal(
+            fallbackCalls,
+            scenario === 'fallback' || scenario === 'failure' ? 1 : 0,
+          );
+        }
       } finally {
+        if (tiingoMode) {
+          if (prevIngestion === undefined)
+            delete process.env.PROVIDER_INGESTION_ENABLED;
+          else process.env.PROVIDER_INGESTION_ENABLED = prevIngestion;
+        }
         observations = (
           await db.fxRateSnapshot.findMany({ select: { id: true } })
         ).filter((r) => !initialRates.has(r.id));

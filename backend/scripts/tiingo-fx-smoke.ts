@@ -5,6 +5,7 @@ import { ProviderHttpClient } from '../src/providers/provider-http.client';
 import { ProviderHttpError } from '../src/providers/provider.types';
 import { TiingoConfigService } from '../src/providers/tiingo/tiingo.config';
 import { parseTiingoFxQuote } from '../src/providers/tiingo/tiingo-fx.parser';
+import { appliesFxClosingRate } from '../src/providers/usd-krw-rate.policy';
 import { loadRuntimeEnv } from './lib/load-runtime-env';
 
 /**
@@ -13,9 +14,10 @@ import { loadRuntimeEnv } from './lib/load-runtime-env';
  *   TIINGO_LIVE_SMOKE=1 TIINGO_API_TOKEN=... pnpm smoke:tiingo-fx
  *
  * TIINGO_FX_SMOKE_READS reads (default 3, max 20), 30 s apart. Read-only: no
- * database, no file. It prints quote times, ages and whether a new quote
- * arrived — never a price or the token. While the market is open, run about
- * 10 reads: `maxAgeSeconds` above 60 means executions would pause in between.
+ * database, no file. It prints quote times, ages, validity booleans and
+ * whether a new or duplicate quote arrived — never a price or the token.
+ * While the market is open, run about 10 reads: `maxAgeSeconds` above 60 means
+ * executions would pause in between.
  */
 async function main() {
   if (process.env.TIINGO_LIVE_SMOKE !== '1') {
@@ -40,7 +42,9 @@ async function main() {
   const ages: number[] = [];
   let previous = 0;
   let newQuotes = 0;
+  let duplicateQuotes = 0;
   let failures = 0;
+  let closingRateValid: boolean | null = null;
   for (let index = 0; index < reads; index += 1) {
     if (index > 0) await delay(30_000);
     try {
@@ -61,16 +65,29 @@ async function main() {
       }
       const quotedAt = parsed.quote.quotedAt.getTime();
       const ageSeconds = Math.round((receivedAt.getTime() - quotedAt) / 1000);
-      const isNew = quotedAt > previous;
-      if (isNew && previous > 0) newQuotes += 1;
+      const isNew = previous === 0 || quotedAt > previous;
+      const isDuplicate = previous > 0 && quotedAt === previous;
+      if (previous > 0 && quotedAt > previous) newQuotes += 1;
+      if (isDuplicate) duplicateQuotes += 1;
       previous = Math.max(previous, quotedAt);
       ages.push(ageSeconds);
+      const marketState = resolveFxMarketState(receivedAt).state;
+      const closingValid =
+        marketState === 'closed'
+          ? appliesFxClosingRate(parsed.quote.quotedAt, receivedAt)
+          : null;
+      if (closingValid !== null) closingRateValid = closingValid;
       console.log(
         JSON.stringify({
           read: index + 1,
+          tickerMatched: true,
+          midPriceValid: true,
           quotedAt: parsed.quote.quotedAt.toISOString(),
           ageSeconds,
+          withinExecuteFreshness: ageSeconds <= 60,
           isNew,
+          isDuplicate,
+          ...(closingValid !== null ? { closingRateValid: closingValid } : {}),
         }),
       );
     } catch (error) {
@@ -97,12 +114,16 @@ async function main() {
       reads,
       failures,
       newQuotes,
+      duplicateQuotes,
       maxAgeSeconds: ages.length ? Math.max(...ages) : null,
+      ...(closingRateValid !== null ? { closingRateValid } : {}),
       verdict:
         failures > 0
           ? 'FAIL'
           : market === 'closed'
-            ? 'MARKET_CLOSED_NO_CADENCE_EVIDENCE'
+            ? closingRateValid
+              ? 'MARKET_CLOSED_VALID_CLOSING_RATE_NO_OPEN_CADENCE'
+              : 'MARKET_CLOSED_CLOSING_RATE_STALE'
             : newQuotes > 0 && Math.max(...ages) <= 60
               ? 'PASS'
               : 'PARTIAL',

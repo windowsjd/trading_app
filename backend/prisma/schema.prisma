@@ -2596,6 +2596,18 @@ model FxRateSnapshot {
   @@map("fx_rate_snapshots")
 }
 
+model FxProviderModeHistory {
+  id            String   @id @default(uuid())
+  pair          String   @default("USD/KRW")
+  tiingoEnabled Boolean  @map("tiingo_enabled")
+  effectiveAt   DateTime @map("effective_at")
+  recordedAt    DateTime @default(now()) @map("recorded_at")
+  note          String?
+
+  @@index([pair, effectiveAt, recordedAt], map: "fx_provider_mode_history_pair_effective_recorded_idx")
+  @@map("fx_provider_mode_history")
+}
+
 model Quote {
   id                   String        @id @default(uuid())
   userId               String        @map("user_id")

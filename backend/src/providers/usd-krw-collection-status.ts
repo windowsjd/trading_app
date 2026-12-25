@@ -36,16 +36,30 @@ export type FxSourceCollectionStatus = {
   nextAttemptNotBefore: string | null;
 };
 
+export type FxOperationalState =
+  | 'unknown'
+  | 'market_closed'
+  | 'tiingo_healthy'
+  | 'tiingo_transient_failure'
+  | 'tiingo_stale'
+  | 'tiingo_recovering'
+  | 'backup_active'
+  | 'reopen_quote_missing'
+  | 'unavailable';
+
 export type FxCollectionStatus = {
+  /** High-level operational state derived from market hours, feed health and active source. */
+  state: FxOperationalState;
   tiingo: FxSourceCollectionStatus & {
     collector: 'disabled' | 'standby' | 'owner' | 'stopped';
     lastQuoteAt: string | null;
     lastOutcome: string | null;
+    lastRecoveredAt: string | null;
     /** Consistent quotes seen of those required after an outage or a jump. */
     confirmations: number;
   };
   koreaExim: FxSourceCollectionStatus;
-  /** Source the policy currently serves, and the last change of it. */
+  /** Source the policy currently serves (null when no healthy primary or backup is available). */
   activeSource: string | null;
   lastSwitch: {
     from: string | null;
@@ -69,11 +83,13 @@ class UsdKrwCollectionStatus {
 
   private static initial(): FxCollectionStatus {
     return {
+      state: 'unknown',
       tiingo: {
         ...emptySource(),
         collector: 'disabled',
         lastQuoteAt: null,
         lastOutcome: null,
+        lastRecoveredAt: null,
         confirmations: 0,
       },
       koreaExim: emptySource(),
@@ -87,6 +103,7 @@ class UsdKrwCollectionStatus {
   }
 
   update(change: {
+    state?: FxOperationalState;
     tiingo?: Partial<FxCollectionStatus['tiingo']>;
     activeSource?: string | null;
     lastSwitch?: FxCollectionStatus['lastSwitch'];

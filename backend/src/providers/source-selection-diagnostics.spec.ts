@@ -338,4 +338,62 @@ describe('selection failure evidence', () => {
       });
     },
   );
+
+  it('explains Tiingo reopen-missing, outage, backup deviation and settlement atOrBefore failures without raw values', () => {
+    const reopenMissingAt = new Date('2026-12-21T01:16:00Z');
+    const tiingoClose = candidate({
+      id: 'tiingo-close',
+      sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+      effectiveAt: new Date('2026-12-18T21:59:00Z'),
+      capturedAt: new Date('2026-12-18T21:59:05Z'),
+      rate: new Prisma.Decimal('1400'),
+    });
+    const deviatingExim = candidate({
+      id: 'exim-dev',
+      sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
+      effectiveAt: new Date('2026-12-17T15:00:00Z'),
+      capturedAt: new Date('2026-12-18T02:05:00Z'),
+      rate: new Prisma.Decimal('1550'),
+    });
+    const evidence = buildSelectionFailureEvidence({
+      workflow: 'season_settlement',
+      evaluationAt: reopenMissingAt,
+      eligibility: {
+        eligible: true,
+        sourceNames: [
+          PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwExchangeRateApi,
+        ],
+        freshnessThresholdSeconds: 7200,
+      },
+      candidates: [tiingoClose, deviatingExim],
+      selection: null,
+      atOrBefore: true,
+      tiingoModeAtInstant: true,
+      isPositiveValue: (row) => row.rate.gt(0),
+      manualFallback: missingManual,
+    });
+    expect(evidence.providerCandidates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          reason: 'fx_reopen_quote_missing',
+        }),
+        expect.objectContaining({
+          sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
+          reason: 'backup_rate_deviation_exceeded',
+        }),
+        expect.objectContaining({
+          sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwExchangeRateApi,
+          reason: 'provider_missing',
+        }),
+      ]),
+    );
+    expect(evidence).toMatchObject({
+      fxMarket: { state: 'open' },
+      fxCollection: expect.objectContaining({ state: expect.any(String) }),
+    });
+    expect(JSON.stringify(evidence)).not.toMatch(/1400|1550|synthetic-provider-key/);
+  });
 });

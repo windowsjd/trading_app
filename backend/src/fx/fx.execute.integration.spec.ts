@@ -104,6 +104,8 @@ import { zeroCryptoCashWalletData } from './src/wallets/canonical-cash-wallets';
 import { FxService } from './src/fx/fx.service';
 import { PortfolioValuationService } from './src/portfolio/portfolio-valuation.service';
 import { computeFxQuoteRequestHash } from './src/providers/durable-quote.policy';
+import { tiingoFxEnabled } from './src/providers/usd-krw-provider.config';
+import { resolveFxMarketState } from './src/providers/fx-market-calendar';
 
 const TEST_PREFIX = 'fx-execute-db-integration';
 const ZERO_AMOUNT = '0.00000000';
@@ -445,7 +447,7 @@ async function testStaleSnapshot() {
         scenario.userId,
         await buildKrwToUsdBody(scenario, 'stale-rate-key'),
       ),
-      'PROVIDER_RATE_STALE',
+      tiingoFxEnabled() ? 'PROVIDER_RATE_UNAVAILABLE' : 'PROVIDER_RATE_STALE',
     );
 
     const after = await readMutationState(scenario);
@@ -453,6 +455,37 @@ async function testStaleSnapshot() {
     assert.equal(await countCommandsForUser(scenario.userId), 0);
   } finally {
     await cleanupScenario(scenario);
+  }
+
+  if (tiingoFxEnabled()) {
+    const now = new Date();
+    const market = resolveFxMarketState(now);
+    if (
+      market.state === 'open' &&
+      now.getTime() - 61_000 >= market.openedAt.getTime()
+    ) {
+      const tiingoScenario = await createScenario('stale-tiingo-rate', {
+        snapshot: 'stale',
+        sourceName: 'tiingo_fx_usdkrw',
+      });
+      try {
+        const before = await readMutationState(tiingoScenario);
+
+        await expectExecuteError(
+          service.execute(
+            tiingoScenario.userId,
+            await buildKrwToUsdBody(tiingoScenario, 'stale-tiingo-rate-key'),
+          ),
+          'PROVIDER_RATE_STALE',
+        );
+
+        const after = await readMutationState(tiingoScenario);
+        assert.deepEqual(after, before);
+        assert.equal(await countCommandsForUser(tiingoScenario.userId), 0);
+      } finally {
+        await cleanupScenario(tiingoScenario);
+      }
+    }
   }
 }
 
@@ -654,7 +687,7 @@ async function createScenario(label, options = {}) {
             baseCurrency: CurrencyCode.USD,
             quoteCurrency: CurrencyCode.KRW,
             sourceType: FxRateSourceType.provider_api,
-            sourceName: 'exchange_rate_api',
+            sourceName: options.sourceName ?? 'exchange_rate_api',
             rate: options.rate ?? '1000.00000000',
             effectiveAt:
               options.snapshot === 'stale'

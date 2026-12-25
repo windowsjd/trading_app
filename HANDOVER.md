@@ -1,5 +1,29 @@
 # 프로젝트 인수인계서
 
+## 2026-12-26 (2) — Tiingo USD/KRW 환율 시스템 안정성·정합성 보완 (`main`, 미커밋, 기준 `421ef7b2`, 백엔드·CI·문서)
+
+**의도: 기존 Tiingo 기반 USD/KRW 환율 시스템을 전면 재설계하지 않고, 공급처 장애 대응 대기시간 단축, 실시간·과거·일괄·시즌 정산 간 환율 선택 일관성 확보, 공식 일정 기반 외환 휴장 판정 정교화, `TIINGO_FX_ENABLED=true/false` 양쪽 회귀 검증을 보완한다.** 상세 계약: `backend/docs/usd-krw-rate-system.md`. 프런트엔드 UI, 국내·미국 주식 캘린더, 암호화폐 운영시간, 주문·환전·수수료·손익·정산 재무 계산식은 변경하지 않았다. 운영 DB·운영 환경변수 변경 및 배포는 수행하지 않았다.
+
+- **핵심 설계 의도 6가지:**
+  1. **보조 환율 전환시간을 15분 → 3분으로 단축한 이유:** 기존 15분 장애 판정 시간은 주문·환전 실행(60초)과 견적(300초) 최신성보다 훨씬 길어, Tiingo 장애 시 보조 공급처로 넘어가지 못한 채 긴 거래 공백이 생겼다. 3분(30초 폴링 6회 연속 미수신)으로 줄여 단일 요청 실패나 일시 지연의 오전환은 막으면서 서비스 공백을 단축했다.
+  2. **공급처 장애 판정과 휴장·재개장 기준을 분리한 이유:** 기존에는 `TIINGO_FX_OUTAGE_MS` 하나에 장애 판정·마감환율 인정 범위·재개장 유예시간이 함께 묶여 있었다. 장애 대기시간을 3분으로 줄이면서 마감 직전 15분(`TIINGO_FX_CLOSING_RATE_WINDOW_MS`)과 재개장 유예 15분(`TIINGO_FX_REOPEN_GRACE_MS`), 실행 60초·견적 300초·표시 7,200초를 독립 관리해 정상 휴장·재개장 허용 범위가 불필요하게 축소되지 않도록 했다.
+  3. **환율 선택 정책의 일관성을 확보한 이유:** 기존에는 업무별 20bps/200bps 편차 검증이 공급처 탐색 루프 안에 섞여 있어 같은 시각에 주문·평가는 수출입은행, 환전은 ExchangeRate-API를 고르는 분기가 가능했고, 과거·일괄 조회는 백업 편차 검증과 당시 스위치 모드를 반영하지 못했다. 1단계 정규 공급처 결정과 2단계 업무별 검증을 분리하고 실시간·과거 단건·과거 일괄·시즌 정산이 동일한 정책을 공유하게 해 동일 시점 평가·거래 불일치를 차단했다.
+  4. **Tiingo 공식 운영 일정을 외환시장 기준으로 삼은 이유:** 주 공급처가 Tiingo FX이므로 외환시장 개폐장 역시 Tiingo 공식 운영시간(뉴욕 벽시계 금 17:00 → 일 20:00, 서머타임 자동 반영)과 일치해야 정상 휴장과 공급처 장애를 정확히 가를 수 있다. 국내·미국 주식 휴장일은 외환시장 휴장에 쓰지 않고, 수출입은행 일정은 보조 고시 유효성 판단에만 쓴다.
+  5. **정상 휴장 중 마감환율을 유지하는 이유:** 암호화폐 현물·선물과 환전은 외환시장 주말 휴장 중에도 정상 운영되며, 공식 휴장으로 신규 시세가 없는 것은 장애가 아니다. 단 `[closedAt - 15분, closedAt]` 구간의 실제 유효 마감환율만 인정하고, 휴장 전 장애(`fx_closing_rate_stale`)나 마감 이후·휴장 중 부적절한 시세(`fx_closing_rate_invalid`)는 거부한다.
+  6. **공식 확인되지 않은 휴장 일정을 추정하지 않는 이유:** Tiingo는 연간 외환 휴장 캘린더를 제공하지 않는다. 특정 연도의 시세 시각(2026-12-24 21:00Z 등)이나 타 거래소 일정을 근거로 매년 반복되는 조기 폐장을 넣으면 실제 개장일에도 휴장으로 오판해 장애 대응이 막힐 수 있다. 기존 추정 규칙(12/24·12/31 16:00)을 제거하고 `CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES`는 공식 확인 일정만 수용하도록 비워 두었으며, 미확인 중단은 3분 장애 전환으로 처리한다.
+- **주요 구현 내역:**
+  - **작업 A (`usd-krw-rate.policy.ts`):** `TIINGO_FX_OUTAGE_MS = 3m`, `TIINGO_FX_CLOSING_RATE_WINDOW_MS = 15m`, `TIINGO_FX_REOPEN_GRACE_MS = 15m` 분리. 유효 백업 부재 시 7,200초 마지막 Tiingo 유지는 `DISPLAY_FALLBACK_WORKFLOWS`로 한정해 3분 장애 대기시간이 5분 견적 기준보다 짧아도 장애 Tiingo가 견적·실행에 쓰이지 않게 보완. 기존 환경변수 전수 점검 결과 장애·휴장 상수를 덮어쓰는 변수는 없음을 확인.
+  - **작업 B (`usd-krw-rate.policy.ts`, `fx-rate-snapshot-query.ts`, `portfolio-valuation.service.ts`, `usd-krw-mode-history.service.ts`):** 2단계 `evaluateUsdKrw` 도입(업무별 엄격 검증 실패 시 타 공급처 전환 금지·안전 차단). `selectUsdKrwAtOrBefore`와 일괄 SQL `findUsdKrwRatesAtOrBefore`를 `evaluateUsdKrw(..., workflow: 'season_settlement')`로 통합. 과거 조회·`admin_manual` 폴백에 `capturedAt <= valuationAt` 일관 적용. 과거 `TIINGO_FX_ENABLED` 전환·롤백 이력 보존을 위해 최소 독립 테이블 `fx_provider_mode_history` 추가(`20261226120000_add_fx_provider_mode_history`, FK 없음, 기존 데이터 완전 하위 호환).
+  - **작업 C (`fx-market-calendar.ts`, `tiingo-fx.service.ts`, `usd-krw-refresh.service.ts`):** 추정 12/24·12/31 규칙 제거, `FxSpecialClosure` 구조 도입(현재 빈 배열). `isClosingRate` 상한(`<= closedAt`) 및 미래 시세 거부(`effective_at_in_future`), 수집 단계 마감 이후 시세 저장 거부(`market_closed`), 재개장 유예 만료 사유 `fx_reopen_quote_missing` 분리, `findRepresentativeTiingoCandidate` 및 오픈 세션 중 휴장 구간(`(previousCloseAt, openedAt)`) 이상치 배제 적용.
+  - **진단 및 스모크 (`usd-krw-collection-status.ts`, `tiingo-fx-collector.service.ts`, `source-selection-diagnostics.ts`, `scripts/tiingo-fx-smoke.ts`):** `/readiness` `usdKrw.state`(9종 운영 상태)와 `tiingo.lastRecoveredAt` 추가, 장애 중 표시 폴백을 정상 `activeSource: tiingo_fx_usdkrw`로 오표시하던 결함 수정, 복구 전환 사유 `tiingo_recovered` 및 과거 시점 진단 설명 추가.
+  - **작업 D & CI (`.github/workflows/ci.yml`, 단위·통합 테스트):** 정책 변경에 따라 구형 "수출입은행/ExchangeRate-API 60~120초 `capturedAt` 만료"를 전제하던 테스트(`fx.execute`, `general-account-fx`, `wallet-fx-transfer`, `market-execution`, `limit-on-close-us`)만 Tiingo 모드 정합성에 맞게 보완(검증 완화 없음). CI에 `TIINGO_FX_ENABLED=true` E2E 및 독립 DB 기반 10종 PostgreSQL 통합 회귀 단계 추가.
+- **검증:**
+  - 정적·빌드: `lint:candles:check`, `format:candles:check`, `lint:accounts:check`, 변경 provider 9파일 ESLint(`--max-warnings=0`), `typecheck`, `build`, `diagnostic-enforcement.cjs backend` 모두 PASS.
+  - 단위·E2E: 백엔드 Jest 단위 397/397 스위트 6,356/6,356건 PASS(`express` 미설치로 기존 실패하는 `auth-email.service.spec.ts` 제외, DB 통합 97스위트 opt-in skip). E2E `TIINGO_FX_ENABLED=false` 489/489 PASS, `TIINGO_FX_ENABLED=true` 489/489 PASS.
+  - PostgreSQL 17.9(`Etc/UTC`) 통합: 112개 마이그레이션 적용 후 `prisma migrate diff --exit-code` 차이 0건. `TIINGO_FX_ENABLED=false` 20종 핵심 통합 스위트 PASS(`general-season` 17항목 포함). `TIINGO_FX_ENABLED=true` 11종 핵심 통합 스위트(`fx.execute`, `general-account-fx`, `wallet-fx-transfer`, `orders.execute`, `market-execution`, `limit-on-close-us`, `valuation-snapshot-consistency`, `season-settlement-exclusion-race`, `season-final-qualification`, `usd-krw-rate` 9항목, `general-season` 17항목) 모두 PASS.
+  - **미완료·미검증 항목:** 실제 Tiingo API 호출(`pnpm smoke:tiingo-fx`는 로컬에 `TIINGO_API_TOKEN` 부재로 `NOT_RUN`), 외환시장 실제 개장 중 실시간 갱신 간격 및 여름철 EDT/EST 마감·재개장 실데이터 확인, GitHub Actions 원격 실행, 운영 DB 마이그레이션 및 배포.
+- **운영 배포 시 필요 조치:** `20261226120000_add_fx_provider_mode_history` 마이그레이션 배포 → 외환시장 정상 개장 시간에 `pnpm smoke:tiingo-fx` 실행 확인 → 기존 Render 환경변수(`PROVIDER_FX_RATE_QUOTE_FRESHNESS_SECONDS`, `PROVIDER_FX_RATE_DISPLAY_FRESHNESS_SECONDS` 등) 점검 후 `TIINGO_FX_ENABLED=true` 활성화.
+
 ## 2026-12-26 — Tiingo USD/KRW 환율 도입 · 환율 수집/유효성/장애 대응 개편 (`main`, 미커밋, 기준 `fa9f2336`, 백엔드·프런트)
 
 **의도: 환율을 실제 시장에 가깝게 유지하고, 외환시장이 쉬거나 외부 API가 실패해도 주문·환전·평가가 불필요하게 멈추지 않게 한다. 오래된 환율로 거래되거나 공급처 전환으로 차익이 생기는 일은 막는다.** 상세 계약: `backend/docs/usd-krw-rate-system.md`. 스위치 `TIINGO_FX_ENABLED`의 기본값은 `false`이며, 운영에는 켜지 않았다. DB 스키마·마이그레이션·수수료·견적 허용 범위·원장 처리는 바꾸지 않았다.

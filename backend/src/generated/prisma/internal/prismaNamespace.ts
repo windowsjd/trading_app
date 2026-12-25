@@ -439,6 +439,7 @@ export const ModelName = {
   GeneralSeasonBoundaryPrice: 'GeneralSeasonBoundaryPrice',
   ExchangeTransaction: 'ExchangeTransaction',
   FxRateSnapshot: 'FxRateSnapshot',
+  FxProviderModeHistory: 'FxProviderModeHistory',
   Quote: 'Quote',
   WalletTransfer: 'WalletTransfer',
   WalletTransferQuote: 'WalletTransferQuote',
@@ -496,7 +497,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "generalSeason" | "generalSeasonEntry" | "generalSeasonChoice" | "generalSeasonBoundaryPrice" | "exchangeTransaction" | "fxRateSnapshot" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
+    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "generalSeason" | "generalSeasonEntry" | "generalSeasonChoice" | "generalSeasonBoundaryPrice" | "exchangeTransaction" | "fxRateSnapshot" | "fxProviderModeHistory" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4567,6 +4568,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.FxRateSnapshotCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.FxRateSnapshotCountAggregateOutputType> | number
+        }
+      }
+    }
+    FxProviderModeHistory: {
+      payload: Prisma.$FxProviderModeHistoryPayload<ExtArgs>
+      fields: Prisma.FxProviderModeHistoryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FxProviderModeHistoryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FxProviderModeHistoryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        findFirst: {
+          args: Prisma.FxProviderModeHistoryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FxProviderModeHistoryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        findMany: {
+          args: Prisma.FxProviderModeHistoryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>[]
+        }
+        create: {
+          args: Prisma.FxProviderModeHistoryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        createMany: {
+          args: Prisma.FxProviderModeHistoryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FxProviderModeHistoryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>[]
+        }
+        delete: {
+          args: Prisma.FxProviderModeHistoryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        update: {
+          args: Prisma.FxProviderModeHistoryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        deleteMany: {
+          args: Prisma.FxProviderModeHistoryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FxProviderModeHistoryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FxProviderModeHistoryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>[]
+        }
+        upsert: {
+          args: Prisma.FxProviderModeHistoryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FxProviderModeHistoryPayload>
+        }
+        aggregate: {
+          args: Prisma.FxProviderModeHistoryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFxProviderModeHistory>
+        }
+        groupBy: {
+          args: Prisma.FxProviderModeHistoryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FxProviderModeHistoryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FxProviderModeHistoryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FxProviderModeHistoryCountAggregateOutputType> | number
         }
       }
     }
@@ -8907,6 +8982,18 @@ export const FxRateSnapshotScalarFieldEnum = {
 export type FxRateSnapshotScalarFieldEnum = (typeof FxRateSnapshotScalarFieldEnum)[keyof typeof FxRateSnapshotScalarFieldEnum]
 
 
+export const FxProviderModeHistoryScalarFieldEnum = {
+  id: 'id',
+  pair: 'pair',
+  tiingoEnabled: 'tiingoEnabled',
+  effectiveAt: 'effectiveAt',
+  recordedAt: 'recordedAt',
+  note: 'note'
+} as const
+
+export type FxProviderModeHistoryScalarFieldEnum = (typeof FxProviderModeHistoryScalarFieldEnum)[keyof typeof FxProviderModeHistoryScalarFieldEnum]
+
+
 export const QuoteScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -10977,6 +11064,7 @@ export type GlobalOmitConfig = {
   generalSeasonBoundaryPrice?: Prisma.GeneralSeasonBoundaryPriceOmit
   exchangeTransaction?: Prisma.ExchangeTransactionOmit
   fxRateSnapshot?: Prisma.FxRateSnapshotOmit
+  fxProviderModeHistory?: Prisma.FxProviderModeHistoryOmit
   quote?: Prisma.QuoteOmit
   walletTransfer?: Prisma.WalletTransferOmit
   walletTransferQuote?: Prisma.WalletTransferQuoteOmit

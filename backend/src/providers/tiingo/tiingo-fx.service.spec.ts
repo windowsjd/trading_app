@@ -256,9 +256,9 @@ describe('TiingoFxService', () => {
     expect(f.rows).toHaveLength(1);
   });
 
-  it('returns after an outage only on three fresh quotes', async () => {
+  it('returns after a 3-minute outage only on three fresh quotes and records lastRecoveredAt', async () => {
     const f = setup([
-      stored('tiingo_fx_usdkrw', new Date(NOW.getTime() - 3_600_000)),
+      stored('tiingo_fx_usdkrw', new Date(NOW.getTime() - 181_000)),
     ]);
     // Newer than the stored one, but itself minutes old: not a recovery.
     f.respond(quoteAt(Date.now() - 120_000));
@@ -271,6 +271,30 @@ describe('TiingoFxService', () => {
       outcomes.push(await f.service.poll());
     }
     expect(outcomes).toEqual(['confirming', 'confirming', 'stored']);
+    expect(usdKrwCollectionStatus.read().tiingo.lastRecoveredAt).not.toBeNull();
+  });
+
+  it('recovers immediately on a transient interruption (<= 3 min) without flapping', async () => {
+    const f = setup([
+      stored('tiingo_fx_usdkrw', new Date(NOW.getTime() - 120_000)),
+    ]);
+    f.respond(quoteAt(Date.now() - 1000, 1333));
+    expect(await f.service.poll()).toBe('stored');
+    expect(f.service.isConfirming()).toBe(false);
+  });
+
+  it('ignores quotes timestamped strictly after an official market close, while accepting the exact close', async () => {
+    jest.setSystemTime(new Date('2026-12-19T12:00:00Z'));
+    const f = setup();
+    // Saturday noon: strictly inside the weekend closure.
+    f.respond(quoteAt(Date.parse('2026-12-19T11:59:50Z'), 1333));
+    expect(await f.service.poll()).toBe('market_closed');
+    expect(f.rows).toHaveLength(0);
+
+    // Exact Friday 17:00:00 EST (22:00:00Z) close quote is accepted.
+    f.respond(quoteAt(Date.parse('2026-12-18T22:00:00Z'), 1333));
+    expect(await f.service.poll()).toBe('stored');
+    expect(f.rows).toHaveLength(1);
   });
 
   it('checks the very first quote against the latest Korea EXIM notice', async () => {

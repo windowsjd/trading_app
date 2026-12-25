@@ -294,8 +294,8 @@ describe('UsdKrwRefreshService with Tiingo', () => {
     expect(f.secondary.ingestUsdKrw).not.toHaveBeenCalled();
   });
 
-  it('a short interruption stays unavailable instead of switching source', async () => {
-    const f = tiingoFixture(400);
+  it('a short interruption (<= 3 min) stays unavailable instead of switching source', async () => {
+    const f = tiingoFixture(120);
     expect(await f.service.prepare('orders_execute')).toMatchObject({
       result: 'unavailable',
     });
@@ -303,8 +303,8 @@ describe('UsdKrwRefreshService with Tiingo', () => {
     expect(f.secondary.ingestUsdKrw).not.toHaveBeenCalled();
   });
 
-  it('in an outage fetches the missing notice, never by the per-minute path', async () => {
-    const f = tiingoFixture(3600);
+  it('in a 3-minute outage fetches the missing notice, never by the per-minute path', async () => {
+    const f = tiingoFixture(181);
     f.primary.ensureDailyNotice.mockImplementation(() => {
       f.add(exim, new Date('2026-12-21T15:00:00Z'));
       return Promise.resolve({ success: true });
@@ -341,7 +341,8 @@ describe('UsdKrwRefreshService with Tiingo', () => {
   it('trades on the closing rate at the weekend without any external call', async () => {
     jest.setSystemTime(new Date('2026-12-26T16:00:00Z'));
     const f = tiingoFixture(null);
-    f.add(tiingoName, new Date('2026-12-24T21:00:00Z'));
+    // Friday 2026-12-25 16:55 EST (21:55Z), 5 min before official 17:00 EST close.
+    f.add(tiingoName, new Date('2026-12-25T21:55:00Z'));
     for (const workflow of [
       'orders_quote',
       'orders_execute',

@@ -1519,10 +1519,11 @@ async function fxRefresh() {
     );
   });
 }
-/** Every USD/KRW row of this runner older than the 60 s fill window; waits
- * for any other fresh row in the disposable DB to age out. */
+/** Every USD/KRW row of this runner older than both the 60 s legacy fill
+ * window and the 14-day Korea EXIM daily-notice window; waits for any other
+ * fresh row in the disposable DB to age out. */
 async function ageFx() {
-  const old = new Date((await now()).getTime() - 600_000);
+  const old = new Date((await now()).getTime() - 20 * 86_400_000);
   await db.fxRateSnapshot.updateMany({
     where: { id: { in: fxEvidenceIds } },
     data: { effectiveAt: old, capturedAt: old },

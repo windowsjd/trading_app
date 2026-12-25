@@ -375,6 +375,11 @@ export type ExchangeTransaction = Prisma.ExchangeTransactionModel
  */
 export type FxRateSnapshot = Prisma.FxRateSnapshotModel
 /**
+ * Model FxProviderModeHistory
+ * 
+ */
+export type FxProviderModeHistory = Prisma.FxProviderModeHistoryModel
+/**
  * Model Quote
  * 
  */

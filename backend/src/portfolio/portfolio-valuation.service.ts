@@ -42,6 +42,7 @@ import {
   type ProviderWorkflow,
 } from '../providers/source-eligibility.policy';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import { findUsdKrwTiingoModeAt } from '../providers/usd-krw-mode-history.service';
 import {
   hasTiingoFxRow,
   selectUsdKrwAtOrBefore,
@@ -776,38 +777,53 @@ export class PortfolioValuationService {
       baseCurrency: CurrencyCode.USD,
       quoteCurrency: CurrencyCode.KRW,
     });
+    const isHistoricalRead = useSettlementPricePolicy || pastInstant;
+    const tiingoModeAtInstant =
+      providerEligibility.eligible && isHistoricalRead
+        ? await findUsdKrwTiingoModeAt(client, valuationAt)
+        : null;
+    const querySourceNames = !providerEligibility.eligible
+      ? []
+      : isHistoricalRead
+        ? tiingoModeAtInstant === false
+          ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
+          : FX_USD_KRW_TIINGO_SOURCE_PRIORITY
+        : providerEligibility.sourceNames;
     const providerCandidates = providerEligibility.eligible
       ? await findUsdKrwProviderSnapshotCandidates(client, {
-          // Settlement is decided by the rows held at that instant, whatever
-          // the current provider switch (selectUsdKrwAtOrBefore).
-          sourceNames: useSettlementPricePolicy
-            ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
-            : providerEligibility.sourceNames,
+          // Past-instant reads (settlement and boundary valuation) use only
+          // rows already effective AND captured at or before valuationAt, and
+          // follow the recorded mode history rather than the current switch.
+          sourceNames: querySourceNames,
           take: 10,
           at: valuationAt,
-          effectiveAtLte:
-            useSettlementPricePolicy || pastInstant ? valuationAt : undefined,
-          capturedAtLte: useSettlementPricePolicy ? valuationAt : undefined,
+          effectiveAtLte: isHistoricalRead ? valuationAt : undefined,
+          capturedAtLte: isHistoricalRead ? valuationAt : undefined,
           positiveRateOnly: useSettlementPricePolicy,
         })
       : [];
+    const expectedPastLiveSources =
+      tiingoModeAtInstant === true
+        ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
+        : tiingoModeAtInstant === false
+          ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
+          : hasTiingoFxRow(providerCandidates)
+            ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
+            : FX_USD_KRW_LEGACY_SOURCE_PRIORITY;
     const providerSelection = providerEligibility.eligible
       ? useSettlementPricePolicy
         ? selectUsdKrwAtOrBefore({
             candidates: providerCandidates,
             valuationAt,
+            tiingoModeAtInstant,
             isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
           })
         : selectUsdKrwProviderSnapshot({
             workflow: sourceEligibilityWorkflow,
             candidates: providerCandidates,
-            // A past instant before the first Tiingo row keeps the policy of
-            // that time (capturedAt), so older history is not re-read by the
-            // daily-notice rules.
-            expectedSourceNames:
-              pastInstant && !hasTiingoFxRow(providerCandidates)
-                ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
-                : providerEligibility.sourceNames,
+            expectedSourceNames: pastInstant
+              ? expectedPastLiveSources
+              : providerEligibility.sourceNames,
             now: valuationAt,
             freshnessThresholdSeconds:
               providerEligibility.freshnessThresholdSeconds,
@@ -840,10 +856,20 @@ export class PortfolioValuationService {
     const providerFailureEvidence = buildSelectionFailureEvidence({
       workflow: sourceEligibilityWorkflow,
       evaluationAt: valuationAt,
-      eligibility: providerEligibility,
+      eligibility: providerEligibility.eligible
+        ? {
+            ...providerEligibility,
+            sourceNames: useSettlementPricePolicy
+              ? querySourceNames
+              : pastInstant
+                ? expectedPastLiveSources
+                : providerEligibility.sourceNames,
+          }
+        : providerEligibility,
       candidates: providerCandidates,
       selection: providerSelection,
       atOrBefore: useSettlementPricePolicy,
+      tiingoModeAtInstant,
       isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
     });
 
@@ -856,6 +882,9 @@ export class PortfolioValuationService {
           not: null,
         },
         effectiveAt: {
+          lte: valuationAt,
+        },
+        capturedAt: {
           lte: valuationAt,
         },
         ...(useSettlementPricePolicy
@@ -899,6 +928,7 @@ export class PortfolioValuationService {
             'source_type_admin_manual',
             'approved',
             'effective_at_lte_evaluation',
+            'captured_at_lte_evaluation',
             ...(useSettlementPricePolicy ? ['positive_value'] : []),
           ],
           reason: fallbackSnapshot

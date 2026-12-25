@@ -1,7 +1,10 @@
 import type { Prisma } from '../generated/prisma/client';
 import { resolveStockMarketSessionState } from '../orders/market-calendar.policy';
 import { resolveFxMarketState } from './fx-market-calendar';
-import { explainUsdKrwSelection } from './usd-krw-rate.policy';
+import {
+  explainUsdKrwAtOrBefore,
+  explainUsdKrwSelection,
+} from './usd-krw-rate.policy';
 import { usdKrwCollectionStatus } from './usd-krw-collection-status';
 import {
   CLOSED_MARKET_CARRY_FORWARD_WORKFLOWS,
@@ -90,6 +93,7 @@ export function buildSelectionFailureEvidence<
   isPositiveValue: (candidate: T) => boolean;
   asset?: Pick<ProviderAssetCandidate, 'assetType' | 'market'>;
   atOrBefore?: boolean;
+  tiingoModeAtInstant?: boolean | null;
   manualFallback?:
     | ReturnType<typeof describeManualFallback>
     | {
@@ -99,8 +103,20 @@ export function buildSelectionFailureEvidence<
       };
 }) {
   const { eligibility } = input;
-  // USD/KRW with Tiingo on: the closing-rate/outage/backup rules decide, and
-  // each source is explained by that same evaluation (never in isolation).
+  // USD/KRW with Tiingo policy: the closing-rate/outage/backup rules decide
+  // both live and historical (settlement) reads, and each source is explained
+  // by that same evaluation (never in isolation).
+  const explainedAtOrBefore =
+    !input.asset && input.atOrBefore && eligibility.eligible
+      ? explainUsdKrwAtOrBefore<T & { rate: Prisma.Decimal }>({
+          candidates: input.candidates as readonly (T & {
+            rate: Prisma.Decimal;
+          })[],
+          valuationAt: input.evaluationAt,
+          tiingoModeAtInstant: input.tiingoModeAtInstant,
+          isPositiveValue: input.isPositiveValue,
+        })
+      : null;
   const usdKrwReasons =
     !input.asset &&
     !input.atOrBefore &&
@@ -116,7 +132,9 @@ export function buildSelectionFailureEvidence<
           freshnessThresholdSeconds: eligibility.freshnessThresholdSeconds,
           isPositiveValue: input.isPositiveValue,
         })
-      : null;
+      : explainedAtOrBefore && explainedAtOrBefore.size > 0
+        ? explainedAtOrBefore
+        : null;
   const sourceNames = eligibility.eligible ? eligibility.sourceNames : [];
   const marketState =
     input.asset && input.asset.assetType !== 'crypto' && !input.atOrBefore
