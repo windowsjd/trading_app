@@ -77,12 +77,21 @@ export class KoreaEximExchangeClient {
           throw error;
         }
 
+        // @diagnosticSurface internal: Provider failure with safe codes, handled by the ingestion callers.
         throw new ProviderHttpError(
           KOREA_EXIM_EXCHANGE_SOURCE_NAME,
           error.code === 'PROVIDER_JSON_PARSE_ERROR'
             ? 'KOREA_EXIM_JSON_PARSE_ERROR'
             : 'KOREA_EXIM_HTTP_ERROR',
           error.message,
+          undefined,
+          // The rewrap keeps what actually failed (status or transport cause).
+          error.httpStatus,
+          error.transport ??
+            (error.code === 'PROVIDER_TIMEOUT'
+              ? { category: 'timeout', cause: 'PROVIDER_TIMEOUT' }
+              : undefined),
+          error.retryAfterMs,
         );
       }
 

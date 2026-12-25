@@ -65,12 +65,12 @@ import {
   type FxExecuteRequestBodyLike,
 } from './fx-execute-request-policy';
 import {
-  FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+  PROVIDER_SOURCE_NAMES,
+  usdKrwSourcePriority,
   buildAdminManualFallbackDecision,
   getProviderFreshnessThresholdsSeconds,
   isPositiveDecimal,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   type SourceDecision,
 } from '../providers/source-eligibility.policy';
 import {
@@ -94,9 +94,17 @@ import {
   calculateMaxDrawdown,
   RankingRefreshService,
 } from '../ranking/ranking-refresh.service';
+import { tiingoFxEnabled } from '../providers/usd-krw-provider.config';
+import { resolveFxMarketState } from '../providers/fx-market-calendar';
 import { UsdKrwRefreshService } from '../providers/usd-krw-refresh.service';
 import { readGeneralFxFeeRate } from './general-fx.config';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import {
+  selectUsdKrwProviderSnapshot,
+  isStaleUsdKrwReason,
+  appliesFxClosingRate,
+  fxClosingRateValidUntil,
+} from '../providers/usd-krw-rate.policy';
 import { PortfolioValuationService } from '../portfolio/portfolio-valuation.service';
 import {
   preserveAdminFailureCause,
@@ -204,6 +212,15 @@ type FxCurrentRateResponse = {
     validUntil: string;
     providerPriority: number | null;
     fallbackUsed: boolean;
+    /**
+     * FX market schedule (2026-12-26), only with Tiingo FX on. `closed` with
+     * `usingClosingRate` is normal service on the last rate, not a failure.
+     */
+    market?: {
+      state: 'open' | 'closed';
+      usingClosingRate: boolean;
+      reopensAt: string | null;
+    };
   };
 };
 
@@ -427,7 +444,7 @@ export class FxService {
           ...currentSelection.failureEvidence,
           pair: 'USD/KRW',
           requestTime: now,
-          providerPriority: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+          providerPriority: usdKrwSourcePriority(),
           refreshRequested: request.refresh,
           refreshProducedSnapshot: Boolean(refreshedProviderSnapshot),
           selectionResult: 'REJECTED',
@@ -456,12 +473,7 @@ export class FxService {
         sourceName: snapshot.sourceName,
         effectiveAt: snapshot.effectiveAt.toISOString(),
         capturedAt: snapshot.capturedAt.toISOString(),
-        validUntil: new Date(
-          snapshot.sourceType === FxRateSourceType.provider_api
-            ? snapshot.capturedAt.getTime() +
-                getProviderFreshnessThresholdsSeconds().fxUsdKrwDisplay * 1000
-            : snapshot.effectiveAt.getTime() + FX_RATE_STALE_THRESHOLD_MS,
-        ).toISOString(),
+        validUntil: this.currentRateValidUntil(snapshot, now).toISOString(),
         freshnessAgeSeconds: Math.max(
           0,
           Math.floor((now.getTime() - snapshot.capturedAt.getTime()) / 1000),
@@ -470,8 +482,51 @@ export class FxService {
         fallbackUsed:
           snapshot.sourceType !== FxRateSourceType.provider_api ||
           providerPriority !== 1,
+        ...(tiingoFxEnabled()
+          ? { market: this.presentFxMarket(snapshot, now) }
+          : {}),
       },
     };
+  }
+
+  private presentFxMarket(
+    snapshot: Pick<FxProviderRateSnapshot, 'sourceName' | 'effectiveAt'>,
+    now: Date,
+  ) {
+    const market = resolveFxMarketState(now);
+    return {
+      state: market.state,
+      usingClosingRate:
+        snapshot.sourceName === PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo &&
+        appliesFxClosingRate(snapshot.effectiveAt, now),
+      reopensAt:
+        market.state === 'closed' ? market.reopensAt.toISOString() : null,
+    };
+  }
+
+  /** How long a client may show the rate before reading it again. */
+  private currentRateValidUntil(
+    snapshot: FxProviderRateSnapshot,
+    now: Date,
+  ): Date {
+    if (snapshot.sourceType !== FxRateSourceType.provider_api)
+      return new Date(
+        snapshot.effectiveAt.getTime() + FX_RATE_STALE_THRESHOLD_MS,
+      );
+    const thresholds = getProviderFreshnessThresholdsSeconds();
+    if (tiingoFxEnabled()) {
+      if (snapshot.sourceName !== PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo)
+        // A backup applies only until the primary recovers: re-read soon.
+        return new Date(now.getTime() + thresholds.fxUsdKrwQuote * 1000);
+      if (appliesFxClosingRate(snapshot.effectiveAt, now))
+        return fxClosingRateValidUntil(now);
+      return new Date(
+        snapshot.effectiveAt.getTime() + thresholds.fxUsdKrwDisplay * 1000,
+      );
+    }
+    return new Date(
+      snapshot.capturedAt.getTime() + thresholds.fxUsdKrwDisplay * 1000,
+    );
   }
 
   async getExchanges(
@@ -855,7 +910,7 @@ export class FxService {
           evidence: {
             pair: 'USD/KRW',
             quoteTime: now,
-            providerPriority: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+            providerPriority: usdKrwSourcePriority(),
             freshnessThresholdSeconds:
               getProviderFreshnessThresholdsSeconds().fxUsdKrwQuote,
             selectionResult: 'REJECTED',
@@ -1920,7 +1975,7 @@ export class FxService {
       { rejectedReason: selection.decision.rejectedProviderReason },
     );
 
-    if (selection.decision.rejectedProviderReason === 'captured_at_stale') {
+    if (isStaleUsdKrwReason(selection.decision.rejectedProviderReason)) {
       this.throwFxExecuteError(fxExecuteErrorCodes.PROVIDER_RATE_STALE);
     }
 
@@ -1939,11 +1994,13 @@ export class FxService {
     const client = input.client ?? this.prisma;
     let candidates = await this.findProviderUsdKrwSnapshotCandidates(
       input.take,
+      input.now,
       client,
       input.expectedSourceNames,
     );
     let selectionNow = input.now;
-    let selection = selectFreshProviderSnapshotBySourcePriority({
+    let selection = selectUsdKrwProviderSnapshot({
+      workflow: input.workflow,
       candidates,
       expectedSourceNames: input.expectedSourceNames,
       now: selectionNow,
@@ -1961,10 +2018,12 @@ export class FxService {
         selectionNow = new Date();
         candidates = await this.findProviderUsdKrwSnapshotCandidates(
           input.take,
+          selectionNow,
           client,
           input.expectedSourceNames,
         );
-        selection = selectFreshProviderSnapshotBySourcePriority({
+        selection = selectUsdKrwProviderSnapshot({
+          workflow: input.workflow,
           candidates,
           expectedSourceNames: input.expectedSourceNames,
           now: selectionNow,
@@ -1995,12 +2054,14 @@ export class FxService {
 
   private findProviderUsdKrwSnapshotCandidates(
     take: number,
+    at: Date,
     client: PrismaService | Prisma.TransactionClient = this.prisma,
-    sourceNames: readonly string[] = FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+    sourceNames: readonly string[] = usdKrwSourcePriority(),
   ) {
     return findUsdKrwProviderSnapshotCandidates(client, {
       sourceNames,
       take,
+      at,
     });
   }
 
@@ -2008,13 +2069,16 @@ export class FxService {
     snapshot: FxProviderRateSnapshot | null;
     failureEvidence?: Record<string, unknown>;
   }> {
-    const providerCandidates =
-      await this.findProviderUsdKrwSnapshotCandidates(20);
+    const providerCandidates = await this.findProviderUsdKrwSnapshotCandidates(
+      20,
+      now,
+    );
     const freshnessThresholdSeconds =
       getProviderFreshnessThresholdsSeconds().fxUsdKrwDisplay;
-    const providerSelection = selectFreshProviderSnapshotBySourcePriority({
+    const providerSelection = selectUsdKrwProviderSnapshot({
+      workflow: 'fx_current',
       candidates: providerCandidates,
-      expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      expectedSourceNames: usdKrwSourcePriority(),
       now,
       freshnessThresholdSeconds,
       isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
@@ -2065,7 +2129,7 @@ export class FxService {
               evaluationAt: now,
               eligibility: {
                 eligible: true,
-                sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+                sourceNames: usdKrwSourcePriority(),
                 freshnessThresholdSeconds,
               },
               candidates: providerCandidates,
@@ -2089,7 +2153,7 @@ export class FxService {
   }
 
   private resolveProviderPriority(sourceName: string | null): number | null {
-    const priorityIndex = FX_USD_KRW_PROVIDER_SOURCE_PRIORITY.findIndex(
+    const priorityIndex = usdKrwSourcePriority().findIndex(
       (item) => item === sourceName,
     );
 

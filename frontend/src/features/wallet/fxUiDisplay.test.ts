@@ -64,6 +64,22 @@ it('keeps the rate row in place from loading to arrival without a placeholder nu
   assertCleanRateDisplay(h, h.render());
 });
 
+it('says the last rate applies while the FX market is closed, and never as an error', () => {
+  const h = createTradingUiHarness('wallet/WalletFxSheet.tsx');
+  const notice = () => elements(h.render(), 'Text').filter((node: any) => node.props.testID === 'fx-closed-market-rate').map((node: any) => textContent(node));
+  const rate = h.rateQuery.data;
+  const market = { state: 'closed', usingClosingRate: true, reopensAt: '2026-12-28T01:00:00.000Z' };
+  // An older server sends no market: the panel is unchanged.
+  assert.deepEqual(notice(), []);
+  h.rateQuery = { data: { ...rate, market }, isLoading: false, isError: false };
+  assert.deepEqual(notice(), ['외환시장 휴장 중이라 마지막 환율을 적용합니다.']);
+  assert.equal(elements(h.render()).some((node: any) => node.props?.testID === 'fx-rate-unavailable'), false);
+  for (const other of [{ ...market, state: 'open' }, { ...market, usingClosingRate: false }]) {
+    h.rateQuery = { data: { ...rate, market: other }, isLoading: false, isError: false };
+    assert.deepEqual(notice(), []);
+  }
+});
+
 describe('FX screen information display', () => {
   it('the receipt offers 마켓으로 가기 only where its host has one (the Wallet, not an order screen)', async () => {
     for (const onGoMarket of [() => {}, undefined]) {

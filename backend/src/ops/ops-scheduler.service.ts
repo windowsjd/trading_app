@@ -1,3 +1,5 @@
+import { KOREA_EXIM_DAILY_RETRY_MS } from '../providers/korea-exim/korea-exim-exchange.ingestion.service';
+import { tiingoFxEnabled } from '../providers/usd-krw-provider.config';
 import { readLiveCandleConfig } from '../assets/live-candle.config';
 import { KoscomIngestionService } from '../providers/koscom/koscom-ingestion.service';
 import {
@@ -1104,11 +1106,17 @@ export class OpsSchedulerService implements OnModuleInit, OnModuleDestroy {
       return true;
     }
 
+    const lastRunAt = latestRun.finishedAt ?? latestRun.startedAt;
     if (latestRun.status === OpsJobRunStatus.failed) {
-      return true;
+      // The daily notice is a backup: with Tiingo FX a failed attempt waits
+      // for the notice's own retry interval instead of repeating every tick.
+      return (
+        jobName !== OpsJobName.provider_fx_ingest ||
+        !tiingoFxEnabled() ||
+        now.getTime() - lastRunAt.getTime() >= KOREA_EXIM_DAILY_RETRY_MS
+      );
     }
 
-    const lastRunAt = latestRun.finishedAt ?? latestRun.startedAt;
     return now.getTime() - lastRunAt.getTime() >= intervalSeconds * 1000;
   }
 

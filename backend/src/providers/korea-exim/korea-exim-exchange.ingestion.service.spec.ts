@@ -18,12 +18,15 @@ jest.mock('../../generated/prisma/client', () => {
   };
 });
 
+import { Logger } from '@nestjs/common';
 import { CurrencyCode, Prisma } from '../../generated/prisma/client';
 import { ProviderConfigService } from '../provider-config.service';
+import { ProviderHttpError } from '../provider.types';
 import {
-  FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+  FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
   selectFreshProviderSnapshotBySourcePriority,
 } from '../source-eligibility.policy';
+import { usdKrwCollectionStatus } from '../usd-krw-collection-status';
 import { KoreaEximExchangeClient } from './korea-exim-exchange.client';
 import {
   formatKstSearchDate,
@@ -132,7 +135,7 @@ describe('KoreaEximExchangeIngestionService', () => {
           expect(
             selectFreshProviderSnapshotBySourcePriority({
               candidates: [...stored].reverse(),
-              expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+              expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
               now: receivedAt,
               freshnessThresholdSeconds,
               isPositiveValue: (row) => row.rate.gt(0),
@@ -436,3 +439,124 @@ function createPrismaMock() {
     },
   };
 }
+
+describe('KoreaEximExchangeIngestionService.ensureDailyNotice (Tiingo mode)', () => {
+  const kst = (date: string, time: string) => new Date(`${date}T${time}+09:00`);
+  function setup(storedAt: Date | null) {
+    const rows = storedAt ? [{ effectiveAt: storedAt }] : [];
+    const prisma = {
+      fxRateSnapshot: {
+        findFirst: jest.fn(() => Promise.resolve(rows.at(-1) ?? null)),
+        create: jest.fn(({ data }: { data: { effectiveAt: Date } }) => {
+          rows.push(data);
+          return Promise.resolve({ id: 'new' });
+        }),
+      },
+    };
+    const fetchDailyExchangeRates = jest.fn(
+      ({ searchDate }: { searchDate: string }) =>
+        Promise.resolve({
+          receivedAt: new Date(),
+          rows: [{ RESULT: 1, CUR_UNIT: 'USD', DEAL_BAS_R: '1,332.5' }],
+          searchDate,
+        }),
+    );
+    const service = new KoreaEximExchangeIngestionService(
+      prisma as never,
+      {} as never,
+      { fetchDailyExchangeRates } as never,
+    );
+    const dates = () =>
+      fetchDailyExchangeRates.mock.calls.map(([input]) => input.searchDate);
+    return { service, prisma, fetchDailyExchangeRates, dates };
+  }
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('stores a business day notice once and makes no further request that day', async () => {
+    const f = setup(kst('2026-12-21', '00:00:00'));
+    await f.service.ensureDailyNotice(kst('2026-12-22', '10:59:59'));
+    expect(f.dates()).toEqual([]);
+    await expect(
+      f.service.ensureDailyNotice(kst('2026-12-22', '11:00:00')),
+    ).resolves.toMatchObject({ success: true, created: 1 });
+    for (const time of ['11:20:00', '15:00:00', '23:59:00'])
+      await f.service.ensureDailyNotice(kst('2026-12-22', time));
+    expect(f.dates()).toEqual(['20261222']);
+    expect(f.prisma.fxRateSnapshot.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks nothing over Christmas and the weekend once the last notice is stored', async () => {
+    const f = setup(kst('2026-12-24', '00:00:00'));
+    for (const date of ['2026-12-25', '2026-12-26', '2026-12-27'])
+      await f.service.ensureDailyNotice(kst(date, '15:00:00'));
+    expect(f.dates()).toEqual([]);
+    await f.service.ensureDailyNotice(kst('2026-12-28', '11:05:00'));
+    expect(f.dates()).toEqual(['20261228']);
+  });
+
+  it('catches up the latest business day when nothing is stored', async () => {
+    const f = setup(null);
+    await f.service.ensureDailyNotice(kst('2026-12-27', '09:00:00'));
+    expect(f.dates()).toEqual(['20261224']);
+  });
+
+  it('waits 10 minutes after an unpublished or failed notice', async () => {
+    const f = setup(kst('2026-12-21', '00:00:00'));
+    f.fetchDailyExchangeRates.mockResolvedValueOnce({
+      receivedAt: new Date(),
+      rows: [],
+      searchDate: '',
+    });
+    await expect(
+      f.service.ensureDailyNotice(kst('2026-12-22', '11:00:00')),
+    ).resolves.toMatchObject({ success: true, created: 0 });
+    f.fetchDailyExchangeRates.mockRejectedValueOnce(
+      new ProviderHttpError(
+        'korea_exim_exchange_rate',
+        'KOREA_EXIM_HTTP_ERROR',
+        'x',
+        undefined,
+        undefined,
+        { category: 'tls', cause: 'CERT_HAS_EXPIRED' },
+      ),
+    );
+    await f.service.ensureDailyNotice(kst('2026-12-22', '11:09:59'));
+    expect(f.dates()).toHaveLength(1);
+    const failed = {
+      success: false,
+      errorCode: 'KOREA_EXIM_HTTP_ERROR',
+    };
+    await expect(
+      f.service.ensureDailyNotice(kst('2026-12-22', '11:10:00')),
+    ).resolves.toMatchObject(failed);
+    await expect(
+      f.service.ensureDailyNotice(kst('2026-12-22', '11:15:00')),
+    ).resolves.toMatchObject(failed);
+    expect(f.dates()).toHaveLength(2);
+    expect(usdKrwCollectionStatus.read().koreaExim.lastFailure).toEqual({
+      code: 'KOREA_EXIM_HTTP_ERROR',
+      category: 'tls',
+      cause: 'CERT_HAS_EXPIRED',
+      httpStatus: null,
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('tls, CERT_HAS_EXPIRED');
+    await expect(
+      f.service.ensureDailyNotice(kst('2026-12-22', '11:20:00')),
+    ).resolves.toMatchObject({ created: 1 });
+  });
+
+  it('shares one request among concurrent callers', async () => {
+    const f = setup(kst('2026-12-21', '00:00:00'));
+    await Promise.all(
+      Array.from({ length: 20 }, () =>
+        f.service.ensureDailyNotice(kst('2026-12-22', '12:00:00')),
+      ),
+    );
+    expect(f.dates()).toHaveLength(1);
+  });
+});

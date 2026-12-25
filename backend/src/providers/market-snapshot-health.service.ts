@@ -16,11 +16,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   adminManualAssetPriceScope,
   buildAdminManualFallbackDecision,
-  FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
   isPositiveDecimal,
   resolveAssetProviderEligibility,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
   type SourceDecision,
 } from './source-eligibility.policy';
@@ -30,6 +28,7 @@ import {
   type ProviderTargets,
 } from './provider-target-resolver.service';
 import { findUsdKrwProviderSnapshotCandidates } from './fx-rate-snapshot-query';
+import { selectUsdKrwProviderSnapshot } from './usd-krw-rate.policy';
 
 export type MarketSnapshotHealthReason =
   | 'NO_PROVIDER_TARGET'
@@ -436,12 +435,14 @@ export class MarketSnapshotHealthService {
       ? await findUsdKrwProviderSnapshotCandidates(this.prisma, {
           sourceNames: providerEligibility.sourceNames,
           take: 10,
+          at: now,
         })
       : [];
     const providerSelection = providerEligibility.eligible
-      ? selectFreshProviderSnapshotBySourcePriority({
+      ? selectUsdKrwProviderSnapshot({
+          workflow: 'assets_with_price',
           candidates: providerCandidates,
-          expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+          expectedSourceNames: providerEligibility.sourceNames,
           now,
           freshnessThresholdSeconds:
             providerEligibility.freshnessThresholdSeconds,
@@ -580,6 +581,9 @@ function reasonFromSourceDecision(
     case 'source_name_mismatch':
       return 'SOURCE_NAME_MISMATCH';
     case 'captured_at_stale':
+    case 'effective_at_stale':
+    case 'fx_source_outage':
+    case 'fx_closing_rate_stale':
     case 'effective_at_outside_current_session':
       return 'CAPTURED_AT_STALE';
     case 'market_calendar_unavailable':

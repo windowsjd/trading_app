@@ -32,7 +32,6 @@ import {
   isPositiveDecimal,
   resolveAssetProviderEligibility,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
   type SourceDecision,
 } from '../providers/source-eligibility.policy';
@@ -53,6 +52,7 @@ import {
   type UsExtendedHoursSegment,
 } from '../orders/us-extended-hours.policy';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import { selectUsdKrwProviderSnapshot } from '../providers/usd-krw-rate.policy';
 import { DailyChangeRateService } from './daily-change-rate.service';
 import { TIINGO_EOD_CANDLE_SOURCE } from '../providers/tiingo/tiingo.config';
 import { KOSCOM_HISTORY_SOURCE } from '../providers/koscom/koscom.config';
@@ -1569,10 +1569,12 @@ export class AssetsService {
       ? await findUsdKrwProviderSnapshotCandidates(this.prisma, {
           sourceNames: providerEligibility.sourceNames,
           take: 10,
+          at: valuationAt,
         })
       : [];
     const providerSelection = providerEligibility.eligible
-      ? selectFreshProviderSnapshotBySourcePriority({
+      ? selectUsdKrwProviderSnapshot({
+          workflow: 'assets_with_price',
           candidates: providerCandidates,
           expectedSourceNames: providerEligibility.sourceNames,
           now: valuationAt,

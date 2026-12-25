@@ -136,3 +136,30 @@ describe('validateEnv rewarded ads (AdMob, 2026-11-07)', () => {
     expect(() => validateEnv({ ...BASE })).not.toThrow();
   });
 });
+
+describe('validateEnv Tiingo USD/KRW (2026-12-26)', () => {
+  it('is off by default and needs the token only when enabled', () => {
+    expect(() => validateEnv({ ...BASE })).not.toThrow();
+    expect(() =>
+      validateEnv({ ...BASE, TIINGO_FX_ENABLED: 'false' }),
+    ).not.toThrow();
+    expect(() => validateEnv({ ...BASE, TIINGO_FX_ENABLED: 'true' })).toThrow(
+      'TIINGO_API_TOKEN',
+    );
+    // Independent of the US-equity switch.
+    expect(() =>
+      validateEnv({
+        ...BASE,
+        TIINGO_FX_ENABLED: 'true',
+        TIINGO_API_TOKEN: 'secret-token',
+        TIINGO_ENABLED: 'false',
+      }),
+    ).not.toThrow();
+  });
+
+  it('refuses a value that is not a boolean', () => {
+    expect(() => validateEnv({ ...BASE, TIINGO_FX_ENABLED: 'yes' })).toThrow(
+      'TIINGO_FX_ENABLED',
+    );
+  });
+});

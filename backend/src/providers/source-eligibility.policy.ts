@@ -10,11 +10,14 @@ import {
   type UsExtendedHoursWindow,
 } from '../orders/us-extended-hours.policy';
 import { readUsStockPriceProvider } from './us-stock-price-provider.config';
+import { tiingoFxEnabled } from './usd-krw-provider.config';
 
 export const PROVIDER_SOURCE_NAMES = {
   fxUsdKrw: 'exchange_rate_api',
   fxUsdKrwKoreaExim: 'korea_exim_exchange_rate',
   fxUsdKrwExchangeRateApi: 'exchange_rate_api',
+  /** Tiingo FX Interbank mid price (2026-12-26); effectiveAt = quoteTimestamp. */
+  fxUsdKrwTiingo: 'tiingo_fx_usdkrw',
   cryptoUsd: 'binance_public_rest_24hr_ticker',
   cryptoUsdRest: 'binance_public_rest_24hr_ticker',
   cryptoUsdWebSocket: 'binance_spot_ws_ticker',
@@ -62,10 +65,27 @@ export function usStockPriceSourceName(
     : PROVIDER_SOURCE_NAMES.usStock;
 }
 
-export const FX_USD_KRW_PROVIDER_SOURCE_PRIORITY = [
+/** Sources before Tiingo FX, in their original priority. */
+export const FX_USD_KRW_LEGACY_SOURCE_PRIORITY = [
   PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
   PROVIDER_SOURCE_NAMES.fxUsdKrwExchangeRateApi,
 ] as const;
+
+export const FX_USD_KRW_TIINGO_SOURCE_PRIORITY = [
+  PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+  ...FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
+] as const;
+
+/**
+ * USD/KRW sources for live selection, by priority. The list also selects the
+ * policy: with Tiingo in it `selectUsdKrwProviderSnapshot` applies the market
+ * hours / outage / backup rules (usd-krw-rate.policy.ts).
+ */
+export function usdKrwSourcePriority(): readonly ProviderSourceName[] {
+  return tiingoFxEnabled()
+    ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
+    : FX_USD_KRW_LEGACY_SOURCE_PRIORITY;
+}
 
 export const BINANCE_CRYPTO_USD_PROVIDER_SOURCE_PRIORITY = [
   PROVIDER_SOURCE_NAMES.cryptoUsdWebSocket,
@@ -224,7 +244,7 @@ export function resolveFxProviderEligibility(input: {
   | {
       eligible: true;
       sourceName: typeof PROVIDER_SOURCE_NAMES.fxUsdKrw;
-      sourceNames: typeof FX_USD_KRW_PROVIDER_SOURCE_PRIORITY;
+      sourceNames: readonly ProviderSourceName[];
       freshnessThresholdSeconds: number;
     }
   | { eligible: false; reason: string } {
@@ -242,7 +262,7 @@ export function resolveFxProviderEligibility(input: {
   return {
     eligible: true,
     sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrw,
-    sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+    sourceNames: usdKrwSourcePriority(),
     freshnessThresholdSeconds: resolveFxFreshnessThresholdSeconds(
       input.workflow,
     ),

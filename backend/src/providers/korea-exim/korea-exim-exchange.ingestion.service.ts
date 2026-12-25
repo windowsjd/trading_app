@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { RedisService } from '../../redis/redis.service';
 import { publishFxRateUpdate } from '../fx-rate-update-event';
 import {
@@ -9,6 +9,14 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProviderConfigService } from '../provider-config.service';
 import { ProviderConfigError, ProviderHttpError } from '../provider.types';
+import {
+  fxCollectionFailure,
+  usdKrwCollectionStatus,
+} from '../usd-krw-collection-status';
+import {
+  KOREA_EXIM_MAX_LOOKBACK_DAYS,
+  isKoreanBusinessDay,
+} from '../usd-krw-rate.policy';
 import { KoreaEximExchangeClient } from './korea-exim-exchange.client';
 import {
   KOREA_EXIM_EXCHANGE_SOURCE_NAME,
@@ -54,11 +62,51 @@ export type KoreaEximExchangeIngestionResult = {
   errorMessage?: string;
 };
 
+/** KST hour from which today's notice (published around 11:00) is requested. */
+const DAILY_NOTICE_FROM_HOUR = 11;
+/** Spacing of attempts while a notice is missing (failed or unpublished). */
+export const KOREA_EXIM_DAILY_RETRY_MS = 10 * 60_000;
+/** A date without a USD row was a holiday: look back a little, not forever. */
+const DAILY_NOTICE_MAX_REQUESTS = 3;
+
 const DEFAULT_MAX_AGE_SECONDS = 300;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
+const failureLogger = new Logger('KoreaEximExchange');
+const FAILURE_LOG_INTERVAL_MS = 10 * 60_000;
+let lastFailureLog = { line: '', at: 0 };
+
+/** Records what actually failed (status, or DNS/TLS/timeout… code) for the
+ * admin diagnostic, and logs it when it changes or every 10 minutes. */
+export function recordKoreaEximFailure(
+  error: ProviderConfigError | ProviderHttpError,
+): void {
+  const failure = fxCollectionFailure(error);
+  usdKrwCollectionStatus.failed('koreaExim', failure);
+  const line = [
+    failure.code,
+    failure.httpStatus,
+    failure.category,
+    failure.cause,
+  ]
+    .filter((part) => part !== null)
+    .join(', ');
+  const now = Date.now();
+  if (
+    line !== lastFailureLog.line ||
+    now - lastFailureLog.at >= FAILURE_LOG_INTERVAL_MS
+  ) {
+    lastFailureLog = { line, at: now };
+    failureLogger.warn(`Korea EXIM USD/KRW read failed (${line}).`);
+  }
+}
+
 @Injectable()
 export class KoreaEximExchangeIngestionService {
+  private dailyNotice: Promise<KoreaEximExchangeIngestionResult> | null = null;
+  private dailyRetryNotBeforeMs = 0;
+  private lastDailyResult: KoreaEximExchangeIngestionResult | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ProviderConfigService,
@@ -156,25 +204,143 @@ export class KoreaEximExchangeIngestionService {
         error instanceof ProviderConfigError ||
         error instanceof ProviderHttpError
       ) {
-        return {
-          success: false,
-          provider: KOREA_EXIM_EXCHANGE_SOURCE_NAME,
-          dryRun,
-          fromCurrency: CurrencyCode.USD,
-          toCurrency: CurrencyCode.KRW,
-          rate: null,
-          effectiveAt: null,
-          searchDate: null,
-          created: 0,
-          skipped: 0,
-          wouldCreate: 0,
-          errorCode: error.code,
-          errorMessage: error.message,
-        };
+        return this.failedResult(error, dryRun);
       }
 
       throw error;
     }
+  }
+
+  /**
+   * Tiingo mode: stores the notice of the latest Korean business day once.
+   * No request while that notice is already stored, before 11:00 KST for
+   * today's, or within 10 minutes of an attempt that did not get it.
+   */
+  ensureDailyNotice(
+    now = new Date(),
+  ): Promise<KoreaEximExchangeIngestionResult> {
+    this.dailyNotice ??= this.collectDailyNotice(now).finally(() => {
+      this.dailyNotice = null;
+    });
+    return this.dailyNotice;
+  }
+
+  private async collectDailyNotice(
+    now: Date,
+  ): Promise<KoreaEximExchangeIngestionResult> {
+    const latest = await this.prisma.fxRateSnapshot.findFirst({
+      where: {
+        baseCurrency: CurrencyCode.USD,
+        quoteCurrency: CurrencyCode.KRW,
+        sourceType: FxRateSourceType.provider_api,
+        sourceName: KOREA_EXIM_EXCHANGE_SOURCE_NAME,
+        rate: { gt: 0 },
+        effectiveAt: {
+          gte: new Date(
+            now.getTime() - (KOREA_EXIM_MAX_LOOKBACK_DAYS + 1) * 86_400_000,
+          ),
+          lte: now,
+        },
+      },
+      orderBy: { effectiveAt: 'desc' },
+      select: { effectiveAt: true },
+    });
+    const dates = missingNoticeDates(latest?.effectiveAt ?? null, now);
+    if (dates.length === 0) return this.noNewNotice();
+    if (now.getTime() < this.dailyRetryNotBeforeMs)
+      return this.lastDailyResult ?? this.noNewNotice();
+
+    this.dailyRetryNotBeforeMs = now.getTime() + KOREA_EXIM_DAILY_RETRY_MS;
+    this.lastDailyResult = await this.fetchDailyNotice(dates);
+    return this.lastDailyResult;
+  }
+
+  private async fetchDailyNotice(
+    dates: readonly string[],
+  ): Promise<KoreaEximExchangeIngestionResult> {
+    try {
+      for (const searchDate of dates) {
+        // The client checks the provider switches and the key first.
+        const fetched = await this.client.fetchDailyExchangeRates({
+          searchDate,
+        });
+        const parsed = parseKoreaEximUsdKrwRate(fetched.rows, searchDate);
+        if (!parsed) continue;
+        await this.prisma.fxRateSnapshot.create({
+          data: {
+            baseCurrency: CurrencyCode.USD,
+            quoteCurrency: CurrencyCode.KRW,
+            rate: parsed.rate,
+            sourceType: FxRateSourceType.provider_api,
+            sourceName: KOREA_EXIM_EXCHANGE_SOURCE_NAME,
+            sourceTimestamp: parsed.effectiveAt,
+            effectiveAt: parsed.effectiveAt,
+            capturedAt: fetched.receivedAt,
+            approvedByUserId: null,
+            note: buildProviderNote('daily_notice'),
+            rawPayloadJson: buildSafeRawPayloadMetadata(parsed),
+          },
+          select: { id: true },
+        });
+        usdKrwCollectionStatus.succeeded('koreaExim');
+        await publishFxRateUpdate(this.redis);
+        return this.ingestionResult({
+          parsed,
+          dryRun: false,
+          created: 1,
+          skipped: 0,
+          wouldCreate: 0,
+        });
+      }
+      // Answered, but today's notice is not published yet.
+      usdKrwCollectionStatus.succeeded('koreaExim');
+      return this.noNewNotice();
+    } catch (error) {
+      if (
+        error instanceof ProviderConfigError ||
+        error instanceof ProviderHttpError
+      )
+        return this.failedResult(error, false);
+      throw error;
+    }
+  }
+
+  private noNewNotice(): KoreaEximExchangeIngestionResult {
+    return {
+      success: true,
+      provider: KOREA_EXIM_EXCHANGE_SOURCE_NAME,
+      dryRun: false,
+      fromCurrency: CurrencyCode.USD,
+      toCurrency: CurrencyCode.KRW,
+      rate: null,
+      effectiveAt: null,
+      searchDate: null,
+      created: 0,
+      skipped: 1,
+      wouldCreate: 0,
+    };
+  }
+
+  private failedResult(
+    error: ProviderConfigError | ProviderHttpError,
+    dryRun: boolean,
+  ): KoreaEximExchangeIngestionResult {
+    recordKoreaEximFailure(error);
+    return {
+      success: false,
+      provider: KOREA_EXIM_EXCHANGE_SOURCE_NAME,
+      dryRun,
+      fromCurrency: CurrencyCode.USD,
+      toCurrency: CurrencyCode.KRW,
+      rate: null,
+      effectiveAt: null,
+      searchDate: null,
+      created: 0,
+      skipped: 0,
+      wouldCreate: 0,
+      errorCode: error.code,
+      errorMessage: error.message,
+    };
   }
 
   async ensureFreshUsdKrwSnapshot(
@@ -335,6 +501,27 @@ export class KoreaEximExchangeIngestionService {
       wouldCreate: input.wouldCreate,
     };
   }
+}
+
+/** Business days (KST, newest first) whose notice is newer than the stored
+ * one and may already be published. */
+function missingNoticeDates(storedAt: Date | null, now: Date): string[] {
+  const dates: string[] = [];
+  for (
+    let back = 0;
+    back <= KOREA_EXIM_MAX_LOOKBACK_DAYS &&
+    dates.length < DAILY_NOTICE_MAX_REQUESTS;
+    back += 1
+  ) {
+    const searchDate = formatKstSearchDate(now, back);
+    const midnight = kstSearchDateToUtcMidnight(searchDate);
+    if (storedAt && midnight <= storedAt) break;
+    if (now.getTime() < midnight.getTime() + DAILY_NOTICE_FROM_HOUR * 3_600_000)
+      continue;
+    const dashed = searchDate.replace(/^(\d{4})(\d{2})(\d{2})$/u, '$1-$2-$3');
+    if (isKoreanBusinessDay(dashed)) dates.push(searchDate);
+  }
+  return dates;
 }
 
 export function parseKoreaEximUsdKrwRate(

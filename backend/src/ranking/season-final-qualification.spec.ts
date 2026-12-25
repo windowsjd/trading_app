@@ -517,7 +517,8 @@ describe('readSeasonTradingActivity', () => {
     const asked = client.$queryRaw.mock.calls.map(
       (call) => (call[1] as string[]).length,
     );
-    expect(asked.join(',')).toBe('3,2,1');
+    // (Tiingo first: no row of it here, so the original order decides.)
+    expect(asked.join(',')).toBe('3,3,2,1');
   });
 
   it('uses the FX a Futures execution pinned and never looks its rate up again', async () => {

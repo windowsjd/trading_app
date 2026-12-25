@@ -131,7 +131,6 @@ import {
   readUsStockPriceProvider,
   resolveAssetProviderEligibility,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
 } from '../providers/source-eligibility.policy';
 import {
@@ -195,6 +194,10 @@ import {
   type OrderResponsePayload,
 } from './order-response.presenter';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import {
+  isStaleUsdKrwReason,
+  selectUsdKrwProviderSnapshot,
+} from '../providers/usd-krw-rate.policy';
 import { UsdKrwRefreshService } from '../providers/usd-krw-refresh.service';
 import {
   closedMarketPriceScope,
@@ -4294,8 +4297,10 @@ export class OrdersService {
     const candidates = await findUsdKrwProviderSnapshotCandidates(tx, {
       sourceNames: providerEligibility.sourceNames,
       take: 10,
+      at: executedAt,
     });
-    const selection = selectFreshProviderSnapshotBySourcePriority({
+    const selection = selectUsdKrwProviderSnapshot({
+      workflow: 'orders_execute',
       candidates,
       expectedSourceNames: providerEligibility.sourceNames,
       now: executedAt,
@@ -4320,7 +4325,7 @@ export class OrdersService {
           },
         }),
       });
-      if (selection.decision.rejectedProviderReason === 'captured_at_stale') {
+      if (isStaleUsdKrwReason(selection.decision.rejectedProviderReason)) {
         this.throwApiError(
           HttpStatus.SERVICE_UNAVAILABLE,
           'PROVIDER_RATE_STALE',
@@ -5510,10 +5515,12 @@ export class OrdersService {
       ? await findUsdKrwProviderSnapshotCandidates(tx, {
           sourceNames: providerEligibility.sourceNames,
           take: 10,
+          at: valuationAt,
         })
       : [];
     const providerSelection = providerEligibility.eligible
-      ? selectFreshProviderSnapshotBySourcePriority({
+      ? selectUsdKrwProviderSnapshot({
+          workflow: 'live_portfolio_valuation',
           candidates: providerCandidates,
           expectedSourceNames: providerEligibility.sourceNames,
           now: valuationAt,
@@ -5606,8 +5613,7 @@ export class OrdersService {
         evidence: failureEvidence(),
       });
       if (
-        providerSelection.decision.rejectedProviderReason ===
-        'captured_at_stale'
+        isStaleUsdKrwReason(providerSelection.decision.rejectedProviderReason)
       ) {
         this.throwApiError(
           HttpStatus.SERVICE_UNAVAILABLE,
@@ -7551,10 +7557,12 @@ export class OrdersService {
         ? await findUsdKrwProviderSnapshotCandidates(this.prisma, {
             sourceNames: providerEligibility.sourceNames,
             take: 10,
+            at: evaluationAt,
           })
         : [];
       const selection = providerEligibility.eligible
-        ? selectFreshProviderSnapshotBySourcePriority({
+        ? selectUsdKrwProviderSnapshot({
+            workflow: sourceWorkflow,
             candidates,
             expectedSourceNames: providerEligibility.sourceNames,
             now: evaluationAt,

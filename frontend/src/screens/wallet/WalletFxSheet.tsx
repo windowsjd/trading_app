@@ -1356,6 +1356,11 @@ export default function WalletFxPanel({
                   },
                 ]}
               />
+              {availableRate?.market?.state === 'closed' && availableRate.market.usingClosingRate ? (
+                <Text style={styles.helper} testID="fx-closed-market-rate">
+                  외환시장 휴장 중이라 마지막 환율을 적용합니다.
+                </Text>
+              ) : null}
               {preview && availableRate ? (
                 <Text style={styles.helper}>
                   {amounts.basis === 'target' ? TARGET_BASIS_HELPER : SOURCE_BASIS_HELPER}

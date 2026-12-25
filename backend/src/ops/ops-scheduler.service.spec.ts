@@ -546,6 +546,27 @@ describe('OpsSchedulerService', () => {
     expect(runner.runProviderFxIngestJob).toHaveBeenCalledTimes(1);
   });
 
+  it('with Tiingo FX, retries a failed backup notice after 10 minutes, not every tick', async () => {
+    process.env.SCHEDULER_ENABLED = 'true';
+    process.env.SCHEDULER_PROVIDER_FX_ENABLED = 'true';
+    process.env.TIINGO_FX_ENABLED = 'true';
+    try {
+      const { runner, runService, service } = createService();
+      runService.findLatestRunForJob.mockResolvedValue({
+        jobName: OpsJobName.provider_fx_ingest,
+        status: OpsJobRunStatus.failed,
+        startedAt: new Date('2026-06-08T00:29:00.000Z'),
+        finishedAt: new Date('2026-06-08T00:29:05.000Z'),
+      });
+      await service.runEnabledJobs(new Date('2026-06-08T00:39:04.000Z'));
+      expect(runner.runProviderFxIngestJob).not.toHaveBeenCalled();
+      await service.runEnabledJobs(new Date('2026-06-08T00:39:05.000Z'));
+      expect(runner.runProviderFxIngestJob).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.TIINGO_FX_ENABLED;
+    }
+  });
+
   it('continues running other provider jobs when one provider runner throws', async () => {
     process.env.SCHEDULER_ENABLED = 'true';
     process.env.SCHEDULER_PROVIDER_FX_ENABLED = 'true';

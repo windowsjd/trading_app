@@ -223,6 +223,10 @@ jobs:
       # TC-D05: one committed account state per valuation while real Spot,
       # FX, transfer and Futures commands commit between its SELECTs.
       VALUATION_CONSISTENCY_DB_INTEGRATION: "1"
+      # USD/KRW policy with a movable clock, in its own database: exchanges
+      # and crypto orders while the FX market is open, closed, in an outage
+      # and reopening; ingestion; past-instant lookups.
+      USD_KRW_RATE_DB_INTEGRATION: "1"
       MVP_FLOW_DB_SMOKE: "1"
     defaults:
       run:
@@ -297,6 +301,7 @@ jobs:
           src/orders/sell-order-realized-pnl.integration.spec.ts
           src/fx/fx.execute.integration.spec.ts
           src/portfolio/valuation-snapshot-consistency.integration.spec.ts
+          src/providers/usd-krw-rate.integration.spec.ts
           src/mvp-flow.integration.spec.ts
       # Own fresh database: runs even when an earlier suite failed, so one red
       # suite cannot hide this result. The job still fails on any failed step.

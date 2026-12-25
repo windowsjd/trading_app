@@ -214,3 +214,142 @@ describe('UsdKrwRefreshService', () => {
     });
   });
 });
+
+describe('UsdKrwRefreshService with Tiingo', () => {
+  const env = process.env;
+  // Tuesday 10:00 New York: the FX market is open.
+  const open = new Date('2026-12-22T15:00:00Z');
+  const tiingoName = 'tiingo_fx_usdkrw';
+  beforeEach(() => {
+    process.env = { ...env, TIINGO_FX_ENABLED: 'true' };
+    jest.useFakeTimers().setSystemTime(open);
+  });
+  afterEach(() => {
+    process.env = env;
+    jest.useRealTimers();
+  });
+  function tiingoFixture(tiingoAge: number | null, rate = '1400') {
+    const rows: Array<ReturnType<typeof row>> = [];
+    const add = (sourceName: string, effectiveAt: Date, value = rate) =>
+      rows.unshift({
+        ...row(0, sourceName),
+        rate: new Prisma.Decimal(value),
+        effectiveAt,
+        capturedAt: effectiveAt,
+      });
+    if (tiingoAge !== null)
+      add(tiingoName, new Date(open.getTime() - tiingoAge * 1000));
+    const prisma = {
+      fxRateSnapshot: {
+        findMany: jest.fn(
+          ({ where }: { where: { sourceName: string | { in: string[] } } }) =>
+            rows.filter((r) =>
+              typeof where.sourceName === 'string'
+                ? r.sourceName === where.sourceName
+                : where.sourceName.in.includes(r.sourceName),
+            ),
+        ),
+      },
+    };
+    const tiingo = {
+      refresh: jest.fn<Promise<string>, []>().mockResolvedValue('failed'),
+    };
+    const primary = {
+      ensureFreshUsdKrwSnapshot: jest.fn(),
+      ensureDailyNotice: jest.fn().mockResolvedValue({ success: false }),
+    };
+    const secondary = {
+      ingestUsdKrw: jest.fn().mockResolvedValue({ success: false }),
+    };
+    const service = new UsdKrwRefreshService(
+      prisma as never,
+      primary as never,
+      secondary as never,
+      tiingo as never,
+    );
+    return { service, add, tiingo, primary, secondary };
+  }
+
+  it('makes no external call while the stored quote is usable', async () => {
+    const f = tiingoFixture(20);
+    expect(await f.service.prepare('orders_execute')).toEqual({
+      attempted: false,
+      result: 'already_fresh',
+      source: tiingoName,
+    });
+    expect(f.tiingo.refresh).not.toHaveBeenCalled();
+  });
+
+  it('recovers with one Tiingo read and leaves the backups alone', async () => {
+    const f = tiingoFixture(70);
+    f.tiingo.refresh.mockImplementation(() => {
+      f.add(tiingoName, new Date());
+      return Promise.resolve('stored');
+    });
+    expect(await f.service.prepare('orders_execute')).toMatchObject({
+      result: 'refreshed',
+      source: tiingoName,
+    });
+    expect(f.primary.ensureDailyNotice).not.toHaveBeenCalled();
+    expect(f.secondary.ingestUsdKrw).not.toHaveBeenCalled();
+  });
+
+  it('a short interruption stays unavailable instead of switching source', async () => {
+    const f = tiingoFixture(400);
+    expect(await f.service.prepare('orders_execute')).toMatchObject({
+      result: 'unavailable',
+    });
+    expect(f.primary.ensureDailyNotice).not.toHaveBeenCalled();
+    expect(f.secondary.ingestUsdKrw).not.toHaveBeenCalled();
+  });
+
+  it('in an outage fetches the missing notice, never by the per-minute path', async () => {
+    const f = tiingoFixture(3600);
+    f.primary.ensureDailyNotice.mockImplementation(() => {
+      f.add(exim, new Date('2026-12-21T15:00:00Z'));
+      return Promise.resolve({ success: true });
+    });
+    expect(await f.service.prepare('fx_execute')).toMatchObject({
+      result: 'refreshed',
+      source: exim,
+    });
+    expect(f.primary.ensureFreshUsdKrwSnapshot).not.toHaveBeenCalled();
+    expect(f.secondary.ingestUsdKrw).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the notice is too far away, asking the last source at most once a minute', async () => {
+    const f = tiingoFixture(3600);
+    f.add(exim, new Date('2026-12-21T15:00:00Z'), '1500');
+    for (let i = 0; i < 5; i += 1)
+      expect(await f.service.prepare('fx_execute')).toMatchObject({
+        result: 'unavailable',
+      });
+    expect(f.secondary.ingestUsdKrw).toHaveBeenCalledTimes(1);
+    jest.setSystemTime(open.getTime() + 60_000);
+    await f.service.prepare('fx_execute');
+    expect(f.secondary.ingestUsdKrw).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one preparation among a burst of the same workflow', async () => {
+    const f = tiingoFixture(70);
+    await Promise.all(
+      Array.from({ length: 30 }, () => f.service.prepare('orders_execute')),
+    );
+    expect(f.tiingo.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('trades on the closing rate at the weekend without any external call', async () => {
+    jest.setSystemTime(new Date('2026-12-26T16:00:00Z'));
+    const f = tiingoFixture(null);
+    f.add(tiingoName, new Date('2026-12-24T21:00:00Z'));
+    for (const workflow of [
+      'orders_quote',
+      'orders_execute',
+      'fx_execute',
+    ] as const)
+      expect(await f.service.prepare(workflow)).toMatchObject({
+        result: 'already_fresh',
+      });
+    expect(f.tiingo.refresh).not.toHaveBeenCalled();
+  });
+});

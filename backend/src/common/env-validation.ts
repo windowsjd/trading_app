@@ -35,6 +35,7 @@ import { pushNotificationsConfig } from '../notifications/push-notifications.con
 import { dataRetentionConfig } from '../auth/data-retention.config';
 import { readUsStockPriceProvider } from '../providers/us-stock-price-provider.config';
 import { readTiingoConfig } from '../providers/tiingo/tiingo.config';
+import { tiingoFxEnabled } from '../providers/usd-krw-provider.config';
 import { readGuestMarketDataScopes } from '../assets/guest-market-data.config';
 
 /**
@@ -99,6 +100,13 @@ export function validateEnv(
       throw new Error(
         'US_STOCK_PRICE_PROVIDER=tiingo requires TIINGO_ENABLED=true and TIINGO_TRIAL_MODE=false with a valid Tiingo configuration',
       );
+  });
+  // TIINGO_FX_ENABLED (2026-12-26): Tiingo as the primary USD/KRW source.
+  // Independent of TIINGO_ENABLED (US equities); it shares only the token.
+  collect(errors, () => {
+    if (tiingoFxEnabled(env) && !env.TIINGO_API_TOKEN?.trim())
+      // @diagnosticSurface internal: Startup rejects a USD/KRW source that has no credential.
+      throw new Error('TIINGO_FX_ENABLED=true requires TIINGO_API_TOKEN');
   });
   // US_STOCK_EXTENDED_HOURS_* (2026-11-10): strict switches; prices need
   // the Tiingo provider, extended limit fills need extended prices.

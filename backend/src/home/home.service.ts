@@ -48,7 +48,6 @@ import {
   isPositiveDecimal,
   resolveAssetProviderEligibility,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
 } from '../providers/source-eligibility.policy';
 import { presentSourceDecision } from '../providers/source-metadata.presenter';
@@ -57,6 +56,7 @@ import {
   type SeasonLifecycleMode,
 } from '../seasons/season-lifecycle.policy';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import { selectUsdKrwProviderSnapshot } from '../providers/usd-krw-rate.policy';
 
 type HomeSectionState = 'available' | 'blocked' | 'unavailable' | 'error';
 type HomeMode =
@@ -1347,10 +1347,12 @@ export class HomeService {
       ? await findUsdKrwProviderSnapshotCandidates(this.prisma, {
           sourceNames: providerEligibility.sourceNames,
           take: 10,
+          at: valuationAt,
         })
       : [];
     const providerSelection = providerEligibility.eligible
-      ? selectFreshProviderSnapshotBySourcePriority({
+      ? selectUsdKrwProviderSnapshot({
+          workflow: 'home_live_valuation',
           candidates: providerCandidates,
           expectedSourceNames: providerEligibility.sourceNames,
           now: valuationAt,

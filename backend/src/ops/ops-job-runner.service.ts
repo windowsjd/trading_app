@@ -27,6 +27,7 @@ import { projectOpsFailure } from './ops-failure';
 import { ExchangeRateIngestionService } from '../providers/exchange-rate/exchange-rate.ingestion.service';
 import { KisRestCurrentPriceIngestionService } from '../providers/kis/kis-rest-current-price.ingestion.service';
 import { KisWebSocketClient } from '../providers/kis/kis-websocket.client';
+import { tiingoFxEnabled } from '../providers/usd-krw-provider.config';
 import { KoreaEximExchangeIngestionService } from '../providers/korea-exim/korea-exim-exchange.ingestion.service';
 import {
   ProviderTargetResolverService,
@@ -351,13 +352,34 @@ export class OpsJobRunnerService {
       input,
       'provider_fx_ingest:usd_krw',
       async (context) => {
-        const koreaExim =
-          await this.koreaEximExchangeIngestionService.ingestUsdKrw({
-            dryRun: false,
-            requestedBy: input.requestedBy ?? undefined,
-          });
+        // With Tiingo FX (its own collector) this job only keeps the daily
+        // backup notice stored: usually no request at all.
+        const tiingoFx = tiingoFxEnabled();
+        const koreaExim = tiingoFx
+          ? await this.koreaEximExchangeIngestionService.ensureDailyNotice()
+          : await this.koreaEximExchangeIngestionService.ingestUsdKrw({
+              dryRun: false,
+              requestedBy: input.requestedBy ?? undefined,
+            });
         if (!context.isLockOwned()) {
           throw new Error('Ops job lock ownership was lost.');
+        }
+        if (tiingoFx) {
+          const { created, skipped, wouldCreate } = koreaExim;
+          const result = {
+            state: koreaExim.success ? 'completed' : 'failed',
+            providers: [koreaExim],
+            created,
+            skipped,
+            wouldCreate,
+          };
+          if (!koreaExim.success)
+            this.throwProviderJobFailed(
+              'PROVIDER_FX_INGEST_FAILED',
+              'Provider FX ingestion failed.',
+              result,
+            );
+          return result;
         }
         const exchangeRate =
           await this.exchangeRateIngestionService.ingestUsdKrw({

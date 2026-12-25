@@ -1,4 +1,8 @@
+import type { Prisma } from '../generated/prisma/client';
 import { resolveStockMarketSessionState } from '../orders/market-calendar.policy';
+import { resolveFxMarketState } from './fx-market-calendar';
+import { explainUsdKrwSelection } from './usd-krw-rate.policy';
+import { usdKrwCollectionStatus } from './usd-krw-collection-status';
 import {
   CLOSED_MARKET_CARRY_FORWARD_WORKFLOWS,
   PROVIDER_SOURCE_NAMES,
@@ -95,6 +99,24 @@ export function buildSelectionFailureEvidence<
       };
 }) {
   const { eligibility } = input;
+  // USD/KRW with Tiingo on: the closing-rate/outage/backup rules decide, and
+  // each source is explained by that same evaluation (never in isolation).
+  const usdKrwReasons =
+    !input.asset &&
+    !input.atOrBefore &&
+    eligibility.eligible &&
+    eligibility.sourceNames.includes(PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo)
+      ? explainUsdKrwSelection<T & { rate: Prisma.Decimal }>({
+          workflow: input.workflow,
+          candidates: input.candidates as readonly (T & {
+            rate: Prisma.Decimal;
+          })[],
+          expectedSourceNames: eligibility.sourceNames,
+          now: input.evaluationAt,
+          freshnessThresholdSeconds: eligibility.freshnessThresholdSeconds,
+          isPositiveValue: input.isPositiveValue,
+        })
+      : null;
   const sourceNames = eligibility.eligible ? eligibility.sourceNames : [];
   const marketState =
     input.asset && input.asset.assetType !== 'crypto' && !input.atOrBefore
@@ -143,8 +165,26 @@ export function buildSelectionFailureEvidence<
         candidateFound: false,
         observedCandidateCount: 0,
         result: 'missing',
-        reason: 'provider_missing',
+        reason: usdKrwReasons?.get(sourceName ?? '') ?? 'provider_missing',
       };
+    if (usdKrwReasons) {
+      const reason = usdKrwReasons.get(sourceName ?? '') ?? null;
+      const ageSeconds = (at: Date) =>
+        Math.floor((input.evaluationAt.getTime() - at.getTime()) / 1000);
+      return {
+        sourceName: diagnosticSourceName(sourceName),
+        candidateFound: true,
+        observedCandidateCount: candidates.length,
+        result: reason ? 'not_selected' : 'selected',
+        reason,
+        snapshotId: candidate.id,
+        effectiveAt: candidate.effectiveAt,
+        capturedAt: candidate.capturedAt,
+        ageSeconds: ageSeconds(candidate.capturedAt),
+        sourceAgeSeconds: ageSeconds(candidate.effectiveAt),
+        positiveValue: input.isPositiveValue(candidate),
+      };
+    }
     const selection = select(candidates);
     const first = select([candidate]);
     return {
@@ -192,7 +232,9 @@ export function buildSelectionFailureEvidence<
               CLOSED_MARKET_CARRY_FORWARD_WORKFLOWS.has(input.workflow)
               ? 'last_completed_session'
               : null
-            : 'capturedAt',
+            : usdKrwReasons
+              ? 'effectiveAt_and_capturedAt'
+              : 'capturedAt',
     expectedSourceNames: sourceNames.map(diagnosticSourceName),
     eligibilityReason: eligibility.eligible ? null : eligibility.reason,
     observationScope: 'already_read_candidates',
@@ -208,6 +250,12 @@ export function buildSelectionFailureEvidence<
       : null,
     providerCandidates,
     marketSession: marketState,
+    ...(usdKrwReasons
+      ? {
+          fxMarket: resolveFxMarketState(input.evaluationAt),
+          fxCollection: usdKrwCollectionStatus.read(),
+        }
+      : {}),
     manualFallback: input.manualFallback,
     finalSelectionResult: 'NO_ELIGIBLE_SNAPSHOT',
   };

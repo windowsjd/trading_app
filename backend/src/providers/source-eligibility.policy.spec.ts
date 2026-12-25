@@ -36,7 +36,7 @@ import {
 } from '../generated/prisma/client';
 import {
   adminManualAssetPriceScope,
-  FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+  FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
   BINANCE_CRYPTO_USD_PROVIDER_SOURCE_PRIORITY,
   readUsStockPriceProvider,
   getProviderFreshnessThresholdsSeconds,
@@ -523,7 +523,7 @@ describe('provider source eligibility policy', () => {
     ).toMatchObject({
       eligible: true,
       sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrw,
-      sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
     });
 
     expect(
@@ -535,7 +535,7 @@ describe('provider source eligibility policy', () => {
     ).toMatchObject({
       eligible: true,
       sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrw,
-      sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
     });
 
     expect(
@@ -547,7 +547,7 @@ describe('provider source eligibility policy', () => {
     ).toMatchObject({
       eligible: true,
       sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrw,
-      sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       freshnessThresholdSeconds: 300,
     });
 
@@ -560,7 +560,7 @@ describe('provider source eligibility policy', () => {
     ).toMatchObject({
       eligible: true,
       sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrw,
-      sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       freshnessThresholdSeconds: 60,
     });
   });
@@ -700,7 +700,7 @@ describe('provider source eligibility policy', () => {
           rate: new Prisma.Decimal('1400.00000000'),
         },
       ],
-      expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       now,
       freshnessThresholdSeconds: 60,
       isPositiveValue: (candidate) => candidate.rate.gt(0),
@@ -736,7 +736,7 @@ describe('provider source eligibility policy', () => {
           rate: new Prisma.Decimal('1401.00000000'),
         },
       ],
-      expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       now,
       freshnessThresholdSeconds: 60,
       isPositiveValue: (candidate) => candidate.rate.gt(0),
@@ -891,7 +891,7 @@ describe('provider source eligibility policy', () => {
           rate: new Prisma.Decimal('1400.00000000'),
         },
       ],
-      expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       valuationAt: now,
       isPositiveValue: (candidate) => candidate.rate.gt(0),
     });
@@ -926,7 +926,7 @@ describe('provider source eligibility policy', () => {
           rate: new Prisma.Decimal('1401.00000000'),
         },
       ],
-      expectedSourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+      expectedSourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
       valuationAt: now,
       isPositiveValue: (candidate) => candidate.rate.gt(0),
     });

@@ -119,8 +119,8 @@ describe('pinFuturesExecutionFxEvidence', () => {
     });
 
     expect(pinned).toBe('fx-era');
-    // Korea EXIM first, then exchange_rate_api; the exact execution instant.
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
+    // Tiingo, Korea EXIM, then exchange_rate_api; the exact execution instant.
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
     expect(tx.$queryRaw.mock.calls[0][1]).toEqual([executedAt.toISOString()]);
   });
 
@@ -138,6 +138,6 @@ describe('pinFuturesExecutionFxEvidence', () => {
     expect(failure.status).toBe(409);
     expect(failure.code).toBe('FUTURES_FX_EVIDENCE_UNAVAILABLE');
     // Provider sources, then the approved manual fallback, all consulted.
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(4);
   });
 });

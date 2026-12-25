@@ -1,5 +1,7 @@
 import { Injectable, Optional, OnModuleDestroy } from '@nestjs/common';
 import { ProviderHttpError, type ProviderId } from './provider.types';
+import { classifyTransportFailure } from './provider-transport-failure';
+import { parseRetryAfterMs } from './tiingo/tiingo-rest.client';
 import { RedisService } from '../redis/redis.service';
 import {
   BinanceRestCoordinator,
@@ -118,6 +120,13 @@ export class ProviderHttpClient implements OnModuleDestroy {
             ? { status, retryAfterMs, usedWeight1m }
             : undefined,
           response.status,
+          undefined,
+          coordinator
+            ? undefined
+            : (parseRetryAfterMs(
+                response.headers?.get('retry-after') ?? null,
+                receivedAt.getTime(),
+              ) ?? undefined),
         );
       }
 
@@ -148,10 +157,16 @@ export class ProviderHttpClient implements OnModuleDestroy {
         error instanceof Error && error.name === 'AbortError'
           ? 'PROVIDER_TIMEOUT'
           : 'PROVIDER_REQUEST_FAILED';
+      // @diagnosticSurface internal: Provider failure with safe codes, handled by the ingestion callers.
       throw new ProviderHttpError(
         options.provider,
         code,
         `${options.provider} request failed (${code}).`,
+        undefined,
+        undefined,
+        code === 'PROVIDER_TIMEOUT'
+          ? undefined
+          : classifyTransportFailure(error),
       );
     } finally {
       clearTimeout(timeout);

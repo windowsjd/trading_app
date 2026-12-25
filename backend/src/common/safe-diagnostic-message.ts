@@ -513,7 +513,8 @@ export function safeDiagnosticMessage(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   if (SAFE_MESSAGES.has(value)) return value;
   // Exact safe factory templates, not arbitrary ProviderHttpError.message.
-  const provider = '(?:binance|kis|exchange_rate_api|korea_exim_exchange_rate)';
+  const provider =
+    '(?:binance|kis|exchange_rate_api|korea_exim_exchange_rate|tiingo_fx_usdkrw)';
   return new RegExp(
     `^${provider} (?:HTTP [1-5][0-9]{2} \\(PROVIDER_HTTP_ERROR\\)|returned invalid JSON \\(PROVIDER_JSON_PARSE_ERROR\\)|request failed \\(PROVIDER_(?:TIMEOUT|REQUEST_FAILED)\\))\\.$`,
     'u',

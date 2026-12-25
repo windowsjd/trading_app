@@ -13,7 +13,7 @@ jest.mock('../generated/prisma/client', () => {
 
 import { FxRateSourceType, Prisma } from '../generated/prisma/client';
 import { findUsdKrwProviderSnapshotCandidates } from './fx-rate-snapshot-query';
-import { FX_USD_KRW_PROVIDER_SOURCE_PRIORITY } from './source-eligibility.policy';
+import { FX_USD_KRW_LEGACY_SOURCE_PRIORITY } from './source-eligibility.policy';
 
 describe('findUsdKrwProviderSnapshotCandidates', () => {
   const observedAt = new Date('2026-09-10T00:00:00.000Z');
@@ -43,7 +43,7 @@ describe('findUsdKrwProviderSnapshotCandidates', () => {
     const candidates = await findUsdKrwProviderSnapshotCandidates(
       { fxRateSnapshot: { findMany } } as never,
       {
-        sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+        sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
         take: 10,
       },
     );
@@ -60,15 +60,17 @@ describe('findUsdKrwProviderSnapshotCandidates', () => {
   });
 
   it('keeps the common path to one query when both provider sources are present', async () => {
-    const findMany = jest.fn().mockResolvedValueOnce([
-      snapshot('exim-1', 'korea_exim_exchange_rate'),
-      snapshot('fallback-1', 'exchange_rate_api'),
-    ]);
+    const findMany = jest
+      .fn()
+      .mockResolvedValueOnce([
+        snapshot('exim-1', 'korea_exim_exchange_rate'),
+        snapshot('fallback-1', 'exchange_rate_api'),
+      ]);
 
     await findUsdKrwProviderSnapshotCandidates(
       { fxRateSnapshot: { findMany } } as never,
       {
-        sourceNames: FX_USD_KRW_PROVIDER_SOURCE_PRIORITY,
+        sourceNames: FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
         take: 10,
       },
     );

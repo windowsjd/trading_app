@@ -34,13 +34,19 @@ import {
   isPositiveDecimal,
   isProviderWorkflowAllowed,
   resolveAssetProviderEligibility,
+  FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
+  FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
   selectProviderSnapshotAtOrBeforeBySourcePriority,
   type ProviderWorkflow,
 } from '../providers/source-eligibility.policy';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import {
+  hasTiingoFxRow,
+  selectUsdKrwAtOrBefore,
+  selectUsdKrwProviderSnapshot,
+} from '../providers/usd-krw-rate.policy';
 import { readFuturesMark } from '../futures/futures-mark';
 import type { PortfolioFuturesPositionInput } from './portfolio-valuation.policy';
 
@@ -772,24 +778,36 @@ export class PortfolioValuationService {
     });
     const providerCandidates = providerEligibility.eligible
       ? await findUsdKrwProviderSnapshotCandidates(client, {
-          sourceNames: providerEligibility.sourceNames,
+          // Settlement is decided by the rows held at that instant, whatever
+          // the current provider switch (selectUsdKrwAtOrBefore).
+          sourceNames: useSettlementPricePolicy
+            ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
+            : providerEligibility.sourceNames,
           take: 10,
+          at: valuationAt,
           effectiveAtLte:
             useSettlementPricePolicy || pastInstant ? valuationAt : undefined,
+          capturedAtLte: useSettlementPricePolicy ? valuationAt : undefined,
           positiveRateOnly: useSettlementPricePolicy,
         })
       : [];
     const providerSelection = providerEligibility.eligible
       ? useSettlementPricePolicy
-        ? selectProviderSnapshotAtOrBeforeBySourcePriority({
+        ? selectUsdKrwAtOrBefore({
             candidates: providerCandidates,
-            expectedSourceNames: providerEligibility.sourceNames,
             valuationAt,
             isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
           })
-        : selectFreshProviderSnapshotBySourcePriority({
+        : selectUsdKrwProviderSnapshot({
+            workflow: sourceEligibilityWorkflow,
             candidates: providerCandidates,
-            expectedSourceNames: providerEligibility.sourceNames,
+            // A past instant before the first Tiingo row keeps the policy of
+            // that time (capturedAt), so older history is not re-read by the
+            // daily-notice rules.
+            expectedSourceNames:
+              pastInstant && !hasTiingoFxRow(providerCandidates)
+                ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
+                : providerEligibility.sourceNames,
             now: valuationAt,
             freshnessThresholdSeconds:
               providerEligibility.freshnessThresholdSeconds,

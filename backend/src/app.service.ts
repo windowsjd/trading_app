@@ -28,6 +28,9 @@ import {
   isKoscomPollingOwnedByLiveSupervisor,
   readKoscomConfig,
 } from './providers/koscom/koscom.config';
+import { resolveFxMarketState } from './providers/fx-market-calendar';
+import { usdKrwCollectionStatus } from './providers/usd-krw-collection-status';
+import { tiingoFxEnabled } from './providers/usd-krw-provider.config';
 import { TiingoDiagnosticsService } from './providers/tiingo/tiingo-diagnostics.service';
 import { FuturesMarkIngestion } from './futures/futures-mark-ingestion.service';
 import { FuturesMarkRetentionService } from './futures/futures-mark-retention.service';
@@ -346,6 +349,13 @@ export class AppService {
         // Tiingo US-equity trial (informational; never changes status).
         // Codes, counters and timestamps only — no prices or credentials.
         tiingo: this.tiingoDiagnostics?.getStatus(now) ?? null,
+        // USD/KRW collection (informational): codes and timestamps, no rate.
+        usdKrw: tiingoFxEnabled()
+          ? {
+              market: resolveFxMarketState(now),
+              ...usdKrwCollectionStatus.read(),
+            }
+          : null,
         liveCandle: {
           enabled: liveEnabled,
           pubSub,

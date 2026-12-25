@@ -1045,6 +1045,54 @@ describe('OpsJobRunnerService', () => {
     });
   });
 
+  it.each([true, false])(
+    'with Tiingo FX, only keeps the daily backup notice stored (success=%s)',
+    async (success) => {
+      process.env.TIINGO_FX_ENABLED = 'true';
+      try {
+        const f = createService();
+        const ensureDailyNotice = jest.fn().mockResolvedValue({
+          success,
+          provider: 'korea_exim_exchange_rate',
+          created: 0,
+          skipped: 1,
+          wouldCreate: 0,
+        });
+        Object.assign(f.koreaEximExchangeIngestionService, {
+          ensureDailyNotice,
+        });
+        f.lockService.acquireLock.mockResolvedValue({
+          acquired: true,
+          lockKey: 'provider_fx_ingest:usd_krw',
+          ownerId: 'owner-fx',
+        });
+        f.runService.createRunning.mockResolvedValue({
+          id: 'run-fx',
+          startedAt,
+        });
+        f.runService.recordSucceeded.mockResolvedValue({
+          serialized: serializedRun(),
+        });
+        f.runService.recordFailed.mockResolvedValue({
+          serialized: serializedRun({ status: OpsJobRunStatus.failed }),
+        });
+        const response = await f.service.runProviderFxIngestJob({
+          trigger: OpsJobTrigger.scheduler,
+        });
+        expect(response.success).toBe(success);
+        expect(ensureDailyNotice).toHaveBeenCalledTimes(1);
+        expect(
+          f.koreaEximExchangeIngestionService.ingestUsdKrw,
+        ).not.toHaveBeenCalled();
+        expect(
+          f.exchangeRateIngestionService.ingestUsdKrw,
+        ).not.toHaveBeenCalled();
+      } finally {
+        delete process.env.TIINGO_FX_ENABLED;
+      }
+    },
+  );
+
   it.each([
     [true, false],
     [false, true],

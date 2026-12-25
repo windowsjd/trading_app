@@ -48,7 +48,6 @@ import {
   resolveAssetProviderEligibility,
   selectMarketAwareAssetPriceSnapshotBySourcePriority,
   resolveFxProviderEligibility,
-  selectFreshProviderSnapshotBySourcePriority,
   selectUsExtendedHoursExecutionSnapshot,
 } from '../providers/source-eligibility.policy';
 import { usExtendedHoursLimitMatchingEnabled } from './us-extended-hours.config';
@@ -72,6 +71,7 @@ import {
 import { requireOrderCashWalletScope } from './order-cash-wallet-policy';
 import { OrdersService } from './orders.service';
 import { findUsdKrwProviderSnapshotCandidates } from '../providers/fx-rate-snapshot-query';
+import { selectUsdKrwProviderSnapshot } from '../providers/usd-krw-rate.policy';
 
 import { resolveRegularSessionForEvent } from './market-calendar.policy';
 import {
@@ -1190,9 +1190,11 @@ export class LimitOrderExecutionService {
     const candidates = await findUsdKrwProviderSnapshotCandidates(tx, {
       sourceNames: eligibility.sourceNames,
       take: 10,
+      at: now,
     });
 
-    const selection = selectFreshProviderSnapshotBySourcePriority({
+    const selection = selectUsdKrwProviderSnapshot({
+      workflow: 'orders_execute',
       candidates,
       expectedSourceNames: eligibility.sourceNames,
       now,

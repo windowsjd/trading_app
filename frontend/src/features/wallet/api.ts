@@ -81,6 +81,13 @@ export interface FxRateDto {
   validUntil?: IsoDateTimeString;
   providerPriority?: number;
   fallbackUsed?: boolean;
+  /** FX market schedule (2026-12-26); absent on older servers. */
+  market?: {
+    state: 'open' | 'closed';
+    /** Normal service on the last rate of a closed market, not a failure. */
+    usingClosingRate: boolean;
+    reopensAt: IsoDateTimeString | null;
+  };
 }
 
 export interface FxQuoteRequestDto {
