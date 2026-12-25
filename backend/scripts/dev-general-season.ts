@@ -21,7 +21,7 @@ import {
  *   --minutes  시즌 길이(분)   --seasons  연속 시즌 수   --lead  첫 시작까지 남은 분
  */
 
-const DEV_PREFIX = 'dev_gs_';
+export const DEV_PREFIX = 'dev_gs_';
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 /** Never anywhere but a developer's own machine. */

@@ -52,6 +52,7 @@
     "season:launch": "tsx scripts/launch-season.ts",
     "ops:general-season": "tsx scripts/general-season.ts",
     "dev:general-season": "tsx scripts/dev-general-season.ts",
+    "local:season": "tsx scripts/local-season-test.ts",
     "integration:launch-season": "tsx scripts/launch-season-integration.ts",
     "integration:season-schedule": "tsx scripts/season-schedule-integration.ts",
     "integration:general-season": "tsx scripts/general-season-integration.ts",
