@@ -290,5 +290,21 @@ describe('TiingoFxCollectorService', () => {
       activeSource: null,
       lastSwitch: { reason: 'fx_reopen_quote_missing' },
     });
+
+    // Pre-close outage (Fri 21:50Z before 22:00Z close) at the weekend must NOT report market_closed/active Tiingo.
+    usdKrwCollectionStatus.reset();
+    const preClose = setup(new FakeLocks(), [
+      {
+        sourceName: 'tiingo_fx_usdkrw',
+        effectiveAt: new Date('2026-12-18T21:50:00Z'),
+      },
+    ]);
+    jest.setSystemTime(new Date('2026-12-19T12:00:00Z'));
+    await preClose.collector.cycle();
+    expect(usdKrwCollectionStatus.read()).toMatchObject({
+      state: 'unavailable',
+      activeSource: null,
+      lastSwitch: { to: null, reason: 'fx_pre_close_outage' },
+    });
   });
 });

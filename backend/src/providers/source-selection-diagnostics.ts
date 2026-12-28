@@ -6,6 +6,7 @@ import {
   explainUsdKrwSelection,
 } from './usd-krw-rate.policy';
 import { usdKrwCollectionStatus } from './usd-krw-collection-status';
+import type { UsdKrwTiingoModeLookup } from './usd-krw-mode-history.service';
 import {
   CLOSED_MARKET_CARRY_FORWARD_WORKFLOWS,
   PROVIDER_SOURCE_NAMES,
@@ -93,7 +94,7 @@ export function buildSelectionFailureEvidence<
   isPositiveValue: (candidate: T) => boolean;
   asset?: Pick<ProviderAssetCandidate, 'assetType' | 'market'>;
   atOrBefore?: boolean;
-  tiingoModeAtInstant?: boolean | null;
+  tiingoModeAtInstant?: UsdKrwTiingoModeLookup;
   manualFallback?:
     | ReturnType<typeof describeManualFallback>
     | {
@@ -107,7 +108,9 @@ export function buildSelectionFailureEvidence<
   // both live and historical (settlement) reads, and each source is explained
   // by that same evaluation (never in isolation).
   const explainedAtOrBefore =
-    !input.asset && input.atOrBefore && eligibility.eligible
+    !input.asset &&
+    eligibility.eligible &&
+    (input.atOrBefore || input.tiingoModeAtInstant === 'unverified')
       ? explainUsdKrwAtOrBefore<T & { rate: Prisma.Decimal }>({
           candidates: input.candidates as readonly (T & {
             rate: Prisma.Decimal;
@@ -118,22 +121,22 @@ export function buildSelectionFailureEvidence<
         })
       : null;
   const usdKrwReasons =
-    !input.asset &&
-    !input.atOrBefore &&
-    eligibility.eligible &&
-    eligibility.sourceNames.includes(PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo)
-      ? explainUsdKrwSelection<T & { rate: Prisma.Decimal }>({
-          workflow: input.workflow,
-          candidates: input.candidates as readonly (T & {
-            rate: Prisma.Decimal;
-          })[],
-          expectedSourceNames: eligibility.sourceNames,
-          now: input.evaluationAt,
-          freshnessThresholdSeconds: eligibility.freshnessThresholdSeconds,
-          isPositiveValue: input.isPositiveValue,
-        })
-      : explainedAtOrBefore && explainedAtOrBefore.size > 0
-        ? explainedAtOrBefore
+    explainedAtOrBefore && explainedAtOrBefore.size > 0
+      ? explainedAtOrBefore
+      : !input.asset &&
+          !input.atOrBefore &&
+          eligibility.eligible &&
+          eligibility.sourceNames.includes(PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo)
+        ? explainUsdKrwSelection<T & { rate: Prisma.Decimal }>({
+            workflow: input.workflow,
+            candidates: input.candidates as readonly (T & {
+              rate: Prisma.Decimal;
+            })[],
+            expectedSourceNames: eligibility.sourceNames,
+            now: input.evaluationAt,
+            freshnessThresholdSeconds: eligibility.freshnessThresholdSeconds,
+            isPositiveValue: input.isPositiveValue,
+          })
         : null;
   const sourceNames = eligibility.eligible ? eligibility.sourceNames : [];
   const marketState =

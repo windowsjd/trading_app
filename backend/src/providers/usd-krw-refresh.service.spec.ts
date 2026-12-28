@@ -341,8 +341,8 @@ describe('UsdKrwRefreshService with Tiingo', () => {
   it('trades on the closing rate at the weekend without any external call', async () => {
     jest.setSystemTime(new Date('2026-12-26T16:00:00Z'));
     const f = tiingoFixture(null);
-    // Friday 2026-12-25 16:55 EST (21:55Z), 5 min before official 17:00 EST close.
-    f.add(tiingoName, new Date('2026-12-25T21:55:00Z'));
+    // Friday 2026-12-25 16:58:30 EST (21:58:30Z), healthy within 3 min before official 17:00 EST close.
+    f.add(tiingoName, new Date('2026-12-25T21:58:30Z'));
     for (const workflow of [
       'orders_quote',
       'orders_execute',
@@ -352,5 +352,21 @@ describe('UsdKrwRefreshService with Tiingo', () => {
         result: 'already_fresh',
       });
     expect(f.tiingo.refresh).not.toHaveBeenCalled();
+  });
+
+  it('does not reactivate a pre-close outage quote at the weekend and fails over to a valid notice instead', async () => {
+    jest.setSystemTime(new Date('2026-12-26T16:00:00Z'));
+    const f = tiingoFixture(null);
+    // Friday 2026-12-25 16:50 EST (21:50Z): already in outage before 17:00 EST close!
+    f.add(tiingoName, new Date('2026-12-25T21:50:00Z'), '1400');
+    expect(await f.service.prepare('fx_execute')).toMatchObject({
+      result: 'unavailable',
+    });
+
+    // With a valid Dec 24 Korea EXIM notice within 20 bps, backup failover serves weekend trades.
+    f.add(exim, new Date('2026-12-23T15:00:00Z'), '1401');
+    expect(await f.service.prepare('fx_execute')).toMatchObject({
+      result: 'already_fresh',
+    });
   });
 });

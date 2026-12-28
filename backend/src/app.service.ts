@@ -90,6 +90,9 @@ export const OPERATOR_ALERT_REASONS: ReadonlySet<string> = new Set([
   'CRYPTO_ORDER_BOOK_HISTORY_PERSIST_FAILING',
   'CRYPTO_ORDER_BOOK_RETENTION_FAILING',
   'CRYPTO_ORDER_BOOK_RETENTION_BACKLOG',
+  // Persistent failure to persist TIINGO_FX_ENABLED transitions breaks
+  // historical FX policy reproducibility and holds affected settlements.
+  'USD_KRW_MODE_HISTORY_SYNC_FAILED',
 ]);
 
 @Injectable()
@@ -304,6 +307,21 @@ export class AppService {
     const operations = this.operationalHealth(now);
     reasons.push(...operations.reasons);
 
+    const usdKrwStatus = usdKrwCollectionStatus.read();
+    const modeHistoryState = usdKrwStatus.modeHistory.state;
+    if (modeHistoryState === 'failed') {
+      reasons.push('USD_KRW_MODE_HISTORY_SYNC_FAILED');
+    } else if (modeHistoryState === 'retrying') {
+      reasons.push('USD_KRW_MODE_HISTORY_SYNC_RETRYING');
+    } else if (modeHistoryState === 'superseded') {
+      reasons.push('USD_KRW_MODE_HISTORY_SUPERSEDED');
+    }
+    const exposeUsdKrwStatus =
+      tiingoFxEnabled() ||
+      modeHistoryState === 'retrying' ||
+      modeHistoryState === 'failed' ||
+      modeHistoryState === 'superseded';
+
     const degraded =
       (redisConfig.url !== undefined && redis !== 'ok') ||
       providerDegraded ||
@@ -350,10 +368,12 @@ export class AppService {
         // Codes, counters and timestamps only — no prices or credentials.
         tiingo: this.tiingoDiagnostics?.getStatus(now) ?? null,
         // USD/KRW collection (informational): codes and timestamps, no rate.
-        usdKrw: tiingoFxEnabled()
+        // Also surfaced while mode-history sync is degraded/superseded even if
+        // TIINGO_FX_ENABLED=false so operators can diagnose failed rollbacks.
+        usdKrw: exposeUsdKrwStatus
           ? {
               market: resolveFxMarketState(now),
-              ...usdKrwCollectionStatus.read(),
+              ...usdKrwStatus,
             }
           : null,
         liveCandle: {

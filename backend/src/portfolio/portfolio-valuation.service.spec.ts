@@ -1001,6 +1001,37 @@ describe('PortfolioValuationService source eligibility', () => {
         }),
       }),
     );
+
+    // Case 4: Delayed mode-history row (effectiveAt <= at < recordedAt) -> unverified!
+    // Must fail closed (null) and MUST NOT fall back to an existing admin_manual row.
+    const prismaUnverified = {
+      ...createPrismaMock(),
+      fxProviderModeHistory: {
+        findFirst: jest.fn().mockResolvedValue({
+          tiingoEnabled: false,
+          effectiveAt: new Date('2026-12-22T14:55:00.000Z'),
+          recordedAt: new Date('2026-12-22T15:05:00.000Z'),
+        }),
+      },
+    };
+    prismaUnverified.fxRateSnapshot.findFirst.mockResolvedValue({
+      id: 'manual-should-not-be-used',
+      baseCurrency: CurrencyCode.USD,
+      quoteCurrency: CurrencyCode.KRW,
+      rate: new Prisma.Decimal('1350.00000000'),
+      sourceType: FxRateSourceType.admin_manual,
+      sourceName: null,
+      effectiveAt: new Date('2026-12-20T00:00:00.000Z'),
+      capturedAt: new Date('2026-12-20T00:00:00.000Z'),
+      createdAt: new Date('2026-12-20T00:00:00.000Z'),
+      approvedByUserId: 'admin-1',
+    });
+    const serviceUnverified = new PortfolioValuationService(
+      prismaUnverified as never,
+    );
+    expect(await serviceUnverified.selectUsdKrwAsOf(at)).toBeNull();
+    expect(prismaUnverified.fxRateSnapshot.findMany).not.toHaveBeenCalled();
+    expect(prismaUnverified.fxRateSnapshot.findFirst).not.toHaveBeenCalled();
   });
 });
 

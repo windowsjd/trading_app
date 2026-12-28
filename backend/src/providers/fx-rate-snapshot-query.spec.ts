@@ -20,6 +20,7 @@ import {
   FX_USD_KRW_LEGACY_SOURCE_PRIORITY,
   FX_USD_KRW_TIINGO_SOURCE_PRIORITY,
 } from './source-eligibility.policy';
+import { usdKrwCollectionStatus } from './usd-krw-collection-status';
 import { selectUsdKrwAtOrBefore } from './usd-krw-rate.policy';
 
 describe('findUsdKrwProviderSnapshotCandidates', () => {
@@ -226,13 +227,12 @@ describe('findUsdKrwRatesAtOrBefore (batch SQL parity with selectUsdKrwAtOrBefor
                     b.capturedAt.getTime() - a.capturedAt.getTime(),
                 )[0];
               const mode = modes
-                .filter(
-                  (m) =>
-                    m.effectiveAt.getTime() <= atMs &&
-                    (m.recordedAt ?? m.effectiveAt).getTime() <= atMs,
-                )
+                .filter((m) => m.effectiveAt.getTime() <= atMs)
                 .sort(
-                  (a, b) => b.effectiveAt.getTime() - a.effectiveAt.getTime(),
+                  (a, b) =>
+                    b.effectiveAt.getTime() - a.effectiveAt.getTime() ||
+                    (b.recordedAt ?? b.effectiveAt).getTime() -
+                      (a.recordedAt ?? a.effectiveAt).getTime(),
                 )[0];
               if (!best && !mode) return [];
               return [
@@ -243,6 +243,9 @@ describe('findUsdKrwRatesAtOrBefore (batch SQL parity with selectUsdKrwAtOrBefor
                   effective_at: best?.effectiveAt ?? null,
                   captured_at: best?.capturedAt ?? null,
                   tiingo_enabled: mode ? mode.tiingoEnabled : null,
+                  mode_recorded_at: mode
+                    ? (mode.recordedAt ?? mode.effectiveAt)
+                    : null,
                 },
               ];
             }),
@@ -352,6 +355,83 @@ describe('findUsdKrwRatesAtOrBefore (batch SQL parity with selectUsdKrwAtOrBefor
       });
       const singleId = single.state === 'selected' ? single.snapshot.id : null;
       expect(batch.get(iso)?.snapshotId ?? null).toBe(singleId);
+    }
+  });
+
+  it('fails closed (skipping admin_manual) inside delayed mode-history gaps, active sync failures, and pre-close outages', async () => {
+    const tPreCloseOutageSat = '2026-12-19T12:00:00.000Z';
+    const tDelayedGap = '2026-12-23T00:02:00.000Z';
+    const tConfirmedAfterDelay = '2026-12-23T00:05:00.000Z';
+    const tActiveFailureWindow = '2026-12-24T10:01:00.000Z';
+
+    const rows: RowFixture[] = [
+      // Pre-close outage at Fri 16:50 EST (21:50Z) -> must NOT reactivate on Saturday!
+      {
+        id: 'tiingo-preclose-outage',
+        sourceType: 'provider_api',
+        sourceName: TIINGO,
+        rate: '1400',
+        effectiveAt: new Date('2026-12-18T21:50:00.000Z'),
+        capturedAt: new Date('2026-12-18T21:50:01.000Z'),
+      },
+      {
+        id: 'exim-rollback',
+        sourceType: 'provider_api',
+        sourceName: EXIM,
+        rate: '1480',
+        effectiveAt: new Date('2026-12-22T15:00:00.000Z'),
+        capturedAt: new Date('2026-12-22T15:00:01.000Z'),
+      },
+      // Old approved manual row must NOT be used when mode history is unverified!
+      {
+        id: 'manual-old',
+        sourceType: 'admin_manual',
+        sourceName: null,
+        rate: '1300',
+        effectiveAt: new Date('2026-12-20T00:00:00.000Z'),
+        capturedAt: new Date('2026-12-20T00:00:00.000Z'),
+        approvedByUserId: 'admin-1',
+      },
+    ];
+    const modes = [
+      {
+        tiingoEnabled: true,
+        effectiveAt: new Date('2026-12-18T00:00:00.000Z'),
+        recordedAt: new Date('2026-12-18T00:00:00.000Z'),
+      },
+      {
+        tiingoEnabled: false,
+        effectiveAt: new Date('2026-12-23T00:00:00.000Z'),
+        recordedAt: new Date('2026-12-23T00:05:00.000Z'),
+      },
+    ];
+
+    try {
+      usdKrwCollectionStatus.reset();
+      usdKrwCollectionStatus.update({
+        modeHistory: {
+          state: 'failed',
+          failedSince: '2026-12-24T10:00:00.000Z',
+        },
+      });
+      const client = batchClient(rows, modes);
+      const batch = await findUsdKrwRatesAtOrBefore(client, [
+        tPreCloseOutageSat,
+        tDelayedGap,
+        tConfirmedAfterDelay,
+        tActiveFailureWindow,
+      ]);
+
+      // Pre-close outage at 21:50Z does NOT reactivate on Saturday (no manual row at Dec 19 yet).
+      expect(batch.has(tPreCloseOutageSat)).toBe(false);
+      // Delayed write gap [00:00, 00:05): fails closed, does NOT fall back to admin_manual!
+      expect(batch.has(tDelayedGap)).toBe(false);
+      // Confirmed after recordedAt: selects legacy EXIM cleanly.
+      expect(batch.get(tConfirmedAfterDelay)?.snapshotId).toBe('exim-rollback');
+      // Ongoing in-process sync failure window (>= 2026-12-24T10:00Z): fails closed!
+      expect(batch.has(tActiveFailureWindow)).toBe(false);
+    } finally {
+      usdKrwCollectionStatus.reset();
     }
   });
 });

@@ -10,12 +10,12 @@
 
 2026-12-26 장애의 직접 원인은 이 구조다. 수출입은행 요청이 왜 실패했는지(DNS, TLS, 차단 등)는 기록이 없어 **확인되지 않았다**. 이제 원인 코드가 남는다(7절).
 
-이후 안정성·정합성 검토를 통해 다음 4가지를 추가 보완했다.
+이후 안정성·정합성 검토 및 최종 보완을 통해 다음 사항을 정리했다.
 
 1. **장애 판정 대기시간 단축 및 기준 분리:** 기존에는 공급처 장애 판정·마감환율 인정 범위·재개장 유예시간이 하나의 15분 상수에 묶여 있어, Tiingo 장애 시 15분 동안 거래 공백이 발생했다. 장애 판정은 **3분**으로 단축하고 마감환율 인정 범위(15분)·재개장 유예시간(15분)·업무별 최신성(60초/300초/7,200초)을 독립 관리한다.
-2. **2단계 환율 선택 및 과거·실시간·일괄 정합성:** 공급처 결정(1단계)과 업무별 거래 허용 검증(2단계)을 분리해 동일 기준 시점에 업무마다 다른 공급처가 선택되지 않게 했고, 실시간 평가·과거 단건·과거 일괄·시즌 정산이 동일한 정책과 활성화 모드 이력(`fx_provider_mode_history`)을 쓰도록 통일했다.
-3. **공식 일정 기반 휴장 판정:** 공식 근거가 확인되지 않은 12/24·12/31 반복 조기 폐장 추정을 제거하고 Tiingo 공식 주간 운영시간만 유지하며, 마감 이후·휴장 중 부적절한 시세를 마감환율로 인정하지 않는다.
-4. **회귀 검증 및 진단 상태 구분:** `TIINGO_FX_ENABLED=true/false` 양쪽 회귀 검증을 CI에 포함하고, 운영 진단 상태(`usdKrw.state`)와 실패 사유를 세분화했다.
+2. **휴장 직전 장애 환율 자동 재활성화 방지:** 마감환율 인정 범위(15분)는 후보 환율의 시간적 범위이며 공급처 장애 해제 조건이 아니다. 공식 폐장(`closedAt`) 직전 이미 3분 장애 기준을 넘긴 환율(예: 16:50 마지막 시세 → 16:55 장애 판정 → 17:00 폐장)은 폐장 시작만으로 재활성화하지 않고 `fx_pre_close_outage`로 유지한다. 공식 폐장 이전에 생성된 유효 마감 시세(`closedAt - 3분 <= effectiveAt <= closedAt`)가 폐장 이후 지연 수신되는 정상 경우는 수신 시점(`capturedAt`) 이후부터 인정한다.
+3. **2단계 환율 선택, 과거 정합성 및 활성화 이력 안정화:** 공급처 결정(1단계)과 업무별 거래 허용 검증(2단계)을 분리해 동일 시점 업무별 공급처 분기를 차단했다. `fx_provider_mode_history`는 서버 시작 시 동기화를 확인하고 일시적 DB 장애 시 지수 백오프 재시도로 복구하며, 기존 Tiingo 데이터가 있는 빈 이력 DB에서도 현재 비활성 상태를 기록한다. 기록 지연 구간(`[effectiveAt, recordedAt)`)이나 진행 중 기록 실패 구간(`failedSince <= at`)의 과거 정산·평가는 `fx_mode_history_unverified`로 안전 실패(정산 보류)한다.
+4. **공식 일정 기반 휴장 판정 및 회귀 검증:** 근거 미확인 12/24·12/31 추정 휴장을 제거하고 Tiingo 공식 주간 운영시간만 유지하며, `TIINGO_FX_ENABLED=true/false` 양쪽 회귀 검증을 CI에 포함했다.
 
 ## 2. 공급처
 
@@ -51,9 +51,11 @@
 - **공식 주간 운영시간:** 매주 금 17:00 → 일 20:00 (Tiingo 공식 Forex 문서 "8pm EST Sunday through 5pm EST Friday" 기준; 겨울철 EST 금 22:00Z → 월 01:00Z, 여름철 EDT 금 21:00Z → 월 00:00Z, 서머타임 전환 주말 자동 반영).
   - 참고: Tiingo 공식 문서의 "EST" 표기가 여름철 EDT(NY 벽시계)와 정확히 일치하는지 고정 EST(UTC-5)인지는 문서상 명시되지 않아, 기존 `America/New_York` 벽시계 해석을 유지하며 여름철 운영시간 실데이터 확인 항목으로 관리한다.
 - **특별 휴장·조기 폐장:** Tiingo는 연간 외환 휴장 캘린더를 공식 제공하지 않는다. 특정 연도의 시세 수신 시각이나 국내·미국 주식 휴장일을 근거로 매년 반복되는 휴장 규칙을 추정 생성하지 않는다(기존 12/24·12/31 16:00 추정 규칙 제거). `CONFIRMED_TIINGO_FX_SPECIAL_CLOSURES`는 현재 비어 있으며, 공식 확인 가능한 일정이 확인될 때만 명시적으로 추가한다.
-- **마감환율 엄격 검증:** 정상 휴장 중에는 `[closedAt - 15분, closedAt]` 범위의 유효 시세만 마감환율로 유지한다.
-  - 휴장 이전부터 장애가 지속돼 마지막 시세가 `closedAt - 15분` 이전이면 마감환율로 인정하지 않는다(`fx_closing_rate_stale`).
-  - 마감 이후·휴장 중에 들어온 시세(`effectiveAt > closedAt`)는 수집 단계에서 저장을 거절하고, 이미 DB에 있더라도 마감환율로 인정하지 않는다(`fx_closing_rate_invalid`)며 정상 마감환율을 가리지 않는다.
+- **마감환율 엄격 검증 (2중 독립 조건):** 정상 휴장 중 마감환율은 ① 후보 시간 범위(`[closedAt - 15분, closedAt]`, `TIINGO_FX_CLOSING_RATE_WINDOW_MS`)와 ② 폐장 직전 공급처 연속성(`fxMarketOpenMsBetween(quoteAt, closedAt) <= 3분`, `TIINGO_FX_OUTAGE_MS`)을 **모두** 충족해야 인정된다.
+  - 마지막 시세가 `closedAt - 15분` 이전이면 후보 범위 밖으로 `fx_closing_rate_stale`이다.
+  - 마지막 시세가 `[closedAt - 15분, closedAt)` 안에 있더라도 폐장 직전 이미 3분 장애를 넘겼다면(예: 16:50 마지막 시세 → 16:55 장애 → 17:00 폐장) 폐장 시작만으로 장애가 해제되지 않고 `fx_pre_close_outage`를 유지한다. 재개장 15분 유예 중에도 재활성화되지 않으며, 재개장 시 신규 시세 3건 확인 복구 절차를 거친다.
+  - 공식 폐장 이전에 생성된 유효 마지막 시세(`closedAt - 3분 <= effectiveAt <= closedAt`)가 폐장 이후 지연 수신(`capturedAt > closedAt`)되면, 수신 이전 시점에는 소급 적용하지 않고 수신 시점(`capturedAt <= at`)부터 정상 마감환율로 사용한다. 중복 시세나 오래된 시세 재수신은 장애 복구로 인정하지 않는다.
+  - 마감 이후·휴장 중에 들어온 시세(`effectiveAt > closedAt`)는 수집 단계에서 저장을 거절하고(`market_closed`), 이미 DB에 있더라도 마감환율로 인정하지 않으며(`fx_closing_rate_invalid`) 정상 마감환율을 가리지 않는다.
 - **재개장 이후:** 재개장 후 15분(`TIINGO_FX_REOPEN_GRACE_MS`)까지 직전 유효 마감환율을 유지한다. 15분이 지나도 개장 이후 새 시세가 없으면 `fx_reopen_quote_missing`으로 장애 대응 정책(보조 공급처 전환)을 적용한다.
 - **미확인 휴장:** 공식 휴장으로 확인되지 않은 시점에 시세가 멈추면 휴장으로 추측하지 않고 3분 뒤 `fx_source_outage`로 판정해 보조 공급처 전환 정책을 따른다.
 
@@ -90,7 +92,10 @@
 - 429는 `Retry-After`(최소 60초), 401·403·404는 10분, 그 밖의 실패는 10초부터 최대 2분까지 늘려 기다린다. `Retry-After`는 최대 15분으로 제한한다.
 - 주문·환전은 저장된 환율을 쓴다. 쓸 환율이 없을 때만 거래 트랜잭션 밖에서 한 번 조회하며, 동시 요청은 한 호출을 나누고 최소 10초 간격을 둔다.
 - 기존 `fx_rate_snapshots` 스키마와 인덱스는 바꾸지 않았다.
-- 과거 시점의 `TIINGO_FX_ENABLED` 활성화/비활성화 이력을 정확히 재현하기 위해 최소한의 독립 보조 테이블 `fx_provider_mode_history`만 추가했다(`20261226120000_add_fx_provider_mode_history`). 외부 키가 없으며 기존 데이터·쿼리와 100% 하위 호환된다. `TIINGO_FX_ENABLED=false` 기본 상태의 기존 배포에서는 이력이 비어 있으며, `true` 전환 및 이후 롤백(`false`) 시점에만 전환 행 1건씩 기록한다.
+- 과거 시점의 `TIINGO_FX_ENABLED` 활성화/비활성화 이력을 정확히 재현하기 위해 최소한의 독립 보조 테이블 `fx_provider_mode_history`를 사용한다(`20261226120000_add_fx_provider_mode_history`). 외부 키가 없으며 기존 데이터·쿼리와 100% 하위 호환된다.
+  - **초기 기록 및 기존 데이터 호환:** `TIINGO_FX_ENABLED=false`이면서 기존 `tiingo_fx_usdkrw` 스냅샷도 없는 pre-Tiingo 배포에서는 행을 쓰지 않는다(`skipped_pre_tiingo`). 반대로 이력 테이블이 비어 있더라도 `fx_rate_snapshots`에 기존 Tiingo 행이 존재하면 현재 비활성 상태(`false`)를 기준 행으로 기록하며, 기록되지 않은 과거 활성화 이력을 임의로 추정 생성하지 않는다.
+  - **안정성·재시도·다중 인스턴스:** `UsdKrwModeHistoryService.onModuleInit`에서 시작 시 동기화를 확인하되, 일시적 DB 장애로 실패해도 환율 외 서비스를 중단시키지 않고 제한된 지수 백오프(5초→10초→20초→40초→최대 60초)로 자동 재시도한다. `pg_advisory_xact_lock`으로 다중 인스턴스 동시 시작 중복 기록을 방지하며, 순차 배포 중 더 최신 인스턴스가 다른 모드를 이미 기록한 경우(`latest.recordedAt > instanceStartedAt`) 구형 재시도 인스턴스는 덮어쓰지 않고 `superseded`로 양보한다.
+  - **적용 시각과 기록 시각 분리:** 정상 시작 기록은 `effectiveAt === recordedAt`으로 공백이 없다. 시작 실패 후 재시도로 복구되어 실제 모드 전환 행이 기록되면 `effectiveAt = failedSince`, `recordedAt = 복구 시각`으로 구분 기록해, 기록 지연 구간(`[effectiveAt, recordedAt)`)을 소급 확정하지 않는다.
 - 미국주식 Tiingo와 토큰만 공유한다. 스위치, 호출 예산, lease, 실패 상태는 따로다.
 
 ## 6. 과거 시점 (실시간·과거·일괄·시즌 정산 정합성)
@@ -98,7 +103,9 @@
 동일 기준 시점(`valuationAt`)에서는 실시간 자산평가, 과거 단건 조회(`PortfolioValuationService.selectUsdKrwAsOf`), 시즌 정산(`season_settlement`), 과거 일괄 SQL 조회(`findUsdKrwRatesAtOrBefore`)가 **동일한 환율 선택 정책(`selectUsdKrwAtOrBefore` → `evaluateUsdKrw`)** 을 적용한다.
 
 - **미래 데이터 배제:** 기준 시점까지 실제로 수신된 행(`effectiveAt <= valuationAt` AND `capturedAt <= valuationAt`)만 사용한다. 이는 `provider_api`뿐 아니라 승인된 `admin_manual` 폴백에도 동일하게 적용된다.
-- **당시 공급처 활성화 모드 반영:** `fx_provider_mode_history`에서 `effective_at <= valuationAt AND recorded_at <= valuationAt`인 최신 모드 행을 읽어 당시 Tiingo 활성 여부를 판단한다. 모드 이력이 없는 과거 시점은 당시 보유된 Tiingo 행의 존재 여부로 기존 하위 호환을 유지한다. 따라서 운영 중 `true → false` 롤백이 발생하더라도 롤백 이전·이후 시점이 각각 당시 정책대로 정확히 재현된다.
+- **당시 공급처 활성화 모드 반영 및 실패 구간 안전 실패:** `fx_provider_mode_history`에서 `effective_at <= valuationAt`인 최신 모드 행을 조회한다.
+  - `recorded_at <= valuationAt`이고 현재 프로세스의 모드 동기화 실패 구간(`failedSince <= valuationAt`)이 아니면 확정된 당시 모드를 적용한다. 모드 이력이 없는 과거 시점은 당시 보유된 Tiingo 행의 존재 여부로 하위 호환한다.
+  - 기록 지연 구간(`effective_at <= valuationAt < recorded_at`)이거나 현재 프로세스의 모드 동기화가 실패·재시도 중(`failedSince <= valuationAt`)이면 `unverified`로 판정하고, **임의의 공급처나 기존 `admin_manual`로 폴백하지 않고 `fx_mode_history_unverified`로 안전 실패(정산 보류)**한다. 실패 시작 이전(`valuationAt < failedSince`)의 과거 시점은 정상 재현된다.
 - **일관된 백업·편차·휴장 검증:** 과거 시점과 일괄 조회에서도 실시간 평가와 똑같이 외환시장 상태, 마감환율 범위(`[closedAt - 15m, closedAt]`), 3분 장애, 15분 재개장 유예, 200bps 백업 편차 검증, 백업 우선순위(수출입은행 → ExchangeRate-API), 유효 백업 부재 시 7,200초 표시·평가 유지 한도를 적용한다.
 - **근거 부족 시 안전 실패:** 7,200초를 초과한 장애이면서 유효한 백업이나 승인된 `admin_manual`도 없으면 임의의 환율을 확정하지 않고 `null`을 반환해 기존 정산 보류·안전 실패 정책을 따른다.
 
@@ -112,6 +119,7 @@
   - `state`: `unknown` | `market_closed` | `tiingo_healthy` | `tiingo_transient_failure` | `tiingo_stale` | `tiingo_recovering` | `backup_active` | `reopen_quote_missing` | `unavailable`
   - `tiingo`: `collector`, `lastAttemptAt`, `lastSuccessAt`, `lastFailureAt`, `lastFailure`, `consecutiveFailures`, `nextAttemptNotBefore`, `lastQuoteAt`, `lastOutcome`, `lastRecoveredAt`, `confirmations`
   - `koreaExim`: 마지막 시도·성공·실패·연속 실패·재시도 시각
+  - `modeHistory`: `state`(`not_configured` | `pending` | `synced` | `retrying` | `failed` | `superseded`), `configuredEnabled`, `startedAt`, `lastSyncedAt`, `lastRecordedAction`, `lastRecordedEnabled`, `failedSince`, `lastFailureAt`, `lastFailureCode`, `consecutiveFailures`, `nextRetryAt`. 재시도 중에는 `/readiness`에 `USD_KRW_MODE_HISTORY_SYNC_RETRYING`, 3회 이상 지속 실패 시 `USD_KRW_MODE_HISTORY_SYNC_FAILED`(`/readiness/alerts` 503 포함), 순차 배포 양보 시 `USD_KRW_MODE_HISTORY_SUPERSEDED`가 노출된다(`TIINGO_FX_ENABLED=false` 롤백 중 실패 시에도 노출).
   - `activeSource`: 현재 서비스 중인 정상 공급처(장애 중 표시 전용 폴백이나 공급처 부재 시 `null`)
   - `lastSwitch`: `{ from, to, reason, at }` (복구 시 `reason: 'tiingo_recovered'`)
 
@@ -120,9 +128,11 @@
 | `captured_at_stale`, `effective_at_stale` | 받은 시각 또는 시세 시각이 해당 업무 기준을 넘음 |
 | `effective_at_in_future` | 시세 시각이 평가 기준 시각보다 미래임 |
 | `fx_source_outage` | 개장 중 3분 넘게 새 Tiingo 시세가 없음 |
-| `fx_closing_rate_stale` | 휴장 직전 15분 안의 유효 마감환율이 없음(휴장 전 장애 지속) |
+| `fx_pre_close_outage` | 마감 직전 15분 후보 범위 안이지만 공식 폐장 전 이미 3분 장애 상태였음(폐장 자동 재활성화 차단) |
+| `fx_closing_rate_stale` | 휴장 직전 15분 후보 범위 안의 마감환율이 없음 |
 | `fx_closing_rate_invalid` | 마감 이후·휴장 중 부적절한 시각의 시세임 |
 | `fx_reopen_quote_missing` | 재개장 유예 15분 초과 후에도 개장 이후 신규 Tiingo 시세가 없음 |
+| `fx_mode_history_unverified` | 기준 시점이 활성화 이력 기록 지연 또는 실패 구간에 포함되어 정책 재현 근거가 부족함(정산 보류) |
 | `notice_outdated` | 최근 영업일의 수출입은행 고시가 아님 |
 | `backup_rate_deviation_exceeded` | 백업이 마지막 유효 Tiingo 대비 허용 편차(환전 20bps, 일반 200bps)를 넘음 |
 | `higher_priority_backup_selected` | 1단계에서 상위 백업(수출입은행)이 정규 공급처로 선택되어 하위 백업으로 전환하지 않음 |

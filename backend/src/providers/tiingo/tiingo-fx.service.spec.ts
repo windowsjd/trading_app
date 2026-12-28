@@ -397,6 +397,48 @@ describe('TiingoFxService', () => {
     expect(f.getJson).toHaveBeenCalledTimes(1);
   });
 
+  it('accepts delayed valid pre-close delivery, ignores closed duplicates, and requires 3-quote recovery on reopen after pre-close outage', async () => {
+    // 1. Pre-close outage (last quote 21:50Z before 22:00Z close).
+    const f = setup([
+      {
+        sourceName: 'tiingo_fx_usdkrw',
+        rate: new Prisma.Decimal('1400'),
+        effectiveAt: new Date('2026-12-18T21:50:00.000Z'),
+        capturedAt: new Date('2026-12-18T21:50:01.000Z'),
+      },
+    ]);
+    // Duplicate during closure is ignored ('unchanged').
+    jest.setSystemTime(new Date('2026-12-18T22:02:00.000Z'));
+    f.respond(quoteAt(Date.parse('2026-12-18T21:50:00.000Z'), 1400));
+    expect(await f.service.poll()).toBe('unchanged');
+    expect(f.rows).toHaveLength(1);
+
+    // Delayed delivery after close of genuine pre-close quote (21:58:30Z) is stored cleanly.
+    jest.setSystemTime(new Date('2026-12-18T22:04:00.000Z'));
+    f.respond(quoteAt(Date.parse('2026-12-18T21:58:30.000Z'), 1400.5));
+    expect(await f.service.poll()).toBe('stored');
+    expect(f.rows).toHaveLength(2);
+
+    // 2. Separate fixture where NO valid closing quote ever arrived (only 21:50Z pre-close outage):
+    // when market reopens Monday 01:02Z (even inside 15m reopen grace!), recovery STILL requires 3 quotes!
+    const preCloseOutage = setup([
+      {
+        sourceName: 'tiingo_fx_usdkrw',
+        rate: new Prisma.Decimal('1400'),
+        effectiveAt: new Date('2026-12-18T21:50:00.000Z'),
+        capturedAt: new Date('2026-12-18T21:50:01.000Z'),
+      },
+    ]);
+    const outcomes: string[] = [];
+    for (const sec of [0, 10, 20]) {
+      const nowMs = Date.parse('2026-12-21T01:02:00.000Z') + sec * 1000;
+      jest.setSystemTime(new Date(nowMs));
+      preCloseOutage.respond(quoteAt(nowMs, 1401));
+      outcomes.push(await preCloseOutage.service.poll());
+    }
+    expect(outcomes).toEqual(['confirming', 'confirming', 'stored']);
+  });
+
   it('makes no request while switched off', async () => {
     const f = setup();
     process.env.TIINGO_FX_ENABLED = 'false';

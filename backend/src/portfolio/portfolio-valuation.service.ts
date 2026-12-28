@@ -782,6 +782,7 @@ export class PortfolioValuationService {
       providerEligibility.eligible && isHistoricalRead
         ? await findUsdKrwTiingoModeAt(client, valuationAt)
         : null;
+    const modeHistoryUnverified = tiingoModeAtInstant === 'unverified';
     const querySourceNames = !providerEligibility.eligible
       ? []
       : isHistoricalRead
@@ -789,47 +790,30 @@ export class PortfolioValuationService {
           ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
           : FX_USD_KRW_TIINGO_SOURCE_PRIORITY
         : providerEligibility.sourceNames;
-    const providerCandidates = providerEligibility.eligible
-      ? await findUsdKrwProviderSnapshotCandidates(client, {
-          // Past-instant reads (settlement and boundary valuation) use only
-          // rows already effective AND captured at or before valuationAt, and
-          // follow the recorded mode history rather than the current switch.
-          sourceNames: querySourceNames,
-          take: 10,
-          at: valuationAt,
-          effectiveAtLte: isHistoricalRead ? valuationAt : undefined,
-          capturedAtLte: isHistoricalRead ? valuationAt : undefined,
-          positiveRateOnly: useSettlementPricePolicy,
-        })
-      : [];
+    const providerCandidates =
+      providerEligibility.eligible && !modeHistoryUnverified
+        ? await findUsdKrwProviderSnapshotCandidates(client, {
+            // Past-instant reads (settlement and boundary valuation) use only
+            // rows already effective AND captured at or before valuationAt, and
+            // follow the recorded mode history rather than the current switch.
+            sourceNames: querySourceNames,
+            take: 10,
+            at: valuationAt,
+            effectiveAtLte: isHistoricalRead ? valuationAt : undefined,
+            capturedAtLte: isHistoricalRead ? valuationAt : undefined,
+            positiveRateOnly: useSettlementPricePolicy,
+          })
+        : [];
     const expectedPastLiveSources =
-      tiingoModeAtInstant === true
+      tiingoModeAtInstant === true || modeHistoryUnverified
         ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
         : tiingoModeAtInstant === false
           ? FX_USD_KRW_LEGACY_SOURCE_PRIORITY
           : hasTiingoFxRow(providerCandidates)
             ? FX_USD_KRW_TIINGO_SOURCE_PRIORITY
             : FX_USD_KRW_LEGACY_SOURCE_PRIORITY;
-    const providerSelection = providerEligibility.eligible
-      ? useSettlementPricePolicy
-        ? selectUsdKrwAtOrBefore({
-            candidates: providerCandidates,
-            valuationAt,
-            tiingoModeAtInstant,
-            isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
-          })
-        : selectUsdKrwProviderSnapshot({
-            workflow: sourceEligibilityWorkflow,
-            candidates: providerCandidates,
-            expectedSourceNames: pastInstant
-              ? expectedPastLiveSources
-              : providerEligibility.sourceNames,
-            now: valuationAt,
-            freshnessThresholdSeconds:
-              providerEligibility.freshnessThresholdSeconds,
-            isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
-          })
-      : {
+    const providerSelection = !providerEligibility.eligible
+      ? {
           state: 'not_selected' as const,
           decision: {
             selectedSourceType: null,
@@ -842,7 +826,40 @@ export class PortfolioValuationService {
             rejectedProviderReason: null,
             freshnessAgeSeconds: null,
           },
-        };
+        }
+      : modeHistoryUnverified
+        ? {
+            state: 'not_selected' as const,
+            decision: {
+              selectedSourceType: null,
+              selectedSourceName: null,
+              selectedSnapshotId: null,
+              selectedEffectiveAt: null,
+              selectedCapturedAt: null,
+              fallbackUsed: true,
+              fallbackReason: 'provider_rejected',
+              rejectedProviderReason: 'fx_mode_history_unverified',
+              freshnessAgeSeconds: null,
+            },
+          }
+        : useSettlementPricePolicy
+          ? selectUsdKrwAtOrBefore({
+              candidates: providerCandidates,
+              valuationAt,
+              tiingoModeAtInstant,
+              isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
+            })
+          : selectUsdKrwProviderSnapshot({
+              workflow: sourceEligibilityWorkflow,
+              candidates: providerCandidates,
+              expectedSourceNames: pastInstant
+                ? expectedPastLiveSources
+                : providerEligibility.sourceNames,
+              now: valuationAt,
+              freshnessThresholdSeconds:
+                providerEligibility.freshnessThresholdSeconds,
+              isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
+            });
 
     if (providerSelection.state === 'selected') {
       return {
@@ -872,6 +889,24 @@ export class PortfolioValuationService {
       tiingoModeAtInstant,
       isPositiveValue: (candidate) => isPositiveDecimal(candidate.rate),
     });
+
+    if (modeHistoryUnverified) {
+      return {
+        snapshot: null,
+        diagnosticContext: {
+          failureStage: 'fx_rate_selection',
+          entities: {},
+          evidence: {
+            ...providerFailureEvidence,
+            manualFallback: {
+              lookupPerformed: false,
+              result: 'not_allowed',
+              reason: 'fx_mode_history_unverified',
+            },
+          },
+        },
+      };
+    }
 
     const fallbackSnapshot = await client.fxRateSnapshot.findFirst({
       where: {

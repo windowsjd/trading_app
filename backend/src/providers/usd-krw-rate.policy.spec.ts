@@ -290,21 +290,117 @@ describe('USD/KRW selection with Tiingo', () => {
     );
   });
 
-  it('validates closing rate strictly within [closedAt - 15m, closedAt] and rejects post-close or pre-close-stale data', () => {
+  it('validates closing rate with independent 15m window and pre-close non-outage guard, and handles delayed close receipt', () => {
     const saturday = t('2026-12-19T12:00:00Z');
-    // 15 minutes before close (still valid even though outage wait is 3 minutes).
+    // Healthy pre-close quote (within 15m window AND <= 3m before close): valid.
     expect(
-      tiingoFxInactiveReason(t('2026-12-18T21:45:00Z'), saturday),
+      tiingoFxInactiveReason(t('2026-12-18T21:57:00Z'), saturday),
     ).toBeNull();
     // Exact close timestamp is valid.
     expect(tiingoFxInactiveReason(FRI_CLOSE, saturday)).toBeNull();
-    // Outage already underway > 15m before close is NOT accepted as closing rate.
+    // Exact prompt scenario: 16:50 EST (21:50Z) -> outage at 16:55 EST (21:55Z) ->
+    // market closes at 17:00 EST (22:00Z): MUST NOT auto-reactivate!
+    const preCloseOutageQuote = row(
+      TIINGO,
+      t('2026-12-18T21:50:00Z'),
+      t('2026-12-18T21:50:01Z'),
+      '1400',
+    );
+    expect(
+      tiingoFxInactiveReason(
+        preCloseOutageQuote.effectiveAt,
+        t('2026-12-18T21:55:00Z'),
+      ),
+    ).toBe('fx_source_outage');
+    expect(
+      tiingoFxInactiveReason(preCloseOutageQuote.effectiveAt, FRI_CLOSE),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      tiingoFxInactiveReason(preCloseOutageQuote.effectiveAt, saturday),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      appliesFxClosingRate(preCloseOutageQuote.effectiveAt, saturday),
+    ).toBe(false);
+    // Also stays rejected during the 15-minute reopen grace window!
+    expect(
+      tiingoFxInactiveReason(
+        preCloseOutageQuote.effectiveAt,
+        t('2026-12-21T01:05:00Z'),
+      ),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      tiingoFxInactiveReason(
+        preCloseOutageQuote.effectiveAt,
+        t('2026-12-21T01:16:00Z'),
+      ),
+    ).toBe('fx_source_outage');
+    // Boundary: 3m01s before close (inside 15m window, already in outage before close) -> fx_pre_close_outage.
+    expect(tiingoFxInactiveReason(t('2026-12-18T21:56:59Z'), saturday)).toBe(
+      'fx_pre_close_outage',
+    );
+    // Outage already underway > 15m before close -> distinct fx_closing_rate_stale.
     expect(tiingoFxInactiveReason(t('2026-12-18T21:44:59Z'), saturday)).toBe(
       'fx_closing_rate_stale',
     );
     expect(
       chosen(pick([row(TIINGO, t('2026-12-18T18:00:00Z'))], saturday)),
     ).toBe('fx_closing_rate_stale');
+    // With pre-close outage at 21:50Z, closure fails over to valid backup (or blocks safely if none).
+    const fridayNotice = row(
+      EXIM,
+      t('2026-12-17T15:00:00Z'),
+      t('2026-12-18T02:05:00Z'),
+      '1401',
+    );
+    expect(
+      chosen(pick([preCloseOutageQuote], saturday, 'fx_execute', 60)),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      chosen(
+        pick([preCloseOutageQuote, fridayNotice], saturday, 'fx_execute', 60),
+      ),
+    ).toBe(EXIM);
+    // Delayed delivery after close: genuine 21:58:30Z quote received at 22:04:00Z.
+    // Not retroactively valid before receipt (22:01Z), valid from receipt onward (22:05Z & Sat).
+    const delayedClose = row(
+      TIINGO,
+      t('2026-12-18T21:58:30Z'),
+      t('2026-12-18T22:04:00Z'),
+      '1400',
+    );
+    expect(
+      chosen(
+        pick(
+          [preCloseOutageQuote, delayedClose],
+          t('2026-12-18T22:01:00Z'),
+          'orders_execute',
+          60,
+        ),
+      ),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      chosen(
+        pick(
+          [preCloseOutageQuote, delayedClose],
+          t('2026-12-18T22:05:00Z'),
+          'orders_execute',
+          60,
+        ),
+      ),
+    ).toBe(TIINGO);
+    expect(
+      chosen(
+        pick([preCloseOutageQuote, delayedClose], saturday, 'orders_execute', 60),
+      ),
+    ).toBe(TIINGO);
+    // Summer EDT boundary (Fri 2026-07-10 17:00 EDT = 21:00Z): same pre-close outage guard.
+    const summerSat = t('2026-07-11T12:00:00Z');
+    expect(
+      tiingoFxInactiveReason(t('2026-07-10T20:50:00Z'), summerSat),
+    ).toBe('fx_pre_close_outage');
+    expect(
+      tiingoFxInactiveReason(t('2026-07-10T20:58:00Z'), summerSat),
+    ).toBeNull();
     // Post-close / mid-closure quote is NEVER accepted as closing rate (nor display fallback).
     const postClose = row(TIINGO, t('2026-12-19T11:50:00Z'));
     expect(tiingoFxInactiveReason(postClose.effectiveAt, saturday)).toBe(
@@ -574,7 +670,7 @@ describe('USD/KRW at a past instant (unified with live valuation)', () => {
     expect(select([eximFar], at, true)?.id).toBe(eximFar.id);
   });
 
-  it('settles a season that ends in an official weekend closure at the closing rate', () => {
+  it('settles a season that ends in an official weekend closure at the closing rate, and rejects pre-close outage or unverified mode history', () => {
     const close = row(TIINGO, before(FRI_CLOSE, 10));
     expect(
       select(
@@ -582,6 +678,36 @@ describe('USD/KRW at a past instant (unified with live valuation)', () => {
         t('2026-12-19T12:00:00Z'),
       )?.id,
     ).toBe(close.id);
+    // Pre-close outage at 21:50Z is NOT reactivated for weekend settlement either.
+    const preCloseOutage = row(
+      TIINGO,
+      t('2026-12-18T21:50:00Z'),
+      t('2026-12-18T21:50:01Z'),
+      '1400',
+    );
+    expect(
+      selectUsdKrwAtOrBefore({
+        candidates: [preCloseOutage],
+        valuationAt: t('2026-12-19T12:00:00Z'),
+        tiingoModeAtInstant: true,
+        isPositiveValue: () => true,
+      }),
+    ).toMatchObject({
+      state: 'not_selected',
+      decision: { rejectedProviderReason: 'fx_pre_close_outage' },
+    });
+    // Unverified mode history fails closed without guessing either policy.
+    expect(
+      selectUsdKrwAtOrBefore({
+        candidates: [close],
+        valuationAt: t('2026-12-19T12:00:00Z'),
+        tiingoModeAtInstant: 'unverified',
+        isPositiveValue: () => true,
+      }),
+    ).toMatchObject({
+      state: 'not_selected',
+      decision: { rejectedProviderReason: 'fx_mode_history_unverified' },
+    });
     // Does not settle at a post-close quote.
     expect(
       select([row(TIINGO, t('2026-12-19T11:50:00Z'))], t('2026-12-19T12:00:00Z')),

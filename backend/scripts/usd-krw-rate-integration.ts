@@ -120,7 +120,7 @@ async function main() {
     await import('../src/providers/tiingo/tiingo-fx.service.js');
   const { findUsdKrwRatesAtOrBefore } =
     await import('../src/providers/fx-rate-snapshot-query.js');
-  const { recordUsdKrwProviderMode } =
+  const { recordUsdKrwProviderMode, syncUsdKrwProviderMode } =
     await import('../src/providers/usd-krw-mode-history.service.js');
 
   const db: PrismaServiceType = new PrismaService();
@@ -400,12 +400,40 @@ async function main() {
         settlementCurrency: 'USD',
       },
     });
-    // Valid closing quote 10 minutes before official Friday 22:00Z close (verifies 15m window != 3m outage).
-    const close = await rate(
+    // Pre-close outage at Fri 16:50 EST (21:50Z): enters outage at 16:55 EST (21:55Z)
+    // and MUST NOT auto-reactivate when official closure starts at 17:00 EST (22:00Z)!
+    await rate(
       TIINGO,
       new Date('2026-12-25T21:50:00Z'),
       '1332.305',
       new Date('2026-12-25T21:50:05Z'),
+    );
+    await check(
+      'pre-close outage: 16:50 quote in outage at 16:55 does NOT reactivate on 17:00 close',
+      async () => {
+        await travel('2026-12-25T21:55:00Z');
+        await rejects(buy.quote(), 'FX_RATE_UNAVAILABLE');
+        // After 17:00 EST (22:00Z) close: still NOT reactivated! Falls over to EXIM (valuation) and blocks FX (> 20 bps).
+        await travel('2026-12-25T22:01:00Z');
+        await rejects(buy.quote(), 'FX_RATE_UNAVAILABLE');
+        const current = await fx.currentRate({
+          baseCurrency: 'USD',
+          quoteCurrency: 'KRW',
+        });
+        assert.equal(current.data.sourceName, EXIM);
+        assert.equal(current.data.fallbackUsed, true);
+        assert.equal(current.data.market?.state, 'closed');
+        assert.equal(current.data.market?.usingClosingRate, false);
+      },
+    );
+
+    // Delayed delivery after close: genuine pre-close tick generated at 16:58:30 EST (21:58:30Z)
+    // received 2 minutes after close at 22:02:00Z (non-retroactive before 22:02Z, valid from 22:02Z onward).
+    const close = await rate(
+      TIINGO,
+      new Date('2026-12-25T21:58:30Z'),
+      '1332.305',
+      new Date('2026-12-25T22:02:00Z'),
     );
     // Anomalous post-close quote stamped during the weekend must NEVER override the closing rate.
     const postCloseInvalid = await rate(
@@ -630,6 +658,9 @@ async function main() {
           '2026-12-22T15:00:00.000Z': '1332.305',
           '2026-12-22T15:23:10.000Z': '1334.6',
           '2026-12-24T12:00:10.000Z': '1331',
+          // Before 22:02Z delayed capture of 21:58:30Z close: 21:50Z is pre-close outage -> EXIM!
+          '2026-12-25T22:01:00.000Z': '1334.6',
+          // After 22:02Z delayed capture: valid 21:58:30Z closing rate applies!
           '2026-12-26T00:00:00.000Z': '1332.305',
           '2026-12-28T00:30:00.000Z': '1332.305',
           '2026-12-29T15:00:00.000Z': '1332', // outage + deviating EXIM -> ERA
@@ -697,6 +728,104 @@ async function main() {
           [...rolledBack].map(([at, row]) => [at, row.snapshotId]),
           [...found].map(([at, row]) => [at, row.snapshotId]),
         );
+
+        // Delayed mode-history recovery gap [effectiveAt, recordedAt) fails closed in ALL paths
+        // (even when an approved admin_manual row exists!).
+        await db.fxRateSnapshot.create({
+          data: {
+            baseCurrency: 'USD',
+            quoteCurrency: 'KRW',
+            rate: '1350',
+            sourceType: 'admin_manual',
+            sourceName: null,
+            effectiveAt: new Date('2026-12-30T12:00:00Z'),
+            capturedAt: new Date('2026-12-30T12:00:00Z'),
+            approvedByUserId: user.id,
+          },
+        });
+        await rate(TIINGO, new Date('2026-12-31T00:04:00Z'), '1335');
+        await syncUsdKrwProviderMode(db, true, {
+          effectiveAt: new Date('2026-12-31T00:00:00Z'),
+          recordedAt: new Date('2026-12-31T00:05:00Z'),
+        });
+        const tGap = '2026-12-31T00:02:00.000Z';
+        const tConfirmed = '2026-12-31T00:05:00.000Z';
+        const gapBatch = await findUsdKrwRatesAtOrBefore(db, [tGap, tConfirmed]);
+        assert.equal(gapBatch.has(tGap), false, 'batch fails closed inside delayed mode gap');
+        assert.equal(gapBatch.get(tConfirmed)?.rate.toFixed(), '1335');
+        assert.equal(
+          (await valuation.selectUsdKrwAsOf(new Date(tGap))) === null,
+          true,
+          'selectUsdKrwAsOf fails closed inside delayed mode gap',
+        );
+        await assert.rejects(
+          valuation.calculateTradingAccountValuation(
+            cashAccountId,
+            new Date(tGap),
+            'season_settlement',
+          ),
+        );
+        const settledAfterGap = await valuation.calculateTradingAccountValuation(
+          cashAccountId,
+          new Date(tConfirmed),
+          'season_settlement',
+        );
+        assert.equal(
+          settledAfterGap.fxRateSourceDecision?.selectedSnapshotId,
+          gapBatch.get(tConfirmed)?.snapshotId,
+        );
+      },
+    );
+
+    await check(
+      'mode history: concurrent startup writes once, rolling-deploy stale retry yields, and empty history with Tiingo rows records initial false',
+      async () => {
+        const concurrentAt = new Date('2027-01-02T00:00:00Z');
+        const beforeCount = await db.fxProviderModeHistory.count();
+        const concurrent = await Promise.all(
+          Array.from({ length: 4 }, () =>
+            syncUsdKrwProviderMode(db, false, {
+              effectiveAt: concurrentAt,
+              recordedAt: concurrentAt,
+              instanceStartedAt: concurrentAt,
+            }),
+          ),
+        );
+        assert.equal(
+          await db.fxProviderModeHistory.count(),
+          beforeCount + 1,
+          'advisory lock inserts exactly one row across concurrent instances',
+        );
+        assert.equal(
+          concurrent.filter((r) => r.action === 'inserted').length,
+          1,
+        );
+        assert.equal(
+          concurrent.filter((r) => r.action === 'unchanged').length,
+          3,
+        );
+
+        // Stale instance started earlier (01-01) retrying true must yield (superseded) to 01-02 false.
+        const superseded = await syncUsdKrwProviderMode(db, true, {
+          effectiveAt: new Date('2027-01-01T23:59:00Z'),
+          recordedAt: new Date('2027-01-02T00:01:00Z'),
+          instanceStartedAt: new Date('2027-01-01T23:59:00Z'),
+        });
+        assert.equal(superseded.action, 'superseded');
+        assert.equal(await db.fxProviderModeHistory.count(), beforeCount + 1);
+
+        // Empty history table + existing Tiingo rows in fx_rate_snapshots + disabled server -> records initial false baseline!
+        await db.fxProviderModeHistory.deleteMany({});
+        const baselineAt = new Date('2027-01-03T00:00:00Z');
+        const baseline = await syncUsdKrwProviderMode(db, false, {
+          effectiveAt: baselineAt,
+          recordedAt: baselineAt,
+        });
+        assert.equal(baseline.action, 'inserted');
+        assert.equal(baseline.recordedEnabled, false);
+        const historyRows = await db.fxProviderModeHistory.findMany({});
+        assert.equal(historyRows.length, 1);
+        assert.equal(historyRows[0].tiingoEnabled, false);
       },
     );
     console.log(`usd krw rate db integration ok (${passed.length} checks)`);

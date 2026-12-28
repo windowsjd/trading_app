@@ -15,6 +15,8 @@ import {
   selectUsdKrwAtOrBefore,
   tiingoFxInactiveReason,
 } from './usd-krw-rate.policy';
+import { isUsdKrwModeHistoryUnverifiedAt } from './usd-krw-collection-status';
+import type { UsdKrwTiingoModeLookup } from './usd-krw-mode-history.service';
 
 export type UsdKrwProviderSnapshotCandidate = {
   id: string;
@@ -226,6 +228,7 @@ export async function findUsdKrwRatesAtOrBefore(
     effective_at?: Date | string | null;
     captured_at?: Date | string | null;
     tiingo_enabled?: boolean | null;
+    mode_recorded_at?: Date | string | null;
   };
   type SourceRow = {
     at: string;
@@ -241,8 +244,20 @@ export async function findUsdKrwRatesAtOrBefore(
 
   const { fxUsdKrwTiingo, fxUsdKrwKoreaExim, fxUsdKrwExchangeRateApi } =
     PROVIDER_SOURCE_NAMES;
-  const modeByInstant = new Map<string, boolean | null>();
+  const modeByInstant = new Map<string, UsdKrwTiingoModeLookup>();
+  const unverifiedInstants = new Set<string>();
   const candidatesByInstant = new Map<string, BatchCandidate[]>();
+
+  // Instants covered by an ongoing in-process mode-history sync failure fail
+  // closed immediately without guessing a provider or manual fallback.
+  for (const at of pending) {
+    if (isUsdKrwModeHistoryUnverifiedAt(new Date(at))) {
+      modeByInstant.set(at, 'unverified');
+      unverifiedInstants.add(at);
+    }
+  }
+  pending = pending.filter((at) => !unverifiedInstants.has(at));
+  if (pending.length === 0) return rates;
 
   const addCandidate = (at: string, candidate: BatchCandidate) => {
     const existing = candidatesByInstant.get(at);
@@ -257,7 +272,9 @@ export async function findUsdKrwRatesAtOrBefore(
     rates.set(at, { snapshotId, rate });
   };
   const dropResolved = () => {
-    pending = pending.filter((at) => !rates.has(at));
+    pending = pending.filter(
+      (at) => !rates.has(at) && !unverifiedInstants.has(at),
+    );
   };
 
   // Query 1: Tiingo (bounded to <= closedAt when closed, excluding anomalous
@@ -288,7 +305,8 @@ export async function findUsdKrwRatesAtOrBefore(
       f."rate" AS "rate",
       f."effective_at" AS "effective_at",
       f."captured_at" AS "captured_at",
-      m."tiingo_enabled" AS "tiingo_enabled"
+      m."tiingo_enabled" AS "tiingo_enabled",
+      m."recorded_at" AS "mode_recorded_at"
     FROM params p
     CROSS JOIN LATERAL unnest(
       p.instants,
@@ -319,11 +337,10 @@ export async function findUsdKrwRatesAtOrBefore(
       LIMIT 1
     ) f ON true
     LEFT JOIN LATERAL (
-      SELECT h."tiingo_enabled"
+      SELECT h."tiingo_enabled", h."recorded_at"
       FROM "fx_provider_mode_history" h
       WHERE h."pair" = 'USD/KRW'
         AND h."effective_at" <= (u."at"::timestamptz AT TIME ZONE 'UTC')
-        AND h."recorded_at" <= (u."at"::timestamptz AT TIME ZONE 'UTC')
       ORDER BY h."effective_at" DESC, h."recorded_at" DESC
       LIMIT 1
     ) m ON true
@@ -332,6 +349,14 @@ export async function findUsdKrwRatesAtOrBefore(
 
   for (const row of tiingoRows) {
     if (typeof row.tiingo_enabled === 'boolean') {
+      const modeRecordedMs = row.mode_recorded_at
+        ? toDateOrFallback(row.mode_recorded_at, row.at).getTime()
+        : null;
+      if (modeRecordedMs !== null && modeRecordedMs > Date.parse(row.at)) {
+        modeByInstant.set(row.at, 'unverified');
+        unverifiedInstants.add(row.at);
+        continue;
+      }
       modeByInstant.set(row.at, row.tiingo_enabled);
     }
     if (!row.id) continue;

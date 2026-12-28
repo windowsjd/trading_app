@@ -43,6 +43,7 @@ import {
   AppService,
   MARKET_SESSION_OVERRIDE_READINESS_REASONS,
 } from './app.service';
+import { usdKrwCollectionStatus } from './providers/usd-krw-collection-status';
 import { readLiveCandleConfig } from './assets/live-candle.config';
 import { LiveCandleHealthService } from './assets/live-candle-health.service';
 import {
@@ -426,6 +427,88 @@ describe('AppService candle readiness', () => {
         persistence: 'disabled',
       });
     } finally {
+      delete process.env.MARKET_CALENDAR_REQUIRED_FROM_YEAR;
+      delete process.env.MARKET_CALENDAR_REQUIRED_THROUGH_YEAR;
+    }
+  });
+
+  it('surfaces USD/KRW mode-history retrying, failed (alerting), and superseded states on /readiness even when TIINGO_FX_ENABLED=false', async () => {
+    delete process.env.REDIS_URL;
+    process.env.TIINGO_FX_ENABLED = 'false';
+    process.env.MARKET_CALENDAR_REQUIRED_FROM_YEAR = '2026';
+    process.env.MARKET_CALENDAR_REQUIRED_THROUGH_YEAR = '2026';
+    try {
+      const service = new AppService({
+        $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+      } as never);
+
+      usdKrwCollectionStatus.reset();
+      const healthy = await service.getReadiness();
+      expect(healthy.data.status).toBe('ready');
+      expect(healthy.data.usdKrw).toBeNull();
+
+      usdKrwCollectionStatus.update({
+        modeHistory: {
+          state: 'retrying',
+          configuredEnabled: false,
+          failedSince: '2026-12-26T10:00:00.000Z',
+          consecutiveFailures: 1,
+          lastFailureCode: 'P1001',
+        },
+      });
+      const retrying = await service.getReadiness();
+      expect(retrying.data.status).toBe('degraded');
+      expect(retrying.data.reasons).toContain(
+        'USD_KRW_MODE_HISTORY_SYNC_RETRYING',
+      );
+      expect(retrying.data.alerts).toEqual([]);
+      expect(retrying.data.usdKrw?.modeHistory).toMatchObject({
+        state: 'retrying',
+        lastFailureCode: 'P1001',
+      });
+
+      usdKrwCollectionStatus.update({
+        modeHistory: {
+          state: 'failed',
+          consecutiveFailures: 3,
+        },
+      });
+      const failed = await service.getReadiness();
+      expect(failed.data.status).toBe('degraded');
+      expect(failed.data.reasons).toContain(
+        'USD_KRW_MODE_HISTORY_SYNC_FAILED',
+      );
+      expect(failed.data.alerts).toContain('USD_KRW_MODE_HISTORY_SYNC_FAILED');
+      const alertsView = await service.getReadinessAlerts();
+      expect(alertsView.httpStatus).toBe(503);
+
+      usdKrwCollectionStatus.update({
+        modeHistory: {
+          state: 'superseded',
+          failedSince: null,
+          consecutiveFailures: 0,
+        },
+      });
+      const superseded = await service.getReadiness();
+      expect(superseded.data.status).toBe('degraded');
+      expect(superseded.data.reasons).toContain(
+        'USD_KRW_MODE_HISTORY_SUPERSEDED',
+      );
+      expect(superseded.data.alerts).toEqual([]);
+
+      usdKrwCollectionStatus.update({
+        modeHistory: {
+          state: 'synced',
+          failedSince: null,
+          consecutiveFailures: 0,
+        },
+      });
+      const recovered = await service.getReadiness();
+      expect(recovered.data.status).toBe('ready');
+      expect(recovered.data.alerts).toEqual([]);
+    } finally {
+      usdKrwCollectionStatus.reset();
+      delete process.env.TIINGO_FX_ENABLED;
       delete process.env.MARKET_CALENDAR_REQUIRED_FROM_YEAR;
       delete process.env.MARKET_CALENDAR_REQUIRED_THROUGH_YEAR;
     }

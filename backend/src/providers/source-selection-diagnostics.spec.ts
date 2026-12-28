@@ -392,8 +392,78 @@ describe('selection failure evidence', () => {
     );
     expect(evidence).toMatchObject({
       fxMarket: { state: 'open' },
-      fxCollection: expect.objectContaining({ state: expect.any(String) }),
+      fxCollection: expect.objectContaining({
+        state: expect.any(String),
+        modeHistory: expect.objectContaining({ state: expect.any(String) }),
+      }),
     });
     expect(JSON.stringify(evidence)).not.toMatch(/1400|1550|synthetic-provider-key/);
+
+    // Pre-close outage and unverified mode history are explained explicitly.
+    const preCloseEvidence = buildSelectionFailureEvidence({
+      workflow: 'season_settlement',
+      evaluationAt: new Date('2026-12-19T12:00:00.000Z'),
+      eligibility: {
+        eligible: true,
+        sourceNames: [
+          PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwExchangeRateApi,
+        ],
+        freshnessThresholdSeconds: 7200,
+      },
+      candidates: [
+        {
+          ...tiingoClose,
+          effectiveAt: new Date('2026-12-18T21:50:00.000Z'),
+          capturedAt: new Date('2026-12-18T21:50:01.000Z'),
+        },
+      ],
+      selection: null,
+      atOrBefore: true,
+      tiingoModeAtInstant: true,
+      isPositiveValue: (row) => row.rate.gt(0),
+      manualFallback: missingManual,
+    });
+    expect(preCloseEvidence.providerCandidates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          reason: 'fx_pre_close_outage',
+        }),
+      ]),
+    );
+
+    const unverifiedEvidence = buildSelectionFailureEvidence({
+      workflow: 'season_settlement',
+      evaluationAt: reopenMissingAt,
+      eligibility: {
+        eligible: true,
+        sourceNames: [
+          PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwKoreaExim,
+          PROVIDER_SOURCE_NAMES.fxUsdKrwExchangeRateApi,
+        ],
+        freshnessThresholdSeconds: 7200,
+      },
+      candidates: [],
+      selection: null,
+      atOrBefore: true,
+      tiingoModeAtInstant: 'unverified',
+      isPositiveValue: (row) => row.rate.gt(0),
+      manualFallback: {
+        lookupPerformed: false,
+        result: 'not_allowed',
+        reason: 'fx_mode_history_unverified',
+      },
+    });
+    expect(unverifiedEvidence.providerCandidates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceName: PROVIDER_SOURCE_NAMES.fxUsdKrwTiingo,
+          reason: 'fx_mode_history_unverified',
+        }),
+      ]),
+    );
   });
 });

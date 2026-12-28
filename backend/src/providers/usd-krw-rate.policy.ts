@@ -19,6 +19,7 @@ import {
   type ProviderWorkflow,
   type SourceDecision,
 } from './source-eligibility.policy';
+import type { UsdKrwTiingoModeLookup } from './usd-krw-mode-history.service';
 
 /**
  * The one USD/KRW selection policy (docs/usd-krw-rate-system.md).
@@ -119,20 +120,25 @@ export function tiingoFxInactiveReason(
   if (quoteAt.getTime() > at.getTime()) return 'effective_at_in_future';
   const market = resolveFxMarketState(at, specialClosures);
   if (market.state === 'closed') {
-    if (quoteAt.getTime() > market.closedAt.getTime())
-      return 'fx_closing_rate_invalid';
-    return isClosingRate(quoteAt, market.closedAt)
-      ? null
-      : 'fx_closing_rate_stale';
+    return closingRateRejectionReason(
+      quoteAt,
+      market.closedAt,
+      specialClosures,
+    );
   }
   if (quoteAt.getTime() < market.openedAt.getTime()) {
-    if (quoteAt.getTime() > market.previousCloseAt.getTime())
+    const closeRejection = closingRateRejectionReason(
+      quoteAt,
+      market.previousCloseAt,
+      specialClosures,
+    );
+    if (closeRejection === 'fx_closing_rate_invalid') {
       return 'fx_closing_rate_invalid';
-    if (isReopening(at, market.openedAt))
-      return isClosingRate(quoteAt, market.previousCloseAt)
-        ? null
-        : 'fx_closing_rate_stale';
-    return isClosingRate(quoteAt, market.previousCloseAt)
+    }
+    if (isReopening(at, market.openedAt)) {
+      return closeRejection;
+    }
+    return closeRejection === null
       ? 'fx_reopen_quote_missing'
       : 'fx_source_outage';
   }
@@ -151,10 +157,15 @@ export function appliesFxClosingRate(
   if (quoteAt.getTime() > at.getTime()) return false;
   const market = resolveFxMarketState(at, specialClosures);
   return market.state === 'closed'
-    ? isClosingRate(quoteAt, market.closedAt)
+    ? closingRateRejectionReason(quoteAt, market.closedAt, specialClosures) ===
+        null
     : isReopening(at, market.openedAt) &&
         quoteAt.getTime() < market.openedAt.getTime() &&
-        isClosingRate(quoteAt, market.previousCloseAt);
+        closingRateRejectionReason(
+          quoteAt,
+          market.previousCloseAt,
+          specialClosures,
+        ) === null;
 }
 
 /** When a closing rate selected at `at` stops being valid. */
@@ -243,10 +254,16 @@ export function selectUsdKrwAtOrBefore<T extends UsdKrwCandidate>(input: {
   candidates: readonly T[];
   valuationAt: Date;
   isPositiveValue: (candidate: T) => boolean;
-  tiingoModeAtInstant?: boolean | null;
+  tiingoModeAtInstant?: UsdKrwTiingoModeLookup;
   displayFreshnessSeconds?: number;
   specialClosures?: readonly FxSpecialClosure[];
 }): ProviderSnapshotSelection<T> {
+  if (input.tiingoModeAtInstant === 'unverified') {
+    return notSelected({
+      reason: 'fx_mode_history_unverified',
+      ageSeconds: null,
+    });
+  }
   const at = input.valuationAt;
   const held = input.candidates.filter(
     (row) =>
@@ -287,6 +304,14 @@ export function selectUsdKrwAtOrBefore<T extends UsdKrwCandidate>(input: {
 export function explainUsdKrwAtOrBefore<T extends UsdKrwCandidate>(
   input: Parameters<typeof selectUsdKrwAtOrBefore<T>>[0],
 ): ReadonlyMap<string, string | null> {
+  if (input.tiingoModeAtInstant === 'unverified') {
+    return new Map(
+      FX_USD_KRW_TIINGO_SOURCE_PRIORITY.map((source) => [
+        source,
+        'fx_mode_history_unverified',
+      ]),
+    );
+  }
   const at = input.valuationAt;
   const held = input.candidates.filter(
     (row) =>
@@ -589,12 +614,32 @@ function exceedsDeviation(
     .gt(limitBps);
 }
 
-function isClosingRate(quoteAt: Date, closedAt: Date): boolean {
+/**
+ * Validates a closing-rate candidate against two independent conditions:
+ *  1. Closing candidate window (`TIINGO_FX_CLOSING_RATE_WINDOW_MS` = 15 min):
+ *     the quote timestamp must lie in `[closedAt - 15 min, closedAt]`.
+ *  2. Pre-close provider continuity (`TIINGO_FX_OUTAGE_MS` = 3 min): the
+ *     primary feed must not have already crossed into open-market outage
+ *     BEFORE `closedAt`. Market close alone never clears a pre-close outage.
+ */
+function closingRateRejectionReason(
+  quoteAt: Date,
+  closedAt: Date,
+  specialClosures: readonly FxSpecialClosure[],
+): string | null {
   const quoteMs = quoteAt.getTime();
   const closeMs = closedAt.getTime();
-  return (
-    quoteMs >= closeMs - TIINGO_FX_CLOSING_RATE_WINDOW_MS && quoteMs <= closeMs
-  );
+  if (quoteMs > closeMs) return 'fx_closing_rate_invalid';
+  if (quoteMs < closeMs - TIINGO_FX_CLOSING_RATE_WINDOW_MS) {
+    return 'fx_closing_rate_stale';
+  }
+  if (
+    fxMarketOpenMsBetween(quoteAt, closedAt, specialClosures) >
+    TIINGO_FX_OUTAGE_MS
+  ) {
+    return 'fx_pre_close_outage';
+  }
+  return null;
 }
 
 function isReopening(at: Date, openedAt: Date): boolean {

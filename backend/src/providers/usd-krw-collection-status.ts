@@ -4,7 +4,8 @@ import { ProviderHttpError, type ProviderConfigError } from './provider.types';
  * What this server last observed while collecting USD/KRW, for the admin
  * diagnostic of a failed selection and `/readiness`. Fixed codes, counters and
  * timestamps only — never a rate, URL, response body or credential. In memory:
- * the authoritative history is `fx_rate_snapshots`.
+ * the authoritative history is `fx_rate_snapshots` and
+ * `fx_provider_mode_history`.
  */
 export type FxCollectionFailure = {
   code: string;
@@ -47,6 +48,35 @@ export type FxOperationalState =
   | 'reopen_quote_missing'
   | 'unavailable';
 
+export type FxModeHistorySyncState =
+  | 'not_configured'
+  | 'pending'
+  | 'synced'
+  | 'retrying'
+  | 'failed'
+  | 'superseded';
+
+export type FxModeHistoryAction =
+  | 'inserted'
+  | 'unchanged'
+  | 'skipped_pre_tiingo'
+  | 'superseded';
+
+export type FxModeHistoryStatus = {
+  state: FxModeHistorySyncState;
+  configuredEnabled: boolean | null;
+  startedAt: string | null;
+  lastAttemptAt: string | null;
+  lastSyncedAt: string | null;
+  lastRecordedAction: FxModeHistoryAction | null;
+  lastRecordedEnabled: boolean | null;
+  failedSince: string | null;
+  lastFailureAt: string | null;
+  lastFailureCode: string | null;
+  consecutiveFailures: number;
+  nextRetryAt: string | null;
+};
+
 export type FxCollectionStatus = {
   /** High-level operational state derived from market hours, feed health and active source. */
   state: FxOperationalState;
@@ -59,6 +89,8 @@ export type FxCollectionStatus = {
     confirmations: number;
   };
   koreaExim: FxSourceCollectionStatus;
+  /** Startup/retry synchronization status of `fx_provider_mode_history`. */
+  modeHistory: FxModeHistoryStatus;
   /** Source the policy currently serves (null when no healthy primary or backup is available). */
   activeSource: string | null;
   lastSwitch: {
@@ -78,6 +110,21 @@ const emptySource = (): FxSourceCollectionStatus => ({
   nextAttemptNotBefore: null,
 });
 
+const emptyModeHistory = (): FxModeHistoryStatus => ({
+  state: 'not_configured',
+  configuredEnabled: null,
+  startedAt: null,
+  lastAttemptAt: null,
+  lastSyncedAt: null,
+  lastRecordedAction: null,
+  lastRecordedEnabled: null,
+  failedSince: null,
+  lastFailureAt: null,
+  lastFailureCode: null,
+  consecutiveFailures: 0,
+  nextRetryAt: null,
+});
+
 class UsdKrwCollectionStatus {
   private status = UsdKrwCollectionStatus.initial();
 
@@ -93,6 +140,7 @@ class UsdKrwCollectionStatus {
         confirmations: 0,
       },
       koreaExim: emptySource(),
+      modeHistory: emptyModeHistory(),
       activeSource: null,
       lastSwitch: null,
     };
@@ -105,12 +153,14 @@ class UsdKrwCollectionStatus {
   update(change: {
     state?: FxOperationalState;
     tiingo?: Partial<FxCollectionStatus['tiingo']>;
+    modeHistory?: Partial<FxModeHistoryStatus>;
     activeSource?: string | null;
     lastSwitch?: FxCollectionStatus['lastSwitch'];
   }): void {
-    const { tiingo, ...rest } = change;
+    const { tiingo, modeHistory, ...rest } = change;
     Object.assign(this.status, rest);
     if (tiingo) Object.assign(this.status.tiingo, tiingo);
+    if (modeHistory) Object.assign(this.status.modeHistory, modeHistory);
   }
 
   succeeded(source: 'tiingo' | 'koreaExim', at = new Date()): void {
@@ -143,3 +193,18 @@ class UsdKrwCollectionStatus {
 }
 
 export const usdKrwCollectionStatus = new UsdKrwCollectionStatus();
+
+/**
+ * True when this process has not yet confirmed its `TIINGO_FX_ENABLED` mode
+ * transition in `fx_provider_mode_history` since `failedSince <= at`.
+ * Historical instants strictly before `failedSince` remain unaffected.
+ */
+export function isUsdKrwModeHistoryUnverifiedAt(at: Date): boolean {
+  const { modeHistory } = usdKrwCollectionStatus.read();
+  if (modeHistory.state !== 'retrying' && modeHistory.state !== 'failed') {
+    return false;
+  }
+  if (!modeHistory.failedSince) return false;
+  const failedSinceMs = Date.parse(modeHistory.failedSince);
+  return Number.isFinite(failedSinceMs) && at.getTime() >= failedSinceMs;
+}

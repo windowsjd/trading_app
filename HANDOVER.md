@@ -1,5 +1,26 @@
 # 프로젝트 인수인계서
 
+## 2026-12-28 — Tiingo USD/KRW 환율 시스템 최종 보완 (`main`, 미커밋, 기준 `af6db367`, 백엔드·문서)
+
+**의도: 기존 Tiingo USD/KRW 환율 시스템을 전면 개편하지 않고, (A) 휴장 직전 장애 판정된 환율이 공식 폐장 시점에 자동 재활성화되는 문제와 (B) `fx_provider_mode_history` 활성화 이력 기록 실패·누락 및 정산 재현성 취약점을 보완한다.** 상세 계약: `backend/docs/usd-krw-rate-system.md`. DB 스키마·마이그레이션 추가, 외부 API 계약 변경, 프런트엔드 UI, 국내·미국 주식 캘린더, 암호화폐 운영시간, 재무 계산식, 운영 환경변수 변경 및 배포는 수행하지 않았다.
+
+- **핵심 설계 의도 4가지:**
+  1. **정상 휴장과 휴장 직전 장애를 구분하는 이유:** 정상 폐장은 폐장 직전까지 유효하게 수신되던 시세가 공식 휴장 일정으로 중단된 상태이므로 마감환율 유지가 타당하지만, 폐장 이전부터 공급처 장애가 지속된 상태(예: 16:50 마지막 시세 → 16:55 장애 판정 → 17:00 폐장)는 이미 거래 불가 장애였으므로 정상 휴장과 동일하게 취급하면 안 된다.
+  2. **폐장 시작만으로 장애를 해제하지 않는 이유:** 마감환율 인정 범위(15분, `TIINGO_FX_CLOSING_RATE_WINDOW_MS`)는 후보 환율의 시간적 범위를 정의하는 기준이지 공급처 장애(3분, `TIINGO_FX_OUTAGE_MS`)를 해제하는 기준이 아니다. 15분 범위와 3분 장애 기준·15분 재개장 유예는 독립 유지하되, 폐장 직전 이미 3분 장애를 넘긴 환율은 `fx_pre_close_outage`로 유지해 폐장이나 재개장 유예만으로 자동 재활성화되지 않게 한다. 공식 폐장 전 생성된 유효 마감 시세의 폐장 후 지연 수신만 수신 시점(`capturedAt`) 이후부터 인정하며, 중복·오래된 시세 재수신은 장애 복구로 보지 않는다.
+  3. **공급처 활성화 이력의 안정성을 확보하는 이유:** 기존 구현은 서버 시작 시 비동기 1회 기록 후 실패하면 경고만 남기고 종료했고, 기존 Tiingo 행이 있는 빈 이력 DB에서 비활성(`false`) 시작 시 아무 행도 남기지 않아 실제 운영 모드와 기록된 모드가 어긋날 수 있었다. 시작 시 동기화 확인, 일시적 DB 장애에 대한 제한적 지수 백오프 재시도(5초→최대 60초), 기존 Tiingo 데이터 보유 환경의 초기 `false` 기준 행 기록, 순차 배포 중 구형 재시도 인스턴스의 양보(`superseded`), `/readiness`·`/readiness/alerts` 진단 노출로 불일치 기간과 침묵 실패를 제거했다.
+  4. **과거 환율 선택의 재현성을 보장하는 이유:** 기록 지연 후 복구 시 실제 적용 시점(`effectiveAt`)과 DB 확정 시점(`recordedAt`)을 구분 저장해 지연 구간(`[effectiveAt, recordedAt)`)을 소급 확정하지 않으며, 이력 기록이 지연되거나 진행 중인 실패 구간(`failedSince <= at`)의 과거 자산평가·일괄 조회·시즌 정산은 임의의 공급처나 기존 `admin_manual`로 추측 확정하지 않고 `fx_mode_history_unverified`로 안전 실패(정산 보류)해 과거 결과 왜곡을 방지한다.
+- **주요 구현 내역:**
+  - **보완 A (`usd-krw-rate.policy.ts`, `source-selection-diagnostics.ts`):** `closingRateRejectionReason`으로 15분 마감 후보 범위(`fx_closing_rate_stale`)와 폐장 직전 3분 장애 연속성(`fx_pre_close_outage`), 마감 이후 무효 시세(`fx_closing_rate_invalid`)를 독립 검증. 3개 상수(`3m` / `15m` / `15m`) 독립 유지. 폐장 전 장애 상태에서 재개장 시 15분 유예 중에도 자동 재활성화되지 않으며 3건 확인 복구 절차를 유지. 실시간·과거 단건·일괄 SQL·시즌 정산·수집기·갱신·진단 전체에 일관 적용.
+  - **보완 B (`usd-krw-mode-history.service.ts`, `usd-krw-collection-status.ts`, `fx-rate-snapshot-query.ts`, `portfolio-valuation.service.ts`, `app.service.ts`):** `UsdKrwModeHistoryService`에 `async onModuleInit` / `onModuleDestroy`, 직렬화 재시도(`5s→60s`), 3회 지속 실패 시 `failed` 승격, 기존 `tiingo_fx_usdkrw` 스냅샷 존재 시 초기 `false` 기준 행 기록(과거 미기록 `true` 추정 생성 금지), 순차 배포 `superseded` 양보 추가. `findUsdKrwTiingoModeAt` 및 일괄 SQL `findUsdKrwRatesAtOrBefore`가 지연/실패 구간을 `'unverified'`로 반환하고 `PortfolioValuationService`가 `admin_manual` 폴백 없이 `fx_mode_history_unverified`로 안전 실패하도록 통일. `/readiness`에 `USD_KRW_MODE_HISTORY_SYNC_RETRYING`·`USD_KRW_MODE_HISTORY_SYNC_FAILED`(503 alert 포함)·`USD_KRW_MODE_HISTORY_SUPERSEDED` 및 `usdKrw.modeHistory` 노출(`TIINGO_FX_ENABLED=false` 롤백 실패 시에도 노출).
+- **검증:**
+  - 정적·빌드: `lint:candles:check`, `format:candles:check`, `lint:accounts:check`, 변경 6파일 ESLint(`--max-warnings=0`), `typecheck`, `build`, `diagnostic-enforcement.cjs backend` 모두 PASS.
+  - 단위·E2E: 백엔드 Jest 단위 397/397 스위트 **6,364/6,364** PASS(`express` 미설치로 기존 실패하는 `auth-email.service.spec.ts` 제외, DB 통합 97스위트 opt-in skip). E2E `TIINGO_FX_ENABLED=false` 489/489 PASS, `TIINGO_FX_ENABLED=true` 489/489 PASS.
+  - GitHub Actions 기준 커밋(`af6db367`, run `51840971619`): 7개 전체 잡(Frontend/Backend quality, E2E, Limit order + Tiingo ON PostgreSQL, Core account PostgreSQL, Candle fixture, PG17 retention) 모두 `success` 확인.
+  - **미완료·미검증 항목:**
+    - 로컬 PostgreSQL 통합 테스트(`scripts/usd-krw-rate-integration.ts` 등): 현재 세션 재시작 이후 호스트 Docker Desktop/PostgreSQL이 미기동 상태(`127.0.0.1:5432 ECONNREFUSED`)여서 로컬 DB 실행은 미수행(통과로 보고하지 않음; Docker 기동 후 즉시 실행 가능).
+    - 실제 Tiingo API 검증(`pnpm smoke:tiingo-fx`): 로컬에 `TIINGO_API_TOKEN` 부재로 `NOT_RUN`.
+    - 이번 변경의 원격 GitHub Actions 실행 및 운영 환경 검증·배포.
+
 ## 2026-12-26 (2) — Tiingo USD/KRW 환율 시스템 안정성·정합성 보완 (`main`, 미커밋, 기준 `421ef7b2`, 백엔드·CI·문서)
 
 **의도: 기존 Tiingo 기반 USD/KRW 환율 시스템을 전면 재설계하지 않고, 공급처 장애 대응 대기시간 단축, 실시간·과거·일괄·시즌 정산 간 환율 선택 일관성 확보, 공식 일정 기반 외환 휴장 판정 정교화, `TIINGO_FX_ENABLED=true/false` 양쪽 회귀 검증을 보완한다.** 상세 계약: `backend/docs/usd-krw-rate-system.md`. 프런트엔드 UI, 국내·미국 주식 캘린더, 암호화폐 운영시간, 주문·환전·수수료·손익·정산 재무 계산식은 변경하지 않았다. 운영 DB·운영 환경변수 변경 및 배포는 수행하지 않았다.
