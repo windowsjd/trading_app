@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>02-choice-initial</title>
+<style>
+body{margin:0}
+a{color:#fff;text-decoration:none}a:hover{color:#fff}
+.card{background:#ffffff;color:#202a35;border:1px solid #d5dbe2}
+.card .sub{color:#536170}
+.card .ring{border:2px solid #697583}
+.card .tick{display:none}
+.on{background:#0a3fae url(img/card-bg.png) center/112% 116%;color:#ffffff;border:1px solid #326FE5;box-shadow:0 10px 24px rgba(18,60,160,.28)}
+.on .sub{color:#dbe8ff}
+.on .ring{border:2px solid #ffffff;background:#ffffff}
+.on .tick{display:block}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #fcfcfd; color: #202a35; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', system-ui, sans-serif; display: flex; flex-direction: column; word-break: keep-all">
+<div style="height: 56px; flex-shrink: 0; padding: 0 8px; display: flex; align-items: center">
+<a href="01-opening.html" aria-label="뒤로" style="width: 44px; height: 44px; color: #202a35; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"></path></svg></a>
+</div>
+<div style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 4px 8px; display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 900; letter-spacing: -.6px">시작 방법을 선택해주세요</h1>
+<div style="font-size: 15px; line-height: 22px; color: #536170">시즌 수익률은 둘 다 0%에서 시작해요.</div>
+</div>
+<button type="button" class="card" aria-pressed="false" style="font-family: inherit; text-align: left; width: 100%; flex-shrink: 0; box-sizing: border-box; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; cursor: pointer">
+<span style="width: 100%; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; line-height: 26px; font-weight: 700">자산 이어가기</span><span class="ring" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg class="tick" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#0a3fae" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"></path></svg></span></span>
+<span style="font-size: 32px; line-height: 40px; font-weight: 900; letter-spacing: -.8px; font-variant-numeric: tabular-nums">12,480,300원</span>
+<span class="sub" style="font-size: 14px; line-height: 21px">보유종목과 주문을 그대로 유지해요.</span>
+</button>
+<button type="button" class="card" aria-pressed="false" style="font-family: inherit; text-align: left; width: 100%; flex-shrink: 0; box-sizing: border-box; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; cursor: pointer">
+<span style="width: 100%; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; line-height: 26px; font-weight: 700">자산 초기화</span><span class="ring" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg class="tick" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#0a3fae" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"></path></svg></span></span>
+<span style="font-size: 32px; line-height: 40px; font-weight: 900; letter-spacing: -.8px; font-variant-numeric: tabular-nums">10,000,000원</span>
+<span class="sub" style="font-size: 14px; line-height: 21px">보유종목과 주문을 정리하고 시작해요. 시즌 중 무료 초기화 1회는 따로 남아요.</span>
+</button>
+<div style="flex-shrink: 0; padding: 0 4px">
+<button type="button" aria-expanded="false" style="font-family: inherit; width: 100%; height: 48px; padding: 0; border: 0; background: transparent; color: #202a35; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; cursor: pointer"><span>보유 자산 보기</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#536170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5l5 5 5-5" style="transform-origin: 10px 10px; transform: none"></path></svg></button>
+
+</div>
+</div>
+<div style="flex-shrink: 0; padding: 10px 16px 28px">
+<button type="button" disabled="" style="font-family: inherit; width: 100%; height: 54px; border: 0; border-radius: 9999px; background: #e5e8eb; color: #536170; font-size: 17px; font-weight: 700">시작 방법을 선택해주세요</button>
+
+
+</div>
+</div>
+</body>
+</html>
