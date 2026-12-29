@@ -11,19 +11,18 @@ import { TP_SL_TITLE } from '../tpSlModel';
  * (`익절 2건 · 손절 1건`) sits beside it. A futures position's card pairs
  * the same label with 포지션 종료 as two equal buttons (FuturesPositionCard).
  */
-export default function TpSlButton({ testID, label = TP_SL_TITLE, summary, disabled = false, learningHint = null, onPress }: {
+export default function TpSlButton({ testID, label = TP_SL_TITLE, summary, disabled = false, onPress }: {
   testID: string;
   label?: string;
   /** `익절 2건 · 손절 1건`; null when nothing is set (or not yet known). */
   summary: string | null;
   disabled?: boolean;
-  learningHint?: string | null;
   onPress: () => void;
 }) {
   return (
     <View style={styles.row}>
       <CTAButton variant="secondary" testID={testID} label={label} style={styles.button}
-        state={disabled ? 'disabled' : 'enabled'} learningHint={learningHint} onPress={onPress} />
+        state={disabled ? 'disabled' : 'enabled'} onPress={onPress} />
       {summary ? <Text testID={`${testID}-summary`} style={styles.summary}>{summary}</Text> : null}
     </View>
   );

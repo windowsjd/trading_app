@@ -145,16 +145,16 @@ describe('BeginnerQuestsService', () => {
     });
     expect(result.data.learningPermissions).toEqual({
       exchange: true,
-      transfer: false,
-      fxTransfer: false,
-      cryptoMarketBuy: false,
-      spotProtection: false,
-      cryptoLimitBuy: false,
-      krStockMarketBuy: false,
-      usStockMarketBuy: false,
-      futuresLongOpen: false,
-      futuresShortOpen: false,
-      allTrading: false,
+      transfer: true,
+      fxTransfer: true,
+      cryptoMarketBuy: true,
+      spotProtection: true,
+      cryptoLimitBuy: true,
+      krStockMarketBuy: true,
+      usStockMarketBuy: true,
+      futuresLongOpen: true,
+      futuresShortOpen: true,
+      allTrading: true,
     });
     expect({
       ...result,

@@ -420,13 +420,11 @@ function tradingGuideView(session: GuideSession, focused: FocusedGuideScreen, fa
   }
   // The practice adopts only a NEW position in its quest's direction; an entry
   // into an open one of that direction adds to it. Two-way: the other
-  // direction never stands in the way. Before every quest is complete (a
-  // first run) the server holds any second open in that direction until the
-  // open one is closed; a replay (all complete) may use another contract.
+  // direction never stands in the way. The user can either close this open
+  // position first or choose another contract for a fresh practice position.
   const practiceDirection = session.quest === 'futuresShort' ? 'short' : 'long';
   if (screen === 'futures' && session.step < 5 && form.positionId && form.positionDirection === practiceDirection) {
-    hint = `이 종목에는 ${practiceDirection === 'short' ? '숏' : '롱'} 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. ${session.replay
-      ? '이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.' : '이 포지션을 먼저 전량 종료해 주세요.'}`;
+    hint = `이 종목에는 ${practiceDirection === 'short' ? '숏' : '롱'} 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.`;
   }
   if (!ready && step.next && step.pendingHint) hint ??= step.pendingHint;
   const view = spotlight(session, screen, index, `${ready ? 'ready' : 'practice'}${notice ? ':short' : ''}`, step.targets ?? [step.target],

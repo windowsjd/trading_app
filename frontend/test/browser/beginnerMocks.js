@@ -1,6 +1,6 @@
 // Fixture transport only. Production providers, navigators and screens are used.
 import { apiClient as existing, transport } from './motionMocks';
-import { permissionsFromQuests, questPayload } from '../questFixtures';
+import { allLearningPermissions, questPayload } from '../questFixtures';
 import { tradingQuestTransport } from './tradingQuestMocks';
 export { useMarketTickers, useAssetTicker, useAssetCandle, useAssetOrderBook, useFuturesOrderBook, getRequestGeneration } from './motionMocks';
 const params = new URLSearchParams(location.search);
@@ -44,9 +44,9 @@ function questProgress(accountId) {
     quest('common-02-transfer', 'transfer_securities_usd_to_crypto_spot_usd', ledger.transferAt),
     ...base.quests.slice(2),
   ];
-  // The server's staged permissions follow the live ledger, like learningAccess.
+  // Legacy learningAccess stays tied to the live ledger; learningPermissions are always open.
   return response({ ...base, learningAccess: { ...base.learningAccess, transfer: !!ledger.fxAt, cryptoMarketBuy: !!ledger.transferAt },
-    learningPermissions: permissionsFromQuests(quests), quests });
+    learningPermissions: allLearningPermissions(), quests });
 }
 const walletRows = accountId => [
   { id: `${accountId}:krw`, walletScope: 'securities', currencyCode: 'KRW', reservedAmount: '0', balanceAmount: String(ledger.wallets.krw) },

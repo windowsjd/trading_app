@@ -31,7 +31,6 @@ import {
   type TpSlKind,
   type TpSlLegDraft,
 } from '../tpSlModel';
-import { useLearningAccess } from '../../quest/useLearningAccess';
 import { getApiErrorCode, getApiErrorInfo, getErrorMessageFromCode } from '../../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../../utils/idempotency';
 import { formatDisplayDecimal, formatMoneyDecimal } from '../../../utils/format';
@@ -89,7 +88,6 @@ export default function FuturesPositionTpSl({ accountId, positionId, onBusyChang
   const oco = !ocoQuery.isError && ocoQuery.data?.tradingAccountId === accountId
     ? ocoQuery.data.groups.find((group) => (group.status === 'active' || group.status === 'holding') && group.positionId === positionId) ?? null
     : null;
-  const learning = useLearningAccess(accountId).gate('allTrading');
 
   const [legs, setLegs] = useState(freshLegs);
   const [registered, setRegistered] = useState<FuturesTpSlSetting[] | null>(null);
@@ -174,7 +172,6 @@ export default function FuturesPositionTpSl({ accountId, positionId, onBusyChang
     : null;
   const canSubmit = !blockedReason && !draftError && !pending;
   const submit = () => {
-    if (!learning.allowed && !actionRef.current) { learning.guard(() => undefined); return; }
     if (!canSubmit && !(actionRef.current && error)) return;
     if (pending || blockedReason) return;
     setError(null);
@@ -263,7 +260,6 @@ export default function FuturesPositionTpSl({ accountId, positionId, onBusyChang
           testID="tp-sl-submit"
           label={actionRef.current && error ? '같은 내용으로 다시 등록' : '등록하기'}
           state={pending ? 'loading' : canSubmit || (actionRef.current && error && !blockedReason) ? 'enabled' : 'disabled'}
-          learningHint={learning.locked ? learning.message : null}
           onPress={submit}
         />
       </View>

@@ -59,7 +59,7 @@ export default function DraftTpSl({ drafts, onChange, direction, entryPrice, exp
   scale: number;
   unit: string;
   currency: string;
-  /** Server/learning gates the form resolved; null when plans may be added. */
+  /** Server capability gates the form resolved; null when plans may be added. */
   blockedReason: string | null;
   onInputFocus?: (input: View | null) => void;
   onInputBlur?: () => void;

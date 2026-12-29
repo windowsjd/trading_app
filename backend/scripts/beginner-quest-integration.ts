@@ -345,25 +345,12 @@ async function run() {
   await progress(owner, beginner.id);
   assert.deepEqual(await rowCounts(beginner.id), settled, 'GET never writes');
 
-  // A composite FX+transfer writes BOTH legs yet completes neither step, and
-  // a transfer committed before the first standalone FX does not count.
+  // A composite FX+transfer is freely usable on a beginner account and writes
+  // BOTH legs yet completes neither step, and a transfer committed before the
+  // first standalone FX does not count.
   const second = await user();
   const other = (await opens.openBeginnerAccount(second)).data.account;
-  await rejectsCode(
-    compositeKrwToSpot(second, other.id),
-    'BEGINNER_FEATURE_LOCKED',
-  );
-  // Historical pre-lock records: execute through unchanged General services,
-  // then restore the original beginner mode before checking legacy evidence.
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'general' },
-  });
   await compositeKrwToSpot(second, other.id);
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'beginner' },
-  });
   assert.equal(
     await db.exchangeTransaction.count({
       where: { tradingAccountId: other.id },
@@ -375,20 +362,8 @@ async function run() {
     1,
   );
   assert.equal((await progress(second, other.id)).status, 'not_started');
-  await rejectsCode(
-    usdTransfer(second, other.id, 'crypto_spot', 'securities', '20'),
-    'BEGINNER_FEATURE_LOCKED',
-  );
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'general' },
-  });
   await usdTransfer(second, other.id, 'crypto_spot', 'securities', '20');
   await usdTransfer(second, other.id, 'securities', 'crypto_spot', '10');
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'beginner' },
-  });
   assert.equal((await progress(second, other.id)).status, 'not_started');
   const otherFx = await fxKrwToUsd(second, other.id, '150000');
   assert.deepEqual(await progress(second, other.id), {
@@ -399,21 +374,7 @@ async function run() {
     fxId: otherFx.result.data.exchangeId,
     transferId: null,
   });
-  await rejectsCode(
-    compositeKrwToSpot(second, other.id),
-    'BEGINNER_FEATURE_LOCKED',
-  );
-  // Historical pre-lock records: execute through unchanged General services,
-  // then restore the original beginner mode before checking legacy evidence.
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'general' },
-  });
   await compositeKrwToSpot(second, other.id);
-  await db.tradingAccount.update({
-    where: { id: other.id },
-    data: { mode: 'beginner' },
-  });
   assert.equal((await progress(second, other.id)).status, 'in_progress');
   const otherMove = await usdTransfer(
     second,

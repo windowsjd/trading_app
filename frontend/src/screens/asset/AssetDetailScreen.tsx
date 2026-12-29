@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getAssetDetail } from '../../features/asset/api';
 import { findAccountPosition, getTradingAccountPositions } from '../../features/tradingAccount/api';
 import { QUERY_KEYS } from '../../constants/queryKeys';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import QuestTarget from '../../features/quest/QuestTarget';
 import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import { useTradingGuideFacts } from '../../features/quest/useTradingGuideFacts';
@@ -59,13 +58,7 @@ export function AssetDetailContent({
   const accountId =
     selectedAccount?.id === selectedAccountId ? selectedAccountId : null;
   const detail = useQuery({ queryKey: QUERY_KEYS.asset.detail(assetId), queryFn: () => getAssetDetail(assetId) });
-  const learning = useLearningAccess(accountId);
   const insets = useSafeAreaInsets();
-  // 매수하기 leads to every BUY of this market: open while any of them is (a
-  // crypto limit BUY at QUEST 06, a stock market BUY at its own quest).
-  const assetType = detail.data?.asset.assetType;
-  const buyGate = learning.gate(assetType === 'crypto' ? ['cryptoMarketBuy', 'cryptoLimitBuy']
-    : assetType === 'domestic_stock' ? 'krStockMarketBuy' : assetType === 'us_stock' ? 'usStockMarketBuy' : 'allTrading');
   useTradingGuideFacts({ screen: 'asset', accountId: accountId ?? '', assetId, assetType: detail.data?.asset.assetType }, focused);
   // Guest browsing: 매수하기/매도하기 stay pressable and explain that an order
   // needs an account (the sign-in sheet); no order screen, quote or request.
@@ -161,8 +154,7 @@ export function AssetDetailContent({
           testID={TEST_IDS.assetDetail.openBuyOrder}
           label="매수하기"
           state={accountId || guest ? 'enabled' : 'disabled'}
-          learningHint={buyGate.locked ? buyGate.message : null}
-          onPress={() => buyGate.guard(() => openOrder('buy'))}
+          onPress={() => openOrder('buy')}
           style={{ ...styles.action, backgroundColor: BUY_COLOR }}
         /></QuestTarget>
       </View>

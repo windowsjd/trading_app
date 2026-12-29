@@ -6,7 +6,6 @@ import { holding } from '../../../test/positionFixture.ts';
 import { HoldingsContractError } from '../../features/tradingAccount/holdings.ts';
 import type { TradingAccountPortfolioDto } from '../../features/tradingAccount/api';
 import { brandAccent, semantic } from '../../theme/tokens.ts';
-import { questProgress } from '../../../test/questFixtures.ts';
 
 const text = (tree) => elements(tree, 'Text').flatMap((node) => node.props.children).join(' ');
 const find = (tree, testID) => elements(tree).find((node) => node.props.testID === testID);
@@ -279,26 +278,20 @@ describe('selected account Wallet and shared Home holdings', () => {
     assert.equal(find(wallet, 'wallet-principal-summary') === undefined, true);
     assert.doesNotMatch(text(wallet), /누적 투자원금|투자 손익/);
   });
-  it('a learning-locked 이체하기 says why under its label, from the server quest progress', (t) => {
+  it('a fresh beginner sees 이체하기 unlocked with the brand accent and no quest lock caption', (t) => {
     const h = createHomeHarness(); t.after(h.close);
     h.account = { ...h.account, id: 'beginner-1', mode: 'beginner' };
     h.seed(h.account, { points: [] });
-    const caption = () => find(h.renderWallet().tree, 'wallet-transfer-learning-caption');
-    /** The 이체 circle as drawn: its fill and opacity, the icon's stroke, and whether the lock mark sits on it. */
-    const circle = () => {
-      const surface = find(h.renderWallet().tree, 'wallet-transfer-surface');
-      const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
-      return { fill: visual.backgroundColor, opacity: visual.opacity, stroke: elements(surface, 'Svg')[0].props.stroke,
-        lock: elements(surface).filter((node) => typeof node.type === 'function' && node.type.name === 'LearningLock').length };
-    };
-    h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(0));
-    assert.deepEqual(elements(caption(), 'Text').map((node) => node.props.children), ['퀘스트 완료 후 이용 가능합니다.']);
-    // Locked: a neutral, dimmed circle with the secondary icon and the lock mark — never the brand accent.
-    assert.deepEqual(circle(), { fill: semantic.raised, opacity: 0.45, stroke: semantic.secondary, lock: 1 });
-    // QUEST 01 done: 이체 opens and the line goes.
-    h.client.setQueryData(QUERY_KEYS.tradingAccount.quests('beginner-1'), questProgress(1));
-    assert.equal(caption() === undefined, true);
-    assert.deepEqual(circle(), { fill: brandAccent.light.wash, opacity: undefined, stroke: brandAccent.light.ink, lock: 0 });
+    const tree = h.renderWallet().tree;
+    assert.equal(find(tree, 'wallet-transfer-learning-caption') === undefined, true);
+    const surface = find(tree, 'wallet-transfer-surface');
+    const visual = Object.assign({}, ...surface.props.style.filter(Boolean));
+    assert.deepEqual(
+      { fill: visual.backgroundColor, opacity: visual.opacity, stroke: elements(surface, 'Svg')[0].props.stroke },
+      { fill: brandAccent.light.wash, opacity: undefined, stroke: brandAccent.light.ink },
+    );
+    assert.equal(find(tree, 'wallet-transfer').props.accessibilityLabel, '이체하기');
+    assert.equal(find(tree, 'wallet-transfer').props.accessibilityState.disabled, false);
     // The accent pair of each appearance: the brand blue on a 10 % wash in Light, its lighter tone on a 14 % wash in Dark.
     assert.deepEqual(brandAccent, { light: { ink: '#326FE5', wash: 'rgba(50, 111, 229, 0.10)' }, dark: { ink: '#70AFFF', wash: 'rgba(112, 175, 255, 0.14)' } });
   });

@@ -1,5 +1,3 @@
-import LearningLock from '../../features/quest/LearningLock';
-import { QUEST_LOCK_CAPTION } from '../../features/quest/questProgress';
 import QuestTarget from '../../features/quest/QuestTarget';
 import { questGuideTarget } from '../../features/quest/questGuideBridge';
 import React from 'react';
@@ -49,14 +47,14 @@ const GUIDE_TARGET: Partial<Record<OrderMethod, 'order-method-market' | 'order-m
 /**
  * 주문방식: one full-width field under the side choice that opens a bottom
  * sheet (reference video 1). The caller owns the method (every new form starts
- * at 시장가), its learning gates and the draft reset; a refused choice never
- * changes the field. A submit in flight disables the field.
+ * at 시장가) and the draft reset; a refused choice never changes the field. A
+ * submit in flight disables the field.
  *
  * The selected method reads on the left and a large ▼ on the right says the
  * field opens a list. The sheet lists names, availability and operating
  * reasons only; how each method fills lives in 전체 > 공지사항.
  */
-export default function OrderTypeSelect({ method, options, disabled, open, onOpen, onClose, onSelect, learningHints, compact = false }: {
+export default function OrderTypeSelect({ method, options, disabled, open, onOpen, onClose, onSelect, compact = false }: {
   method: OrderMethod;
   options: OrderMethodOption[];
   disabled: boolean;
@@ -64,8 +62,6 @@ export default function OrderTypeSelect({ method, options, disabled, open, onOpe
   onOpen: () => void;
   onClose: () => void;
   onSelect: (method: OrderMethod) => void;
-  /** Beginner learning locks per method, shown on the row. */
-  learningHints?: Partial<Record<OrderMethod, string | null>>;
   /** The futures trigger row's half-width chip (`[격리 · 10x ▾] [시장가 ▾]`). */
   compact?: boolean;
 }) {
@@ -95,7 +91,7 @@ export default function OrderTypeSelect({ method, options, disabled, open, onOpe
             <View accessibilityRole="radiogroup" accessibilityLabel="주문방식" style={styles.list}>
               {options.map((option) => (
                 <MethodRow key={option.method} option={option} selected={option.method === method}
-                  learningHint={learningHints?.[option.method] ?? null} onSelect={onSelect} />
+                  onSelect={onSelect} />
               ))}
             </View>
           </ScrollView>
@@ -105,10 +101,9 @@ export default function OrderTypeSelect({ method, options, disabled, open, onOpe
   );
 }
 
-function MethodRow({ option, selected, learningHint, onSelect }: {
+function MethodRow({ option, selected, onSelect }: {
   option: OrderMethodOption;
   selected: boolean;
-  learningHint: string | null;
   onSelect: (method: OrderMethod) => void;
 }) {
   const selectable = isOrderMethodSelectable(option);
@@ -120,7 +115,7 @@ function MethodRow({ option, selected, learningHint, onSelect }: {
     <ActionPressable
       testID={`order-method-${option.method}`}
       accessibilityRole="radio"
-      accessibilityLabel={[option.label, badge, reason, learningHint ? `학습 제한. ${learningHint}` : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[option.label, badge, reason].filter(Boolean).join(', ')}
       accessibilityState={{ selected, checked: selected, disabled: !selectable }}
       aria-selected={selected}
       disabled={!selectable}
@@ -137,10 +132,8 @@ function MethodRow({ option, selected, learningHint, onSelect }: {
         <View style={styles.titleLine}>
           <Text style={[styles.rowTitle, !selectable && styles.dimText]}>{option.label}</Text>
           {badge ? <Text testID={`order-method-${option.method}-badge`} style={styles.badge}>{badge}</Text> : null}
-          {learningHint ? <LearningLock /> : null}
         </View>
-        {reason ? <Text style={styles.reason}>{reason}</Text>
-          : learningHint ? <Text testID={`order-method-${option.method}-learning-caption`} style={styles.reason}>{QUEST_LOCK_CAPTION}</Text> : null}
+        {reason ? <Text style={styles.reason}>{reason}</Text> : null}
       </View>
       {selected ? <Text style={styles.check} accessible={false} importantForAccessibility="no">✓</Text> : null}
     </ActionPressable>

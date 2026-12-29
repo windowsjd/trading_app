@@ -158,8 +158,12 @@ function futuresHarness(options = {}) {
       capabilities: { enabled: true, condition: { enabled: true, canCreate: true, canUseLimit: true }, protection: { enabled: true, canCreate: true, canUseLimit: true }, canCancel: true, markets: ['KRX', 'CRYPTO_SPOT'], maxLivePerAccount: 20 },
       conditionalOrders: [], pagination: { limit: 30, offset: 0, total: 0, returned: 0, nextOffset: null } }) },
     '../../features/tradingAccount/api': { getTradingAccountOrders: async id => ({ tradingAccountId: id, orders: [], pagination: { offset: 0, limit: 100, total: 0, returned: 0, nextOffset: null } }),
-      // A beginner selection (h.accountState) reads its learning permissions here.
-      getBeginnerQuestProgress: async () => h.questProgress,
+      // Trading screens must not depend on beginner quest progress; tracked so tests can assert 0 calls.
+      getBeginnerQuestProgress: async () => {
+        h.questReads = (h.questReads ?? 0) + 1;
+        if (h.questFailure) throw h.questFailure;
+        return h.questProgress;
+      },
       // The account's trade fee policy (the futures ratio slider keeps room for the fee).
       getTradingAccount: async id => {
         h.accountReads = (h.accountReads ?? 0) + 1;

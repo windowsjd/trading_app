@@ -1201,16 +1201,14 @@ async function beginner() {
     'beginner',
     async (s) => {
       await quote(s, 'BINANCE', '100');
-      await rejects(
-        register(s, {
-          triggerCondition: 'at_or_above',
-          triggerPrice: '110',
-          executionType: 'market',
-          amount: '10',
-        }),
-        'BEGINNER_FEATURE_LOCKED',
-      );
-      pass('beginner learning lock is not bypassed');
+      const id = await register(s, {
+        triggerCondition: 'at_or_above',
+        triggerPrice: '110',
+        executionType: 'market',
+        amount: '10',
+      });
+      assert.equal((await watch(id)).status, 'watching');
+      pass('fresh beginner account can register conditional BUY without quests');
     },
     true,
   );

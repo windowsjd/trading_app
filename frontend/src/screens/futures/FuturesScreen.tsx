@@ -1,10 +1,8 @@
 import { useTradingGuideFacts } from '../../features/quest/useTradingGuideFacts';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { questNavigationAllowed } from '../../features/quest/questNavigationGuard';
 import { walletFundingMessage, walletFundingState, type FundingAction } from '../../features/wallet/walletFunding';
 import WalletFundingNotice from '../../components/tradingAccount/WalletFundingNotice';
 import WalletFundingSheet, { type FundingRequest } from '../wallet/WalletFundingSheet';
-import { FUTURES_PRACTICE_LEVERAGE_MESSAGE } from '../../features/quest/questProgress';
 import { useQuestGuide } from '../../features/quest/QuestGuideProvider';
 import { captureQuestGuideCommand, questGuideTarget, registerQuestGuideReveal } from '../../features/quest/questGuideBridge';
 import QuestTarget from '../../features/quest/QuestTarget';
@@ -202,7 +200,6 @@ const MARK_WATCH_GAP_MS = 3000;
  */
 export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const accountId = route.params.accountId;
-  const learning = useLearningAccess(accountId);
   const guide = useQuestGuide();
   const { width, fontScale } = useWindowDimensions();
   const isAdmin = useAdminDiagnostics();
@@ -444,8 +441,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     onError: (error, request) => {
       if (current(request)) {
         const info = getApiErrorInfo(error);
-        if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
-          void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(accountId) });
         // Only a lost or failed response may have executed: that one keeps its
         // key for the same-request check. A clear refusal (4xx) did not fill.
         request.uncertain = !info.hasResponse || (info.status ?? 0) >= 500;
@@ -540,8 +535,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       if (request.uncertain || info.serverCode === 'FUTURES_POSITION_CHANGED' || info.serverCode === 'FUTURES_POSITION_NOT_FOUND')
         void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.positions(request.accountId) });
       if (!current(request)) return;
-      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(request.accountId) });
       if (!request.uncertain) {
         leverageAction.current = null;
         setUncertainLeverage(null);
@@ -834,15 +827,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     setLimitPrice("");
     setConditionalDraft(emptyFuturesConditionalDraft);
   };
-  // As on the server (B차): a new position opens in its quest's direction
-  // (above 1x before every quest is complete); an increase needs every quest
-  // complete (close/reduce is the position card's 포지션 종료).
-  const openGate = learning.gate(direction === 'short' ? 'futuresShortOpen' : 'futuresLongOpen');
-  const practiceLeverage = effectiveOperation === 'open' && openGate.allowed && !learning.gate('allTrading').allowed
-    && !(Number(selectedLeverage) > 1);
-  const entryGate = effectiveOperation === 'increase' ? learning.gate('allTrading')
-    : practiceLeverage ? learning.lock(FUTURES_PRACTICE_LEVERAGE_MESSAGE) : openGate;
-  const advancedGate = learning.gate('allTrading');
   const conditionalGate = getFuturesConditionalGate({
     isLoading: conditionalEntries.isPending,
     isError: conditionalEntries.isError,
@@ -856,20 +840,17 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const selectMethod = (next: OrderMethod) => {
     const option = methodOptions.find((item) => item.method === next);
     if (!option || !isOrderMethodSelectable(option) || submitLock.current || pendingResult || limitBusy || conditionalBusy) return;
-    (next === 'market' ? learning.gate('riskReduction') : advancedGate).guard(() => {
-      setMethodSheetOpen(false);
-      if (next === method) return;
-      // A new method never inherits the previous method's limit or trigger draft.
-      setMethod(next);
-      setLimitPrice("");
-      setConditionalDraft(emptyFuturesConditionalDraft);
-      clearFailure();
-      setRatioMessage(null);
-    });
+    setMethodSheetOpen(false);
+    if (next === method) return;
+    // A new method never inherits the previous method's limit or trigger draft.
+    setMethod(next);
+    setLimitPrice("");
+    setConditionalDraft(emptyFuturesConditionalDraft);
+    clearFailure();
+    setRatioMessage(null);
   };
   /** The market entry's gates, applied before asking and again right before sending. */
   const entryReady = () => {
-    if (!entryGate.allowed) { entryGate.guard(() => undefined); return false; }
     if (method !== 'market' || !allowed || inputError || riskBlocked || submitLock.current || !instrument) return false;
     if (collateralShort) {
       setFailure(null);
@@ -1002,9 +983,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       ? `보유 ${position.direction === 'long' ? '롱' : '숏'} 포지션은 ${position.marginMode === 'cross' ? '교차' : '격리'}로 고정돼 있어 이 모드에서 레버리지를 변경할 수 없어요.`
       : !data.capabilities.canIncrease
         ? '현재 거래 제한 상태에서는 포지션 레버리지를 변경할 수 없어요.'
-        : advancedGate.locked
-          ? advancedGate.message
-          : null
+        : null
     : null;
   const applyLeverage = (nextLeverage: number) => {
     if (locked || !scope.current.mounted || !isCurrentSession(session)) return;
@@ -1094,10 +1073,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const fundingState = timely
     ? walletFundingState(data.collateral.balanceAmount, freeCollateral === null ? null : hasNoFreeCollateral(freeCollateral) ? '0' : freeCollateral)
     : null;
-  const transferGate = learning.gate('transfer');
   const openFunding = (action: FundingAction) => {
     if (action.kind === 'transfer' && questNavigationAllowed('WalletTransfer'))
-      transferGate.guard(() => setFunding({ kind: 'transfer', destination: action.destination }));
+      setFunding({ kind: 'transfer', destination: action.destination });
   };
   const amountLabel = selectedOperation === "increase" ? "추가 금액 (USD)" : "주문 금액 (USD)";
   // The footer's figures, the same for every 주문방식 (a 조건주문 reserves
@@ -1171,8 +1149,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   ];
   const marketSubmit = (
     <QuestTarget id="futures-submit"><CTAButton
-      learningHint={entryGate.locked ? entryGate.message : null}
-      learningCaption={entryGate.locked ? entryGate.caption : null}
       label={`${directionLabel[orderDirection]} ${operationVerb[effectiveOperation]}`}
       testID="futures-submit"
       style={{ backgroundColor: orderDirection === 'long' ? BUY_COLOR : SELL_COLOR }}
@@ -1371,10 +1347,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                               onOpen={() => setMethodSheetOpen(true)}
                               onClose={() => setMethodSheetOpen(false)}
                               onSelect={selectMethod}
-                              learningHints={{
-                                limit: advancedGate.locked ? advancedGate.message : null,
-                                conditional: advancedGate.locked ? advancedGate.message : null,
-                              }}
                             />
                           </View>
                         </View>
@@ -1576,7 +1548,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
           rows={confirmRows([{ label: '주문 유형', value: '시장가', testID: 'order-confirm-type' }])}
           notes={['예상 수량과 금액은 현재 선물 Last로 계산했어요. 실제 체결가격과 증거금은 체결 시점에 정해져요.']}
           confirmLabel={orderDirection === 'long' ? '롱 확인' : '숏 확인'}
-          blockedReason={allowed && entryGate.allowed && !inputError && !entryProblem ? null
+          blockedReason={allowed && !inputError && !entryProblem ? null
             : entryProblem ?? inputError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
           onConfirm={submit}
         />

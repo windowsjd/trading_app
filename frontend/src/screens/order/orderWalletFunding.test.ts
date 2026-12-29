@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { TEST_IDS } from '../../constants/testIds.ts';
-import { questProgress } from '../../../test/questFixtures.ts';
 
 const require = createRequire(import.meta.url);
 const { inlineTradingHarness } = require('../../../test/inlineTradingHarness.cjs');
@@ -229,7 +228,6 @@ describe('order: funding obeys the guide and the learning gates', () => {
     const h = await buy(t, (h) => {
       h.accounts.push({ id: 'beginner-1', mode: 'beginner', status: 'active', season: null });
       h.accountId = 'beginner-1';
-      h.questProgress = questProgress(2);
       h.usdBalance = '10'; h.usdReserved = '0'; h.usdAvailable = '10';
     });
     guard.setQuestNavigationGuard(owner, 'marketBuy');
@@ -262,17 +260,17 @@ describe('order: funding obeys the guide and the learning gates', () => {
     assert.equal(h.node(amount).props.value, '10', 'the order input is kept');
   });
 
-  for (const completed of [0, 1]) it(`beginner with ${completed} quest(s) done: 이체 ${completed ? 'opens' : 'explains its lock'}`, async (t) => {
+  for (const completed of [0, 1]) it(`beginner with ${completed} quest(s) done: 이체 opens freely without quest locks`, async (t) => {
     const h = await buy(t, (h) => {
       h.accounts.push({ id: 'beginner-1', mode: 'beginner', status: 'active', season: null });
       h.accountId = 'beginner-1';
-      h.questProgress = questProgress(completed);
+      h.questFailure = new Error('quest API unavailable');
       h.usdBalance = '0'; h.usdAvailable = '0';
     });
     await h.press('order-wallet-funding-transfer');
-    assert.equal(sheetOpen(h, 'transfer'), completed === 1);
-    assert.equal(h.alerts.length, completed ? 0 : 1);
-    if (!completed) assert.equal(h.alerts[0][1], '환전하기 퀘스트를 완료하면 사용할 수 있어요.');
+    assert.equal(sheetOpen(h, 'transfer'), true);
+    assert.equal(h.alerts.length, 0);
+    assert.equal(h.questReads ?? 0, 0);
   });
 });
 

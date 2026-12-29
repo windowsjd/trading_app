@@ -16,7 +16,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isFuturesOnlyAsset } from '../providers/binance/binance-product-catalog';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { OrdersService } from '../orders/orders.service';
 import { assertOrderInputPolicy } from '../orders/order-input-policy';
@@ -178,7 +177,6 @@ export class ConditionalBuyService {
         );
       const asset = await this.watchAsset(tx, input);
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const live = await tx.conditionalBuyOrder.count({
         where: { tradingAccountId: accountId, ...liveConditionalBuy },
       });
@@ -306,7 +304,6 @@ export class ConditionalBuyService {
         );
       const asset = await this.watchAsset(tx, input);
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const price = await this.watchReference(
         tx,
         accountId,

@@ -10,7 +10,6 @@ import { Prisma, type FuturesPosition } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { futuresMarginUsed } from './futures-collateral';
 import { futuresError } from './futures-error';
@@ -153,7 +152,6 @@ export class FuturesLeverageService {
           );
         await this.futures.assertTradable(locked, now, tx);
         await assertGeneralSeasonEntered(tx, locked);
-        await assertBeginnerLearningAccess(tx, locked, 'allTrading');
         const instrument = await this.futures.instrument(
           tx,
           located.instrumentId,

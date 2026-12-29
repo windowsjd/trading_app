@@ -1,14 +1,18 @@
 import { parseBeginnerQuests, QUEST_DEFINITIONS, type BeginnerQuestsDto, type LearningPermissions } from '../src/features/quest/questProgress.ts';
-/**
- * The server's staged learning rule (backend `beginnerLearningPermissions`)
- * when the first `completed` quests are done, in QUEST_DEFINITIONS order.
- */
+
+/** Current server rule (2026-12-29): quests are optional learning content, so every permission is open. */
+export function allLearningPermissions(): LearningPermissions {
+  return {
+    exchange: true, transfer: true, fxTransfer: true,
+    cryptoMarketBuy: true, spotProtection: true, cryptoLimitBuy: true,
+    krStockMarketBuy: true, usStockMarketBuy: true,
+    futuresLongOpen: true, futuresShortOpen: true,
+    allTrading: true,
+  };
+}
+/** Legacy staged rule (B차, 2026-10-18), kept for backward-compat parser tests only. */
 export function stagedPermissions(completed: number, open = { long: false, short: false }): LearningPermissions {
   return permissionsFor((index) => index < completed, open);
-}
-/** The same rule from a payload's quest rows (QUEST_DEFINITIONS order), e.g. a mock's live ledger. */
-export function permissionsFromQuests(quests: ReadonlyArray<{ status: string }>, open = { long: false, short: false }): LearningPermissions {
-  return permissionsFor((index) => quests[index]?.status === 'completed', open);
 }
 function permissionsFor(done: (index: number) => boolean, open: { long: boolean; short: boolean }): LearningPermissions {
   const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every(done), foundation = done(5);
@@ -31,7 +35,7 @@ export function questPayload(completed = 0, accountId = 'beginner-1'): BeginnerQ
     practice: { spotAssetId: completed >= 3 ? 'crypto-1' : null, limitAssetId: completed >= 6 ? 'crypto-1' : null, longPositionId: null, shortPositionId: null },
     operations: { limitOrdersEnabled: true, conditionalOrdersEnabled: true, futuresTradingMode: 'ENABLED' },
     learningAccess: { exchange: true, transfer: completed >= 1, cryptoMarketBuy: completed >= 2, spotProtection: completed >= 3, cryptoLimitBuy: completed >= 5, allTrading: completed >= 6 },
-    learningPermissions: stagedPermissions(completed),
+    learningPermissions: allLearningPermissions(),
     quests: Object.entries(QUEST_DEFINITIONS).map(([key, definition], index) => {
       const done = index < completed;
       return { questId: definition.questId, status: done ? 'completed' : 'not_started', totalStepCount: definition.steps.length, completedStepCount: done ? definition.steps.length : 0,

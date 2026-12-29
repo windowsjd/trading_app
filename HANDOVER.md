@@ -1,5 +1,40 @@
 # 프로젝트 인수인계서
 
+## 2026-12-29 — 초보모드 퀘스트 기반 거래 기능 제한 전면 해제 (`main`, 미커밋, 기준 `4b928c9a`, 백엔드·프런트·문서)
+
+**의도:**
+- 퀘스트를 필수 거래 해금 과정에서 선택형 학습 콘텐츠로 전환한다.
+- 신규·기존 초보모드 사용자 모두 계정 개설 시점부터 운영상 허용된 모든 거래 기능을 자유롭게 이용할 수 있게 보장한다.
+- 퀘스트 진행도와 거래 권한의 의존성을 완전히 분리해 거래 명령 경로의 불필요한 퀘스트 증거 조회와 UI 잠금 의존을 제거한다.
+- 기존 10개 퀘스트 학습 구조(공통 기초 01–06 순차, 심화 07–10 독립, 실제 커밋 금융 증거 판정, 안내·스포트라이트·완료 연출, 가이드)와 금융 안전·운영 정책을 그대로 유지한다.
+
+상세 정책·계약: `backend/docs/beginner-mode.md`, `backend/docs/policy-decisions.md`. DB 스키마·마이그레이션, 기존 사용자 데이터·퀘스트 기록, 금융 엔진·위험 관리·수수료·환율·운영 플래그, 일반·시즌모드 동작은 변경하지 않았다.
+
+- **백엔드 권한 분리 및 정리:**
+  - `backend/src/trading-accounts/beginner-learning-policy.ts` 및 `.spec.ts`를 삭제하고, 12개 명령 서비스(`orders.service.ts`, `futures.service.ts`, `futures-limit.service.ts`, `futures-conditional-entry.service.ts`, `futures-leverage.service.ts`, `futures-tp-sl.service.ts`, `conditional-buy.service.ts`, `conditional-sell.service.ts`, `conditional-registration.ts`, `entry-tp-sl.service.ts`, `trading-account-wallet-transfer.service.ts`, `trading-account-wallet-fx-transfer.service.ts`)에서 `assertBeginnerLearningAccess` 호출을 모두 제거했다. 선물 1배 진입 제한과 동일 방향 열린 포지션 추가 진입 제한도 함께 제거됐다.
+  - `backend/src/trading-accounts/beginner-quest-evidence.ts`: `beginnerLearningPermissions()`가 인자 없이 11개 키 모두 `true`를 반환하도록 변경하고, 권한 판정 전용이던 `prisma.futuresPosition.findMany` 조회를 제거했다. 기존 10개 퀘스트 증거 조회(선물 `leverage > 1` 완료 증거 포함)와 `BeginnerQuestAcknowledgement` 검증은 유지했다.
+  - `backend/src/common/public-error-message.ts`에서 폐기된 6개 초보 잠금 메시지를 정리했다(`Quests are available only for beginner accounts.`는 유지).
+- **프런트엔드 잠금 UI 제거 및 선택형 퀘스트 전환:**
+  - `frontend/src/features/quest/useLearningAccess.ts`(`.test.ts`)와 `LearningLock.tsx`를 삭제했다.
+  - `CTAButton.tsx`(`learningHint`·`learningCaption`·`lockedGroup`·`splitPlacement`), `OrderTypeSelect.tsx`(`learningHints`), `TpSlButton.tsx`(`learningHint`), `ConditionalBuyForm.tsx`, `SellIntentForm.tsx`, `OrderPanel.tsx`, `AssetDetailScreen.tsx`, `FuturesDetailScreen.tsx`, `FuturesScreen.tsx`(1배 레버리지 잠금·열린 포지션 레버리지 변경 잠금 포함), `FuturesLimitEntryForm.tsx`, `FuturesConditionalEntryForm.tsx`, `ProtectionPanel.tsx`, `EntryTpSl.tsx`, `FuturesPositionTpSl.tsx`, `SpotHoldingTpSl.tsx`, `WalletScreen.tsx`, `WalletTransferSheet.tsx`, `WalletFxSheet.tsx`에서 퀘스트 권한 조회·잠금 표시·버튼 비활성화·클릭 차단을 모두 제거했다. 거래 화면은 `/quests`를 조회하지 않으므로 퀘스트 API 로딩·실패·오류가 거래를 막지 않는다.
+  - 과거 DB 실패 행 표시 및 서버 순차 배포 호환용 에러 매핑(`ERROR_CODE.BEGINNER_FEATURE_LOCKED`, `conditionalBuyDisplay.ts`, `errorMapper.ts`, `walletTransfer.ts`, `orderFeedback.ts`)은 유지했다.
+  - `questProgress.ts`: `canStartQuest`가 완료된 모든 퀘스트에 대해 다른 퀘스트 완료 여부와 무관하게 `true`(다시하기 허용)를 반환하도록 변경했다(미완료 퀘스트의 01–06 순차·07–10 독립 순서는 유지). `BeginnerQuestList.tsx`, `questContent.ts`, `questGuideModel.ts`, `tradingGuideSteps.ts`, `BeginnerAccountEntry.tsx`, `GuestModesScreen.tsx` 문구를 새 정책에 맞게 갱신했다.
+- **API 하위 호환성 및 배포 순서:**
+  - 구버전 앱의 `parseBeginnerQuests`가 6개 `learningAccess` 키를 `quests` 완료 상태와 엄격 비교하므로 `learningAccess`는 기존 `quests` 기반 도출을 동결 유지한다.
+  - `learningPermissions`(11개 키)는 모두 `true`를 반환해 B차(2026-10-18) 배포 앱도 파서 검증을 통과하며 서버 배포 즉시 거래 잠금 UI와 다시하기 제한이 해제된다. 단, B차 배포 앱은 거래 화면의 `/quests` 조회 의존성과 구 안내 문구를 유지하고, B차 이전 구버전 앱은 `learningAccess`에 의존하므로 **서버 선배포 → 앱 후배포** 순서를 권장하며 완전한 반영을 위해 앱 업데이트가 필요하다.
+- **검증 (수행 완료):**
+  - 백엔드: `typecheck`, `lint:accounts:check`, 변경 16파일 `eslint --max-warnings=0`, `build`, `diagnostic-enforcement.cjs backend` PASS.
+  - 백엔드 Jest 단위: 399/399 스위트 **6,364건 PASS** (`express` 미설치로 기존 로컬 실패하는 `auth-email.service.spec.ts` 제외, DB opt-in 97스위트 skip).
+  - 백엔드 E2E: 3/3 스위트 **489건 PASS**.
+  - 프런트: `lint:accounts:check`, `lint:guides:check`, `typecheck`, `diagnostic-enforcement.cjs frontend`, `HOME=/tmp EXPO_NO_TELEMETRY=1 npm run export:web`(1,479 모듈 번들) PASS, `frontend/test/` 수정 JS/CJS 6파일 `node --check` PASS.
+  - 프런트 테스트: 전체 스위트 `npm run test` 실행 시 4,495건 중 4,493건 PASS 후 실패 2건(`FuturesLearningGate.test.ts` 옵션명 `tradingMode→mode`, `orderWalletFunding.test.ts` 미사용 변수 제거) 수정 완료 → 수정된 15개 테스트 파일 일괄 재실행 **201/201 PASS**, 퀘스트 가이드·학습 화면 5개 파일 **99/99 PASS**, 조건부·TP/SL 7개 파일 **97/97 PASS**.
+  - `git diff --check` PASS(0건).
+- **미검증 사항 (통과로 간주하지 않음):**
+  - 실제 PostgreSQL 통합 테스트(`beginner-quest-integration.ts`, `beginner-full-quest-integration.ts`, `beginner-permission-profile.ts`, `conditional-buy/sell`, `futures-conditional-entry`, `limit-on-close`, `limit-on-close-us` 등 8개 스크립트): 새 정책에 맞게 갱신 및 타입검사는 통과했으나, 현재 로컬 환경에 PostgreSQL/Docker 미기동(`pg_isready` 무응답)으로 미실행.
+  - `backend/src/auth/auth-email.service.spec.ts`: 기존 로컬 `express` 모듈 부재로 미통과(이번 작업 무관).
+  - 프런트 전체 스위트 4,495건 일괄 재실행(마지막 2건 테스트 수정 및 `OrderTypeSelect.tsx` 주석 정리 후에는 관련 27개 스위트 397건과 전체 정적/빌드 검사로 재검증; 나머지 미수정 스위트는 직전 전체 실행에서 통과).
+  - 브라우저 Playwright 스크립트(`frontend/test/browser/beginnerMocks.js`, `tradingQuestMocks.js`), 네이티브 Yoga 레이아웃 검증(`frontend/test/native/assetDetailYoga.cjs`, 로컬 `yoga-layout` 미설치), 실기기 iOS/Android 화면 및 GitHub Actions 원격 CI.
+
 ## 2026-12-28 (2) — 일반시즌 참여 화면 개편 · 자동 참여 폐지 (`main`, 미커밋, 기준 `6083b62a`, 백엔드·프런트·문서)
 
 **의도: 회원이 새 시즌이 시작됐다는 것을 분명히 알고, 스스로 눌러서 참여하게 한다.** 이전에는 긴 화면 하나에 결과·자산·선택이 모두 있었고, 시즌 중에 만든 계정은 모르는 사이에 참여했다. 화면은 단계로 나누고, 자동 참여는 없앴다. 디자인·문구·정책의 기준은 `docs/design/season-entry/season-entry (1)/season-entry/SPEC.md`(2판)이고, 옆의 `docs/design/season-entry/season-entry/`는 이전 1판이다. 정책·API 기준은 `backend/docs/general-season-contract.md`. DB 마이그레이션, 새 라이브러리, 운영 시즌 생성·승인, 앱 버전 변경은 없다.

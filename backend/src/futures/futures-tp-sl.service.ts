@@ -8,7 +8,6 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { conditionalTradable } from '../conditional/conditional-policy';
 import { findProtectionSettingConflict } from '../conditional/conditional-sell-policy';
@@ -146,7 +145,6 @@ export class FuturesTpSlService {
           'The account trading window ended.',
         );
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       // Same order as a Futures execution: account fence → wallet → position.
       await tx.$queryRaw`SELECT id FROM cash_wallets WHERE trading_account_id = ${accountId} AND wallet_scope = 'crypto_futures' AND currency_code = 'USD' FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM futures_positions WHERE id = ${input.positionId} AND trading_account_id = ${accountId} FOR UPDATE`;
@@ -335,7 +333,6 @@ export class FuturesTpSlService {
           'The account trading window ended.',
         );
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       await tx.$queryRaw`SELECT id FROM cash_wallets WHERE trading_account_id = ${accountId} AND wallet_scope = 'crypto_futures' AND currency_code = 'USD' FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM futures_positions WHERE id = ${row.positionId} AND trading_account_id = ${accountId} FOR UPDATE`;
       const position = await tx.futuresPosition.findFirst({

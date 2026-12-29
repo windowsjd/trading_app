@@ -1,5 +1,4 @@
 import { futuresErrorMessage } from '../../features/futures/orderFeedback';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -166,7 +165,6 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
   /** The screen's confirm sheet lines around this form's own (`deferred`: figures once it fires). */
   confirmRows?: (own: readonly OrderConfirmRow[], deferred?: boolean) => OrderConfirmRow[];
 }) {
-  const learning = useLearningAccess(accountId).gate('allTrading');
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState<string | null>(null), [failure, setFailure] = useState<unknown>(null);
   // Shown only while the watch price it was about stays unchanged.
@@ -240,8 +238,6 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
     } catch (error) {
       if (!current()) return;
       const info = getApiErrorInfo(error); const retry = !info.hasResponse || (info.status ?? 0) >= 500;
-      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
-        void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(accountId) });
       // The server's Last had already crossed: decide again from the latest Last.
       if (info.serverCode === 'FUTURES_CONDITIONAL_ENTRY_ALREADY_MET') {
         const triggerPrice = request.current?.triggerPrice;
@@ -260,7 +256,7 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
     : `${side} 시장가 진입을 시도합니다.`;
   const cta = <CTAButton testID="futures-conditional-submit" label={uncertain ? '동일 조건주문 요청 확인' : `${side} 조건주문 등록`}
     style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(requestSubmit)}
+    onPress={requestSubmit}
     state={busy ? 'loading' : uncertain || ready ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-conditional-entry">
     <Text style={styles.summary} testID="futures-conditional-summary">
@@ -291,7 +287,7 @@ export default function FuturesConditionalEntryForm({ accountId, instrumentId, d
       ], true)}
       notes={['감시 중에는 담보를 예약하지 않아요. 증거금과 수수료는 발동할 때 다시 확인하며, 등록은 체결이 아니에요.']}
       confirmLabel="조건주문 등록 확인"
-      blockedReason={ready && !learning.locked ? null : '지금은 등록할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+      blockedReason={ready ? null : '지금은 등록할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
       onConfirm={() => void submit()}
     />
     {message ? failure ? <ErrorNotice error={failure} message={message} /> : <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text> : null}

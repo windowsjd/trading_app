@@ -1,7 +1,6 @@
 import {
   BeginnerQuestEvidence,
   beginnerLearningPermissions,
-  type BeginnerQuestCompletion,
   type QuestClient,
 } from './beginner-quest-evidence';
 const at = (seconds: number) => new Date(Date.UTC(2026, 9, 11, 0, 0, seconds));
@@ -266,102 +265,25 @@ describe('QUEST 04 TP/SL registration evidence', () => {
   });
 });
 
-describe('staged learning permissions (B차, 2026-10-18)', () => {
-  const KEYS = [
-    'exchange',
-    'transfer',
-    'marketBuy',
-    'protection',
-    'marketSell',
-    'limitBuy',
-    'krStock',
-    'usStock',
-    'futuresLong',
-    'futuresShort',
-  ] as const;
-  /** The first `count` foundation quests complete, plus the named market quests. */
-  const progress = (
-    count: number,
-    market: Array<(typeof KEYS)[number]> = [],
-  ): BeginnerQuestCompletion =>
-    Object.fromEntries(
-      KEYS.map((key, index) => [
-        key,
-        index < 6 ? index < count : market.includes(key),
-      ]),
-    ) as BeginnerQuestCompletion;
-  const none = { long: false, short: false };
-  const open = (done: BeginnerQuestCompletion, positions = none) =>
-    Object.entries(beginnerLearningPermissions(done, positions))
-      .filter(([, allowed]) => allowed)
-      .map(([action]) => action)
-      .sort();
-
-  it.each([
-    [0, ['exchange']],
-    [1, ['exchange', 'transfer']],
-    [2, ['cryptoMarketBuy', 'exchange', 'transfer']],
-    // QUEST 04/05 keep the market BUY so a practice holding can be bought again.
-    [3, ['cryptoMarketBuy', 'exchange', 'spotProtection', 'transfer']],
-    [4, ['cryptoMarketBuy', 'exchange', 'transfer']],
-    [5, ['cryptoLimitBuy', 'exchange', 'transfer']],
-  ])(
-    'foundation %s complete opens only its current practice',
-    (count, actions) => {
-      expect(open(progress(count))).toEqual(actions);
-    },
-  );
-
-  it('QUEST 06 opens the four market practices, never everything', () => {
-    expect(open(progress(6))).toEqual([
-      'exchange',
-      'futuresLongOpen',
-      'futuresShortOpen',
-      'fxTransfer',
-      'krStockMarketBuy',
-      'transfer',
-      'usStockMarketBuy',
-    ]);
+describe('open beginner trading permissions (2026-12-29)', () => {
+  it('opens every learning permission from account creation', () => {
+    const permissions = beginnerLearningPermissions();
+    expect(permissions).toEqual({
+      exchange: true,
+      transfer: true,
+      fxTransfer: true,
+      cryptoMarketBuy: true,
+      spotProtection: true,
+      cryptoLimitBuy: true,
+      krStockMarketBuy: true,
+      usStockMarketBuy: true,
+      futuresLongOpen: true,
+      futuresShortOpen: true,
+      allTrading: true,
+    });
   });
 
-  it('a completed market quest closes its own practice; the others stay independent', () => {
-    expect(open(progress(6, ['krStock']))).toEqual([
-      'exchange',
-      'futuresLongOpen',
-      'futuresShortOpen',
-      'fxTransfer',
-      'transfer',
-      'usStockMarketBuy',
-    ]);
-    expect(open(progress(6, ['futuresShort', 'usStock']))).toEqual([
-      'exchange',
-      'futuresLongOpen',
-      'fxTransfer',
-      'krStockMarketBuy',
-      'transfer',
-    ]);
-  });
-
-  it('an open position in a pending direction waits for its close; the other direction stays open', () => {
-    expect(open(progress(6), { long: true, short: false })).toEqual([
-      'exchange',
-      'futuresShortOpen',
-      'fxTransfer',
-      'krStockMarketBuy',
-      'transfer',
-      'usStockMarketBuy',
-    ]);
-  });
-
-  it('all ten quests open every action, open positions included', () => {
-    const all = beginnerLearningPermissions(
-      progress(6, ['krStock', 'usStock', 'futuresLong', 'futuresShort']),
-      { long: true, short: true },
-    );
-    expect(Object.values(all).every(Boolean)).toBe(true);
-  });
-
-  it('reads open positions only while a Futures quest is pending', async () => {
+  it('keeps legacy learningAccess frozen to quest completion and skips open Futures direction queries', async () => {
     const db = {
       exchangeTransaction: { findMany: jest.fn().mockResolvedValue([]) },
       futuresPosition: { findMany: jest.fn() },
@@ -370,7 +292,7 @@ describe('staged learning permissions (B차, 2026-10-18)', () => {
       db as unknown as QuestClient,
     ).read('A');
     expect(db.futuresPosition.findMany).not.toHaveBeenCalled();
-    expect(result.learningPermissions.allTrading).toBe(false);
+    expect(Object.values(result.learningPermissions).every(Boolean)).toBe(true);
     // The legacy contract keeps its meaning for deployed apps.
     expect(result.learningAccess).toEqual({
       exchange: true,
@@ -380,5 +302,6 @@ describe('staged learning permissions (B차, 2026-10-18)', () => {
       cryptoLimitBuy: false,
       allTrading: false,
     });
+    expect(result.quests.every((q) => q.status === 'not_started')).toBe(true);
   });
 });

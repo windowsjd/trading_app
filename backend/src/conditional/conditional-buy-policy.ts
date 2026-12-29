@@ -35,7 +35,7 @@ export function conditionalBuyWindowExpired(triggeredAt: Date, now: Date) {
 /**
  * Transient execution outcomes that may succeed on the next worker cycle
  * inside the execution window. Every other code (insufficient cash, closed
- * market, account/Season gates, beginner lock, input policy, conflicts with
+ * market, account/Season gates, input policy, conflicts with
  * protection) fails the watch immediately: no forced fill, no endless retry.
  */
 const RETRYABLE_EXECUTION_CODES = new Set([

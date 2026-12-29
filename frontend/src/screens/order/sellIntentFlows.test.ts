@@ -593,66 +593,45 @@ describe('SELL settings and the beginner learning guide', () => {
     await h.press('tp-sl-stop-loss-ratio-50');
   }
 
-  it('before QUEST 03 review the SELL condition and the holding 손절가/익절가 are locked; 시장가 stays open', async (t) => {
-    const h = beginner(2);
+  it('fresh beginner without quests can use SELL conditional and holding 손절가/익절가 freely', async (t) => {
+    const h = beginner(0);
+    h.questFailure = new Error('quest API unavailable');
     await h.mount(); t.after(h.close);
     await h.press(sell);
     await h.press('order-type-select');
-    assert.equal(learningLocked(h, 'market'), false, 'a market sell reduces risk');
-    assert.equal(learningLocked(h, 'conditional'), true);
+    assert.equal(learningLocked(h, 'market'), false);
+    assert.equal(learningLocked(h, 'conditional'), false);
     assert.equal(h.node('order-method-loc') === undefined, true, 'crypto has no LOC');
     await h.press('order-method-conditional');
-    assert.equal(h.orderType(), '시장가', 'conditional is not selected');
+    assert.equal(h.orderType(), '조건주문');
+    assert.equal(h.node('sell-intent-submit').props.learningHint === undefined, true);
     await h.press('order-type-select');
     await h.press('order-method-market');
-    assert.equal(h.node(submit).props.learningHint ?? null, null);
+    assert.equal(h.node(submit).props.learningHint === undefined, true);
     await openTpSl(h);
-    assert.equal(h.node('tp-sl-submit').props.learningHint, 'TP/SL 설정 퀘스트에서 사용할 수 있어요.');
-    await stopLossDraft(h);
-    await h.press('tp-sl-submit'); await h.flush();
-    assert.deepEqual(h.alerts.map((alert: any[]) => alert[1]), [
-      '모든 퀘스트를 완료하면 사용할 수 있어요.',
-      'TP/SL 설정 퀘스트에서 사용할 수 있어요.',
-    ]);
-    assert.equal(h.requests.some((r: any) => r.url.includes('conditional-sell-orders')), false, 'nothing registered');
-  });
-
-  it('at the TP/SL step (QUEST 04) a crypto stop-loss registers from the holding while 조건주문 stays locked', async (t) => {
-    const h = beginner(3);
-    await h.mount(); t.after(h.close);
-    await h.press(sell);
-    await h.press('order-type-select');
-    assert.equal(learningLocked(h, 'conditional'), true);
-    await h.press('order-method-market');
-    await openTpSl(h);
-    assert.equal(h.node('tp-sl-submit').props.learningHint ?? null, null);
+    assert.equal(h.node('tp-sl-submit').props.learningHint === undefined, true);
     await stopLossDraft(h);
     await h.press('tp-sl-submit'); await h.flush();
     assert.equal(h.alerts.length, 0);
+    assert.equal(h.questReads ?? 0, 0);
     const created = h.requests.filter((r: any) => r.url === '/trading-accounts/beginner-1/conditional-sell-orders');
     assert.equal(created.length, 1);
     assert.deepEqual(created[0].body.stopLoss, { triggerPrice: '700', executionType: 'market', quantity: '1' });
   });
 
-  it('after QUEST 06 a new stop-loss waits for every quest; once all ten are complete it registers', async (t) => {
-    const locked = beginner(6);
-    await locked.mount(); t.after(locked.close);
-    await openTpSl(locked);
-    assert.equal(locked.node('tp-sl-submit').props.learningHint, '모든 퀘스트를 완료하면 사용할 수 있어요.');
-    await stopLossDraft(locked);
-    await locked.press('tp-sl-submit'); await locked.flush();
-    assert.deepEqual(locked.alerts.map((alert: any[]) => alert[1]), ['모든 퀘스트를 완료하면 사용할 수 있어요.']);
-    assert.equal(locked.requests.filter((r: any) => r.url === '/trading-accounts/beginner-1/conditional-sell-orders').length, 0, 'nothing registered');
-    const h = beginner(10);
-    await h.mount(); t.after(h.close);
-    await openTpSl(h);
-    assert.equal(h.node('tp-sl-submit').props.learningHint ?? null, null);
-    await stopLossDraft(h);
-    await h.press('tp-sl-submit'); await h.flush();
-    assert.equal(h.alerts.length, 0);
-    const created = h.requests.filter((r: any) => r.url === '/trading-accounts/beginner-1/conditional-sell-orders');
-    assert.equal(created.length, 1);
-    assert.equal(created[0].body.kind, 'protection');
-    assert.equal(created[0].body.stopLoss.quantity, '1');
+  it('partially or fully completed beginner accounts register holding stop-loss identically', async (t) => {
+    for (const count of [3, 6, 10]) {
+      const h = beginner(count);
+      await h.mount(); t.after(h.close);
+      await openTpSl(h);
+      assert.equal(h.node('tp-sl-submit').props.learningHint === undefined, true);
+      await stopLossDraft(h);
+      await h.press('tp-sl-submit'); await h.flush();
+      assert.equal(h.alerts.length, 0);
+      const created = h.requests.filter((r: any) => r.url === '/trading-accounts/beginner-1/conditional-sell-orders');
+      assert.equal(created.length, 1);
+      assert.equal(created[0].body.kind, 'protection');
+      assert.equal(created[0].body.stopLoss.quantity, '1');
+    }
   });
 });

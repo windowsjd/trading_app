@@ -1,5 +1,4 @@
 import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { createApiError } from '../common/api-error';
 import { setAdminDiagnosticContext } from '../common/admin-diagnostics';
 import { Prisma } from '../generated/prisma/client';
@@ -199,13 +198,6 @@ export async function createProtectionInTransaction(
     include: { seasonParticipant: { include: { season: true } } },
   });
   await assertGeneralSeasonEntered(tx, account);
-  await assertBeginnerLearningAccess(
-    tx,
-    account,
-    input.domain === 'spot' && asset.assetType === 'crypto'
-      ? 'spotProtection'
-      : 'allTrading',
-  );
   if (!conditionalTradable(account, now))
     throw createApiError(
       'CONDITIONAL_ACCOUNT_NOT_TRADABLE',

@@ -495,7 +495,8 @@ function inlineTradingHarness() {
             },
           };
         if (resource === 'quests') {
-          if (options.enabled !== false && !h.questProgress) throw new Error('Missing beginner quest fixture');
+          h.questReads = (h.questReads ?? 0) + 1;
+          if (h.questFailure) return { ...base, isError: true, error: h.questFailure, data: undefined };
           return { ...base, data: h.questProgress };
         }
         throw new Error('Unexpected query ' + options.queryKey);

@@ -1,5 +1,4 @@
 import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
 import { buildPagination } from '../common/pagination';
 import { Injectable } from '@nestjs/common';
@@ -288,7 +287,6 @@ export class FuturesLimitService {
       await this.futures.assertTradable(locked, now, tx);
       // A triggered conditional entry was registered before: not a new command.
       if (!conditionalEntryId) await assertGeneralSeasonEntered(tx, locked);
-      await assertBeginnerLearningAccess(tx, locked, 'allTrading');
       const instrument = await this.futures.instrument(
         tx,
         request.instrumentId,
@@ -591,7 +589,6 @@ export class FuturesLimitService {
       const now = await this.futures.dbNow(tx);
       await this.futures.assertTradable(locked, now, tx);
       await assertGeneralSeasonEntered(tx, locked);
-      await assertBeginnerLearningAccess(tx, locked, 'allTrading');
       const instrument = await this.futures.instrument(tx, row.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))
         futuresError(

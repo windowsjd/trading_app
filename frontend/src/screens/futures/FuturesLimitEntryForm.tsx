@@ -1,5 +1,4 @@
 import { futuresErrorMessage } from '../../features/futures/orderFeedback';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,7 +40,6 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
   /** The screen's confirm sheet lines around this form's own. */
   confirmRows?: (own: readonly OrderConfirmRow[]) => OrderConfirmRow[];
 }) {
-  const learning = useLearningAccess(accountId).gate('allTrading');
   const [collateralAttempted, setCollateralAttempted] = useState(false);
   const [drafts, setDrafts] = useState<EntryTpSlDraftDto[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -117,8 +115,6 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
     } catch (error) {
       if (!current()) return;
       const info = getApiErrorInfo(error); const retry = !info.hasResponse || (info.status ?? 0) >= 500;
-      if (info.serverCode === 'BEGINNER_FEATURE_LOCKED')
-        void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(accountId) });
       setUncertain(retry); if (!retry) request.current = null;
       setFailure(error); setMessage(retry ? '접수 여부를 확인해야 합니다. 동일 요청으로 다시 확인해주세요.'
         : info.serverCode?.startsWith('ENTRY_TP_SL') || info.serverCode === 'INVALID_ENTRY_TP_SL' || info.serverCode === 'FUTURES_TP_SL_DISABLED'
@@ -128,7 +124,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
   const validLimit = /^\d{1,16}(\.\d{1,8})?$/.test(limitPrice.trim()) && Number(limitPrice) > 0;
   const cta = <CTAButton testID="futures-limit-submit" label={uncertain ? '동일 진입 요청 확인' : `${direction === 'long' ? '롱(Long)' : '숏(Short)'} 지정가 진입`}
     style={{ backgroundColor: direction === 'long' ? BUY_COLOR : SELL_COLOR }}
-    learningHint={learning.locked ? learning.message : null} onPress={() => learning.guard(requestSubmit)} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />;
+    onPress={requestSubmit} state={busy ? 'loading' : uncertain || (allowed && validPrice) ? 'enabled' : 'disabled'} />;
   return <View style={styles.stack} testID="futures-limit-entry">
     <Text style={styles.hint}>접수 시 초기 증거금과 예상 수수료를 예약해요.</Text>
     {planCapability?.enabled || drafts.length ? (
@@ -165,7 +161,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       ])}
       notes={['접수할 때 증거금과 예상 수수료를 예약해요. 접수는 체결이 아니며, 가격이 지정가에 도달하면 체결돼요.']}
       confirmLabel={direction === 'long' ? '롱 확인' : '숏 확인'}
-      blockedReason={allowed && validPrice && !learning.locked && !collateralError ? null : collateralError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+      blockedReason={allowed && validPrice && !collateralError ? null : collateralError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
       onConfirm={() => void submit()}
     />
     {shownMessage ? failure ? <ErrorNotice testID="futures-limit-notice" error={failure} message={shownMessage} style={styles.text} /> : <Text testID="futures-limit-notice" style={styles.text} accessibilityLiveRegion="polite">{shownMessage}</Text> : null}

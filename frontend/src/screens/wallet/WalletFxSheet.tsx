@@ -110,7 +110,6 @@ import FxReceipt from './FxReceipt';
 import AdminDiagnosticPanel from '../../components/states/AdminDiagnosticPanel';
 import { useFxRateUpdates } from '../../features/wallet/useFxRateUpdates';
 import { FX_RATE_FALLBACK_INTERVAL_MS } from '../../features/wallet/fxRateUpdates';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import {
   captureQuestGuideCommand,
   publishQuestGuideFacts,
@@ -391,8 +390,6 @@ export default function WalletFxPanel({
   const balanceFailureRead = useRef<{ wallets?: number; futures?: number }>({});
   const isCurrent = (request: FxRequest) =>
     mountedRef.current && isFxResponseInScope(request.scope, readScope());
-
-  const fxTransferGate = useLearningAccess(accountId).gate('fxTransfer');
 
   const feeQuery = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.detail(accountId),
@@ -963,10 +960,6 @@ export default function WalletFxPanel({
       return;
     }
     if (!sourceAmount) return;
-    if (isComposite && !fxTransferGate.allowed) {
-      fxTransferGate.guard(() => undefined);
-      return;
-    }
     if (isComposite && (!sourceWallet?.id || !destinationWallet?.id)) return;
     setFieldError(null);
     setDomainError(null);
@@ -1391,7 +1384,6 @@ export default function WalletFxPanel({
                   testID={TEST_IDS.walletFx.executeSubmit}
                   label={isUncertain ? '환전 결과 다시 확인' : '환전하기'}
                   state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
-                  learningHint={!isUncertain && isComposite && fxTransferGate.locked ? fxTransferGate.message : null}
                   onPress={executeQuote}
                 />
               </View>

@@ -2000,11 +2000,13 @@ async function registrationRules() {
   await usScenario(
     'beginner',
     async (s) => {
-      await rejects(
-        orders.quoteOrderForTradingAccount(s.userId, s.accountId, locBody(s)),
-        'BEGINNER_FEATURE_LOCKED',
+      const quoted = await orders.quoteOrderForTradingAccount(
+        s.userId,
+        s.accountId,
+        locBody(s),
       );
-      pass('beginner learning lock applies to US LOC');
+      assert.ok(quoted.data.quoteId);
+      pass('fresh beginner account can quote US LOC without quests');
     },
     { freshLearning: true },
   );

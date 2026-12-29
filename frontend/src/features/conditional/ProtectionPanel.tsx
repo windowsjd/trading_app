@@ -1,4 +1,3 @@
-import { useLearningAccess } from '../quest/useLearningAccess';
 import { useQuestGuide } from '../quest/QuestGuideProvider';
 import { useTradingGuideFacts } from '../quest/useTradingGuideFacts';
 import { captureQuestGuideCommand } from '../quest/questGuideBridge';
@@ -65,7 +64,6 @@ export function BoundProtectionPanel({
   collapsible = false,
 }: Props) {
   const { selectedAccountId } = useTradingAccount();
-  const learning = useLearningAccess(accountId).gate(domain === 'spot' ? 'spotProtection' : 'allTrading');
   const guide = useQuestGuide();
   const focused = useIsFocused(),
     client = useQueryClient();
@@ -131,7 +129,6 @@ export function BoundProtectionPanel({
   const submit = async (groupId?: string) => {
     if (!bound || lock.current) return;
     const canceling = uncertain ? Boolean(action.current?.groupId) : Boolean(groupId);
-    if (!canceling && !uncertain && !learning.allowed) { learning.guard(() => undefined); return; }
     if (!(canceling ? permissions.current.cancel : permissions.current.create)) return;
     if (!uncertain) {
       if (
@@ -304,7 +301,6 @@ export function BoundProtectionPanel({
             onInputBlur={onInputBlur}
           />
           <QuestTarget id="protection-submit"><CTAButton
-            learningHint={learning.locked ? learning.message : null}
             label="보호 조건 등록"
             state={busy || uncertain ? "disabled" : "enabled"}
             onPress={() => void submit()}

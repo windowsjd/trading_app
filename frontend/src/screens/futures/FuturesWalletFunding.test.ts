@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { questProgress } from '../../../test/questFixtures.ts';
 const require = createRequire(import.meta.url);
 const { futuresHarness, act } = { ...require('../../../test/futuresHarness.cjs'), act: require('react-test-renderer').act };
 
@@ -81,7 +80,7 @@ test('an amount beyond the free collateral offers the same route under the colla
   assert.equal(panels(h)[0].props.initial.destination, 'crypto_futures');
 });
 
-test('leaving the screen closes the sheet; a beginner before QUEST 02 gets the lock explained instead', async (t) => {
+test('leaving the screen closes the sheet; a fresh beginner opens the transfer sheet without quest locks', async (t) => {
   const h = futuresHarness({ balanceAmount: '0', freeCollateral: '0' });
   await h.start(); t.after(h.close);
   await h.press('futures-wallet-funding-transfer');
@@ -90,10 +89,11 @@ test('leaving the screen closes the sheet; a beginner before QUEST 02 gets the l
   h.focused = true; await h.update();
   assert.equal(sheetOpen(h), false, 'not reopened on return');
   const beginner = futuresHarness({ balanceAmount: '0', freeCollateral: '0' });
-  beginner.questProgress = questProgress(0);
+  beginner.questFailure = new Error('quest API unavailable');
   beginner.accountState = { selectedAccount: { id: 'A', mode: 'beginner', status: 'active', season: null } };
   await beginner.start(); t.after(beginner.close);
   await beginner.press('futures-wallet-funding-transfer');
-  assert.equal(sheetOpen(beginner), false);
-  assert.deepEqual(beginner.alerts.map((alert: unknown[]) => alert[1]), ['환전하기 퀘스트를 완료하면 사용할 수 있어요.']);
+  assert.equal(sheetOpen(beginner), true);
+  assert.equal(beginner.alerts.length, 0);
+  assert.equal(beginner.questReads ?? 0, 0);
 });

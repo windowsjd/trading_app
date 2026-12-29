@@ -111,7 +111,7 @@ describe('Beginner PostgreSQL progress', () => {
     130_000,
   );
   itDb(
-    'executes all ten quests and enforces staged access in PostgreSQL',
+    'executes all ten quests and allows unrestricted trading in PostgreSQL',
     () => {
       const result = spawnSync(
         process.execPath,

@@ -61,7 +61,6 @@ import { FooterFigures } from './TradingFrame';
 import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm } from './OrderConfirmSheet';
 import { formatEnteredAmount } from './stockOrderSummary';
 
-type LearningGate = { allowed: boolean; locked: boolean; message: string | null; guard: (work: () => void) => void };
 type Request = { accountId: string; epoch: number; body: ConditionalSellCreateDto };
 
 const EMPTY_LEG: SellLegDraft = { triggerPrice: '', executionType: 'market', limitPrice: '', quantity: '' };
@@ -101,7 +100,6 @@ export default function SellIntentForm({
   reserved,
   currentPrice,
   marketStatus = null,
-  learning,
   onInputFocus,
   onInputBlur,
   onRefreshPrice,
@@ -120,7 +118,6 @@ export default function SellIntentForm({
   currentPrice: string | null;
   /** The screen's market state: automatic or chosen 이상/이하. */
   marketStatus?: string | null;
-  learning: LearningGate;
   onInputFocus?: (input: View | null) => void;
   onInputBlur?: () => void;
   /** Reads the screen's price and market state again. */
@@ -276,10 +273,6 @@ export default function SellIntentForm({
   const signature = JSON.stringify([accountId, asset.id, condition, legBody()]);
   /** The form's own gates, applied before asking and again right before sending. */
   const readyToSend = () => {
-    if (!learning.allowed && !actionRef.current) {
-      learning.guard(() => undefined);
-      return false;
-    }
     if (!canSubmit || !condition) return false;
     setError(null);
     // Never send an automatic direction the latest price no longer supports;
@@ -522,7 +515,6 @@ export default function SellIntentForm({
           label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 매도 등록'}
           style={{ backgroundColor: SELL_COLOR }}
           state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
-          learningHint={learning.locked ? learning.message : null}
           onPress={requestSubmit}
         />
       </OrderAsidePortal>
@@ -543,7 +535,7 @@ export default function SellIntentForm({
         ]}
         notes={[SELL_EXPECTED_NOTICE[leg.executionType], '예상 금액은 수수료 차감 전 금액이에요.', SELL_WATCH_NOTICE, manual && OFF_SESSION_REGISTRATION_NOTICE]}
         confirmLabel="조건주문 등록 확인"
-        blockedReason={canSubmit && learning.allowed ? null : blockedReason ?? createBlocked ?? draftError ?? '지금은 등록할 수 없어요.'}
+        blockedReason={canSubmit ? null : blockedReason ?? createBlocked ?? draftError ?? '지금은 등록할 수 없어요.'}
         onConfirm={submit}
       />
     </View>

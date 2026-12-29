@@ -19,7 +19,6 @@ import {
   practiceOrder,
   practiceServices,
 } from './lib/beginner-quest-practice';
-import { assertBeginnerLearningAccess } from '../src/trading-accounts/beginner-learning-policy';
 import { FuturesLimitService } from '../src/futures/futures-limit.service';
 import { FuturesConditionalEntryService } from '../src/futures/futures-conditional-entry.service';
 import { FuturesLiquidationService } from '../src/futures/futures-liquidation.service';
@@ -67,7 +66,6 @@ async function main() {
   // QUEST 04 through an independent stop-loss instead of the OCO protection.
   const u = await fixture('beginner', '10000', true);
   const stocks: string[] = [];
-  const account = { id: s.accountId, mode: 'beginner' };
   const app = practiceServices(db);
   const read = async () =>
     (await app.quests.getQuestProgress(s.userId, s.accountId)).data;
@@ -95,18 +93,14 @@ async function main() {
     await price(s, '100', 1, 0);
     await mark();
   };
-  /** The staged permissions that are open, sorted (B차, 2026-10-18). */
-  const opened = (permissions: Record<string, boolean>) =>
-    Object.entries(permissions)
-      .filter(([, allowed]) => allowed)
-      .map(([action]) => action)
-      .sort();
+  const allPermissionsOpen = (permissions: Record<string, boolean>) =>
+    Object.values(permissions).every(Boolean);
   try {
     await fresh();
-    await rejects(
-      app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, buy),
-      'BEGINNER_FEATURE_LOCKED',
-    );
+    // Fresh beginner (0 quests done): trading is unrestricted, while quest
+    // prerequisites and ownership stay strictly enforced.
+    assert.equal(allPermissionsOpen((await read()).learningPermissions), true);
+    await app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, buy);
     await rejects(
       app.quests.acknowledge(s.userId, s.accountId, {
         stepId: 'holdings_reviewed',
@@ -119,22 +113,16 @@ async function main() {
       'TRADING_ACCOUNT_NOT_FOUND',
     );
     const entries = new FuturesLimitService(db, app.access, app.futures);
-    await rejects(
-      entries.create(s.userId, s.accountId, {
-        instrumentId: s.instruments[0].instrument.id,
-        direction: 'long',
-        marginMode: 'isolated',
-        leverage: 2,
-        quantity: '1',
-        limitPrice: '90',
-        idempotencyKey: randomUUID(),
-      }),
-      'BEGINNER_FEATURE_LOCKED',
-    );
-    // Legacy exposure may predate learning locks. Every existing safety action
-    // still follows the actual settlement/cancellation services before Q1.
+    // Free trading on a brand-new beginner account (0 quests completed):
+    // Spot market/limit, OCO protection, Futures 1x open/increase/close,
+    // Futures limit entry fill, and Futures conditional entry trigger all work
+    // without falsely completing any quest.
     await spotPrice(other, '100', 0, 0);
     const otherAssetId = other.instruments[0].asset.id;
+    await db.tradingAccount.update({
+      where: { id: other.accountId },
+      data: { mode: 'beginner' },
+    });
     await practiceOrder(app, other.userId, other.accountId, {
       assetId: otherAssetId,
       side: 'buy',
@@ -228,28 +216,38 @@ async function main() {
       true,
       'the accepted limit actually reserves collateral',
     );
-    const legacyPosition = await app.futures.execute(
+    // 1x leverage open + position increase + close all succeed without quests.
+    const freeOneX = await app.futures.execute(
       other.userId,
       other.accountId,
-      openBody(other, { leverage: 2, marginMode: 'isolated' }),
+      openBody(other, { leverage: 1, marginMode: 'isolated' }),
     );
-    await db.tradingAccount.update({
-      where: { id: other.accountId },
-      data: { mode: 'beginner' },
+    await app.futures.execute(other.userId, other.accountId, {
+      instrumentId: other.instruments[0].instrument.id,
+      positionId: freeOneX.data.position.id,
+      operation: 'increase',
+      direction: 'long',
+      leverage: 1,
+      marginMode: 'isolated',
+      quantity: '0.5',
+      idempotencyKey: randomUUID(),
     });
-    assert.equal(
-      (
-        await db.cashWallet.findUniqueOrThrow({
-          where: { id: other.futuresWalletId },
-        })
-      ).reservedAmount.toFixed(8),
-      reserved,
-    );
+    await app.futures.execute(other.userId, other.accountId, {
+      instrumentId: other.instruments[0].instrument.id,
+      positionId: freeOneX.data.position.id,
+      operation: 'close',
+      direction: 'long',
+      leverage: 1,
+      marginMode: 'isolated',
+      quantity: '1.5',
+      idempotencyKey: randomUUID(),
+    });
     assert.equal(
       (
         await app.quests.getQuestProgress(other.userId, other.accountId)
       ).data.quests.some((q) => q.status !== 'not_started'),
       false,
+      'free trading without QUEST 01 must not fabricate quest completion',
     );
     await app.orders.cancelOrderForTradingAccount(
       other.userId,
@@ -268,17 +266,6 @@ async function main() {
       orderType: 'market',
       quantity: holding.quantity.toFixed(8),
     });
-    await app.futures.execute(other.userId, other.accountId, {
-      instrumentId: other.instruments[0].instrument.id,
-      positionId: legacyPosition.data.position.id,
-      operation: 'close',
-      direction: 'long',
-      leverage: 2,
-      marginMode: 'isolated',
-      quantity: '1',
-      idempotencyKey: randomUUID(),
-    });
-    // Already accepted limits keep their reservation and fill policy under the new lock.
     await price(other, '80', 1, 0);
     assert.equal(
       (await entries.evaluate(acceptedLimit.data.order.id)).state,
@@ -310,33 +297,42 @@ async function main() {
       idempotencyKey: randomUUID(),
     });
     checks++;
-    // A reservation-free watch rechecks learning access when it actually triggers.
-    const beforeWatch = await db.futuresExecution.count({
-      where: { tradingAccountId: other.accountId },
-    });
+    // Conditional entry watch also triggers and executes freely on a beginner
+    // account with 0 quests completed.
     await price(other, '120', 0, 0);
     assert.equal(
       (await watches.evaluate(acceptedWatch.data.entry.id)).state,
-      'BEGINNER_FEATURE_LOCKED',
+      'ordered',
     );
-    const failedWatch = await db.futuresConditionalEntry.findUniqueOrThrow({
-      where: { id: acceptedWatch.data.entry.id },
+    const watchPosition = await db.futuresPosition.findFirstOrThrow({
+      where: {
+        tradingAccountId: other.accountId,
+        instrumentId: other.instruments[0].instrument.id,
+        status: 'open',
+      },
     });
-    assert.deepEqual(
-      [failedWatch.status, failedWatch.failureCode],
-      ['failed', 'BEGINNER_FEATURE_LOCKED'],
-    );
-    assert.equal(
-      await db.futuresExecution.count({
-        where: { tradingAccountId: other.accountId },
-      }),
-      beforeWatch,
-    );
+    await app.futures.execute(other.userId, other.accountId, {
+      instrumentId: watchPosition.instrumentId,
+      positionId: watchPosition.id,
+      operation: 'close',
+      direction: 'long',
+      leverage: 2,
+      marginMode: 'isolated',
+      quantity: '1',
+      idempotencyKey: randomUUID(),
+    });
     checks++;
     assert.equal(
       (await app.quests.getQuestProgress(other.userId, other.accountId)).data
         .learningAccess.allTrading,
       false,
+    );
+    assert.equal(
+      allPermissionsOpen(
+        (await app.quests.getQuestProgress(other.userId, other.accountId)).data
+          .learningPermissions,
+      ),
+      true,
     );
     await rejects(
       app.quests.acknowledge(s.userId, s.accountId, {
@@ -361,37 +357,9 @@ async function main() {
           count,
         );
         assert.equal(p.learningAccess.allTrading, stage === 6);
-        // Staged access: QUEST 06 is not every trade (B차, 2026-10-18).
-        assert.equal(p.learningPermissions.allTrading, false);
-        if (stage < 6 || stage > 6) {
-          await rejects(
-            assertBeginnerLearningAccess(db, account, 'allTrading'),
-            'BEGINNER_FEATURE_LOCKED',
-          );
-          await rejects(
-            app.futures.execute(
-              s.userId,
-              s.accountId,
-              openBody(s, { leverage: 2 }),
-            ),
-            'BEGINNER_FEATURE_LOCKED',
-          );
-        }
-        if ([0, 1, 2, 21, 3, 4].includes(stage))
-          await rejects(
-            app.orders.quoteOrderForTradingAccount(
-              s.userId,
-              s.accountId,
-              limit,
-            ),
-            'BEGINNER_FEATURE_LOCKED',
-          );
+        assert.equal(allPermissionsOpen(p.learningPermissions), true);
         if (stage === 21) {
           assert.equal(p.quests[2].status, 'in_progress');
-          await rejects(
-            assertBeginnerLearningAccess(db, account, 'spotProtection'),
-            'BEGINNER_FEATURE_LOCKED',
-          );
         }
         if (stage === 51) {
           const id = p.quests[5].steps[0].referenceId!;
@@ -438,7 +406,7 @@ async function main() {
     }
     assert.deepEqual(await read(), completed);
     assert.deepEqual(await counts(), before);
-    // The learned capability never overrides operational flags.
+    // Operational flags still gate beginner trading independently of quests.
     process.env.LIMIT_ORDER_ENABLED = 'false';
     await rejects(
       app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, limit),
@@ -451,73 +419,41 @@ async function main() {
       'FUTURES_TRADING_DISABLED',
     );
     process.env.FUTURES_TRADING_MODE = 'ENABLED';
-    // B차 (2026-10-18): QUEST 06 is the foundation, not every trade. Only the
-    // four market practices open; the legacy key keeps its QUEST 06 meaning.
     await fresh();
     const six = await read();
     assert.equal(six.learningAccess.allTrading, true);
-    assert.deepEqual(opened(six.learningPermissions), [
-      'exchange',
-      'futuresLongOpen',
-      'futuresShortOpen',
-      'fxTransfer',
-      'krStockMarketBuy',
-      'transfer',
-      'usStockMarketBuy',
-    ]);
-    // Passed practice and later order types: refused by the real commands.
-    for (const body of [buy, limit])
-      await rejects(
-        app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, body),
-        'BEGINNER_FEATURE_LOCKED',
-      );
-    await rejects(
-      app.conditionalSell.create(s.userId, s.accountId, {
-        kind: 'protection',
-        assetId,
-        stopLoss: {
-          triggerPrice: '80',
-          executionType: 'market',
-          quantity: '0.1',
-        },
-        idempotencyKey: randomUUID(),
-      }),
-      'BEGINNER_FEATURE_LOCKED',
-    );
-    await rejects(
-      new FuturesLimitService(db, app.access, app.futures).create(
-        s.userId,
-        s.accountId,
-        {
-          instrumentId: s.instruments[0].instrument.id,
-          direction: 'long',
-          marginMode: 'isolated',
-          leverage: 2,
-          quantity: '1',
-          limitPrice: '90',
-          idempotencyKey: randomUUID(),
-        },
-      ),
-      'BEGINNER_FEATURE_LOCKED',
-    );
-    // Another user's account is never a way around the lock.
+    assert.equal(allPermissionsOpen(six.learningPermissions), true);
+    // Another user's account is still refused by ownership checks.
     await rejects(
       app.orders.quoteOrderForTradingAccount(s.userId, other.accountId, buy),
       'TRADING_ACCOUNT_NOT_FOUND',
     );
     checks++;
     // Short first: no dependency on Long or either stock quest.
+    // 1x leverage is freely usable as an ordinary trade, yet never completes
+    // the Futures quest (which still requires leverage > 1).
     for (const direction of ['short', 'long'] as const) {
       await fresh();
       const index = direction === 'short' ? 9 : 8;
-      // A practice open counts only above 1x, so 1x is refused.
-      await rejects(
-        app.futures.execute(
-          s.userId,
-          s.accountId,
-          openBody(s, { direction, leverage: 1, marginMode: 'isolated' }),
-        ),
-        'BEGINNER_FEATURE_LOCKED',
+      const oneX = await app.futures.execute(
+        s.userId,
+        s.accountId,
+        openBody(s, { direction, leverage: 1, marginMode: 'isolated' }),
+      );
+      await app.futures.execute(s.userId, s.accountId, {
+        instrumentId: s.instruments[0].instrument.id,
+        positionId: oneX.data.position.id,
+        direction,
+        leverage: 1,
+        marginMode: 'isolated',
+        operation: 'close',
+        quantity: '1',
+        idempotencyKey: randomUUID(),
+      });
+      assert.equal(
+        (await read()).quests[index].status,
+        'not_started',
+        '1x leverage is allowed for trading but never satisfies the >1x quest rule',
       );
       if (direction === 'long') {
         // A liquidated practice never counts and never blocks a retry.
@@ -548,37 +484,43 @@ async function main() {
       );
       const inProgress = await read();
       assert.equal(inProgress.quests[index].status, 'in_progress');
-      // While it is open: no second open in this direction, no increase; the
-      // other Futures quest and the stock quests stay independent.
-      await rejects(
-        app.futures.execute(
-          s.userId,
-          s.accountId,
-          openBody(s, {
-            direction,
-            leverage: 2,
-            marginMode: 'isolated',
-            instrumentId: s.instruments[1].instrument.id,
-          }),
-        ),
-        'BEGINNER_FEATURE_LOCKED',
+      assert.equal(allPermissionsOpen(inProgress.learningPermissions), true);
+      // Opening a second position on another contract in the same direction
+      // and increasing an open position are both allowed now.
+      const secondPos = await app.futures.execute(
+        s.userId,
+        s.accountId,
+        openBody(s, {
+          direction,
+          leverage: 2,
+          marginMode: 'isolated',
+          instrumentId: s.instruments[1].instrument.id,
+        }),
       );
-      await rejects(
-        app.futures.execute(
-          s.userId,
-          s.accountId,
-          await positionBody(s, 'increase', { quantity: '0.5' }),
-        ),
-        'BEGINNER_FEATURE_LOCKED',
-      );
-      assert.equal(
-        inProgress.learningPermissions[
-          direction === 'short' ? 'futuresLongOpen' : 'futuresShortOpen'
-        ],
-        direction === 'short',
-      );
-      assert.equal(inProgress.learningPermissions.krStockMarketBuy, true);
-      // Reduce and close stay risk reduction.
+      await app.futures.execute(s.userId, s.accountId, {
+        instrumentId: s.instruments[1].instrument.id,
+        positionId: secondPos.data.position.id,
+        direction,
+        leverage: 2,
+        marginMode: 'isolated',
+        operation: 'close',
+        quantity: '1',
+        idempotencyKey: randomUUID(),
+      });
+      // Closing the second (>1x) lifetime also satisfies the quest evidence.
+      assert.equal((await read()).quests[index].status, 'completed');
+      // Increase, partial reduce and full close of the first position also work.
+      const increased = await app.futures.execute(s.userId, s.accountId, {
+        instrumentId: s.instruments[0].instrument.id,
+        positionId: position.data.position.id,
+        direction,
+        leverage: 2,
+        marginMode: 'isolated',
+        operation: 'increase',
+        quantity: '0.5',
+        idempotencyKey: randomUUID(),
+      });
+      assert.equal(increased.data.position.quantity, '1.50000000');
       const partial = await app.futures.execute(s.userId, s.accountId, {
         instrumentId: s.instruments[0].instrument.id,
         positionId: position.data.position.id,
@@ -589,8 +531,7 @@ async function main() {
         quantity: '0.25',
         idempotencyKey: randomUUID(),
       });
-      assert.equal(partial.data.position.quantity, '0.75000000');
-      assert.equal((await read()).quests[index].status, 'in_progress');
+      assert.equal(partial.data.position.quantity, '1.25000000');
       await app.futures.execute(s.userId, s.accountId, {
         instrumentId: s.instruments[0].instrument.id,
         positionId: position.data.position.id,
@@ -598,21 +539,10 @@ async function main() {
         leverage: 2,
         marginMode: 'isolated',
         operation: 'close',
-        quantity: '0.75',
+        quantity: '1.25',
         idempotencyKey: randomUUID(),
       });
-      assert.equal((await read()).quests[index].status, 'completed');
       assert.equal((await read()).quests[6].status, 'not_started');
-      // A completed direction waits for every quest.
-      await fresh();
-      await rejects(
-        app.futures.execute(
-          s.userId,
-          s.accountId,
-          openBody(s, { direction, leverage: 2, marginMode: 'isolated' }),
-        ),
-        'BEGINNER_FEATURE_LOCKED',
-      );
       checks++;
     }
     // US first; use real trading validators with the existing deterministic calendar fixture.
@@ -651,7 +581,8 @@ async function main() {
         },
       });
     }
-    // QUEST 08 with a known key: its committed create replays after the lock.
+    // QUEST 08 with a known key: its committed create replays cleanly, and
+    // subsequent US stock BUYs and Limit SELLs also remain available.
     await fxEvidence();
     const usBody = {
       assetId: stock.us_stock,
@@ -677,12 +608,7 @@ async function main() {
     const usDone = await read();
     assert.equal(usDone.quests[7].status, 'completed');
     assert.equal(usDone.quests[6].status, 'not_started');
-    assert.equal(usDone.learningPermissions.usStockMarketBuy, false);
-    // A second US BUY is refused; the committed command still replays as is.
-    await rejects(
-      app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, usBody),
-      'BEGINNER_FEATURE_LOCKED',
-    );
+    assert.equal(usDone.learningPermissions.usStockMarketBuy, true);
     const ordersBefore = await db.order.count({
       where: { tradingAccountId: s.accountId },
     });
@@ -696,17 +622,12 @@ async function main() {
       await db.order.count({ where: { tradingAccountId: s.accountId } }),
       ordersBefore,
     );
-    // The holding: a user's own limit SELL waits for every quest, a market
-    // SELL stays risk reduction.
-    await rejects(
-      app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, {
-        ...usBody,
-        side: 'sell',
-        orderType: 'limit',
-        limitPrice: '120',
-      }),
-      'BEGINNER_FEATURE_LOCKED',
-    );
+    await app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, {
+      ...usBody,
+      side: 'sell',
+      orderType: 'limit',
+      limitPrice: '120',
+    });
     const sold = await practiceOrder(app, s.userId, s.accountId, {
       ...usBody,
       side: 'sell',
@@ -725,8 +646,7 @@ async function main() {
       all.quests.every((q) => q.status === 'completed'),
       true,
     );
-    // Every quest complete: the ordinary trading opens, by the same commands.
-    assert.equal(Object.values(all.learningPermissions).every(Boolean), true);
+    assert.equal(allPermissionsOpen(all.learningPermissions), true);
     await fresh();
     await practiceOrder(app, s.userId, s.accountId, buy);
     await app.orders.quoteOrderForTradingAccount(s.userId, s.accountId, limit);
@@ -753,8 +673,7 @@ async function main() {
       quantity: '1.5',
     });
     checks++;
-    // QUEST 04 via the order screen's stop-loss/take-profit setting: crypto
-    // TP/SL opens at the TP/SL step (a user condition stays locked), one
+    // QUEST 04 via the order screen's stop-loss/take-profit setting: one
     // stop-loss proves the quest, and its automatic sale is not QUEST 05.
     const uAssetId = u.instruments[0].asset.id;
     const uRead = async () =>
@@ -771,34 +690,6 @@ async function main() {
       uAssetId,
       async (stage, practice) => {
         await uFresh();
-        const stopLoss = {
-          kind: 'protection',
-          assetId: uAssetId,
-          stopLoss: {
-            triggerPrice: '80',
-            executionType: 'market',
-            quantity: '0.1',
-          },
-          idempotencyKey: randomUUID(),
-        };
-        if (stage === 21)
-          await rejects(
-            practice.conditionalSell.create(u.userId, u.accountId, stopLoss),
-            'BEGINNER_FEATURE_LOCKED',
-          );
-        if (stage === 3)
-          await rejects(
-            practice.conditionalSell.create(u.userId, u.accountId, {
-              kind: 'condition',
-              assetId: uAssetId,
-              triggerCondition: 'at_or_below',
-              triggerPrice: '80',
-              executionType: 'market',
-              quantity: '0.1',
-              idempotencyKey: randomUUID(),
-            }),
-            'BEGINNER_FEATURE_LOCKED',
-          );
         if (stage === 4) {
           const p = await uRead();
           assert.equal(p.quests[3].status, 'completed');
@@ -837,7 +728,7 @@ async function main() {
       2,
     );
     console.log(
-      `beginner full quest DB integration passed (${checks} staged/independent practice checks)`,
+      `beginner full quest DB integration passed (${checks} free-trading/quest-evidence checks)`,
     );
   } finally {
     tradingSessions.reset();

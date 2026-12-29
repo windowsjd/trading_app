@@ -12,7 +12,7 @@ export default function BeginnerAccountEntry({ onEntered }: { onEntered: () => v
     <ModeEntryCard
       testID="beginner-account-entry"
       title="초보모드"
-      description="퀘스트를 따라 투자의 기초부터 다양한 거래 방법까지 단계별로 연습합니다."
+      description="모든 거래 기능을 바로 이용하면서 퀘스트로 투자 기초를 연습할 수 있습니다."
       descriptionTestID="beginner-account-description"
       actionTestID="beginner-account-start"
       actionLabel={existing ? '초보모드' : '초보모드 계정만들기'}

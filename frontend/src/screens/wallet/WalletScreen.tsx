@@ -1,6 +1,3 @@
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
-import LearningLock from '../../features/quest/LearningLock';
-import { QUEST_LOCK_CAPTION } from '../../features/quest/questProgress';
 import { portfolioReadPolicy } from '../../features/tradingAccount/portfolioReadPolicy';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { revealInScrollView } from '../../hooks/useFocusedInputScroll';
@@ -75,7 +72,6 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
   const guide = useQuestGuide();
   // The round actions: brand blue ink on a quiet wash of it, per appearance.
   const accent = brandAccent[useAppearance().mode];
-  const transferGate = useLearningAccess(accountId).gate('transfer');
   const rootNavigation = useRootNavigation();
   const [trendExpanded, setTrendExpanded] = useState(false);
   // 이체 and 환전 open over the wallet instead of a new page; leaving the wallet closes them.
@@ -139,7 +135,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
       hidden: !!integrityFailure,
       questTarget: questGuideTarget('wallet-transfer'),
       // The sheet is not a route: an active quest guide checks it here.
-      onPress: () => { if (questNavigationAllowed('WalletTransfer')) transferGate.guard(() => setFunding({ kind: 'transfer' })); },
+      onPress: () => { if (questNavigationAllowed('WalletTransfer')) setFunding({ kind: 'transfer' }); },
     },
     {
       testID: 'wallet-exchange',
@@ -234,16 +230,13 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
         </>
       )}
       <View testID="wallet-quick-actions" style={styles.quickActions}>
-        {quickActions.filter((action) => !action.hidden).map((action) => {
-          // 이체 under a learning lock keeps the neutral look and its lock mark.
-          const locked = action.testID === 'wallet-transfer' && transferGate.locked;
-          return (
+        {quickActions.filter((action) => !action.hidden).map((action) => (
           <View key={action.testID} testID={`${action.testID}-item`} style={styles.quickActionItem}>
             <ActionPressable
               testID={action.testID}
               accessibilityRole="button"
-              accessibilityLabel={locked ? `${action.label}, 학습 제한. ${transferGate.message}` : action.label}
-              accessibilityState={{ disabled: action.disabled || locked }}
+              accessibilityLabel={action.label}
+              accessibilityState={{ disabled: action.disabled }}
               disabled={action.disabled}
               style={styles.quickActionTarget}
               feedbackStyle={[styles.quickAction, styles.quickActionFeedback]}
@@ -252,7 +245,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
               <View ref={action.questTarget} collapsable={false} testID={`${action.testID}-guide-target`} style={styles.quickActionGroup}>
                 <View
                   testID={`${action.testID}-surface`}
-                  style={[styles.quickAction, { backgroundColor: locked ? semantic.raised : accent.wash }, (action.disabled || locked) && styles.quickActionDisabled]}
+                  style={[styles.quickAction, { backgroundColor: accent.wash }, action.disabled && styles.quickActionDisabled]}
                   accessible={false}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
@@ -266,7 +259,7 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                     height={24}
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke={locked ? semantic.secondary : accent.ink}
+                    stroke={accent.ink}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -275,7 +268,6 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                   >
                     <Path d={action.iconPath} />
                   </Svg>
-                  {locked ? <View style={{ position: 'absolute', right: 3, bottom: 3 }}><LearningLock /></View> : null}
                 </View>
                 <Text
                   testID={`${action.testID}-label`}
@@ -283,18 +275,14 @@ function AccountWallet({ account, capabilities, navigation }: AccountWalletProps
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
-                  style={[styles.quickActionLabel, (action.disabled || locked) && styles.quickActionDisabled]}
+                  style={[styles.quickActionLabel, action.disabled && styles.quickActionDisabled]}
                 >
-                  {/* Inside the label: the measured guide group keeps its icon surface and label. */}
-                  {locked ? (
-                    <>{action.label}{'\n'}<Text testID="wallet-transfer-learning-caption" style={styles.quickActionCaption}>{QUEST_LOCK_CAPTION}</Text></>
-                  ) : action.label}
+                  {action.label}
                 </Text>
               </View>
             </ActionPressable>
           </View>
-          );
-        })}
+        ))}
       </View>
       {!integrityFailure && blockMessage ? <Text testID={TEST_IDS.tradingAccount.capabilityNotice} style={styles.notice}>{blockMessage}</Text> : null}
       {!integrityFailure && !blockMessage && seasonEntryRequired ? <SeasonEntryNotice /> : null}
@@ -369,11 +357,10 @@ const styles = StyleSheet.create({
   quickActionItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8 },
   quickActionTarget: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
   quickActionGroup: { alignSelf: 'center', alignItems: 'center', minWidth: 52, maxWidth: '100%', gap: 8 },
-  // A circle; its wash (or the neutral tone under a learning lock) is set per appearance where it is drawn.
+  // A circle; its wash is set per appearance where it is drawn.
   quickAction: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   quickActionIcon: { position: 'relative' },
   quickActionFeedback: { top: 0, alignSelf: 'center', zIndex: 1 },
   quickActionDisabled: { opacity: 0.45 },
   quickActionLabel: { alignSelf: 'stretch', fontSize: 13, fontWeight: '600', lineHeight: 20, color: semantic.secondary, textAlign: 'center' },
-  quickActionCaption: { alignSelf: 'stretch', fontSize: 11, lineHeight: 15, color: semantic.secondary, textAlign: 'center' },
 });

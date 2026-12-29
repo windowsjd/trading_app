@@ -40,7 +40,6 @@ import {
 } from '../../features/futures/detailDisplay';
 import { freshFuturesReference, futuresServerNow } from '../../features/futures/policy';
 import { futuresHolding, getFuturesPositionDisplay } from '../../features/futures/positionDisplay';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { resolveAccountBinding } from '../../features/tradingAccount/accountBinding';
 import { usdKrwRefetchDelay } from '../../features/tradingAccount/homePortfolio';
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
@@ -85,7 +84,7 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
   const accountId = route.params.accountId ?? '';
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const { accounts, selectedAccountId, selectedAccount, isLoading } = useTradingAccount();
+  const { accounts, selectedAccountId, isLoading } = useTradingAccount();
   const binding = resolveAccountBinding({ boundAccountId: accountId, selectedAccountId, accounts, accountsLoading: isLoading });
   // What the reads below wait for: the bound account, or nothing for a guest.
   const bound = guest || binding.state === 'bound';
@@ -148,13 +147,7 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
     refetchInterval: (query) => (focused && bound ? usdKrwRefetchDelay(query.state.data?.validUntil, Date.now()) : false),
     retry: false,
   });
-  // A beginner's new entry is gated as on the order screen. With a position on
-  // this contract (or positions unknown) the order screen shows that
-  // position's terms and decides, so the detail never blocks the way there.
-  // Signed-in members also see a 1-line summary strip when they hold a position here.
-  const learning = useLearningAccess(accountId);
-  // The same account test useLearningAccess applies.
-  const beginner = selectedAccount?.id === accountId && selectedAccount.mode === 'beginner';
+  // Signed-in members see a 1-line summary strip when they hold a position here.
   const positions = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.futures.positions(accountId),
     queryFn: ({ signal }) => getFuturesPositions(accountId, signal),
@@ -199,13 +192,8 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
   const positionsOwn = !positions.isError && positions.data?.tradingAccountId === accountId ? positions.data : undefined;
   const heldPositions = positionsOwn?.positions;
   const contractPositions = heldPositions?.filter((position) => position.instrumentId === instrumentId && Number(position.quantity) > 0) ?? [];
-  const heldHere = heldPositions ? contractPositions.length > 0 : undefined;
   const positionsEvaluatedAt = positionsOwn?.evaluatedAt;
   const positionsNow = futuresServerNow(positionsOwn, clock);
-  const entryGate = (direction: 'long' | 'short') =>
-    beginner && heldHere === false ? learning.gate(direction === 'short' ? 'futuresShortOpen' : 'futuresLongOpen') : null;
-  const shortGate = entryGate('short');
-  const longGate = entryGate('long');
   return (
     // The tab bar is hidden on this screen (MainTabs), so the order bar is the
     // screen's bottom edge: it pads itself by the bottom inset (AssetDetail).
@@ -312,15 +300,13 @@ function FuturesDetailContent({ route, navigation }: FuturesDetailScreenProps) {
           <View style={styles.action}>
             <CTAButton testID="futures-detail-short" label="숏(Short)" state={tradable ? 'enabled' : 'disabled'}
               accessibilityHint="숏(Short) 주문 화면을 엽니다."
-              learningHint={shortGate?.locked ? shortGate.message : null}
-              onPress={() => (shortGate ? shortGate.guard(() => open('short')) : open('short'))}
+              onPress={() => open('short')}
               style={{ ...styles.actionButton, backgroundColor: SELL_COLOR }} />
           </View>
           <View style={styles.action}>
             <CTAButton testID="futures-detail-long" label="롱(Long)" state={tradable ? 'enabled' : 'disabled'}
               accessibilityHint="롱(Long) 주문 화면을 엽니다."
-              learningHint={longGate?.locked ? longGate.message : null}
-              onPress={() => (longGate ? longGate.guard(() => open('long')) : open('long'))}
+              onPress={() => open('long')}
               style={{ ...styles.actionButton, backgroundColor: BUY_COLOR }} />
           </View>
         </View>

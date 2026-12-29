@@ -7,10 +7,8 @@
 
 export const QUEST_CATEGORY = '공통 기초 — 암호화폐 현물';
 
-/** The staged learning rule (B차, 2026-10-18), as the server enforces it. */
-export const QUEST_MARKET_NOTE = '네 심화 퀘스트까지 모두 완료하면 모든 거래 기능을 사용할 수 있어요. 그 전에는 진행 중인 퀘스트에 필요한 거래와 보유 자산을 줄이는 매도·종료·취소만 할 수 있어요.';
-/** A completed quest whose practice is not open again until every quest is done. */
-export const QUEST_REPLAY_LATER = '모든 퀘스트를 완료하면 다시 할 수 있어요.';
+/** Quests are optional learning content; trading is open from the start. */
+export const QUEST_MARKET_NOTE = '초보모드의 모든 거래 기능은 처음부터 자유롭게 이용할 수 있어요. 공통 기초를 마치면 네 심화 퀘스트를 원하는 순서로 연습할 수 있어요.';
 
 export const QUEST_CARDS = {
   exchange: {

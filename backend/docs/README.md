@@ -37,7 +37,7 @@ First compare current implementation, tests and migrations with explicit current
    - `docs/futures-f31-contract.md` — user fill counts, immutable final reads, endAt cutoff and Mark retention
    - `docs/records-api-contract.md`
    - `docs/rewards-api-contract.md`
-   - `docs/beginner-mode.md` — beginner account (always available to all authenticated users), funding/TWR, ten quests, staged learning access and UI contract
+   - `docs/beginner-mode.md` — beginner account (always available to all authenticated users), funding/TWR, ten optional learning quests, unrestricted trading from account creation, and UI/API compatibility contract
    - `docs/trading-accounts-api-contract.md`
    - `docs/trading-account-finance-api-contract.md`
    - `docs/trading-account-orders-api-contract.md`

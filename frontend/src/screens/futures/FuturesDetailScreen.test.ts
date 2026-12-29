@@ -6,7 +6,6 @@ import { financial } from '../../theme/financialColors.ts';
 const require = createRequire(import.meta.url);
 const { futuresHarness, futuresCandlesFixture, deferred } = require('../../../test/futuresHarness.cjs');
 const { layoutSheets } = require('../../../test/sheetLayout.cjs');
-const { questProgress } = require('../../../test/questFixtures.ts');
 
 const words = (node: any): string =>
   node === undefined ? '' : (node.children ?? []).map((child: any) => (typeof child === 'string' ? child : words(child))).join('');
@@ -285,33 +284,22 @@ describe('futures contract detail in the asset detail layout (market 선물 row 
     assert.deepEqual(h.renderer.root.findAll((n: any) => n.type === 'CTAButton').map((n: any) => n.props.state), ['enabled', 'enabled']);
   });
 
-  it("a beginner's locked entry explains itself here, as on the order screen; a held position always leads on", async (t) => {
-    const progress = questProgress(6);
-    progress.learningPermissions = { ...progress.learningPermissions, futuresShortOpen: false };
-    const beginnerOn = (options: Record<string, unknown> = {}) => {
-      const h = futuresHarness({ screen: 'detail', ...options });
-      h.questProgress = progress;
-      h.accountState = { selectedAccount: { id: 'A', mode: 'beginner', status: 'active', season: null } };
-      return h;
-    };
-    const h = beginnerOn();
+  it('a fresh beginner opens both long and short entries without quest locks or quest fetches', async (t) => {
+    const h = futuresHarness({ screen: 'detail' });
+    h.questFailure = new Error('quest API unavailable');
+    h.accountState = { selectedAccount: { id: 'A', mode: 'beginner', status: 'active', season: null } };
     await h.start(); t.after(h.close);
     const button = (label: string) => h.renderer.root.findAll((n: any) => n.type === 'CTAButton' && n.props.label === label)[0];
-    assert.equal(typeof button('숏(Short)').props.learningHint, 'string');
-    assert.equal(button('롱(Long)').props.learningHint, null, 'the long practice is open');
+    assert.equal(button('숏(Short)').props.learningHint === undefined, true);
+    assert.equal(button('롱(Long)').props.learningHint === undefined, true);
+    assert.equal(h.questReads ?? 0, 0, 'futures detail never fetches quest progress');
     button('숏(Short)').props.onPress();
-    assert.deepEqual(h.navigation, [], 'the lock stays on the detail');
-    assert.equal(h.alerts.length, 1);
     button('롱(Long)').props.onPress();
-    assert.deepEqual(h.navigation, [['Futures', { accountId: 'A', instrumentId: 'btc', direction: 'long' }]]);
-
-    // A position on the contract: the order screen shows its terms and decides.
-    const held = beginnerOn({ position: true });
-    await held.start(); t.after(held.close);
-    const heldButton = held.renderer.root.findAll((n: any) => n.type === 'CTAButton' && n.props.label === '숏(Short)')[0];
-    assert.equal(heldButton.props.learningHint, null);
-    heldButton.props.onPress();
-    assert.deepEqual(held.navigation, [['Futures', { accountId: 'A', instrumentId: 'btc', direction: 'short' }]]);
+    assert.equal(h.alerts.length, 0);
+    assert.deepEqual(h.navigation, [
+      ['Futures', { accountId: 'A', instrumentId: 'btc', direction: 'short' }],
+      ['Futures', { accountId: 'A', instrumentId: 'btc', direction: 'long' }],
+    ]);
   });
 
   it('롱 opens a new long entry and 숏 a new short entry on the order screen', async (t) => {

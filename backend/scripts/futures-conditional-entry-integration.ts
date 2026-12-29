@@ -425,11 +425,9 @@ async function beginnerGate() {
   const s = await fixture('beginner', '10000', true);
   try {
     await market(s, '100');
-    await reject(
-      entries.create(s.userId, s.accountId, body(s)),
-      'BEGINNER_FEATURE_LOCKED',
-    );
-    pass('beginner accounts need allTrading learning access');
+    const created = await entries.create(s.userId, s.accountId, body(s));
+    assert.equal(created.data.entry.state, 'watching');
+    pass('fresh beginner accounts can register futures conditional entries without quests');
   } finally {
     await clean(s);
   }

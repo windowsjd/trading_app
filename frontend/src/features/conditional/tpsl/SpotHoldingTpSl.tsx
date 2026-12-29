@@ -40,7 +40,6 @@ import { captureQuestGuideCommand } from '../../quest/questGuideBridge';
 import { useQuestGuide } from '../../quest/QuestGuideProvider';
 import QuestTarget from '../../quest/QuestTarget';
 import { useTradingGuideFacts } from '../../quest/useTradingGuideFacts';
-import { useLearningAccess } from '../../quest/useLearningAccess';
 import { getApiErrorCode, getApiErrorInfo, getErrorMessageFromCode } from '../../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../../utils/idempotency';
 import { formatDisplayDecimal, getAssetNameDisplay } from '../../../utils/format';
@@ -113,7 +112,6 @@ export default function SpotHoldingTpSl({ accountId, assetId, onBusyChange, onIn
     queryFn: () => getCurrentFxRate(USD_KRW.baseCurrency, USD_KRW.quoteCurrency, USD_KRW.refresh),
     enabled: krw,
   });
-  const learning = useLearningAccess(accountId).gate(position?.assetType === 'crypto' ? 'spotProtection' : 'allTrading');
   // The stock's market state (the order screen's cached detail): a hint only,
   // the server decides at registration.
   const stockHolding = position?.assetType === 'domestic_stock' || position?.assetType === 'us_stock';
@@ -228,7 +226,6 @@ export default function SpotHoldingTpSl({ accountId, assetId, onBusyChange, onIn
     blocked: !!blockedReason && !checking }, guided);
 
   const submit = () => {
-    if (!learning.allowed && !actionRef.current) { learning.guard(() => undefined); return; }
     if (!canSubmit && !(actionRef.current && error)) return;
     if (pending || blockedReason) return;
     setError(null);
@@ -318,7 +315,6 @@ export default function SpotHoldingTpSl({ accountId, assetId, onBusyChange, onIn
           testID="tp-sl-submit"
           label={actionRef.current && error ? '같은 내용으로 다시 등록' : '등록하기'}
           state={pending ? 'loading' : canSubmit || (actionRef.current && error && !blockedReason) ? 'enabled' : 'disabled'}
-          learningHint={learning.locked ? learning.message : null}
           onPress={submit}
         /></QuestTarget>
       </View>

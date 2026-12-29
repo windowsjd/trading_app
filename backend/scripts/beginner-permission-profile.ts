@@ -18,8 +18,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { HttpException } from '@nestjs/common';
-import { assertBeginnerLearningAccess } from '../src/trading-accounts/beginner-learning-policy';
 
 const target = new URL(process.env.DATABASE_URL ?? 'http://invalid');
 if (
@@ -35,21 +33,6 @@ process.env.CONDITIONAL_ORDERS_ENABLED = 'true';
 process.env.LEGACY_OCO_REGISTRATION_ENABLED = 'true';
 const samples = 20;
 const app = practiceServices(db);
-
-async function locked(work: Promise<unknown>) {
-  try {
-    await work;
-  } catch (error) {
-    if (!(error instanceof HttpException)) throw error;
-    assert.equal(error.getStatus(), 403);
-    assert.equal(
-      (error.getResponse() as { error: { code: string } }).error.code,
-      'BEGINNER_FEATURE_LOCKED',
-    );
-    return;
-  }
-  assert.fail('Expected BEGINNER_FEATURE_LOCKED');
-}
 
 /** Server statement totals, including transaction SQL; exclude the sampler. */
 async function sqlTotals() {
@@ -116,12 +99,11 @@ async function fingerprint(accountId: string) {
 }
 
 async function profile(s: Scenario, stage: 'foundation' | 'complete') {
-  const account = { id: s.accountId, mode: 'beginner' };
   const before = await fingerprint(s.accountId);
   const progress = await app.quests.getQuestProgress(s.userId, s.accountId);
   assert.equal(
-    progress.data.learningPermissions.allTrading,
-    stage === 'complete',
+    Object.values(progress.data.learningPermissions).every(Boolean),
+    true,
   );
   const read = async () => {
     const p = await app.quests.getQuestProgress(s.userId, s.accountId);
@@ -133,39 +115,11 @@ async function profile(s: Scenario, stage: 'foundation' | 'complete') {
   const results = [
     await measure(`${stage}:questProgress`, read),
     await measure(`${stage}:questProgress`, read, 4),
-    await measure(`${stage}:policyAllowed`, () =>
-      assertBeginnerLearningAccess(db, account, 'krStockMarketBuy'),
-    ),
-    await measure(
-      `${stage}:policyAllTrading`,
-      () => {
-        const request = assertBeginnerLearningAccess(db, account, 'allTrading');
-        return stage === 'complete' ? request : locked(request);
-      },
-      4,
-    ),
   ];
-  if (stage === 'foundation') {
-    results.push(
-      await measure(
-        'foundation:refusedMarketBuy',
-        () =>
-          locked(
-            practiceOrder(app, s.userId, s.accountId, {
-              assetId: s.instruments[0].asset.id,
-              side: 'buy',
-              orderType: 'market',
-              amount: '2',
-            }),
-          ),
-        4,
-      ),
-    );
-  }
   assert.equal(
     await fingerprint(s.accountId),
     before,
-    'reads, checks and concurrent refusals must leave all financial/quest rows unchanged',
+    'reads must leave all financial/quest rows unchanged',
   );
   return results;
 }
@@ -198,18 +152,6 @@ async function main() {
     await fresh();
     await practiceMarkets(db, s.userId, s.accountId);
     results.push(...(await profile(s, 'complete')));
-    results.push(
-      await measure(
-        'general:policyAllTrading',
-        () =>
-          assertBeginnerLearningAccess(
-            db,
-            { id: general.accountId, mode: 'general' },
-            'allTrading',
-          ),
-        4,
-      ),
-    );
     for (const [name, scenario] of [
       ['general', general],
       ['complete', s],

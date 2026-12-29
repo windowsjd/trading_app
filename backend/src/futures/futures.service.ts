@@ -1,9 +1,5 @@
 import { assertGeneralSeasonEntered } from '../general-seasons/season-entry-gate';
 import { evidenceFloor } from '../common/pending-order-modification';
-import {
-  assertBeginnerLearningAccess,
-  beginnerFuturesAction,
-} from '../trading-accounts/beginner-learning-policy';
 import { BINANCE_FUTURES_SYMBOLS } from '../providers/binance/binance-product-catalog';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
 import { releaseFuturesEntryReservation } from './futures-limit-state';
@@ -288,16 +284,6 @@ export class FuturesService {
           !tpSlSettingId
         )
           await assertGeneralSeasonEntered(tx, lockedAccount);
-        // A pending limit entry was gated when it was accepted: its fill is
-        // not a new command (like a Spot limit fill), and a refusal here would
-        // keep its reservation while the matcher retried every second.
-        if (!limitEntryId)
-          await assertBeginnerLearningAccess(
-            tx,
-            lockedAccount,
-            beginnerFuturesAction(request),
-            { leverage: request.leverage },
-          );
         const lockedInstrument = await this.instrument(
           tx,
           request.instrumentId,
@@ -376,15 +362,6 @@ export class FuturesService {
                 ? {}
                 : { fromLeverage: fill.fromLeverage }),
             };
-          // An add is gated like the user's own add (a Limit fill was gated
-          // when it was accepted).
-          if (command !== request && !limitEntryId)
-            await assertBeginnerLearningAccess(
-              tx,
-              lockedAccount,
-              beginnerFuturesAction(command),
-              { leverage: command.leverage },
-            );
         }
         // A triggered independent stop-loss/take-profit (reduce or close of
         // its own lifetime) is locked after every existing fence and linked

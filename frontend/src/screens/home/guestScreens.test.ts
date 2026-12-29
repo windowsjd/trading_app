@@ -210,7 +210,7 @@ describe('guest Wallet and 투자모드', () => {
     for (const [title, description] of [
       ['시즌모드', '정해진 기간 동안 다른 참가자들과 가상투자 수익률을 경쟁합니다.'],
       ['일반모드', '나의 가상자산을 자유롭게 운용하고 투자 성과를 관리합니다.'],
-      ['초보모드', '투자의 기초를 배우고 단계별 퀘스트를 수행합니다.'],
+      ['초보모드', '자유롭게 가상투자를 연습하며 원하는 퀘스트로 기초를 배울 수 있습니다.'],
     ]) {
       assert.equal(text.includes(title), true, title);
       assert.equal(text.includes(description), true, description);

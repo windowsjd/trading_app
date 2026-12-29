@@ -8,7 +8,6 @@ import { ASSET_CHART_TIMEFRAMES } from '../../features/asset/chartTimeframes.ts'
 const { inlineTradingHarness, act, deferred } = createRequire(import.meta.url)(
   '../../../test/inlineTradingHarness.cjs',
 );
-const { questProgress } = createRequire(import.meta.url)('../../../test/questFixtures.ts');
 const text = (h: any) => JSON.stringify(h.renderer.toJSON());
 const chart = (h: any) => h.renderer.root.findByType('CandlestickChart').props;
 
@@ -228,21 +227,24 @@ for (const assetType of ['domestic_stock', 'us_stock', 'crypto'] as const) {
     assert.deepEqual(h.navigation.at(-1), ['Order', { assetId: 'bnb', accountId: 'season', side: 'buy' }]);
   });
 
-  test(`${assetType}: beginner buy guard and caption keep their intrinsic height contract`, async (t) => {
+  test(`${assetType}: fresh beginner opens buy and sell without quest locks or quest fetches`, async (t) => {
     const h = inlineTradingHarness();
     h.assets.bnb.assetType = assetType;
     h.accountId = 'beginner-1';
     h.accounts = [{ id: 'beginner-1', mode: 'beginner', status: 'active' }];
-    h.questProgress = questProgress(0);
+    h.questFailure = new Error('quest API unavailable');
     await openDetail(h); t.after(h.close);
     const buy = h.node(TEST_IDS.assetDetail.openBuyOrder);
-    assert.equal(typeof buy.props.learningHint, 'string');
+    assert.equal(buy.props.learningHint === undefined, true);
     assert.equal(buy.props.style.flex === undefined, true);
+    assert.equal(h.questReads ?? 0, 0, 'detail screen never fetches quest progress');
     await h.press(TEST_IDS.assetDetail.openBuyOrder);
-    assert.equal(h.navigation.length, 0, 'locked buy cannot navigate');
-    assert.equal(h.alerts.length, 1, 'the existing guard explains the lock');
     await h.press(TEST_IDS.assetDetail.openSellOrder);
-    assert.deepEqual(h.navigation, [['Order', { assetId: 'bnb', accountId: 'beginner-1', side: 'sell' }]]);
+    assert.equal(h.alerts.length, 0);
+    assert.deepEqual(h.navigation, [
+      ['Order', { assetId: 'bnb', accountId: 'beginner-1', side: 'buy' }],
+      ['Order', { assetId: 'bnb', accountId: 'beginner-1', side: 'sell' }],
+    ]);
   });
 }
 

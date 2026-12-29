@@ -56,8 +56,6 @@ import { FooterFigures } from './TradingFrame';
 import OrderConfirmSheet, { confirmAssetLabel, useOrderConfirm } from './OrderConfirmSheet';
 import { formatEnteredAmount } from './stockOrderSummary';
 
-type LearningGate = { allowed: boolean; locked: boolean; message: string | null; guard: (work: () => void) => void };
-
 type Request = { accountId: string; epoch: number; body: ConditionalBuyCreateDto };
 
 const UNCERTAIN_CREATE = '등록 결과를 확인하지 못했어요. 대기 목록의 조건주문을 먼저 확인해 주세요. 같은 내용으로 다시 누르면 중복 없이 다시 확인해요.';
@@ -91,7 +89,6 @@ export default function ConditionalBuyForm({
   feeRate = null,
   currentPrice,
   marketStatus = null,
-  learning,
   onInputFocus,
   onInputBlur,
   onRefreshPrice,
@@ -108,7 +105,6 @@ export default function ConditionalBuyForm({
   currentPrice: string | null;
   /** The screen's market state: automatic or chosen 이상/이하. */
   marketStatus?: string | null;
-  learning: LearningGate;
   onInputFocus?: (input: View | null) => void;
   onInputBlur?: () => void;
   /** Reads the screen's price and market state again. */
@@ -264,10 +260,6 @@ export default function ConditionalBuyForm({
   const signature = JSON.stringify([accountId, asset.id, condition, triggerPrice.trim(), executionType, limitPrice.trim(), size.trim()]);
   /** The form's own gates, applied before asking and again right before sending. */
   const readyToSend = () => {
-    if (!learning.allowed && !actionRef.current) {
-      learning.guard(() => undefined);
-      return false;
-    }
     if (!canSubmit || !condition) return false;
     setError(null);
     // Never send an automatic direction the latest price no longer supports;
@@ -492,7 +484,6 @@ export default function ConditionalBuyForm({
           label={actionRef.current && error ? '같은 내용으로 다시 확인' : '조건주문 등록'}
           style={{ backgroundColor: BUY_COLOR }}
           state={pending ? 'loading' : canSubmit ? 'enabled' : 'disabled'}
-          learningHint={learning.locked ? learning.message : null}
           onPress={requestSubmit}
         />
       </OrderAsidePortal>
@@ -514,7 +505,7 @@ export default function ConditionalBuyForm({
         ]}
         notes={[BUY_EXPECTED_NOTICE[crypto ? 'crypto' : executionType], '예상 금액은 수수료 제외 금액이에요.', BUY_WATCH_NOTICE, manual && OFF_SESSION_REGISTRATION_NOTICE]}
         confirmLabel="조건주문 등록 확인"
-        blockedReason={canSubmit && learning.allowed ? null : blockedReason ?? createBlocked ?? draftError ?? '지금은 등록할 수 없어요.'}
+        blockedReason={canSubmit ? null : blockedReason ?? createBlocked ?? draftError ?? '지금은 등록할 수 없어요.'}
         onConfirm={submit}
       />
     </View>

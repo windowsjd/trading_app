@@ -7,12 +7,11 @@ import { TRADING_GUIDE_STEPS } from './tradingGuideSteps.ts';
 import { QUEST_CARDS } from './questContent.ts';
 const account='beginner-1';
 const spot={kind:'spot' as const,accountId:account,assetId:'crypto-1',assetType:'crypto',side:'buy',orderType:'market',orderId:'new-fill',summary:'실제 체결'};
-// A pending quest follows the order; a completed one (다시하기) starts only while
-// its practice is open: QUEST 01·02 (funding) always, QUEST 03 during QUEST
-// 04·05 (a practice holding may be bought again), everything after all ten.
-const startable:Record<number,string>={0:'TFFFFFFFFF',1:'TTFFFFFFFF',2:'TTTFFFFFFF',3:'TTTTFFFFFF',4:'TTTFTFFFFF',
-  5:'TTFFFTFFFF',6:'TTFFFFTTTT',7:'TTFFFFFTTT',10:'TTTTTTTTTT'};
-for(const [count,expected] of Object.entries(startable))test(`foundation ${count}: the current practice starts; a passed practice waits for all ten`,()=>{
+// A pending quest follows the quest order; every completed quest can be
+// replayed freely regardless of other quests' completion.
+const startable:Record<number,string>={0:'TFFFFFFFFF',1:'TTFFFFFFFF',2:'TTTFFFFFFF',3:'TTTTFFFFFF',4:'TTTTTFFFFF',
+  5:'TTTTTTFFFF',6:'TTTTTTTTTT',7:'TTTTTTTTTT',10:'TTTTTTTTTT'};
+for(const [count,expected] of Object.entries(startable))test(`foundation ${count}: pending quests follow order; completed quests are always replayable`,()=>{
   const progress=questProgress(Number(count));
   assert.equal(BEGINNER_QUEST_KEYS.map(key=>canStartQuest(key,progress)?'T':'F').join(''),expected);
 });
@@ -21,15 +20,12 @@ test('advanced quests are independent, including Short before Long and US before
   payload.quests[7]=done.quests[7];payload.quests[9]=done.quests[9];
   const progress=parseBeginnerQuests(payload,account);
   for(const key of ['krStock','usStock','futuresLong','futuresShort'] as const)assert.equal(canStartQuest(key,progress),true);
-  // As the server reports it, the completed US and Short practices close
-  // (다시하기 waits for every quest) while the pending two still start.
+  // Even if an older server reports staged permissions, completed quests stay replayable.
   const staged={...progress,learningPermissions:{...progress.learningPermissions,usStockMarketBuy:false,futuresShortOpen:false}};
-  for(const key of ['krStock','futuresLong'] as const)assert.equal(canStartQuest(key,staged),true);
-  for(const key of ['usStock','futuresShort'] as const)assert.equal(canStartQuest(key,staged),false);
-  // The legacy key keeps its QUEST 06 meaning for deployed apps; the staged
-  // permissions are what the server enforces.
+  for(const key of ['krStock','usStock','futuresLong','futuresShort'] as const)assert.equal(canStartQuest(key,staged),true);
+  // The legacy key keeps its QUEST 06 meaning for deployed apps; learningPermissions are all open.
   assert.equal(progress.learningAccess.allTrading,true);
-  assert.equal(progress.learningPermissions.allTrading,false);
+  assert.equal(progress.learningPermissions.allTrading,true);
 });
 test('a click/quote/old progress never replaces committed fill plus holdings review',()=>{
   const session=startGuideSession(1,account,'marketBuy',questProgress(2))!;
@@ -192,13 +188,11 @@ test('futures guide copy is two-way: no One-way rule; long and short held apart,
 });
 test('futures entry steps: only a position in the quest direction asks for a new practice position; the other direction never does',()=>{
   const hints={
-    futuresLong:{first:'이 종목에는 롱 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 먼저 전량 종료해 주세요.',
-      replay:'이 종목에는 롱 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.'},
-    futuresShort:{first:'이 종목에는 숏 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 먼저 전량 종료해 주세요.',
-      replay:'이 종목에는 숏 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.'},
+    futuresLong:'이 종목에는 롱 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.',
+    futuresShort:'이 종목에는 숏 포지션이 이미 있어요. 이 퀘스트는 새 포지션의 진입부터 종료까지 연습해야 해요. 이 포지션을 전량 종료하거나 다른 종목을 선택해 주세요.',
   };
   for(const quest of ['futuresLong','futuresShort'] as const)for(const replay of [false,true]){
-    // A first run (QUEST 06 done) or a replay (all ten done, full trading).
+    // A first run (QUEST 06 done) or a replay (all ten done).
     const started=startGuideSession(3,account,quest,questProgress(replay?10:6))!;
     assert.equal(started.replay,replay);
     const own=quest==='futuresLong'?'long':'short';const other=own==='long'?'short':'long';
@@ -212,9 +206,9 @@ test('futures entry steps: only a position in the quest direction asks for a new
     for(const step of [1,2,3,4]){
       assert.equal(card(step,{}).hint,null,`${label} ${step}: nothing open`);
       assert.equal(card(step,{positionId:'p-other',positionDirection:other}).hint,null,`${label} ${step}: the other direction only`);
-      assert.equal(card(step,{positionId:'p-own',positionDirection:own}).hint,hints[quest][replay?'replay':'first'],`${label} ${step}`);
+      assert.equal(card(step,{positionId:'p-own',positionDirection:own}).hint,hints[quest],`${label} ${step}`);
       // Whichever direction the form shows now, the quest's direction decides.
-      assert.equal(card(step,{direction:other,positionId:'p-own',positionDirection:own}).hint,hints[quest][replay?'replay':'first'],`${label} ${step}: form on ${other}`);
+      assert.equal(card(step,{direction:other,positionId:'p-own',positionDirection:own}).hint,hints[quest],`${label} ${step}: form on ${other}`);
     }
     // Guidance only: the instrument step's 다음 stays as it was, with or without the hint.
     assert.equal(card(1,{positionId:'p-own',positionDirection:own}).next,'enabled');
@@ -223,8 +217,10 @@ test('futures entry steps: only a position in the quest direction asks for a new
   }
 });
 test('replay preserves completion and returns without fireworks only after new practice',()=>{
-  // A passed practice cannot be replayed before every quest is complete.
-  assert.equal(startGuideSession(4,account,'marketBuy',questProgress(6)),null);
+  // Any completed quest can be replayed even before all ten quests are done.
+  const earlyReplay=startGuideSession(3,account,'marketBuy',questProgress(6));
+  assert.equal(earlyReplay!==null,true);
+  assert.equal(earlyReplay?.replay,true);
   const session=startGuideSession(4,account,'marketBuy',questProgress(10))!;
   assert.equal(observeGuideProgress(session,questProgress(10),false).phase,'guiding');
   const filled=claimGuideCommand(session,account,spot).session!;

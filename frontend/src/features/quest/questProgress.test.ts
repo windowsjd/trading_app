@@ -1,4 +1,4 @@
-import { questPayload, questProgress, questProgressInProgress } from '../../../test/questFixtures.ts';
+import { questPayload, questProgress, questProgressInProgress, stagedPermissions } from '../../../test/questFixtures.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -13,7 +13,7 @@ import {
   QUEST_TRANSFER_ID,
   QUEST_TRANSFER_STEP,
 } from './questProgress.ts';
-import { QUEST_CARDS, QUEST_CATEGORY, QUEST_GUIDE_COPY, QUEST_MARKET_NOTE, QUEST_REPLAY_LATER } from './questContent.ts';
+import { QUEST_CARDS, QUEST_CATEGORY, QUEST_GUIDE_COPY, QUEST_MARKET_NOTE } from './questContent.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 
 const require = createRequire(import.meta.url);
@@ -150,7 +150,7 @@ describe('quest card display', () => {
     assert.equal(QUEST_CARDS.transfer.completed, '이체하기 퀘스트 완료!');
     assert.equal(QUEST_GUIDE_COPY.exchange.entry.body, '환전하기에서는 KRW와 USD 환전을 할 수 있어요.');
     const copy = JSON.stringify({
-      QUEST_CATEGORY, QUEST_GUIDE_COPY, QUEST_MARKET_NOTE, QUEST_REPLAY_LATER,
+      QUEST_CATEGORY, QUEST_GUIDE_COPY, QUEST_MARKET_NOTE,
       cards: Object.values(QUEST_CARDS).map(card => ({ ...card, number: '' })),
     });
     // QUEST 06 no longer claims to lift every learning restriction.
@@ -212,17 +212,17 @@ describe('quest API and query scope', () => {
   });
 });
 
-describe('staged learning permissions (B차, 2026-10-18)', () => {
-  it('follows the server permissions as sent, next to the frozen legacy keys', () => {
-    const progress = parseBeginnerQuests(questPayload(6), 'beginner-1');
-    assert.equal(progress.learningAccess.allTrading, true, 'legacy key: QUEST 06');
-    assert.deepEqual(progress.learningPermissions, questPayload(6).learningPermissions);
-    assert.equal(progress.learningPermissions.allTrading, false);
-    for (const action of ['krStockMarketBuy', 'usStockMarketBuy', 'futuresLongOpen', 'futuresShortOpen'] as const)
-      assert.equal(progress.learningPermissions[action], true);
+describe('open trading permissions and compatibility contract (2026-12-29)', () => {
+  it('parses all-true learningPermissions next to the frozen legacy learningAccess keys', () => {
+    const progress = parseBeginnerQuests(questPayload(0), 'beginner-1');
+    assert.equal(progress.learningAccess.allTrading, false, 'legacy key stays derived from QUEST 06');
+    assert.equal(Object.values(progress.learningPermissions).every(Boolean), true);
+    assert.equal(parseBeginnerQuests(questPayload(6), 'beginner-1').learningAccess.allTrading, true);
   });
 
-  it('a server before the staged rule (no learningPermissions) keeps its own QUEST 06 rule', () => {
+  it('still parses older server responses (staged permissions or absent learningPermissions)', () => {
+    const staged = parseBeginnerQuests({ ...questPayload(6), learningPermissions: stagedPermissions(6) }, 'beginner-1');
+    assert.equal(staged.learningPermissions.allTrading, false);
     const value: Record<string, unknown> = { ...questPayload(6) };
     delete value.learningPermissions;
     const progress = parseBeginnerQuests(value, 'beginner-1');
@@ -243,12 +243,12 @@ describe('staged learning permissions (B차, 2026-10-18)', () => {
     rejects({ ...questPayload(6), learningPermissions: missing });
   });
 
-  it('a completed card offers 다시하기 only while its practice is open', () => {
+  it('any completed card always offers 다시하기 regardless of other quests', () => {
     const atSix = questProgress(6);
-    assert.deepEqual(describeQuestCard('limitBuy', { progress: atSix, isError: false }),
-      { state: 'completed', statusLabel: '완료', actionLabel: '다시하기', canStart: false });
-    assert.equal(describeQuestCard('exchange', { progress: atSix, isError: false }).canStart, true);
-    assert.equal(describeQuestCard('transfer', { progress: atSix, isError: false }).canStart, true);
+    for (const key of ['exchange', 'transfer', 'marketBuy', 'protection', 'marketSell', 'limitBuy'] as const) {
+      assert.deepEqual(describeQuestCard(key, { progress: atSix, isError: false }),
+        { state: 'completed', statusLabel: '완료', actionLabel: '다시하기', canStart: true });
+    }
     assert.equal(describeQuestCard('limitBuy', { progress: questProgress(10), isError: false }).canStart, true);
   });
 });

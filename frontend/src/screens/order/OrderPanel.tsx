@@ -1,6 +1,5 @@
 import { captureQuestGuideCommand, questGuideTarget, registerQuestGuideFunding } from '../../features/quest/questGuideBridge';
 import { useTradingGuideFacts } from '../../features/quest/useTradingGuideFacts';
-import { useLearningAccess } from '../../features/quest/useLearningAccess';
 import { questNavigationAllowed } from '../../features/quest/questNavigationGuard';
 import { FUNDING_WALLET, walletFundingMessage, walletFundingState, type FundingAction, type FundingProduct } from '../../features/wallet/walletFunding';
 import WalletFundingNotice from '../../components/tradingAccount/WalletFundingNotice';
@@ -321,7 +320,6 @@ export function OrderForm({
   // accountId is immutable for this mounted form, supplied by the route or
   // the keyed inline panel. Selection changes never retarget a pending request.
   const rootNavigation = useRootNavigation();
-  const learning = useLearningAccess(accountId);
   const queryClient = useQueryClient();
   const {
     accounts,
@@ -536,9 +534,6 @@ export function OrderForm({
         outcome: uncertain ? 'unknown' : executeAttempted ? undefined : 'not_submitted',
       }));
       const code = getApiErrorCode(error);
-      // The server's learning stage moved on (or the gate was stale): re-read it.
-      if (code === ERROR_CODE.BEGINNER_FEATURE_LOCKED)
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.quests(action.request.accountId) });
       if (error instanceof OrderQuoteValidationError) {
         orderActionRef.current = null;
         setQuotedPreview(null);
@@ -1014,29 +1009,13 @@ export function OrderForm({
       ? '잔액이 부족합니다.'
       : null;
 
-  // Beginner learning access mirrors the server (B차): conditional, LOC and a
-  // user's own limit SELL need every quest complete; a market SELL stays risk
-  // reduction; a BUY is open only at its quest's step (crypto market/limit,
-  // Korean/US stock market) until then.
-  const advancedGate = learning.gate('allTrading');
-  // A crypto 손절가/익절가 opens with the TP/SL practice step (QUEST 04).
-  const protectionGate = learning.gate(asset?.assetType === 'crypto' ? 'spotProtection' : 'allTrading');
-  const marketBuyAction = asset?.assetType === 'crypto' ? 'cryptoMarketBuy'
-    : asset?.assetType === 'domestic_stock' ? 'krStockMarketBuy' : asset?.assetType === 'us_stock' ? 'usStockMarketBuy' : 'allTrading';
-  const limitGate = learning.gate(side === 'buy' && asset?.assetType === 'crypto' ? 'cryptoLimitBuy' : 'allTrading');
-  const tradeGate = automationForm || limitOnClose ? advancedGate : orderType === 'limit' ? limitGate
-    : learning.gate(side === 'sell' ? 'riskReduction' : marketBuyAction);
-  const methodGate = (method: OrderMethod) =>
-    method === 'market' ? learning.gate('riskReduction') : method === 'limit' ? limitGate : advancedGate;
-  // The wallet's own sheets, with the Wallet tab's guards: a quest that holds
-  // 이체 / 환전 says why, and a beginner's transfer opens at its quest step.
-  const transferGate = learning.gate('transfer');
+  // The wallet's own sheets, with the Wallet tab's active-guide navigation guard.
   const openFunding = (action: FundingAction) => {
     if (action.kind === 'fx') {
       if (questNavigationAllowed('WalletFx')) setFunding({ kind: 'fx', fromCurrency: action.fromCurrency });
       return;
     }
-    if (questNavigationAllowed('WalletTransfer')) transferGate.guard(() => setFunding({ kind: 'transfer', destination: action.destination }));
+    if (questNavigationAllowed('WalletTransfer')) setFunding({ kind: 'transfer', destination: action.destination });
   };
   // The paying wallet's 이체 route, when it takes one (crypto Spot, 증권 USD):
   // a beginner guide's 이체하기 opens this same sheet with the same guards.
@@ -1186,7 +1165,6 @@ export function OrderForm({
   const submitPlans = side === 'buy' && orderMethod === 'limit' ? tpSlDrafts : [];
   /** The form's own gates, applied before asking and again right before sending. */
   const orderReady = () => {
-    if (!tradeGate.allowed && !orderActionRef.current) { tradeGate.guard(() => undefined); return false; }
     if (
       accountChangedAway ||
       submitLockRef.current ||
@@ -1287,16 +1265,14 @@ export function OrderForm({
   const selectMethod = (next: OrderMethod) => {
     const option = methodOptions.find((item) => item.method === next);
     if (!option || !isOrderMethodSelectable(option)) return;
-    methodGate(next).guard(() => {
-      setMethodSheetOpen(false);
-      if (next === orderMethod) return;
-      // A new method never inherits the previous method's draft or quote.
-      resetInput(() => {
-        setOrderMethod(next);
-        setOrderInput('');
-        setLimitPrice('');
-        setTpSlDrafts([]);
-      });
+    setMethodSheetOpen(false);
+    if (next === orderMethod) return;
+    // A new method never inherits the previous method's draft or quote.
+    resetInput(() => {
+      setOrderMethod(next);
+      setOrderInput('');
+      setLimitPrice('');
+      setTpSlDrafts([]);
     });
   };
   const ordinaryForm = ordinaryMethod;
@@ -1454,11 +1430,6 @@ export function OrderForm({
         onOpen={() => setMethodSheetOpen(true)}
         onClose={() => setMethodSheetOpen(false)}
         onSelect={selectMethod}
-        learningHints={{
-          limit: limitGate.locked ? limitGate.message : null,
-          conditional: advancedGate.locked ? advancedGate.message : null,
-          loc: advancedGate.locked ? advancedGate.message : null,
-        }}
       /></QuestTarget>
       {orderMethod === 'conditional' && side === 'buy' ? (
         <ConditionalBuyForm
@@ -1471,7 +1442,6 @@ export function OrderForm({
           feeRate={tradeFeeRate ?? null}
           currentPrice={previewPriceAvailable ? displayPrice.priceLocal : null}
           marketStatus={asset.marketStatus ?? null}
-          learning={advancedGate}
           onInputFocus={onInputFocus}
           onInputBlur={onInputBlur}
           onRefreshPrice={() => void assetQuery.refetch()}
@@ -1489,7 +1459,6 @@ export function OrderForm({
           reserved={positionReserved}
           currentPrice={previewPriceAvailable ? displayPrice.priceLocal : null}
           marketStatus={asset.marketStatus ?? null}
-          learning={advancedGate}
           onInputFocus={onInputFocus}
           onInputBlur={onInputBlur}
           onRefreshPrice={() => void assetQuery.refetch()}
@@ -1624,8 +1593,7 @@ export function OrderForm({
       {tpSlVisible ? (
         <View style={styles.group} testID="order-tp-sl">
           <TpSlButton testID="order-tp-sl-button" summary={tpSlCountSummary(tpSlDrafts)} disabled={pending}
-            learningHint={protectionGate.locked ? protectionGate.message : null}
-            onPress={() => protectionGate.guard(() => setTpSlSheetOpen(true))} />
+            onPress={() => setTpSlSheetOpen(true)} />
           {!tpSlAvailable ? <Text style={styles.helper}>현재 손절가/익절가를 새로 등록할 수 없어요.</Text> : null}
           <TpSlDraftSheet
             visible={tpSlSheetOpen && !pending && enabled}
@@ -1799,7 +1767,6 @@ export function OrderForm({
               accessibilityHint={footerTotal !== '-' ? `${totalLabel} ${footerTotal}` : undefined}
               style={side === 'buy' ? styles.buyActive : styles.sellActive}
               state={pending ? 'loading' : canExecute ? 'enabled' : 'disabled'}
-              learningHint={tradeGate.locked ? tradeGate.message : null}
               onPress={requestOrder}
             />
           </QuestTarget>
@@ -1814,7 +1781,7 @@ export function OrderForm({
           rows={confirmRows}
           notes={confirmNotes}
           confirmLabel={side === 'buy' ? '매수 확인' : '매도 확인'}
-          blockedReason={canExecute && tradeGate.allowed ? null
+          blockedReason={canExecute ? null
             : visibleBlockedReason ?? methodUnavailableReason ?? buyInsufficientReason ?? inputInvalidReason ?? '지금은 주문할 수 없어요. 주문 화면을 확인해 주세요.'}
           onConfirm={submitOrder}
         />

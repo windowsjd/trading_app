@@ -54,7 +54,7 @@ export const TRADING_GUIDE_STEPS: Record<TradingQuestKey, TradingGuideStep[]> = 
   marketSell: [
     { screen: 'asset', target: 'asset-sell', title: '매도하기', body: '매도하기를 눌러 매도 화면으로 이동해 주세요.' },
     { ...holdings, body: '보유 탭의 현재 종목에서 매도 가능한 수량을 확인해 주세요. 수량이 없으면 정상 시장가 매수로 다시 준비할 수 있어요. 보호 주문과 충돌하면 기존 보호를 취소한 뒤 진행해 주세요.' },
-    { ...marketType, body: '시장가로 매도해요. 보유 위험을 줄이는 매도는 학습 진행도와 관계없이 사용할 수 있어요.' },
+    { ...marketType, body: '시장가로 매도해요. 현재 시장에서 거래 가능한 가격으로 보유 수량을 바로 매도할 수 있어요.' },
     // Crypto sells by amount too (2026-11-10).
     { ...amount, title: '매도 금액', body: '매도할 금액(USD)을 입력하거나 아래 비율로 정해 주세요. 수수료를 빼기 전의 예상 매도대금이라 실제 수령액은 체결가격에 따라 달라져요. 100%는 매도 가능한 수량 전체예요.',
       pendingHint: '매도 금액을 입력하거나 비율을 선택하면 다음을 누를 수 있어요.' },

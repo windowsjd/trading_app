@@ -22,14 +22,13 @@ const { interactionHarness, React, act, flatten } = require('../interactionTestH
     await h.mount();
     try {
       const footer = h.node('asset-order-actions');
-      for (const locked of [false, true]) for (const legacy of [false, true]) {
+      for (const legacy of [false, true]) {
         const renderers = [];
         try {
-          const children = footer.findAllByType('CTAButton').map((button, index) => {
+          const children = footer.findAllByType('CTAButton').map((button) => {
             const renderer = interaction.render(React.createElement(CTA, {
               ...button.props,
               style: { ...button.props.style, ...(legacy ? { flex: 1 } : {}) },
-              learningHint: locked && index === 1 ? '퀘스트를 먼저 완료해주세요.' : null,
             }));
             renderers.push(renderer);
             return { type: 'View', props: { style: button.parent.props.style }, children: [renderer.toJSON()] };
@@ -101,7 +100,7 @@ const { interactionHarness, React, act, flatten } = require('../interactionTestH
                 const actionBottom = Math.max(...actionNodes.map(([, node]) => topInRoot(node) + node.getComputedHeight()));
                 const gap = height - bottomInset - actionBottom;
                 if (!legacy) {
-                  assert.ok(gap >= 7 && gap <= 9, `safe gap: ${JSON.stringify({ assetType, locked, bottomInset, fontScale, width, gap })}`);
+                  assert.ok(gap >= 7 && gap <= 9, `safe gap: ${JSON.stringify({ assetType, bottomInset, fontScale, width, gap })}`);
                   for (const [, node] of actionNodes) {
                     let slot = node;
                     while (parents.get(slot) !== bar) slot = parents.get(slot);
@@ -119,7 +118,7 @@ const { interactionHarness, React, act, flatten } = require('../interactionTestH
                 } else {
                   assert.ok(gap < 0, 'restoring the nested flex reproduces overlap despite the correct inset');
                 }
-                records.push({ assetType, locked, legacy, bottomInset, fontScale, width, height,
+                records.push({ assetType, legacy, bottomInset, fontScale, width, height,
                   footer: bar.getComputedLayout(), actionBottom, navigationTop: height - bottomInset, gap });
               } finally { root.freeRecursive(); config.free(); }
             }

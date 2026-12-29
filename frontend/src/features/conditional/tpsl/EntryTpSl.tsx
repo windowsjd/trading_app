@@ -28,7 +28,6 @@ import {
   type TpSlKind,
   type TpSlLegDraft,
 } from '../tpSlModel';
-import { useLearningAccess } from '../../quest/useLearningAccess';
 import { isEntryTpSlMarketSupported } from '../../order/orderMethods';
 import { getApiErrorCode, getApiErrorInfo, getErrorMessageFromCode } from '../../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../../utils/idempotency';
@@ -79,7 +78,6 @@ export default function EntryTpSl({ accountId, entryType, entryId, onBusyChange,
   const entry = data?.entry ?? null;
   const plans = data?.plans ?? [];
   const pendingPlans = plans.filter((plan) => plan.status === 'pending');
-  const learning = useLearningAccess(accountId).gate(entry?.domain === 'spot' && entry.asset.assetType === 'crypto' ? 'spotProtection' : 'allTrading');
 
   const [legs, setLegs] = useState(freshLegs);
   const [registered, setRegistered] = useState<EntryTpSlPlanDto[] | null>(null);
@@ -155,7 +153,6 @@ export default function EntryTpSl({ accountId, entryType, entryId, onBusyChange,
     : null;
   const canSubmit = !blockedReason && !draftError && !pending;
   const submit = () => {
-    if (!learning.allowed && !actionRef.current) { learning.guard(() => undefined); return; }
     if (!canSubmit && !(actionRef.current && error)) return;
     if (pending || blockedReason || !entry) return;
     setError(null);
@@ -236,7 +233,6 @@ export default function EntryTpSl({ accountId, entryType, entryId, onBusyChange,
             testID="tp-sl-submit"
             label={actionRef.current && error ? '같은 내용으로 다시 등록' : '등록하기'}
             state={pending ? 'loading' : canSubmit || (actionRef.current && error && !blockedReason) ? 'enabled' : 'disabled'}
-            learningHint={learning.locked ? learning.message : null}
             onPress={submit}
           />
         </View>

@@ -5,7 +5,6 @@ import { buildPagination } from '../common/pagination';
 import { Prisma, type FuturesDirection } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import {
   assertFuturesOperation,
@@ -161,15 +160,7 @@ export class EntryTpSlService {
           'The account trading window ended.',
           409,
         );
-      // The same learning gate as stop-loss/take-profit on a holding.
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(
-        tx,
-        account,
-        root.domain === 'spot' && root.asset.assetType === 'crypto'
-          ? 'spotProtection'
-          : 'allTrading',
-      );
       const rows = await createEntryTpSlPlansInTransaction(tx, {
         accountId,
         root,
@@ -303,13 +294,6 @@ export class EntryTpSlService {
           409,
         );
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(
-        tx,
-        account,
-        root.domain === 'spot' && root.asset.assetType === 'crypto'
-          ? 'spotProtection'
-          : 'allTrading',
-      );
       const others = await tx.entryTpSlPlan.findMany({
         where: {
           ...entryPlanWhere(root),

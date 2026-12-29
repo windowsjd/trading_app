@@ -16,7 +16,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isFuturesOnlyAsset } from '../providers/binance/binance-product-catalog';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { OrdersService } from '../orders/orders.service';
 import { assertOrderInputPolicy } from '../orders/order-input-policy';
@@ -198,18 +197,6 @@ export class ConditionalSellService {
         );
       await assertGeneralSeasonEntered(tx, account);
       const asset = await this.sellAsset(tx, input);
-      // Registering automation is an advanced action on a beginner account;
-      // the resulting SELL itself stays risk reduction. A crypto stop-loss/
-      // take-profit is the TP/SL practice (QUEST 04), opened at the same step
-      // as the whole-position protection it replaces there; a user condition
-      // and every other market keep full trading access.
-      await assertBeginnerLearningAccess(
-        tx,
-        account,
-        input.intents[0].kind !== 'condition' && asset.assetType === 'crypto'
-          ? 'spotProtection'
-          : 'allTrading',
-      );
       const live = await tx.conditionalSellOrder.count({
         where: { tradingAccountId: accountId, ...liveConditionalSell },
       });
@@ -419,13 +406,6 @@ export class ConditionalSellService {
         );
       await assertGeneralSeasonEntered(tx, account);
       const asset = await this.sellAsset(tx, input);
-      await assertBeginnerLearningAccess(
-        tx,
-        account,
-        intent.kind !== 'condition' && asset.assetType === 'crypto'
-          ? 'spotProtection'
-          : 'allTrading',
-      );
       // The holding the intent was registered against (a flat holding ends
       // its live intents, so a watching row's position is the current one).
       const position = await tx.position.findUnique({

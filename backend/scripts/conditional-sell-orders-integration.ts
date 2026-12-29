@@ -2876,23 +2876,20 @@ async function scopeAndBeginner() {
     'BINANCE',
     '10',
     async (s) => {
-      await rejects(
-        condition(s, {
-          triggerCondition: 'at_or_below',
-          triggerPrice: '95',
-          quantity: '1',
-        }),
-        'BEGINNER_FEATURE_LOCKED',
-      );
-      await rejects(
-        tpSl(s, { stopLoss: { triggerPrice: '90', quantity: '1' } }),
-        'BEGINNER_FEATURE_LOCKED',
-      );
-      // A plain SELL stays risk reduction for a beginner.
+      const condId = await condition(s, {
+        triggerCondition: 'at_or_below',
+        triggerPrice: '95',
+        quantity: '1',
+      });
+      const tpSlRows = await tpSl(s, {
+        stopLoss: { triggerPrice: '90', quantity: '1' },
+      });
+      assert.ok(condId);
+      assert.ok(tpSlRows.stopLoss);
       await marketSell(s, '1');
       await invariants(s);
       pass(
-        'beginner without full access: SELL automation locked, plain sell allowed',
+        'fresh beginner without quests: SELL condition, TP/SL and market sell all allowed',
       );
     },
     { freshLearning: true },

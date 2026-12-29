@@ -8,7 +8,6 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockSeasonTradingContext } from '../seasons/season-trading-lock';
 import { isStandaloneAccountMode } from '../trading-accounts/account-mode-policy';
-import { assertBeginnerLearningAccess } from '../trading-accounts/beginner-learning-policy';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { conditionalTradable } from '../conditional/conditional-policy';
 import {
@@ -148,7 +147,6 @@ export class FuturesConditionalEntryService {
       );
       await this.futures.assertTradable(account, now, tx);
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const instrument = await this.futures.instrument(tx, input.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))
         futuresError(
@@ -312,7 +310,6 @@ export class FuturesConditionalEntryService {
       );
       await this.futures.assertTradable(account, now, tx);
       await assertGeneralSeasonEntered(tx, account);
-      await assertBeginnerLearningAccess(tx, account, 'allTrading');
       const instrument = await this.futures.instrument(tx, row.instrumentId);
       if (!verifiedFuturesInstrument(instrument, now))
         futuresError(

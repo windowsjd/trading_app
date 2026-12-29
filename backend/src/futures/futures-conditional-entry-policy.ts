@@ -46,7 +46,7 @@ export function futuresConditionalEntryWindowExpired(
 /**
  * Evidence races that may succeed on the next 1 s cycle inside the window.
  * Every other refusal (collateral, maintenance, position or pending entry,
- * mode, account/Season/beginner gates, verification) fails the entry at once:
+ * mode, account/Season gates, verification) fails the entry at once:
  * no forced fill, no endless retry.
  */
 const RETRYABLE_EXECUTION_CODES = new Set([

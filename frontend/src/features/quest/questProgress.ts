@@ -23,8 +23,7 @@ export const FOUNDATION_KEYS = BEGINNER_QUEST_KEYS.slice(0, 6);
 /** The legacy six-key contract (deployed apps compare it exactly; frozen). */
 export type LegacyLearningAction = 'exchange' | 'transfer' | 'cryptoMarketBuy' | 'spotProtection' | 'cryptoLimitBuy' | 'allTrading';
 export type LearningAccess = Record<LegacyLearningAction, boolean>;
-/** What the server lets a beginner START now (B차, 2026-10-18): a quest's own
- * practice while it is the current step, everything once all ten are done. */
+/** Trading permissions reported by the server (all true under the optional-quest policy). */
 export const LEARNING_ACTIONS = ['exchange', 'transfer', 'fxTransfer', 'cryptoMarketBuy', 'spotProtection', 'cryptoLimitBuy',
   'krStockMarketBuy', 'usStockMarketBuy', 'futuresLongOpen', 'futuresShortOpen', 'allTrading'] as const;
 export type LearningAction = (typeof LEARNING_ACTIONS)[number];
@@ -79,51 +78,12 @@ function parseQuest(quests: unknown[], key: BeginnerQuestKey): BeginnerQuestProg
   return { status, completed: status === 'completed', completedAt: status === 'completed' ? previousAt : null, steps };
 }
 
-/** The command each quest practices, as a learning permission. */
-const QUEST_PRACTICE: Record<BeginnerQuestKey, LearningAction> = {
-  exchange: 'exchange', transfer: 'transfer', marketBuy: 'cryptoMarketBuy', protection: 'spotProtection',
-  // A practice sale needs a holding the guide may ask to buy again.
-  marketSell: 'cryptoMarketBuy', limitBuy: 'cryptoLimitBuy', krStock: 'krStockMarketBuy', usStock: 'usStockMarketBuy',
-  futuresLong: 'futuresLongOpen', futuresShort: 'futuresShortOpen',
-};
-
-/** A pending quest follows the quest order; a completed one (다시하기) only
- * while its practice command is open — before every quest is complete that is
- * QUEST 01·02 (funding) and QUEST 03 during QUEST 04·05. */
+/** A pending quest follows the quest order; any completed quest may be replayed freely. */
 export function canStartQuest(key: BeginnerQuestKey, progress: BeginnerQuests): boolean {
-  if (progress[key].completed) return progress.learningPermissions[QUEST_PRACTICE[key]];
+  if (progress[key].completed) return true;
   if (key === 'exchange') return true;
   const index = FOUNDATION_KEYS.indexOf(key);
   return progress[index < 0 ? 'limitBuy' : FOUNDATION_KEYS[index - 1]].completed;
-}
-
-const ALL_QUESTS_FIRST = '모든 퀘스트를 완료하면 사용할 수 있어요.';
-const FOUNDATION_FIRST = '공통 기초 퀘스트를 모두 완료하면';
-export const FUTURES_PRACTICE_LEVERAGE_MESSAGE = '선물 퀘스트는 레버리지를 1배보다 높게 설정해 진입해야 해요.';
-/** The line shown under a control the server keeps locked until a quest is done. */
-export const QUEST_LOCK_CAPTION = '퀘스트 완료 후 이용 가능합니다.';
-
-/** Why a learning permission is closed, as the server decides it: the quest
- * that opens it is still ahead, the open position of a pending Futures quest
- * must be closed first, or only completing every quest opens it. */
-export function learningLockMessage(action: LearningAction, progress: BeginnerQuests): string {
-  const foundation = progress.limitBuy.completed;
-  const futures = (key: 'futuresLong' | 'futuresShort', label: string) => !foundation
-    ? `${FOUNDATION_FIRST} 선물 ${label} 퀘스트에서 사용할 수 있어요.`
-    : progress[key].completed ? ALL_QUESTS_FIRST : `진행 중인 ${label} 포지션을 전량 종료하면 새로 진입할 수 있어요.`;
-  switch (action) {
-    case 'exchange': return '환전하기 퀘스트에서 사용할 수 있어요.';
-    case 'transfer': return '환전하기 퀘스트를 완료하면 사용할 수 있어요.';
-    case 'fxTransfer': return `${FOUNDATION_FIRST} 사용할 수 있어요.`;
-    case 'cryptoMarketBuy': return progress.transfer.completed ? ALL_QUESTS_FIRST : '암호화폐 시장가 매수 퀘스트에서 사용할 수 있어요.';
-    case 'spotProtection': return progress.marketBuy.completed ? ALL_QUESTS_FIRST : 'TP/SL 설정 퀘스트에서 사용할 수 있어요.';
-    case 'cryptoLimitBuy': return progress.marketSell.completed ? ALL_QUESTS_FIRST : '암호화폐 지정가 매수 퀘스트에서 사용할 수 있어요.';
-    case 'krStockMarketBuy': return foundation ? ALL_QUESTS_FIRST : `${FOUNDATION_FIRST} 한국주식 매수 퀘스트에서 사용할 수 있어요.`;
-    case 'usStockMarketBuy': return foundation ? ALL_QUESTS_FIRST : `${FOUNDATION_FIRST} 미국주식 매수 퀘스트에서 사용할 수 있어요.`;
-    case 'futuresLongOpen': return futures('futuresLong', '롱');
-    case 'futuresShortOpen': return futures('futuresShort', '숏');
-    default: return ALL_QUESTS_FIRST;
-  }
 }
 
 /** A server before 2026-10-18 enforced the legacy keys: QUEST 06 opened all. */

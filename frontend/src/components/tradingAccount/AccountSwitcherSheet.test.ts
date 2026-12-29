@@ -61,7 +61,7 @@ it('offers 일반모드 as the same card as 초보모드: title, sentence, one f
   // Title, then its sentence, in both offers.
   const at = (value: string) => texts.indexOf(value);
   assert.equal(at('가상자산을 이어서 운용하고, 시즌마다 수익률 순위를 겨룹니다.'), at('일반모드') + 1);
-  assert.equal(at('퀘스트를 따라 투자의 기초부터 다양한 거래 방법까지 단계별로 연습합니다.'), at('초보모드') + 1);
+  assert.equal(at('모든 거래 기능을 바로 이용하면서 퀘스트로 투자 기초를 연습할 수 있습니다.'), at('초보모드') + 1);
   // Both cards share one style (a full-width CTA inside a bordered card).
   const cards = ['general-account-entry', 'beginner-account-entry']
     .map((id) => flatten(h.renderer.root.findAll((node: any) => node.type === 'View' && node.props.testID === id)[0].props.style));
