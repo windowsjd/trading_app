@@ -294,7 +294,7 @@ export async function readGeneralSeasonStatus(
   if (open.length > 0) {
     const accounts = await prisma.tradingAccount.findMany({
       where: { mode: 'general', status: { not: 'closed' } },
-      select: { id: true, openedAt: true },
+      select: { id: true },
       orderBy: { id: 'asc' },
     });
     for (const account of accounts) {

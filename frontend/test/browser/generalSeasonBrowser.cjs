@@ -1,12 +1,14 @@
 // RN Web check of 일반모드 시즌 (2026-12-25) in the full app fixture: Home's
 // season and next-season rows, the header's 초기화 and its sheet, 새 시즌 참여
-// (previous result, assets, holdings, the two ways to start, the reset's own
-// confirmation), 리그 (ranking, settling), 지난 시즌 결과 and 전적's switch at
+// (its opening, the two ways to start with the assets and canceled orders behind
+// their rows, the reset's own confirmation, and what an account that has only its
+// starting balance begins with), 리그 (ranking, settling), 지난 시즌 결과 and 전적's switch at
 // 320/360/390/430px × 1x/1.3x/2x fonts × light/dark, short and long values. Text
 // never leaves the screen or its clip box, nothing scrolls sideways, sheets and
 // their buttons stay on screen (a forced overflow proves the detector), then the
-// flows: reset once, enter a season (이어가기, 초기화, a lost answer, a result
-// settled meanwhile), and a season that starts and ends while the app is open.
+// flows: reset once, enter a season (이어가기, 초기화, 참여하기, a lost answer, a
+// result settled meanwhile), and a season that starts and ends while the app is
+// open. The 2026-12-28 steps were written into this script but not run yet.
 // Same external esbuild/Playwright runtime as the other scripts (see README).
 // GENERAL_SEASON_QUICK=1: 320/2x and 390/1x only.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
@@ -102,20 +104,28 @@ async function run() {
   };
   const top = (page, testId) => page.getByTestId(testId).filter({ visible: true }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
 
-  /** One scrolling screen from top to bottom, a view at a time. */
-  const sweep = async (page, tag, testId) => {
+  /** One scrolling screen from top to bottom, a view at a time, with the controls that stay below it. */
+  const sweep = async (page, tag, testId, controls = ['season-entry-next']) => {
     const views = await page.getByTestId(testId).filter({ visible: true }).first().evaluate((el) => { el.scrollTop = 0; return Math.ceil(el.scrollHeight / (el.clientHeight - 60)); });
     for (let view = 0; view < views; view += 1) {
       await page.getByTestId(testId).filter({ visible: true }).first().evaluate((el, n) => { el.scrollTop = n * (el.clientHeight - 60); }, view);
-      await check(page, `${tag}-${view + 1}`, testId, ['season-entry-next']);
+      await check(page, `${tag}-${view + 1}`, testId, controls);
     }
   };
 
-  /** 새 시즌 참여, opened by Home itself: every part of it, both picks, the pending orders and the reset's confirmation. */
+  /** A screen or sheet that has just arrived takes no press for its first moment (useArrivalGuard, 400 ms). */
+  const arrived = (page) => page.waitForTimeout(500);
+
+  /** 새 시즌 참여, opened by Home itself: its opening, both picks, the pending orders and the reset's confirmation. */
   const entryLayout = async ([width, fontScale, theme, long]) => {
     const tag = `${width}-${fontScale}x-${theme}${long ? '-long' : ''}-entry`;
     const { page, id } = await open({ width, fontScale, theme, query: `gs=entry&previous=${long ? 'settled' : 'pending'}${long ? '&long=1' : ''}` });
-    await id('season-entry-screen').waitFor(); await id('season-entry-total').waitFor(); await id('home-holdings').waitFor();
+    await id('season-entry-opening').waitFor(); await id('season-entry-next').waitFor();
+    await check(page, `${tag}-opening`, 'season-entry-opening', ['season-entry-exit', 'season-entry-next']);
+    await id('season-entry-next').click();
+    await id('season-entry-screen').waitFor(); await id('season-entry-carry_over-amount').waitFor();
+    await check(page, `${tag}-unpicked`, 'season-entry-screen', ['season-entry-back', 'season-entry-next']);
+    await id('season-entry-assets-toggle').click(); await id('home-holdings').waitFor();
     await sweep(page, tag, 'season-entry-screen');
     await id('season-entry-carry_over').click();
     await check(page, `${tag}-carry`, 'season-entry-screen', ['season-entry-carry_over', 'season-entry-reset', 'season-entry-next']);
@@ -126,6 +136,22 @@ async function run() {
       await id('season-entry-next').click(); await id('season-entry-reset-run').waitFor();
       await check(page, `${tag}-reset`, 'season-entry-reset-sheet', ['season-entry-reset-cancel', 'season-entry-reset-run']);
     }
+    await page.close();
+  };
+
+  /** The other way in: nothing but the starting balance, so what it begins with, then the season's start. */
+  const startLayout = async ([width, fontScale, theme, long]) => {
+    const tag = `${width}-${fontScale}x-${theme}${long ? '-long' : ''}-start`;
+    const { page, id } = await open({ width, fontScale, theme, query: `gs=entry&previous=none&untouched=1${long ? '&long=1' : ''}` });
+    await id('season-entry-opening').waitFor(); await id('season-entry-next').waitFor();
+    await check(page, `${tag}-opening`, 'season-entry-opening', ['season-entry-exit', 'season-entry-next']);
+    await id('season-entry-next').click(); await id('season-entry-start').waitFor();
+    await check(page, tag, 'season-entry-start', ['season-entry-back', 'season-entry-next']);
+    await top(page, 'season-entry-tiers');
+    await check(page, `${tag}-tiers`, 'season-entry-start', ['season-entry-next']);
+    await arrived(page);
+    await id('season-entry-next').click(); await id('season-entry-intro').waitFor();
+    await check(page, `${tag}-intro`, 'season-entry-intro', ['season-entry-market', 'season-entry-home']);
     await page.close();
   };
 
@@ -194,20 +220,24 @@ async function run() {
     // 이어가기: Home opens the screen, looking decides nothing, trading waits with the way back, one confirm enters.
     carryOver: async () => {
       const { page, id } = await open({ width: 390, query: 'gs=entry' });
-      await id('season-entry-screen').waitFor();
-      await page.evaluate(() => window.fixture.navigationRef.goBack());
+      await id('season-entry-opening').waitFor();
+      await id('season-entry-exit').click();
       await id('home-general-season-entry').waitFor();
       await page.waitForTimeout(800);
-      assert.equal(await page.getByTestId('season-entry-screen').filter({ visible: true }).count(), 0, 'closing it does not open it again');
+      assert.equal(await page.getByTestId('season-entry-opening').filter({ visible: true }).count(), 0, 'closing it does not open it again');
       assert.equal(await page.evaluate(() => window.generalSeason.commands.length), 0);
       await check(page, 'flow-entry-home', null, ['home-general-season-current']);
       await page.locator('a[role="tab"]').filter({ has: page.getByText('지갑', { exact: true }) }).click();
       await id('season-entry-notice').waitFor();
       await check(page, 'flow-entry-wallet', null, ['season-entry-notice-open']);
       await id('season-entry-notice-open').click();
+      await id('season-entry-opening').waitFor();
+      await id('season-entry-next').click(); await id('season-entry-screen').waitFor();
       await id('season-entry-next').click();
-      assert.equal(await page.evaluate(() => window.generalSeason.commands.length), 0, 'the button leads to the choice first');
-      await id('season-entry-carry_over').click();
+      assert.equal(await page.evaluate(() => window.generalSeason.commands.length), 0, 'nothing is sent before a pick');
+      await page.evaluate(() => window.fixture.navigationRef.goBack());
+      await id('season-entry-opening').waitFor();
+      await id('season-entry-next').click(); await id('season-entry-carry_over').click();
       await id('season-entry-next').dblclick();
       await id('season-entry-done').waitFor();
       const commands = await page.evaluate(() => window.generalSeason.commands);
@@ -216,14 +246,16 @@ async function run() {
       await id('season-entry-close').click();
       await page.waitForTimeout(500);
       assert.equal(await page.getByTestId('season-entry-notice').filter({ visible: true }).count(), 0, 'the wallet works again without a restart');
+      assert.equal(await page.locator('a[role="tab"][aria-selected="true"]').filter({ has: page.getByText('지갑', { exact: true }) }).count(), 1, 'it goes back to where it was opened');
       await page.close();
     },
     // 초기화: its own confirmation; a lost answer is asked again and never runs twice.
     entryReset: async () => {
       const { page, id } = await open({ width: 360, fontScale: 1.3, theme: 'dark', query: 'gs=entry&previous=none&lost=request' });
-      await id('season-entry-reset').click();
+      await id('season-entry-next').click(); await id('season-entry-reset').click();
       await id('season-entry-next').click(); await id('season-entry-reset-run').waitFor();
       assert.equal(await page.evaluate(() => window.generalSeason.commands.length), 0, 'nothing is sent before the second confirmation');
+      await arrived(page);
       await id('season-entry-reset-run').dblclick();
       await id('season-entry-uncertain').waitFor();
       await check(page, 'flow-entry-uncertain', null, ['season-entry-recheck']);
@@ -236,21 +268,36 @@ async function run() {
     // The answer is lost but the server entered: the screen says what is true, and asks for nothing.
     entryLostAnswer: async () => {
       const { page, id } = await open({ width: 320, fontScale: 2, query: 'gs=entry&lost=answer' });
+      await id('season-entry-next').click();
       await id('season-entry-carry_over').click(); await id('season-entry-next').click();
       await id('season-entry-entered').waitFor();
       await check(page, 'flow-entry-entered', 'season-entry-entered', ['season-entry-close']);
       assert.equal(await page.evaluate(() => window.generalSeason.commands.length), 1);
       await page.close();
     },
-    // The previous season is still being settled: the reset says so, and the result appears by itself.
+    // Only the starting balance: nothing to choose, one 이어가기, the season's start, then the market.
+    entryStart: async () => {
+      const { page, id } = await open({ width: 390, query: 'gs=entry&previous=none&untouched=1' });
+      await id('season-entry-next').click(); await id('season-entry-start').waitFor();
+      assert.equal(await page.getByTestId('season-entry-choice').filter({ visible: true }).count(), 0);
+      await arrived(page);
+      await id('season-entry-next').dblclick();
+      await id('season-entry-intro').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.generalSeason.commands.map((command) => command.body)), [{ seasonId: 'gs-1', choice: 'carry_over' }]);
+      await id('season-entry-market').click();
+      await page.locator('a[role="tab"][aria-selected="true"]').filter({ has: page.getByText('마켓', { exact: true }) }).waitFor();
+      assert.equal(await page.getByTestId('season-entry-intro').filter({ visible: true }).count(), 0);
+      await page.close();
+    },
+    // The previous season is still being settled: the opening and the reset say so, and the result appears by itself.
     entrySettling: async () => {
       const { page, id } = await open({ width: 390, query: 'gs=entry&previous=pending' });
-      await page.getByText('지난 시즌 결과를 집계하고 있어요.', { exact: false }).first().waitFor();
-      await id('season-entry-reset-note').waitFor();
+      await id('season-entry-previous-settling').waitFor();
+      await id('season-entry-next').click(); await id('season-entry-reset-note').waitFor();
       await page.evaluate(async () => { window.generalSeason.previous = 'settled'; await window.fixture.client.refetchQueries({ queryKey: ['tradingAccount', 'generalSeason'] }); });
-      await id('general-season-result-old-2').waitFor();
-      await check(page, 'flow-entry-settled', 'season-entry-screen');
-      assert.equal(await page.getByTestId('season-entry-reset-note').count(), 0);
+      await id('season-entry-reset-note').waitFor({ state: 'detached' });
+      await id('season-entry-back').click(); await id('season-entry-previous').waitFor();
+      await check(page, 'flow-entry-settled', 'season-entry-opening', ['season-entry-next']);
       await page.close();
     },
     // Before the first season nothing is chosen; the season then starts and ends with the app open.
@@ -258,7 +305,7 @@ async function run() {
       const { page, id } = await open({ width: 390, query: 'gs=upcoming' });
       await id('home-reward-button').waitFor();
       await page.waitForTimeout(800);
-      assert.equal(await page.getByTestId('season-entry-screen').count(), 0, 'nothing opens before the season starts');
+      assert.equal(await page.getByTestId('season-entry-opening').count(), 0, 'nothing opens before the season starts');
       await id('home-general-season-next').waitFor();
       await check(page, 'flow-upcoming', null);
       const phase = async (value) => page.evaluate(async (next) => { window.generalSeason.phase = next; await window.fixture.client.refetchQueries({ queryKey: ['tradingAccount', 'generalSeason'] }); }, value);
@@ -291,7 +338,7 @@ async function run() {
     const layouts = [];
     for (const width of [320, 360, 390, 430]) for (const fontScale of [1, 1.3, 2]) for (const theme of ['light', 'dark'])
       layouts.push([width, fontScale, theme, theme === 'dark']);
-    const jobs = [...(process.env.GENERAL_SEASON_QUICK === '1' ? [[320, 2, 'dark', true], [390, 1, 'light', false]] : layouts).flatMap((item) => [[item.join('/'), () => layout(item)], [`${item.join('/')}/entry`, () => entryLayout(item)]]),
+    const jobs = [...(process.env.GENERAL_SEASON_QUICK === '1' ? [[320, 2, 'dark', true], [390, 1, 'light', false]] : layouts).flatMap((item) => [[item.join('/'), () => layout(item)], [`${item.join('/')}/entry`, () => entryLayout(item)], [`${item.join('/')}/start`, () => startLayout(item)]]),
       ...Object.entries(flows)];
     const only = process.env.GENERAL_SEASON_ONLY?.split(',');
     const queue = only ? jobs.filter(([name]) => only.includes(name)) : jobs;

@@ -46,7 +46,7 @@ import {
  */
 
 /** 일반모드's one sentence, wherever the mode is offered (계정 선택, 계정 변경). */
-export const GENERAL_MODE_DESCRIPTION = '시즌 기간 제한 없이 자유롭게 가상 투자를 연습합니다.';
+export const GENERAL_MODE_DESCRIPTION = '가상자산을 이어서 운용하고, 시즌마다 수익률 순위를 겨룹니다.';
 
 export type ModeSelectionGeneralOption<A extends SelectableAccount> =
   | { kind: 'existing'; account: A }

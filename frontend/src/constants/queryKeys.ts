@@ -429,6 +429,8 @@ export const QUERY_KEYS = {
       resultsAll: ['tradingAccount', 'generalSeasonResults'] as const,
       results: (userId: string) => ['tradingAccount', 'generalSeasonResults', userId] as const,
     },
+    /** Whether 새 시즌 참여 has anything to choose: one opening's answer, apart from the season's own keys so no refresh asks again. */
+    seasonEntryUntouched: (id: string, seasonId: string) => ['tradingAccount', 'seasonEntryUntouched', id, seasonId] as const,
     /** 통합 대기목록의 종료 이력: every ended kind's newest page, read on request. */
     pendingHistory: (id: string) => ['tradingAccount', 'pendingHistory', id] as const,
     /** 발동·체결 알림 feed reads (the cursor lives in device storage, not here). */

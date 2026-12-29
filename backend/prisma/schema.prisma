@@ -2400,6 +2400,8 @@ enum GeneralSeasonBaselineReason {
   carry_over
   /// 자산 초기화 at entry.
   transition_reset
+  /// Before 2026-12-28: an account opened during a season entered by itself.
+  /// Never written now.
   account_opened
   season_reset
 }

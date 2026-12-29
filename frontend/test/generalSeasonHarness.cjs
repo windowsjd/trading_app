@@ -77,7 +77,12 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
   h.client.setQueryData(['me'], { id: 'user-1' });
   const invalidate = h.client.invalidateQueries.bind(h.client);
   h.client.invalidateQueries = (config, options) => { h.invalidations.push((config?.queryKey ?? []).join('/')); return invalidate(config, options); };
+  const together = (list) => ({ start: () => list.forEach((step) => step.start()), stop: () => list.forEach((step) => step.stop()) });
+  ui.native.Animated.sequence = together;
+  Object.assign(ui.native.Easing, { sin: (n) => n, linear: (n) => n, in: (fn) => fn, inOut: (fn) => fn, bezier: () => (n) => n });
+  ui.native.StyleSheet.absoluteFill = ui.native.StyleSheet.absoluteFillObject;
   Object.assign(ui.native, {
+    StatusBar: 'StatusBar',
     SafeAreaView: 'SafeAreaView',
     AppState: { currentState: 'active', addEventListener: (_, listener) => { h.appListeners.add(listener); return { remove: () => h.appListeners.delete(listener) }; } },
     Keyboard: { addListener: () => ({ remove() {} }), dismiss() {} },
@@ -100,7 +105,9 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
     '../../features/tradingAccount/TradingAccountContext': { useTradingAccount: () => ({ selectedAccount: h.account, selectedAccountId: h.account?.id ?? null }) },
     '../../features/me/api': { getMe: async () => ({ nickname: 'me', profileImageUrl: null }) },
     '../../app/navigation/navigationHooks': { useRootNavigation: () => ({ navigate: (...args) => h.navigation.push(args) }) },
-    '@react-navigation/native': { useIsFocused: () => h.focused },
+    '@react-navigation/native': { useIsFocused: () => h.focused,
+      // The navigator asks this before it removes the screen (h.back plays its part).
+      usePreventRemove: (prevent, callback) => { h.guard = prevent ? callback : null; } },
     '@react-navigation/elements': { useHeaderHeight: () => 56 },
     '../../services/api/sessionOwnership': { getSessionGeneration: () => h.generation, isCurrentSession: (owner) => owner === h.generation },
     ...extra,
@@ -114,6 +121,14 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
     h.update = async () => { await act(async () => h.renderer.update(tree())); await h.flush(); };
     await h.flush();
     return h;
+  };
+  /** Android's back button or the iOS swipe: the screen's guard answers, or the navigator goes back. Returns what it did. */
+  h.back = async (type = 'GO_BACK') => {
+    const { guard } = h;
+    if (!guard) return 'left';
+    await act(async () => { guard({ data: { action: { type } } }); });
+    await h.flush();
+    return 'kept';
   };
   h.app = async (state) => { await act(async () => { h.appListeners.forEach((listener) => listener(state)); }); await h.flush(); };
   h.node = (id) => h.renderer.root.findAll((node) => typeof node.type === 'string' && node.props.testID === id)[0];

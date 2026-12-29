@@ -57,15 +57,11 @@ export const CHOICE_LABEL: Record<GeneralSeasonChoice, string> = {
   carry_over: '자산 이어가기',
   reset: '자산 초기화',
 };
-/** What each choice does, and what holds for both. */
+/** What each choice does to what the account holds. */
 export const CHOICE_EFFECT: Record<GeneralSeasonChoice, string> = {
-  carry_over: '현재 보유한 종목과 자산을 그대로 유지해요.',
-  reset: '보유자산과 주문을 정리하고 1,000만 원으로 새롭게 시작해요.',
+  carry_over: '보유종목과 주문을 그대로 유지해요.',
+  reset: '보유종목과 주문을 정리하고 시작해요. 시즌 중 무료 초기화 1회는 따로 남아요.',
 };
-export const ENTRY_COMMON = [
-  '어떤 방법을 선택해도 시즌 수익률은 0%에서 시작해요.',
-  '시즌 중 무료 초기화 횟수는 차감되지 않아요.',
-];
 /** The one line every trading surface shows until the member has entered. */
 export const ENTRY_REQUIRED_TEXT = '새 시즌 참여 방법을 선택하면 거래할 수 있어요.';
 

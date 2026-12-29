@@ -1516,19 +1516,35 @@ async function entryReset({
   return S2;
 }
 
-/** An account from before the first season: its owner has to choose. */
-const openedLongAgo = (s: Full) =>
-  db.tradingAccount.update({
-    where: { id: s.accountId },
-    data: { openedAt: new Date(Date.now() - 24 * HOUR) },
+/**
+ * An account opened during the running season, holding and waiting on one of
+ * everything, whose owner has not entered. Nobody can trade before the entry,
+ * so the season's start steps behind these trades and back.
+ */
+async function fullAccountDuring(seasonId: string) {
+  const where = { id: seasonId };
+  const { startAt, endAt } = await db.generalSeason.findUniqueOrThrow({
+    where,
   });
+  await db.generalSeason.update({
+    where,
+    data: { startAt: new Date(endAt.getTime() - 1) },
+  });
+  const s = await fullAccount();
+  await db.generalSeason.update({ where, data: { startAt } });
+  const { openedAt } = await db.tradingAccount.findUniqueOrThrow({
+    where: { id: s.accountId },
+  });
+  assert.equal(openedAt >= startAt, true);
+  assert.equal(await hasEntry(seasonId, s.accountId), false);
+  return s;
+}
 
 /** D. An earlier limit order fills in the very moment of the reset. */
 async function fillAgainstReset(seasonId: string) {
   const outcomes = new Set<string>();
   for (const first of ['fill', 'reset'] as const) {
-    const s = await fullAccount();
-    await openedLongAgo(s);
+    const s = await fullAccountDuring(seasonId);
     await tick();
     await prices(s, { ...FLAT, crypto: '84' });
     const before = await dump(s.accountId);
@@ -1575,8 +1591,7 @@ async function fillAgainstReset(seasonId: string) {
 /** B/C. Nothing can be valued: 이어가기 waits, 초기화 still works, and no
  * total is made up; a failed reset leaves everything as it was. */
 async function withoutPrices(seasonId: string) {
-  const s = await fullAccount();
-  await openedLongAgo(s);
+  const s = await fullAccountDuring(seasonId);
   // While its waiting limit order fills, a reset waits for that fill — or
   // cancels the order first. Never both, never half.
   await fillAgainstReset(seasonId);
@@ -1627,8 +1642,7 @@ async function withoutPrices(seasonId: string) {
 /** E. A price nobody has at the end keeps the closing open: the member may
  * carry over, but not clear what the closing is rebuilt from. */
 async function missingPriceWaits(S2: { id: string }) {
-  const s = await fullAccount();
-  await openedLongAgo(s);
+  const s = await fullAccountDuring(S2.id);
   await prices(s, FLAT);
   await enter(s, S2.id, 'carry_over');
   await tick();

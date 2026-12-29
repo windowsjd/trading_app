@@ -1,5 +1,28 @@
 # 프로젝트 인수인계서
 
+## 2026-12-28 (2) — 일반시즌 참여 화면 개편 · 자동 참여 폐지 (`main`, 미커밋, 기준 `6083b62a`, 백엔드·프런트·문서)
+
+**의도: 회원이 새 시즌이 시작됐다는 것을 분명히 알고, 스스로 눌러서 참여하게 한다.** 이전에는 긴 화면 하나에 결과·자산·선택이 모두 있었고, 시즌 중에 만든 계정은 모르는 사이에 참여했다. 화면은 단계로 나누고, 자동 참여는 없앴다. 디자인·문구·정책의 기준은 `docs/design/season-entry/season-entry (1)/season-entry/SPEC.md`(2판)이고, 옆의 `docs/design/season-entry/season-entry/`는 이전 1판이다. 정책·API 기준은 `backend/docs/general-season-contract.md`. DB 마이그레이션, 새 라이브러리, 운영 시즌 생성·승인, 앱 버전 변경은 없다.
+
+- **자동 참여 폐지 (서버):** 계정을 언제 만들었든 `POST …/season-entry`로 확정해야 참여한다. 확정 전에는 순위·참가자 수·티어 모수에 없고 새 거래는 409다. 근거: 가입만 한 계정이 참가자 수와 티어 비율을 바꾸지 않아야 한다.
+  - `season-boundary`의 `enterNewAccounts`와 `general-season.policy`의 `entersAutomatically`를 지웠다. 거래 제한, 참여, 무료 초기화, `/current`, 마감 확인에서 계정 개설 시각을 보던 조건도 모두 뺐다.
+  - **정산(`season-ranking.service.ts` `finalize`)이 "시즌 중 만든 계정의 참여 행"을 기다리던 검사도 지웠다.** 남겨 두면 참여하지 않은 신규 계정 하나 때문에 시즌이 영원히 정산되지 않는다. 다시 넣지 않는다.
+  - enum 값 `account_opened`는 남겼다. 새로 쓰지 않고 기존 행은 그대로 조회·순위·정산된다. `me.reason`의 `BASELINE_PENDING`은 더 이상 보내지 않는다.
+- **화면 (`GeneralSeasonEntryScreen.tsx`가 단계만 정하고, 모양은 `SeasonEntry*.tsx`·`entryStage.tsx`):** 지난 결과가 있으면 결과부터, 없으면 시즌 안내부터 시작해 → 시작 방법 → 완료로 간다. 확정 요청, 중복 방지, 세션 확인, 실패 구분, 캐시 갱신은 이전 코드 그대로다.
+  - **시작 자산만 있는 계정은 고르게 하지 않는다 (`untouchedAccount.ts`).** 이어가기와 초기화의 결과가 같기 때문이다. 지갑·보유·포지션·주문·조건·진입 계획을 모두 읽어 비었다고 확인된 때만 "참여하기 → 시작 인트로"로 간다. 하나라도 못 읽으면 선택 화면이다. **대기 주문의 종류를 새로 만들면 여기에도 넣는다.** 빠지면 주문이 있는 회원이 선택 화면을 보지 못한다.
+  - 뒤로 가기는 `usePreventRemove` 한 곳에서 처리한다(화살표, Android 버튼, iOS 밀기). 요청 중에는 막고, 끝난 뒤에는 선택 화면으로 돌아가지 않는다.
+  - "참여하기"와 "초기화하고 시작"은 화면이 나타나고 0.4초가 지나야 눌린다. 앞 화면의 버튼과 같은 자리에 있어, 빠르게 두 번 누르면 읽기 전에 확정되기 때문이다.
+  - 티어 비율은 `tierRatios.ts` 한 곳에 있다. 서버의 `ranking-tier.policy.ts`와 다르면 `entryText.test.ts`가 실패한다.
+- **함께 바뀐 문구:** 일반모드 설명 3곳(모드 선택, 비회원 모드 안내, 계정 목록). **새 앱을 배포하면 첫 시즌 전에도 보인다**(알고 정한 것).
+- **검증 (모두 DB 없이):**
+  - 백엔드: typecheck, build, `lint:accounts:check`, 관련 jest(`general-seasons`·`ranking`·`trading-accounts`·`ad-rewards`·`orders`·`fx`·`portfolio`·`futures`·`conditional`) 2,288건 PASS. DB가 필요한 48개 스위트는 건너뛰었다. 참여하지 않은 신규 계정이 있어도 정산되는지는 가짜 DB 응답으로 만든 단위 테스트로 확인했다.
+  - 프런트: `npm run check`의 네 항목(린트 2종, typecheck, 전체 테스트 4,506건) PASS.
+- **실행하지 않은 것 (이번 범위 밖, 통과로 보지 않는다):**
+  - `integration:general-season`, `integration:general-season-reset`: 새 정책에 맞게 고쳤지만 실행하지 않았다. 바뀐 SQL(거래 제한, 정산)은 실제 PostgreSQL에서 돌려 본 적이 없다.
+  - `frontend/test/browser/generalSeasonBrowser.cjs`: 새 흐름에 맞게 고쳤지만 실행하지 않았다.
+  - 앱 실행, `screens/`와의 화면 비교, 작은 폰·큰 글자·어두운 모드, 실기기의 뒤로 가기와 애니메이션, GitHub Actions. 전체 목록은 SPEC 8절이다.
+- **첫 시즌을 열기 전에 할 일:** 위 항목을 먼저 확인한다. 새 앱을 배포하고 최소 버전을 올린 뒤 시즌을 승인한다. 구버전 앱에서는 기존 회원뿐 아니라 **시즌 중에 새로 가입한 회원도** 거래할 수 없다. 공지사항 "일반모드의 보상과 계정 초기화"는 아직 고치지 않았다.
+
 ## 2026-12-28 — Tiingo USD/KRW 환율 시스템 최종 보완 (`main`, 미커밋, 기준 `af6db367`, 백엔드·문서)
 
 **의도: 기존 Tiingo USD/KRW 환율 시스템을 전면 개편하지 않고, (A) 휴장 직전 장애 판정된 환율이 공식 폐장 시점에 자동 재활성화되는 문제와 (B) `fx_provider_mode_history` 활성화 이력 기록 실패·누락 및 정산 재현성 취약점을 보완한다.** 상세 계약: `backend/docs/usd-krw-rate-system.md`. DB 스키마·마이그레이션 추가, 외부 API 계약 변경, 프런트엔드 UI, 국내·미국 주식 캘린더, 암호화폐 운영시간, 재무 계산식, 운영 환경변수 변경 및 배포는 수행하지 않았다.
@@ -91,7 +114,7 @@
   2. 선택은 시작 전 일정(`choice_opens_at`)에 묶여 있어 일정 변경·지연과 예약된 초기화가 어긋날 수 있었다.
   3. 모든 일반계정이 자동 참가해, 접속하지 않은 회원도 기준금·순위·티어 모수에 들어갔다.
   4. 다음 시즌이 바로 이어지면 앱은 이전 시즌의 정산 완료를 알 수 없었다(`/current`가 새 시즌만 알려 줌). 지난 시즌 결과가 앱을 다시 켤 때까지 갱신되지 않았다.
-- **참여 = 참여 행 하나 (`general-season-entry.service.ts`):** `general_season_entries` 행의 존재가 곧 확정이다. 별도 플래그나 새 테이블은 없다. `POST /trading-accounts/:accountId/season-entry`가 계정 행을 잠그고 한 트랜잭션에서 처리한다. 같은 선택의 재시도는 처음 결과를 돌려주고, 확정 뒤의 다른 선택은 409다. 시즌 중 만든 계정은 선택 없이 1,000만 원으로 참여한다.
+- **참여 = 참여 행 하나 (`general-season-entry.service.ts`):** `general_season_entries` 행의 존재가 곧 확정이다. 별도 플래그나 새 테이블은 없다. `POST /trading-accounts/:accountId/season-entry`가 계정 행을 잠그고 한 트랜잭션에서 처리한다. 같은 선택의 재시도는 처음 결과를 돌려주고, 확정 뒤의 다른 선택은 409다. 시즌 중 만든 계정은 선택 없이 1,000만 원으로 참여한다(**2026-12-28 (2)에 없앴다. 지금은 모든 계정이 직접 확정한다**).
 - **기준금:** 이어가기는 확정 순간의 총자산(`carry_over`), 초기화는 1,000만 원이다. 둘 다 0%에서 시작한다. 평가할 수 없으면 참여를 만들지 않고 거절한다. 경계 처리(`season-boundary.service.ts`)는 이제 종료 시즌의 최종 총자산만 확정한다.
 - **확정 전 거래 제한 (`season-entry-gate.ts`):** 새 금융 명령만 서버가 거절한다. 계정 잠금 안, 멱등 재시도 확인 뒤에 부른다. 이미 등록한 주문·조건주문·익절/손절의 체결, 취소, 증거금 관리, 청산에는 넣지 않았다. **새 주문 경로를 추가하면 여기도 불러야 한다.**
   - 사용자가 직접 하는 선물 축소·종료는 허용했다. 위험만 줄이고, 시세가 없어 확정할 수 없는 순간에도 닫을 수 있어야 하기 때문이다.
@@ -101,7 +124,7 @@
 - **앱:** 새 화면 `GeneralSeasonEntryScreen`이 시즌 소개 → 지난 결과 → 현재 자산·보유·미체결 → 선택 → 최종 확인 순으로 보여 준다. 처음에는 아무것도 선택돼 있지 않고 초기화는 확인을 한 번 더 받는다. 일반모드에 들어올 때마다 홈에서 한 번 열리며 닫을 수 있다(`useSeasonEntryOffer`). 닫은 뒤에는 홈의 시즌 줄과 주문·선물·지갑의 안내에서 다시 연다. 응답을 못 받으면 같은 요청으로 결과만 확인한다.
 - **지난 결과 자동 갱신 (`useGeneralSeason.ts`):** `/current`가 마지막 정산 시즌(`latestSettled`)과 내 직전 시즌(`previous`)을 함께 준다. 정산 완료, 앱 복귀, 연결 복구 때 결과·랭킹을 다시 읽는다. 결과 캐시는 회원별로 나눴고, 결과 화면은 집계 중인 시즌이 있을 때만 60초마다 확인한다.
 - **DB:** `20261225180000_general_season_entry_confirmation`. enum 값 `carry_over` 추가와 `choice_opens_at` NULL 허용뿐이며 기존 행은 건드리지 않는다. 운영에는 적용하지 않았다.
-- **개발시즌 명령 변경:** `--choice`가 없어졌다. `pnpm dev:general-season -- --minutes 10 --seasons 3 --lead 2`(loopback DB 전용), 확인은 `status`, 정리는 `cleanup`. 선택 화면을 보려면 **시즌 시작 전에 만든** 일반계정이 있어야 한다. 운영 CLI `prepare`·`reschedule`의 `--choice-opens-at`도 없앴다.
+- **개발시즌 명령 변경:** `--choice`가 없어졌다. `pnpm dev:general-season -- --minutes 10 --seasons 3 --lead 2`(loopback DB 전용), 확인은 `status`, 정리는 `cleanup`. 선택 화면을 보려면 **시즌 시작 전에 만든** 일반계정이 있어야 한다(2026-12-28 (2)부터는 언제 만들었든 된다). 운영 CLI `prepare`·`reschedule`의 `--choice-opens-at`도 없앴다.
 - **검증:**
   - 백엔드: 실제 PostgreSQL 16에서 시즌 주기 17항목·초기화 15항목 PASS(동시 확정, 확정과 주문·체결 경합, 중간 실패 원복, 지난 정산 보존, 사전 선택 행 무시 포함). 전체 jest 6,201건, e2e 489건(앱 476·탈퇴 5·프로필 8) PASS. build·`lint:accounts:check` PASS. 빈 DB에 전체 migration 적용 후 스키마 차이 없음.
   - 프런트: 전체 테스트 4,477건, typecheck, `lint:accounts:check`(새 화면 추가), `lint:guides:check`, `export:web` PASS. RN-Web 348화면(320/360/390/430px × 글꼴 1/1.3/2배 × 라이트/다크, 흐름 9개) 문제 0건.

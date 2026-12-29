@@ -228,7 +228,7 @@ it('an ended season awaiting settlement shows no result yet; a server without th
 it('describes each account type directly under its title and no longer shows the old beginner note', () => {
   const copy = {
     beginner: '퀘스트를 따라 투자의 기초부터 다양한 거래 방법까지 단계별로 연습합니다.',
-    general: '시즌 기간 제한 없이 자유롭게 가상 투자를 연습합니다.',
+    general: '가상자산을 이어서 운용하고, 시즌마다 수익률 순위를 겨룹니다.',
     season: '정해진 기간동안 가상투자로 수익률을 경쟁해보세요!',
   };
   const texts = tree => elements(tree, 'Text').map(node => [node.props.children].flat().join(''));

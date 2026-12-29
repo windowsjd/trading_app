@@ -2,13 +2,15 @@
 // fixtures. `?gs=` inactive|upcoming|active|settling, or `entry` (a season runs
 // and this member has not entered it); `?next=1` an approved next season soon to
 // start, `?previous=` settled|settling|not_entered|none, `?long=1` long names and
-// figures, `?lost=request|answer` the first entry never reaches the server, or
+// figures, `?untouched=1` an account with its starting balance and nothing else,
+// `?lost=request|answer` the first entry never reaches the server, or
 // its answer never comes back. Commands change the answers as the server would; `window.generalSeason` is the live state.
 import { apiClient as existing } from './beginnerMocks';
 import { futuresFixture } from '../futuresFixtures.cjs';
 export { useMarketTickers, useAssetTicker, useAssetCandle, useAssetOrderBook, useFuturesOrderBook, getRequestGeneration } from './beginnerMocks';
 const params = new URLSearchParams(location.search);
 const long = params.get('long') === '1';
+const untouched = params.get('untouched') === '1';
 const response = (data) => ({ data: { success: true, data: structuredClone(data) } });
 const refused = (status, code) => Object.assign(new Error(code), { response: { status, data: { success: false, error: { code, message: code } } } });
 const name = (round) => (long ? `2027 일반모드 정규 시즌 ${round} 프리미엄 리그` : `2027 시즌 ${round}`);
@@ -57,18 +59,23 @@ const results = [{ entryId: 'old-2', season: { ...SEASON, id: 'old-2', name: nam
 { entryId: 'old-1', season: { ...SEASON, id: 'old-1', name: name(3), status: 'settled', startAt: '2026-06-30T15:00:00.000Z', endAt: '2026-09-30T15:00:00.000Z' }, rank: null, participantCount: 900,
   tier: null, returnRate: null, baselineKrw: '0.00000000', totalAssetKrw: '0.00000000', pnlKrw: '0.00000000', settledAt: '2026-10-01T00:10:00.000Z' }];
 
-/** The orders a reset would cancel: one Spot limit order and one Futures limit entry; nothing else is open. */
+/** The orders a reset would cancel: one Spot limit order and one Futures limit entry; nothing else is open. `untouched` has none of them, and no holding. */
 function pendingRead(path) {
   const page = (rows) => ({ pagination: { limit: 100, offset: 0, total: rows.length, returned: rows.length, nextOffset: null } });
   const gate = { enabled: true, canCreate: true, canUseLimit: true };
   const registered = '2027-01-04T05:00:00.000Z';
+  if (untouched && path === 'wallets')
+    return { wallets: [['securities', 'KRW'], ['securities', 'USD'], ['crypto_spot', 'USD'], ['crypto_futures', 'USD']].map(([walletScope, currencyCode], index) => ({
+      id: `w${index}`, walletScope, currencyCode, balanceAmount: index ? '0.00000000' : '10000000.00000000', reservedAmount: '0.00000000' })) };
+  // The base fixture's futures account already holds no position.
+  if (untouched && path === 'positions') return { state: 'available', positions: [], ...page([]) };
   if (path === 'orders') {
-    const orders = [{ id: 'o1', orderId: 'o1', asset: { id: 'a1', symbol: '005930', name: '삼성전자', market: 'KRX' }, submittedAt: registered, side: 'buy', orderType: 'limit',
+    const orders = untouched ? [] : [{ id: 'o1', orderId: 'o1', asset: { id: 'a1', symbol: '005930', name: '삼성전자', market: 'KRX' }, submittedAt: registered, side: 'buy', orderType: 'limit',
       status: 'submitted', quantity: long ? '123456789.000000' : '10', limitPrice: long ? '1234567890' : '65000', currencyCode: 'KRW', conditionalChildId: null }];
     return { orders, ...page(orders) };
   }
   if (path === 'futures/limit-orders') {
-    const orders = [{ id: 'f1', createdAt: registered, direction: 'short', marginMode: 'cross', leverage: 100, quantity: long ? '123456789.12345678' : '0.01', limitPrice: long ? '1234567890123456.12345678' : '120000',
+    const orders = untouched ? [] : [{ id: 'f1', createdAt: registered, direction: 'short', marginMode: 'cross', leverage: 100, quantity: long ? '123456789.12345678' : '0.01', limitPrice: long ? '1234567890123456.12345678' : '120000',
       reservedAmount: long ? '12345678901234.12345678' : '12', instrument: futuresFixture('general-account').catalog.instruments[0] }];
     return { orders, ...page(orders) };
   }
@@ -103,7 +110,7 @@ export const apiClient = { ...existing,
       const lost = state.lost; state.lost = null;
       const dropped = () => Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
       if (lost === 'request') throw dropped();
-      const duplicate = !!state.entered, baselineKrw = body.choice === 'reset' ? '10000000.00000000' : '19000000.00000000', at = '2027-01-06T00:00:00.000Z';
+      const duplicate = !!state.entered, baselineKrw = body.choice === 'reset' || untouched ? '10000000.00000000' : '19000000.00000000', at = '2027-01-06T00:00:00.000Z';
       state.entered = body.choice;
       state.me = { ...waiting('RANKING_PENDING'), baselineKrw, baselineAt: at, baselineReason: body.choice === 'reset' ? 'transition_reset' : 'carry_over' };
       if (lost === 'answer') throw dropped();

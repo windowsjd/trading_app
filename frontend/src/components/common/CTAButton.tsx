@@ -33,6 +33,8 @@ interface CTAButtonProps {
   ripple?: RippleTone;
   /** What pressing does, read after the label (e.g. the expected order total). */
   accessibilityHint?: string;
+  /** The one action of a full screen (새 시즌 참여): 54 high with a 17pt label. */
+  large?: boolean;
 }
 
 export default function CTAButton({
@@ -47,6 +49,7 @@ export default function CTAButton({
   variant = 'primary',
   ripple,
   accessibilityHint,
+  large = false,
 }: CTAButtonProps) {
   const disabled = state === 'disabled' || state === 'loading' || state === 'blocked';
   // A locked button carries its reason underneath: the pair takes the button's
@@ -71,6 +74,7 @@ export default function CTAButton({
         variant === 'neutral' && styles.neutral,
         state === 'blocked' && styles.blocked,
         state === 'disabled' && styles.disabled,
+        large && styles.large,
         locked ? locked.own : style,
         learningHint && styles.learning,
       ]}
@@ -89,7 +93,8 @@ export default function CTAButton({
           <Text style={[styles.text, styles.iconLabel, variant === 'secondary' && styles.secondaryText, !!learningHint && styles.learningText]}>{label}</Text>
         </View>
       ) : (
-        <Text style={variant === 'secondary' ? [styles.text, styles.secondaryText] : styles.text}>{label}</Text>
+        <Text style={variant === 'secondary' || large
+          ? [styles.text, variant === 'secondary' && styles.secondaryText, large && styles.largeText] : styles.text}>{label}</Text>
       )}
     </ActionPressable>
   );
@@ -144,6 +149,8 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.45,
   },
+  large: { minHeight: 54 },
+  largeText: { fontSize: 17, lineHeight: 24 },
   logout: { backgroundColor: logoutGradient.colors[0] },
   neutral: { borderRadius: 12 },
   secondaryText: { color: semantic.text },

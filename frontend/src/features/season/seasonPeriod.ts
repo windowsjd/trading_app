@@ -23,15 +23,17 @@ export type SeasonPeriod = {
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:?\d{2})$/iu;
 
 /** The KST calendar day of an instant, through the shared formatter. */
-function kstDay(instant: Date): [string, string, string] | null {
+function kstDay(instant: Date): Day | null {
   const formatted = formatKstDateTime(instant);
   const match = /^(\d{4})-(\d{2})-(\d{2}) /u.exec(formatted);
   return match ? [match[1], match[2], match[3]] : null;
 }
 
-export function getSeasonPeriod(
-  season: { startAt?: string | null; endAt?: string | null } | null | undefined,
-): SeasonPeriod | null {
+type SeasonDates = { startAt?: string | null; endAt?: string | null } | null | undefined;
+type Day = [year: string, month: string, date: string];
+
+/** The first and last operating days, in Korea time. */
+function operatingDays(season: SeasonDates): { first: Day; last: Day } | null {
   const startAt = season?.startAt?.trim() ?? '';
   const endAt = season?.endAt?.trim() ?? '';
   if (!ISO_INSTANT.test(startAt) || !ISO_INSTANT.test(endAt)) return null;
@@ -41,12 +43,33 @@ export function getSeasonPeriod(
   const first = kstDay(new Date(start));
   // The last instant trading was open: the boundary itself is exclusive.
   const last = kstDay(new Date(end - 1));
-  if (!first || !last) return null;
-  const dotted = (day: [string, string, string]) => day.join('.');
-  const spokenDay = ([year, month, date]: [string, string, string]) =>
-    `${year}년 ${Number(month)}월 ${Number(date)}일`;
+  return first && last ? { first, last } : null;
+}
+
+const dotted = (day: Day) => day.join('.');
+const spokenDay = ([year, month, date]: Day) => `${year}년 ${Number(month)}월 ${Number(date)}일`;
+
+export function getSeasonPeriod(season: SeasonDates): SeasonPeriod | null {
+  const days = operatingDays(season);
+  if (!days) return null;
+  const { first, last } = days;
   return {
     text: `${dotted(first)} ~ ${dotted(last)}`,
     spoken: `${spokenDay(first)}부터 ${spokenDay(last)}까지`,
   };
+}
+
+/** The same period with a year said once: `2027.01.02 ~ 03.31` (2026-12-28, 새 시즌 참여). */
+export function getShortSeasonPeriod(season: SeasonDates): SeasonPeriod | null {
+  const days = operatingDays(season);
+  const period = getSeasonPeriod(season);
+  if (!days || !period) return null;
+  const { first, last } = days;
+  return first[0] === last[0] ? { ...period, text: `${dotted(first)} ~ ${last[1]}.${last[2]}` } : period;
+}
+
+/** The last operating day: `3월 31일`. */
+export function getSeasonLastDay(season: SeasonDates): string | null {
+  const days = operatingDays(season);
+  return days ? `${Number(days.last[1])}월 ${Number(days.last[2])}일` : null;
 }

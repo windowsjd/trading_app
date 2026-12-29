@@ -10,11 +10,7 @@ import {
 import { generalSeasonErrors, requiredText } from './general-season-errors';
 import { GeneralSeasonResetWriter } from './general-season-reset.writer';
 import { findPendingClosing, SEASON_SELECT } from './general-season-state';
-import {
-  entersAutomatically,
-  FREE_RESET_LIMIT,
-  generalSeasonPhase,
-} from './general-season.policy';
+import { FREE_RESET_LIMIT, generalSeasonPhase } from './general-season.policy';
 import { baselineColumns, SEASON_ACCOUNT_TRANSACTION } from './season-entry';
 import { SeasonRankingService } from './season-ranking.service';
 
@@ -163,14 +159,11 @@ export class GeneralSeasonResetService {
       },
     };
     // Entering is the member's own choice, never a side effect of a reset.
-    if (
-      !entersAutomatically(account, season) &&
-      !(await tx.generalSeasonEntry.findUnique({
-        where: entryKey,
-        select: { id: true },
-      }))
-    )
-      throw generalSeasonErrors.resetUnavailable('ENTRY_REQUIRED');
+    const entry = await tx.generalSeasonEntry.findUnique({
+      where: entryKey,
+      select: { id: true },
+    });
+    if (!entry) throw generalSeasonErrors.resetUnavailable('ENTRY_REQUIRED');
     // The closing total is rebuilt from rows this reset would clear.
     if (await findPendingClosing(tx, account, now))
       throw generalSeasonErrors.resetUnavailable('TRANSITION_PENDING');
@@ -184,22 +177,18 @@ export class GeneralSeasonResetService {
     if (result.resetAt >= season.endAt)
       throw generalSeasonErrors.resetUnavailable('SEASON_NOT_ACTIVE');
 
-    const baseline = baselineColumns({
-      reason: 'season_reset',
-      krw: new Prisma.Decimal(GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW),
-      at: result.resetAt,
-      resetId: result.resetId,
-    });
-    // An account opened moments ago may not have its entry yet.
-    await tx.generalSeasonEntry.upsert({
-      where: entryKey,
-      create: {
-        generalSeasonId: seasonId,
-        tradingAccountId: account.id,
-        userId: account.userId,
-        ...baseline,
+    await tx.generalSeasonEntry.update({
+      where: { id: entry.id },
+      data: {
+        ...baselineColumns({
+          reason: 'season_reset',
+          krw: new Prisma.Decimal(GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW),
+          at: result.resetAt,
+          resetId: result.resetId,
+        }),
+        excludedAt: null,
+        excludedReason: null,
       },
-      update: { ...baseline, excludedAt: null, excludedReason: null },
       select: { id: true },
     });
     return {

@@ -94,10 +94,8 @@ export default function RootNavigator() {
         }} />
         <Stack.Screen name="GeneralSeasonEntry" component={GeneralSeasonEntryScreen} layout={pushedRootLayout} options={{
           ...stackTransition(reducedMotion, Platform.OS),
-          headerShown: true,
-          title: '새 시즌 참여',
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.text,
+          // Its own steps have their own ✕ and back; it opens dark in either appearance.
+          contentStyle: { backgroundColor: '#050d24' },
         }} />
         <Stack.Screen name="AssetChart" component={AssetChartScreen} options={chartTransition(reducedMotion, Platform.OS)} />
         <Stack.Screen name="FuturesChart" component={FuturesChartScreen} options={chartTransition(reducedMotion, Platform.OS)} />

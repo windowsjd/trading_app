@@ -151,6 +151,8 @@ function load(file, mocks) {
     if (name.endsWith('/hooks/useFocusedInputScroll')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (name.endsWith('/usePortfolioFocusRecovery')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (name.endsWith('/useFuturesHoldings')) return load(resolve(dirname(file), name + '.ts'), mocks);
+    // 새 시즌 참여's account check reads every source through the test's own transports.
+    if (name.endsWith('/untouchedAccount')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (key === '../../features/futures/api' || (file.includes('/features/futures/') && name === './api')) {
       if (mocks['../../features/futures/api']) return mocks['../../features/futures/api'];
       if (mocks['../../services/api/client']) return load(resolve(dirname(file), name + '.ts'), mocks);

@@ -39,7 +39,6 @@ describe('findPendingClosing', () => {
   type Entry = { closingTotalKrw: unknown; excludedAt: Date | null };
   const find = (
     seasons: Array<{ start: number; end: number; entry?: Entry }>,
-    openedAt: number,
     now: number,
   ) =>
     findPendingClosing(
@@ -50,33 +49,32 @@ describe('findPendingClosing', () => {
             Promise.resolve(
               seasons
                 .filter(({ end }) => minutes(end) <= where.endAt.lte)
-                .map(({ start, end, entry }) => ({
-                  startAt: minutes(start),
+                .map(({ end, entry }) => ({
                   endAt: minutes(end),
                   entries: entry ? [entry] : [],
                 })),
             ),
         },
       } as never,
-      { id: 'account', openedAt: minutes(openedAt) },
+      { id: 'account' },
       minutes(now),
     );
   const open: Entry = { closingTotalKrw: null, excludedAt: null };
 
   it('is the end of a season taken part in, until its closing exists', async () => {
     const seasons = [{ start: 100, end: 200, entry: open }];
-    expect(await find(seasons, 50, 199)).toBeNull();
-    expect(await find(seasons, 50, 200)).toEqual(minutes(200));
+    expect(await find(seasons, 199)).toBeNull();
+    expect(await find(seasons, 200)).toEqual(minutes(200));
     for (const entry of [
       { closingTotalKrw: 1, excludedAt: null },
       { closingTotalKrw: null, excludedAt: minutes(201) },
     ])
-      expect(await find([{ start: 100, end: 200, entry }], 50, 201)).toBeNull();
+      expect(await find([{ start: 100, end: 200, entry }], 201)).toBeNull();
   });
 
   it('never waits for a season the account did not enter', async () => {
-    expect(await find([{ start: 100, end: 200 }], 50, 100)).toBeNull();
-    expect(await find([{ start: 100, end: 200 }], 50, 400)).toBeNull();
+    expect(await find([{ start: 100, end: 200 }], 100)).toBeNull();
+    expect(await find([{ start: 100, end: 200 }], 400)).toBeNull();
     // An older closing still waits behind a skipped season.
     expect(
       await find(
@@ -84,16 +82,35 @@ describe('findPendingClosing', () => {
           { start: 100, end: 200, entry: open },
           { start: 200, end: 300 },
         ],
-        50,
         400,
       ),
     ).toEqual(minutes(200));
   });
 
-  it('waits for the automatic entry of an account opened during the season', async () => {
-    expect(await find([{ start: 100, end: 200 }], 150, 160)).toBeNull();
-    expect(await find([{ start: 100, end: 200 }], 150, 200)).toEqual(
+  it('asks for the entry only, never for when the account was opened', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    await findPendingClosing(
+      { generalSeason: { findMany } } as never,
+      { id: 'opened-during-the-season' },
       minutes(200),
     );
+    expect(findMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            status: { in: ['scheduled', 'active', 'ended'] },
+            endAt: { lte: minutes(200) },
+          },
+          orderBy: { endAt: 'asc' },
+          select: {
+            endAt: true,
+            entries: {
+              where: { tradingAccountId: 'opened-during-the-season' },
+              select: { closingTotalKrw: true, excludedAt: true },
+            },
+          },
+        },
+      ],
+    ]);
   });
 });

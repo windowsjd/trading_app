@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getSeasonPeriod } from './seasonPeriod.ts';
+import { getSeasonLastDay, getSeasonPeriod, getShortSeasonPeriod } from './seasonPeriod.ts';
 
 // The server's season instants as the account list carries them.
 const NEW_SEASON0 = { startAt: '2026-11-14T11:00:00.000Z', endAt: '2026-11-29T15:00:00.000Z' };
@@ -54,5 +54,18 @@ describe('season period under the season name (Asia/Seoul, exclusive end)', () =
       { startAt: NEW_SEASON0.endAt, endAt: NEW_SEASON0.startAt },
       { startAt: NEW_SEASON0.startAt, endAt: NEW_SEASON0.startAt },
     ]) assert.equal(getSeasonPeriod(season as never), null, JSON.stringify(season));
+  });
+});
+
+describe('the short period and the last day (새 시즌 참여)', () => {
+  const SEASON = { startAt: '2027-01-01T15:00:00.000Z', endAt: '2027-03-31T15:00:00.000Z' };
+  it('says one year once, and both when the season crosses into the next', () => {
+    assert.deepEqual(getShortSeasonPeriod(SEASON), { text: '2027.01.02 ~ 03.31', spoken: '2027년 1월 2일부터 2027년 3월 31일까지' });
+    assert.equal(getShortSeasonPeriod({ startAt: '2026-12-14T15:00:00.000Z', endAt: '2027-03-31T15:00:00.000Z' })?.text, '2026.12.15 ~ 2027.03.31');
+  });
+
+  it('the last day is the last one that trades, and nothing is invented without dates', () => {
+    assert.equal(getSeasonLastDay(SEASON), '3월 31일');
+    assert.deepEqual([getSeasonLastDay(null), getShortSeasonPeriod({ startAt: '', endAt: SEASON.endAt })], [null, null]);
   });
 });

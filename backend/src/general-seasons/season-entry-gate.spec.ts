@@ -26,6 +26,15 @@ describe('assertGeneralSeasonEntered', () => {
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('looks for the entry of a running season, not for the opening time', async () => {
+    const db = client([]);
+    await assertGeneralSeasonEntered(db as never, { id: 'a', mode: 'general' });
+    const [strings] = db.$queryRaw.mock.calls[0] as [TemplateStringsArray];
+    const sql = strings.join('?');
+    expect(sql).toContain('general_season_entries');
+    expect(sql).not.toContain('opened_at');
+  });
+
   it('refuses with the season to enter, in reviewed words', async () => {
     const refusal = (await assertGeneralSeasonEntered(
       client([{ seasonId: 's1' }]) as never,

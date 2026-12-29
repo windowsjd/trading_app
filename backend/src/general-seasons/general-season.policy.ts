@@ -53,18 +53,6 @@ export const APPROVED_SEASON_STATUSES: readonly GeneralSeasonStatus[] = [
   'settled',
 ];
 
-/**
- * Whether the account takes part by itself: opened during the season, so there
- * is nothing to carry over or reset. An older account takes part only once its
- * owner confirms 이어가기 or 초기화 (its entry row).
- */
-export function entersAutomatically(
-  account: { openedAt: Date },
-  season: Pick<SeasonClock, 'startAt' | 'endAt'>,
-): boolean {
-  return account.openedAt >= season.startAt && account.openedAt < season.endAt;
-}
-
 /** Any season longer than 5 hours uses the constants above; a development
  * season of minutes refreshes often enough to be looked at. */
 export function rankingRefreshMs(season: SeasonClock): number {

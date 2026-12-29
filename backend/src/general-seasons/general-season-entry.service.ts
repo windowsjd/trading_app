@@ -13,10 +13,7 @@ import {
   isUnvaluableNow,
 } from './general-season-reset.writer';
 import { findPendingClosing, SEASON_SELECT } from './general-season-state';
-import {
-  entersAutomatically,
-  generalSeasonPhase,
-} from './general-season.policy';
+import { generalSeasonPhase } from './general-season.policy';
 import { SeasonBoundaryService } from './season-boundary.service';
 import {
   baselineColumns,
@@ -34,7 +31,8 @@ type StoredEntry = Pick<
 
 /**
  * A member's first entry into the running general season
- * (docs/general-season-contract.md §6): 이어가기 keeps the account and takes
+ * (docs/general-season-contract.md §6), and the only way in, also for an
+ * account opened during the season: 이어가기 keeps the account and takes
  * its total now as the season's baseline, 초기화 clears it first. The entry
  * row IS the confirmation — once per account and season, by the account lock
  * and the unique index — so a retry of the same choice finds its own result
@@ -124,8 +122,7 @@ export class GeneralSeasonEntryService {
         },
       },
     });
-    const automatic = season !== null && entersAutomatically(account, season);
-    if (existing && !automatic) {
+    if (existing) {
       const transitionReset = await tx.generalAccountReset.findFirst({
         where: {
           tradingAccountId: account.id,
@@ -144,8 +141,6 @@ export class GeneralSeasonEntryService {
       throw generalSeasonErrors.entryUnavailable('TRADING_ACCOUNT_NOT_ACTIVE');
     if (!season || generalSeasonPhase(season, now) !== 'active')
       throw generalSeasonErrors.entryUnavailable('SEASON_NOT_ACTIVE');
-    // Opened during the season: it takes part by itself.
-    if (automatic) throw generalSeasonErrors.alreadyEntered();
 
     const baseline =
       choice === 'reset'

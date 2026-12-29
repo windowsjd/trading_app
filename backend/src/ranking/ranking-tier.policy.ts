@@ -8,6 +8,10 @@ export type RankingTier =
   | 'silver'
   | 'bronze';
 
+/**
+ * The app shows these ratios before a member enters a general season
+ * (frontend/src/features/generalSeason/tierRatios.ts). Change both together.
+ */
 const TIER_CUTOFF_RULES = [
   { tier: 'master', cumulativeRatio: 0.04 },
   { tier: 'diamond', cumulativeRatio: 0.11 },

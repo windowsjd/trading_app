@@ -52,7 +52,7 @@ export function getAccountDisplay(account: DisplayInput): AccountDisplay {
   if (account.mode === 'general' || account.mode === 'beginner') {
     return {
       title: account.mode === 'beginner' ? '초보모드' : '일반모드',
-      subtitle: account.mode === 'beginner' ? '독립된 초보 계정' : '시즌과 무관한 상시 계정',
+      subtitle: account.mode === 'beginner' ? '독립된 초보 계정' : '시즌이 바뀌어도 이어지는 계정',
       statusLabel,
       statusTone,
       // How the rate is measured: an ad reward is principal, not a gain.

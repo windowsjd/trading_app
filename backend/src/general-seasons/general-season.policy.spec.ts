@@ -8,7 +8,6 @@ import { Prisma, type GeneralSeasonStatus } from '../generated/prisma/client';
 import {
   advanceStanding,
   assertSeasonSchedule,
-  entersAutomatically,
   generalSeasonPhase,
   rankingRefreshMs,
   RANKING_REFRESH_MS,
@@ -45,17 +44,6 @@ describe('general season phase', () => {
   it('judges by the clock when the worker is late, and stays settled', () => {
     expect(generalSeasonPhase(season('active'), endAt)).toBe('ended');
     expect(generalSeasonPhase(season('settled'), startAt)).toBe('settled');
-  });
-
-  it('enters only accounts opened during the season by themselves', () => {
-    const opened = (openedAt: Date) =>
-      entersAutomatically({ openedAt }, { startAt, endAt });
-    expect([
-      opened(at(startAt, -1)),
-      opened(startAt),
-      opened(at(endAt, -1)),
-      opened(endAt),
-    ]).toEqual([false, true, true, false]);
   });
 });
 

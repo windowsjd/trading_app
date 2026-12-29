@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { apiErrorCode } from '../common/api-error-code';
 import { PrismaService } from '../prisma/prisma.service';
-import { GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW } from '../trading-accounts/general-account.policy';
 import {
   BoundaryPriceService,
   type MissingPrice,
@@ -36,7 +35,8 @@ export type ClosingPass = {
  * the season's end, one transaction per account
  * (docs/general-season-contract.md §3, §9). A season's START needs nothing
  * here: a member's baseline is set when the member confirms the entry
- * (GeneralSeasonEntryService), and no account is ever reset by a worker.
+ * (GeneralSeasonEntryService), whenever the account was opened. No worker ever
+ * enters or resets an account.
  *
  * Re-runnable at any point: an entry is pending exactly while its closing
  * total is missing, and a filled one is never computed again.
@@ -57,30 +57,6 @@ export class SeasonBoundaryService {
         (season) => now.getTime() >= season.endAt.getTime() + BOUNDARY_GRACE_MS,
       )
       .sort((left, right) => left.endAt.getTime() - right.endAt.getTime());
-  }
-
-  /**
-   * Entries of general accounts opened DURING a season: 10,000,000 at the
-   * opening instant, which needs no valuation. The only automatic entry.
-   */
-  async enterNewAccounts(season: BoundarySeason): Promise<number> {
-    return this.prisma.$executeRaw`
-      INSERT INTO "general_season_entries" (
-        "id", "general_season_id", "trading_account_id", "user_id",
-        "baseline_krw", "baseline_at", "baseline_reason",
-        "total_asset_krw", "return_rate", "valued_at", "peak_total_krw",
-        "reached_return_at", "updated_at"
-      )
-      SELECT gen_random_uuid()::text, ${season.id}, a."id", a."user_id",
-        ${GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW}::numeric, a."opened_at", 'account_opened',
-        ${GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW}::numeric, 0, a."opened_at",
-        ${GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW}::numeric,
-        a."opened_at", CURRENT_TIMESTAMP
-      FROM "trading_accounts" a
-      WHERE a."mode" = 'general' AND a."status" <> 'closed'
-        AND a."opened_at" >= ${season.startAt} AND a."opened_at" < ${season.endAt}
-      ON CONFLICT ("general_season_id", "trading_account_id") DO NOTHING
-    `;
   }
 
   /**

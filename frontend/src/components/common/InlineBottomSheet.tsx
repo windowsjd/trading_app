@@ -122,10 +122,12 @@ type SheetProps = {
   floating?: boolean;
   /** How far below the window's top this sheet's layer starts: a native header's height. */
   topInset?: number;
+  /** The color over the screen behind, where a design sets its own (새 시즌 참여). */
+  dim?: string;
   children: React.ReactNode;
 };
 
-function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, topInset = 0, children, progress, onMeasured }: SheetProps & {
+function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testID, floating = false, topInset = 0, dim, children, progress, onMeasured }: SheetProps & {
   hidden: boolean; progress: Animated.Value; onMeasured: () => void;
 }) {
   const { height } = useWindowDimensions();
@@ -170,7 +172,7 @@ function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testI
   const close = () => { if (dismissible) { Keyboard.dismiss(); onClose(); } };
   return (
     <View testID={testID} style={[StyleSheet.absoluteFill, hidden && styles.hidden]} pointerEvents={shown ? 'auto' : 'none'}>
-      <Animated.View pointerEvents="none" style={[styles.dim, { opacity: progress }]} />
+      <Animated.View pointerEvents="none" style={[styles.dim, dim !== undefined && { backgroundColor: dim }, { opacity: progress }]} />
       <Pressable testID={testID ? `${testID}-backdrop` : undefined} accessible={false} importantForAccessibility="no"
         style={StyleSheet.absoluteFill} onPress={close} />
       <Animated.View accessibilityViewIsModal onLayout={measure} style={[styles.anchor, floating && {

@@ -24,11 +24,10 @@ export type CycleResult = {
 /**
  * The whole automatic life of approved general seasons, one pass at a time
  * (docs/general-season-contract.md §12). It never creates or approves a
- * season, and never enters, carries over or resets an account that existed
- * before the season: only its owner does. Every step finds its own work in the
- * database and may be repeated, interrupted or run late: what a season is at
- * an instant comes from its dates, and what is still to do comes from missing
- * rows and totals.
+ * season, and never enters, carries over or resets an account, however new it
+ * is: only its owner does. Every step finds its own work in the database and
+ * may be repeated, interrupted or run late: what a season is at an instant
+ * comes from its dates, and what is still to do comes from missing totals.
  */
 @Injectable()
 export class GeneralSeasonCycleService {
@@ -75,8 +74,6 @@ export class GeneralSeasonCycleService {
     if (seasons.length === 0) return result;
 
     await this.transition(seasons, now, result);
-    for (const season of seasons)
-      await this.boundaries.enterNewAccounts(season);
 
     const deadline = new Date(Date.now() + BOUNDARY_BUDGET_MS);
     for (const season of this.boundaries.dueClosings(seasons, now)) {

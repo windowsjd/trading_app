@@ -25,7 +25,6 @@ import {
 } from './general-season-state';
 import {
   APPROVED_SEASON_STATUSES,
-  entersAutomatically,
   FREE_RESET_LIMIT,
   generalSeasonPhase,
 } from './general-season.policy';
@@ -95,8 +94,7 @@ export class GeneralSeasonsService {
           account !== null &&
           active !== null &&
           entry === null &&
-          account.status === 'active' &&
-          !entersAutomatically(account, active);
+          account.status === 'active';
         return {
           success: true as const,
           data: {
@@ -271,7 +269,7 @@ export class GeneralSeasonsService {
   private findAccount(tx: Prisma.TransactionClient, userId: string) {
     return tx.tradingAccount.findFirst({
       where: { userId, mode: 'general', status: { not: 'closed' } },
-      select: { id: true, status: true, openedAt: true },
+      select: { id: true, status: true },
       orderBy: { openedAt: 'desc' },
     });
   }
@@ -583,12 +581,7 @@ function formatMe(
       ? 'ENTRY_REQUIRED'
       : standing
         ? null
-        : (unranked ??
-          (!active
-            ? 'SEASON_SETTLING'
-            : entry
-              ? 'RANKING_PENDING'
-              : 'BASELINE_PENDING')),
+        : (unranked ?? (active ? 'RANKING_PENDING' : 'SEASON_SETTLING')),
     entryId: entry?.id ?? null,
     baselineKrw: money(entry?.baselineKrw ?? null),
     baselineAt: entry?.baselineAt.toISOString() ?? null,

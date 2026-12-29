@@ -1,7 +1,6 @@
 import type { Prisma } from '../generated/prisma/client';
 import {
   APPROVED_SEASON_STATUSES,
-  entersAutomatically,
   generalSeasonPhase,
   type GeneralSeasonPhase,
 } from './general-season.policy';
@@ -76,11 +75,12 @@ export async function isGeneralAdFundingClosed(
 /**
  * The end of the oldest ended season whose closing total this account still
  * lacks, or null. The total is rebuilt from rows a reset would clear, so every
- * reset waits for it. A season the account never entered has nothing to close.
+ * reset waits for it. A season the account never entered has nothing to close,
+ * also when the account was opened during it.
  */
 export async function findPendingClosing(
   client: Pick<Prisma.TransactionClient, 'generalSeason'>,
-  account: { id: string; openedAt: Date },
+  account: { id: string },
   now: Date,
 ): Promise<Date | null> {
   const seasons = await client.generalSeason.findMany({
@@ -90,7 +90,6 @@ export async function findPendingClosing(
     },
     orderBy: { endAt: 'asc' },
     select: {
-      startAt: true,
       endAt: true,
       entries: {
         where: { tradingAccountId: account.id },
@@ -98,11 +97,9 @@ export async function findPendingClosing(
       },
     },
   });
-  const pending = seasons.find(({ entries: [entry], ...season }) =>
-    entry
-      ? entry.closingTotalKrw === null && entry.excludedAt === null
-      : // Its automatic entry is only late (the worker was down).
-        entersAutomatically(account, season),
+  const pending = seasons.find(
+    ({ entries: [entry] }) =>
+      entry?.closingTotalKrw === null && entry.excludedAt === null,
   );
   return pending?.endAt ?? null;
 }

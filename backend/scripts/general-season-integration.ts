@@ -746,19 +746,43 @@ async function main() {
     1,
     'two passes at once start a season once',
   );
-  const joiner = await member(ago(80)); // Opens during the season.
-  await mayTrade(joiner); // Even before the worker wrote its entry.
-  await cycle.run();
-  assert.equal(await entryCount('it_s1'), 1, 'only the new account is in');
-  const joined = await entryOf('it_s1', joiner);
-  assert.deepEqual(
-    [joined.baselineReason, joined.baselineKrw!.toFixed(0)],
-    ['account_opened', '10000000'],
+  // Two accounts open during the season: one enters later, one never does.
+  const joiner = await member(ago(80));
+  const bystander = await member(ago(80));
+  for (let tick = 0; tick < 3; tick += 1) await cycle.run();
+  await worker().tick();
+  assert.equal(await entryCount('it_s1'), 0, 'no worker ever enters anyone');
+  assert.equal(
+    (await seasons.getRanking(joiner.userId)).data.state,
+    'unavailable',
+    'nobody takes part yet',
   );
+  // An entry an earlier version made by itself, as a development database may
+  // still have it: read, ranked and settled like any other.
+  const legacy = await member(ago(80));
+  await db.generalSeasonEntry.create({
+    data: {
+      generalSeasonId: 'it_s1',
+      tradingAccountId: legacy.accountId,
+      userId: legacy.userId,
+      baselineKrw: 10_000_000,
+      baselineAt: ago(80),
+      baselineReason: 'account_opened',
+      totalAssetKrw: 10_000_000,
+      returnRate: 0,
+      valuedAt: ago(80),
+      peakTotalKrw: 10_000_000,
+      reachedReturnAt: ago(80),
+      createdAt: ago(80),
+    },
+  });
+  await mayTrade(legacy);
+  assert.equal((await enter(legacy, 'it_s1', 'carry_over')).duplicate, true);
   await refuses(
-    enter(joiner, 'it_s1', 'reset'),
+    enter(legacy, 'it_s1', 'reset'),
     'GENERAL_SEASON_ALREADY_ENTERED',
   );
+  await cycle.run();
   assert.equal(
     await db.generalAccountReset.count(),
     0,
@@ -789,18 +813,45 @@ async function main() {
     [view.reset!.reason, view.reset!.used, view.me!.baselineKrw],
     ['ENTRY_REQUIRED', 0, null],
   );
-  view = await current(joiner);
+  view = await current(legacy);
   assert.deepEqual([view.me!.state, view.entry], ['ranked', null]);
-  for (const who of [quiet, absent, broke])
-    await refuses(mayTrade(who), 'GENERAL_SEASON_ENTRY_REQUIRED');
-  await refuses(
-    resets.reset(quiet.userId, quiet.accountId, {
-      seasonId: 'it_s1',
-      idempotencyKey: randomUUID(),
-    }),
-    'GENERAL_SEASON_RESET_UNAVAILABLE',
+  // When the account was opened makes no difference.
+  view = await current(joiner);
+  assert.deepEqual(
+    [view.me!.state, view.me!.entryId, view.entry!.targetKrwBalance],
+    ['entry_required', null, '10000000.00000000'],
   );
-  pass('the start enters nobody but new accounts; everyone else has to choose');
+  for (const who of [quiet, absent, broke, joiner, bystander])
+    await refuses(mayTrade(who), 'GENERAL_SEASON_ENTRY_REQUIRED');
+  for (const who of [quiet, joiner])
+    await refuses(
+      resets.reset(who.userId, who.accountId, {
+        seasonId: 'it_s1',
+        idempotencyKey: randomUUID(),
+      }),
+      'GENERAL_SEASON_RESET_UNAVAILABLE',
+    );
+  pass('the start enters nobody: every member has to confirm, new ones too');
+
+  // A new account holds only KRW: it enters without any price or rate, at
+  // 10,000,000 and 0%, and may trade from then on.
+  await enterAt(joiner, 'it_s1', 'carry_over', ago(78));
+  const joined = await entryOf('it_s1', joiner);
+  assert.deepEqual(
+    [
+      joined.baselineReason,
+      joined.baselineKrw!.toFixed(0),
+      joined.returnRate!.toFixed(2),
+    ],
+    ['carry_over', '10000000', '0.00'],
+  );
+  await mayTrade(joiner);
+  assert.equal((await enter(joiner, 'it_s1', 'carry_over')).duplicate, true);
+  await refuses(
+    enter(joiner, 'it_s1', 'reset'),
+    'GENERAL_SEASON_ALREADY_ENTERED',
+  );
+  pass('an account opened during the season enters by the same confirmation');
 
   // ---- Entering: the baseline is the total at the member's confirmation.
   await marketNow();
@@ -891,14 +942,15 @@ async function main() {
     [suspended, 'a suspended account'],
     [absent, 'a member who never chose'],
     [quiet, 'a member who has not chosen yet'],
+    [bystander, 'a new member who never entered'],
   ] as const)
     assert.equal(
       order.some(([userId]) => userId === who.userId),
       false,
       `${why} is not ranked`,
     );
-  // Eleven entries, less the zero baseline and the suspended account.
-  assert.deepEqual([await entryCount('it_s1'), order.length], [11, 9]);
+  // Twelve entries, less the zero baseline and the suspended account.
+  assert.deepEqual([await entryCount('it_s1'), order.length], [12, 10]);
   assert.deepEqual(
     board.rankings.map((row) => row.rank),
     board.rankings.map((_, index) => index + 1),
@@ -945,7 +997,7 @@ async function main() {
       view.entry,
       view.adFundingClosed,
     ],
-    ['active', 'ranked', 2, 9, '20.00', '2000000', 1, null, true],
+    ['active', 'ranked', 2, 10, '20.00', '2000000', 1, null, true],
   );
   view = await current(broke);
   assert.deepEqual(
@@ -1211,7 +1263,11 @@ async function main() {
     '70.00',
     false,
   ]);
-  assert.equal(await entryCount('it_s1', absent), 0, 'no invented 0% result');
+  assert.deepEqual(await resultOf(legacy), ['10000000', '0', '0.00', true]);
+  for (const who of [absent, bystander]) {
+    assert.equal(await entryCount('it_s1', who), 0, 'no invented 0% result');
+    assert.deepEqual(await resultsOf(who), [[], []]);
+  }
   assert.equal(finals[0].userId, winner.userId);
   assert.deepEqual(
     finals.map((entry) => entry.finalRank),
@@ -1269,6 +1325,13 @@ async function main() {
     (await seasons.getResults(holder.userId)).data.results[0],
   );
   assert.equal((await current(absent)).previous!.state, 'not_entered');
+  // The new member who never entered held nothing up, and now has only the
+  // running season to enter.
+  view = await current(bystander);
+  assert.deepEqual(
+    [view.season!.id, view.me!.state, view.previous!.state],
+    ['it_s2', 'entry_required', 'not_entered'],
+  );
   pass('final results use only what happened between the entry and the end');
 
   // ---- Season 2: only those who chose are in, from their own moment.
@@ -1352,9 +1415,11 @@ async function main() {
   // ---- Season 2 ends with no next season: it settles, nothing opens.
   const lost = await crypto(); // Never had a price.
   const stuck = await member(ago(55));
+  const hopeless = await member(ago(55));
+  for (const who of [stuck, hopeless])
+    await enterAt(who, 'it_s2', 'carry_over', ago(55));
   await move(stuck, 1_000, ago(54), 'crypto_spot', 'USD');
   await fill(stuck, lost, 'buy', 10, 10, ago(53));
-  const hopeless = await member(ago(55));
   await move(hopeless, 1_000, ago(54), 'crypto_spot', 'USD');
   const other = await crypto();
   await fill(hopeless, other, 'buy', 10, 10, ago(53));
@@ -1457,13 +1522,20 @@ async function main() {
   pass('no next season: the last one settles and nothing opens by itself');
 
   // ---- A worker that missed whole seasons: one waits for a price, the next
-  // had no participant at all, a third is running.
+  // had no participant at all, only a member who opened an account during it,
+  // a third is running.
   const unknown = await crypto();
-  const late = await member(ago(14, 30_000));
+  const late = await member(ago(14, -30_000));
+  await season('it_s3', ago(15), ago(-60));
+  await enterAt(late, 'it_s3', 'carry_over', ago(14, -30_000));
+  await db.generalSeason.update({
+    where: { id: 'it_s3' },
+    data: { endAt: ago(12) },
+  });
   await move(late, 1_000, ago(14), 'crypto_spot', 'USD');
   await fill(late, unknown, 'buy', 10, 10, ago(13));
   await usdKrw('1300', ago(12, -1_000));
-  await season('it_s3', ago(15), ago(12));
+  await member(ago(11));
   await season('it_s4', ago(12), ago(9));
   await season('it_s5', ago(9), ago(-60));
   for (const id of ['it_s3', 'it_s4', 'it_s5']) await oldChoice(id, quiet);

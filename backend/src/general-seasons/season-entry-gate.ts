@@ -4,9 +4,9 @@ import { generalSeasonErrors } from './general-season-errors';
 /**
  * Refuses a NEW financial command of a general account that has not chosen
  * 이어가기 or 초기화 for the running season
- * (docs/general-season-contract.md §6). Season mode, beginner accounts,
- * accounts opened during the season and every moment without an approved
- * running season pass.
+ * (docs/general-season-contract.md §6), whenever the account was opened.
+ * Season mode, beginner accounts and every moment without an approved running
+ * season pass.
  *
  * Call it inside the command's account lock, after its idempotent replay: a
  * finished command still answers a retry. Never call it for work an earlier
@@ -32,7 +32,6 @@ export async function assertGeneralSeasonEntered(
     LEFT JOIN "general_season_entries" e
       ON e."general_season_id" = s."id" AND e."trading_account_id" = a."id"
     WHERE a."id" = ${account.id}
-      AND a."opened_at" < s."start_at"
       AND (
         e."id" IS NULL
         OR date_trunc('milliseconds', transaction_timestamp()) AT TIME ZONE 'UTC'
