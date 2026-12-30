@@ -43,7 +43,10 @@ assert.ok(
 );
 
 const DAY = 24 * 60 * 60_000;
-const RETENTION_DAYS = 14;
+/** The policy: 48 hours. */
+const RETENTION_DAYS = 2;
+/** A longer setting stays valid; only there do Rules ⑥ and ⑦ differ. */
+const LONG_RETENTION_DAYS = 14;
 const NOW = new Date();
 
 function offsetMs(utcMs: number, timeZone: string): number {
@@ -372,12 +375,8 @@ async function main() {
       add(`UF${i}`, us.id, zoned(etDay(40 + i), '12:00', 'America/New_York'));
     // Recent rows inside the retention (⑥) for both, newest = latest (②).
     for (let i = 0; i < 12; i++) {
-      add(
-        `KR${i}`,
-        krx.id,
-        new Date(NOW.getTime() - (3 * DAY + i * 3_600_000)),
-      );
-      add(`UR${i}`, us.id, new Date(NOW.getTime() - (3 * DAY + i * 3_600_000)));
+      add(`KR${i}`, krx.id, new Date(NOW.getTime() - (DAY + i * 3_600_000)));
+      add(`UR${i}`, us.id, new Date(NOW.getTime() - (DAY + i * 3_600_000)));
     }
     const created = new Map<string, string>();
     for (const seed of seeds) {
@@ -866,7 +865,7 @@ async function main() {
     }
 
     // Run EXACT legacy correlated SQL (read-only candidate SELECT) before deletion!
-    const edgeCutoff = new Date(NOW.getTime() - RETENTION_DAYS * DAY);
+    const edgeCutoff = new Date(NOW.getTime() - LONG_RETENTION_DAYS * DAY);
     const edgeYoungest = new Date(NOW.getTime() - 2 * DAY);
     const legacyCandidates = await prisma.$queryRaw<Array<{ id: string }>>`
       SELECT m.id
@@ -924,7 +923,7 @@ async function main() {
 
     // Dry-run before deleting edgeUs
     const edgeDry = await sessions[0].service.dryRun({
-      retentionDays: RETENTION_DAYS,
+      retentionDays: LONG_RETENTION_DAYS,
       assetId: edgeUs.id,
       now: NOW,
     });
@@ -934,7 +933,7 @@ async function main() {
     let edgeAfter: PriceSnapshotRetentionCursor | null = null;
     for (;;) {
       const b = await sessions[0].service.deleteBatch({
-        retentionDays: RETENTION_DAYS,
+        retentionDays: LONG_RETENTION_DAYS,
         assetId: edgeUs.id,
         limit: 7,
         now: NOW,
@@ -1078,9 +1077,9 @@ async function main() {
     // Recent rows inside the retention window: never touched.
     await insertSeries(
       'binance_spot_ws_ticker',
-      new Date(NOW.getTime() - 3 * DAY),
+      new Date(NOW.getTime() - DAY),
       60,
-      3 * 1440,
+      1440,
     );
     const scaleCutoff = new Date(NOW.getTime() - RETENTION_DAYS * DAY);
     const pinnedRow = await prisma.assetPriceSnapshot.findFirstOrThrow({
@@ -1188,7 +1187,7 @@ async function main() {
       await prisma.assetPriceSnapshot.count({
         where: { assetId: scale.id, effectiveAt: { gte: scaleCutoff } },
       }),
-      3 * 1440,
+      1440,
       'rows inside the retention window are untouched',
     );
     console.log(
@@ -1257,7 +1256,7 @@ async function main() {
     await insertSeriesFor(
       sibling.id,
       'binance_spot_ws_ticker',
-      new Date(NOW.getTime() - 3 * DAY),
+      new Date(NOW.getTime() - DAY),
       60,
       30,
     );
@@ -1502,7 +1501,7 @@ async function main() {
     await insertSeriesFor(
       recheckAsset.id,
       'binance_spot_ws_ticker',
-      new Date(NOW.getTime() - 3 * DAY),
+      new Date(NOW.getTime() - DAY),
       60,
       25,
     );

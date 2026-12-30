@@ -475,9 +475,7 @@ describe('AppService candle readiness', () => {
       });
       const failed = await service.getReadiness();
       expect(failed.data.status).toBe('degraded');
-      expect(failed.data.reasons).toContain(
-        'USD_KRW_MODE_HISTORY_SYNC_FAILED',
-      );
+      expect(failed.data.reasons).toContain('USD_KRW_MODE_HISTORY_SYNC_FAILED');
       expect(failed.data.alerts).toContain('USD_KRW_MODE_HISTORY_SYNC_FAILED');
       const alertsView = await service.getReadinessAlerts();
       expect(alertsView.httpStatus).toBe(503);
@@ -763,6 +761,46 @@ describe('AppService candle readiness', () => {
         consecutiveWriteFailures: 3,
       });
       expect(readiness.data.cryptoOrderBookHistory.retention).toBeNull();
+    });
+
+    it('alerts on a price snapshot retention that is stalled or falls behind, not on one that works through a backlog', async () => {
+      const retention = (status: Record<string, unknown>) =>
+        new AppService(
+          {
+            $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+          } as never,
+          ...(Array.from({ length: 13 }, () => undefined) as []),
+          {
+            getStatus: jest.fn().mockReturnValue({
+              enabled: true,
+              retentionHours: 48,
+              failing: false,
+              backlog: false,
+              stalledAssetCount: 0,
+              progress: 'shrinking',
+              lastRun: { limitReached: true },
+              ...status,
+            }),
+          } as never,
+        );
+      const draining = await retention({}).getReadinessAlerts(at);
+      expect(draining.httpStatus).toBe(200);
+      expect(draining.body.data.status).toBe('ready');
+      const readiness = await retention({}).getReadiness(at);
+      expect(readiness.data.assetPriceRetention).toMatchObject({
+        retentionHours: 48,
+        progress: 'shrinking',
+        lastRun: { limitReached: true },
+      });
+      for (const [status, alerts] of [
+        [{ backlog: true }, ['ASSET_PRICE_SNAPSHOT_RETENTION_BACKLOG']],
+        [{ stalledAssetCount: 4 }, ['ASSET_PRICE_SNAPSHOT_RETENTION_STALLED']],
+        [{ enabled: false, backlog: true, stalledAssetCount: 4 }, []],
+      ] as const) {
+        const result = await retention(status).getReadinessAlerts(at);
+        expect(result.body.data.alerts).toEqual(alerts);
+        expect(result.httpStatus).toBe(alerts.length > 0 ? 503 : 200);
+      }
     });
 
     it('drops DB_DISK_FULL ten minutes after the last disk-full write failure', async () => {

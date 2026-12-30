@@ -15,6 +15,8 @@ jest.mock('./asset-price-snapshot-retention.service', () => ({
         tempProtected: 0,
         minTempAt: null,
         minTempUnlockAt: null,
+        lookaheadRows: 0,
+        deferred: false,
       });
     }
   },
@@ -30,9 +32,14 @@ import {
   AssetPriceSnapshotRetentionWorker,
   FULL_RESCAN_INTERVAL_MS,
   MIN_ADAPTIVE_BATCH_SIZE,
+  STALLED_AFTER_FAILURES,
 } from './asset-price-snapshot-retention.worker';
+import type { SnapshotLookahead } from './asset-price-snapshot-lookahead';
 import { assetPriceSnapshotRetentionConfig } from './asset-price-snapshot-retention.config';
-import { RETENTION_FAILING_AFTER } from '../futures/futures-retention-health';
+import {
+  RETENTION_BACKLOG_AFTER,
+  RETENTION_FAILING_AFTER,
+} from '../futures/futures-retention-health';
 
 const NOW = new Date('2026-10-16T00:00:00.000Z');
 const events = (spy: jest.SpyInstance) =>
@@ -71,6 +78,8 @@ const batchResult = (
   tempProtected: 0,
   minTempAt: null,
   minTempUnlockAt: null,
+  lookaheadRows: 0,
+  deferred: false,
   ...partial,
 });
 
@@ -91,31 +100,91 @@ type StateRow = {
   adaptiveBatchSize: number | null;
 };
 
+const stateRow = (
+  assetId: string,
+  partial: Partial<StateRow> = {},
+): StateRow => ({
+  assetId,
+  cursorEffectiveAt: null,
+  cursorId: null,
+  sweepCompleted: false,
+  isFullRescan: false,
+  lastSweptAt: null,
+  lastFullRescanAt: NOW,
+  recheckEffectiveAt: null,
+  recheckDueAt: null,
+  consecutiveFailures: 0,
+  lastFailureKind: null,
+  lastFailedAt: null,
+  cooldownUntil: null,
+  adaptiveBatchSize: null,
+  ...partial,
+});
+
 describe('asset price snapshot retention configuration', () => {
-  it('is off by default with the 14-day policy and strict values', () => {
+  it('is off by default with the 48-hour policy, the normal pace and strict values', () => {
     expect(assetPriceSnapshotRetentionConfig({})).toEqual({
       enabled: false,
-      retentionDays: 14,
+      retentionDays: 2,
       batchSize: 1000,
       maxBatches: 20,
+      maxRowsPerRun: 20000,
       intervalMs: 300000,
       maxRunMs: 60000,
+      boosted: false,
     });
-    expect(
-      assetPriceSnapshotRetentionConfig({
-        ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED: 'true',
-        ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '30',
-      }),
-    ).toMatchObject({ enabled: true, retentionDays: 30 });
+    for (const days of ['2', '14', '30'])
+      expect(
+        assetPriceSnapshotRetentionConfig({
+          ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED: 'true',
+          ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: days,
+        }),
+      ).toMatchObject({ enabled: true, retentionDays: Number(days) });
     for (const env of [
       { ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED: 'yes' },
-      // Never shorter than the approved 14-day policy.
-      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '13' },
-      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '14.5' },
+      // Never shorter than the approved 48-hour policy, and never silently
+      // replaced by it.
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '1' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '0' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '-2' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '2.5' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '2d' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_DAYS: '3651' },
       { ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE: '10001' },
       { ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES: '0' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES: '1001' },
+      // The job must rest at least as long as it may run.
+      { ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS: '119' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS: '3601' },
+      { ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS: '3m' },
     ])
       expect(() => assetPriceSnapshotRetentionConfig(env)).toThrow();
+  });
+
+  it('is boosted only by an explicit setting, interval and rows independently', () => {
+    const boosted = {
+      ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS: '180',
+      ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES: '30',
+    };
+    expect(assetPriceSnapshotRetentionConfig(boosted)).toMatchObject({
+      intervalMs: 180000,
+      maxRowsPerRun: 30000,
+      maxRunMs: 60000,
+      boosted: true,
+    });
+    for (const [name, value] of Object.entries(boosted))
+      expect(assetPriceSnapshotRetentionConfig({ [name]: value }).boosted).toBe(
+        true,
+      );
+    // Production's former 250 × 80 is the normal pace in smaller batches.
+    expect(
+      assetPriceSnapshotRetentionConfig({
+        ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE: '250',
+        ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES: '80',
+        ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS: '600',
+      }),
+    ).toMatchObject({ maxRowsPerRun: 20000, boosted: false });
   });
 });
 
@@ -185,6 +254,8 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
         limit: number;
         now?: Date;
         after?: PriceSnapshotRetentionCursor | null;
+        lookahead?: SnapshotLookahead;
+        mayReadAhead?: () => Promise<boolean>;
       },
     ]
   >;
@@ -253,47 +324,68 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     expect(deleteBatch).not.toHaveBeenCalled();
   });
 
+  /** [asset, cursor id] of every batch asked for. */
+  const asked = () =>
+    deleteBatch.mock.calls.map(([scope]) => [
+      scope.assetId,
+      scope.after?.id ?? null,
+    ]);
+
+  /** The first batch asked for of one asset. */
+  const firstOf = (assetId: string) =>
+    deleteBatch.mock.calls.find(([scope]) => scope.assetId === assetId)?.[0];
+
   it('sweeps every asset to cutoff and persists per-asset cursors across restarts', async () => {
     deleteBatch
       .mockResolvedValueOnce(
         batchResult({ deleted: 990, scanned: 1000, next: cursor('x') }),
       )
       .mockResolvedValueOnce(
-        batchResult({ deleted: 5, scanned: 7, next: cursor('y') }),
-      )
-      .mockResolvedValueOnce(
         batchResult({ deleted: 0, scanned: 0, next: null }),
       )
       .mockResolvedValueOnce(
-        batchResult({ deleted: 3, scanned: 3, next: cursor('z') }),
+        batchResult({
+          deleted: 3,
+          scanned: 3,
+          next: cursor('z', 14e8),
+          lookaheadRows: 40,
+        }),
+      )
+      .mockResolvedValueOnce(
+        batchResult({ deleted: 5, scanned: 7, next: cursor('y') }),
       );
     const result = await worker.run();
     expect(result).toEqual({
-      cutoff: '2026-10-02T00:00:00.000Z',
+      cutoff: '2026-10-14T00:00:00.000Z',
+      retentionHours: 48,
+      maxRowsPerRun: 20000,
+      intervalSeconds: 300,
+      boosted: false,
       deletedCount: 998,
       scannedCount: 1010,
+      lookaheadCount: 40,
       batchCount: 4,
       assetCount: 3,
       assetsSwept: 3,
       assetsSkippedCooldown: 0,
+      assetsDeferred: 0,
+      stalledAssetCount: 0,
+      lagHours: 0,
+      progress: 'caught_up',
       failedAssetCount: 0,
       failedAssets: [],
       partialFailure: false,
       batchLimitReached: false,
     });
-    expect(
-      deleteBatch.mock.calls.map(([scope]) => [
-        scope.assetId,
-        scope.after?.id ?? null,
-      ]),
-    ).toEqual([
+    // One batch at a time, never-swept assets first.
+    expect(asked()).toEqual([
       ['a1', null],
-      ['a1', 'x'],
       ['a2', null],
       ['a3', null],
+      ['a1', 'x'],
     ]);
     expect(deleteBatch.mock.calls[0][0]).toMatchObject({
-      retentionDays: 14,
+      retentionDays: 2,
       limit: 1000,
       now: NOW,
     });
@@ -305,15 +397,81 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     deleteBatch.mockReset().mockResolvedValue(batchResult());
     const restarted = newWorker();
     await restarted.run();
-    expect(
-      deleteBatch.mock.calls.map(([scope]) => [
-        scope.assetId,
-        scope.after?.id ?? null,
-      ]),
-    ).toEqual([
-      ['a1', 'y'],
+    expect(asked()).toEqual([
       ['a2', null],
+      ['a1', 'y'],
       ['a3', 'z'],
+    ]);
+  });
+
+  it('continues from the cursors of the former 14-day policy without a rescan', async () => {
+    // Swept to 14 days ago an hour ago; the policy is now 48 hours.
+    const former = cursor('at-14-days', 14 * 24 * 3600_000);
+    for (const assetId of ['a1', 'a2', 'a3'])
+      stateStore.set(
+        assetId,
+        stateRow(assetId, {
+          cursorEffectiveAt: former.effectiveAt,
+          cursorId: former.id,
+          sweepCompleted: true,
+          isFullRescan: false,
+          lastSweptAt: new Date(NOW.getTime() - 3600_000),
+          lastFullRescanAt: new Date(NOW.getTime() - 3600_000),
+        }),
+      );
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '1';
+    deleteBatch.mockResolvedValue(
+      batchResult({
+        deleted: 1000,
+        scanned: 1000,
+        next: cursor('a1-on', 13 * 24 * 3600_000),
+      }),
+    );
+    const result = await worker.run();
+    expect(asked()).toEqual([['a1', 'at-14-days']]);
+    // The two assets this run did not reach are 12 days behind the new cutoff,
+    // not caught up because they had reached the old one; the third is at 11.
+    expect(result).toMatchObject({ lagHours: 280, batchLimitReached: true });
+  });
+
+  it('always takes the asset that is furthest behind, but no asset more than a quarter of a run while others wait', async () => {
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '8';
+    const hour = 3600_000;
+    const at: Record<string, number> = {
+      a1: 100 * hour,
+      a2: 60 * hour,
+      a3: 61 * hour,
+    };
+    for (const [assetId, offset] of Object.entries(at))
+      stateStore.set(
+        assetId,
+        stateRow(assetId, {
+          cursorEffectiveAt: cursor('', offset).effectiveAt,
+          cursorId: `${assetId}-${offset / hour}`,
+        }),
+      );
+    deleteBatch.mockImplementation(({ assetId }) => {
+      at[assetId] -= hour;
+      return Promise.resolve(
+        batchResult({
+          deleted: 1000,
+          scanned: 1000,
+          next: cursor(`${assetId}-${at[assetId] / hour}`, at[assetId]),
+        }),
+      );
+    });
+    await worker.run();
+    expect(asked()).toEqual([
+      // a1 is 40 hours behind the others: its quarter first …
+      ['a1', 'a1-100'],
+      ['a1', 'a1-99'],
+      // … then the others side by side in time, until each had its quarter.
+      ['a3', 'a3-61'],
+      ['a2', 'a2-60'],
+      ['a3', 'a3-60'],
+      ['a2', 'a2-59'],
+      ['a1', 'a1-98'],
+      ['a1', 'a1-97'],
     ]);
   });
 
@@ -330,41 +488,156 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     expect(worker.getStatus().saturatedRuns).toBe(0);
   });
 
-  it('stops at the per-run row cap and resumes the capped asset even after a restart', async () => {
+  it('stops at the per-run row cap and resumes the capped assets even after a restart', async () => {
     process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '2';
-    // a1 finishes in 1 short batch; a2 takes 2 full batches and gets capped.
+    // a1 finishes in 1 short batch; a2 and a3 use up the cap.
     deleteBatch
       .mockResolvedValueOnce(
-        batchResult({ deleted: 10, scanned: 10, next: cursor('a1-end') }),
+        batchResult({ deleted: 10, scanned: 10, next: cursor('a1-end', 12e8) }),
       )
       .mockResolvedValueOnce(
         batchResult({ deleted: 1000, scanned: 1000, next: cursor('a2-b1') }),
       )
       .mockResolvedValueOnce(
-        batchResult({ deleted: 1000, scanned: 1000, next: cursor('a2-b2') }),
+        batchResult({
+          deleted: 1000,
+          scanned: 1000,
+          next: cursor('a3-b1', 14e8),
+        }),
       );
     const first = await worker.run();
     expect(first?.batchLimitReached).toBe(true);
     expect(first?.assetsSwept).toBe(1);
     expect(deleteBatch).toHaveBeenCalledTimes(3);
 
-    // Restarted worker must resume at a2 (at cursor a2-b2), then a3, then a1.
     dbNow = new Date(NOW.getTime() + 5 * 60_000);
     deleteBatch
       .mockReset()
       .mockResolvedValue(batchResult({ scanned: 5, next: cursor('done') }));
     const restarted = newWorker();
     await restarted.run();
-    expect(
-      deleteBatch.mock.calls.map(([scope]) => [
-        scope.assetId,
-        scope.after?.id ?? null,
-      ]),
-    ).toEqual([
-      ['a2', 'a2-b2'],
-      ['a3', null],
+    expect(asked()).toEqual([
+      ['a2', 'a2-b1'],
+      ['a3', 'a3-b1'],
       ['a1', 'a1-end'],
     ]);
+  });
+
+  it('starts no batch after the run time limit, however small the rows', async () => {
+    const clock = jest.spyOn(Date, 'now');
+    let ms = NOW.getTime();
+    clock.mockImplementation(() => ms);
+    deleteBatch.mockImplementation(() => {
+      ms += 25_000;
+      return Promise.resolve(
+        batchResult({ deleted: 9, scanned: 1000, next: cursor(`c${ms}`) }),
+      );
+    });
+    const result = await worker.run();
+    expect(deleteBatch).toHaveBeenCalledTimes(3);
+    expect(result).toMatchObject({ batchLimitReached: true });
+    expect(worker.getStatus().lastRun).toMatchObject({
+      durationMs: 75_000,
+      scannedCount: 3000,
+      deletedCount: 27,
+      limitReached: true,
+    });
+  });
+
+  it('keeps the cursor of an asset whose read-ahead was stopped, goes on with the others and reuses what was read', async () => {
+    deleteBatch.mockImplementation(async (scope) => {
+      if (scope.assetId !== 'a1') return batchResult();
+      scope.lookahead!.startAt(cursor('p').effectiveAt);
+      scope.lookahead!.append(
+        [
+          {
+            id: 'ahead',
+            effectiveAt: cursor('ahead', 1e8).effectiveAt,
+            sourceType: 'provider_api',
+            sourceName: 's',
+            positive: true,
+          },
+        ],
+        1,
+      );
+      expect(await scope.mayReadAhead!()).toBe(true);
+      return batchResult({
+        scanned: 1000,
+        next: scope.after ?? null,
+        lookaheadRows: 1,
+        deferred: true,
+      });
+    });
+    const result = await worker.run();
+    expect(result).toMatchObject({
+      deletedCount: 0,
+      scannedCount: 0,
+      lookaheadCount: 1,
+      batchCount: 2,
+      assetsSwept: 2,
+      assetsDeferred: 1,
+      failedAssetCount: 0,
+      batchLimitReached: true,
+    });
+    expect(stateStore.has('a1')).toBe(false);
+
+    const remembered = deleteBatch.mock.calls[0][0].lookahead;
+    deleteBatch.mockReset().mockResolvedValue(batchResult());
+    await worker.run();
+    expect(deleteBatch.mock.calls[0][0].assetId).toBe('a1');
+    expect(deleteBatch.mock.calls[0][0].lookahead === remembered).toBe(true);
+  });
+
+  it('checks the lease before every read-ahead and stops it at the run time limit', async () => {
+    const clock = jest.spyOn(Date, 'now');
+    let ms = NOW.getTime();
+    clock.mockImplementation(() => ms);
+    const allowed: boolean[] = [];
+    deleteBatch.mockImplementation(async (scope) => {
+      allowed.push(await scope.mayReadAhead!());
+      ms += 60_000;
+      allowed.push(await scope.mayReadAhead!());
+      return batchResult({ scanned: 1000, deferred: true });
+    });
+    await worker.run();
+    expect(allowed).toEqual([true, false]);
+    expect(deleteBatch).toHaveBeenCalledTimes(1);
+
+    // The lease goes to another instance in the middle of a read-ahead.
+    deleteBatch.mockReset().mockImplementation(async (scope) => {
+      locks.extendLock.mockResolvedValue(false);
+      await scope.mayReadAhead!();
+      return batchResult();
+    });
+    await expect(worker.run()).rejects.toThrow(/LEASE_LOST/);
+    expect(deleteBatch).toHaveBeenCalledTimes(1);
+    expect(runs.recordFailed.mock.calls[0][1].resultJson.failureKind).toBe(
+      'lease_lost',
+    );
+  });
+
+  it('does not start a second run while one is going', async () => {
+    let finish: (batch: PriceSnapshotRetentionBatch) => void = () => undefined;
+    deleteBatch.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    const first = worker.run();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(await worker.run()).toBeUndefined();
+    expect(locks.acquireLock).toHaveBeenCalledTimes(1);
+    finish(batchResult());
+    expect((await first)?.assetsSwept).toBe(3);
+  });
+
+  it('runs at the configured interval', () => {
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS = '180';
+    jest.useFakeTimers();
+    const run = jest.spyOn(worker, 'run').mockResolvedValue(undefined);
+    worker.onModuleInit();
+    jest.advanceTimersByTime(15_000);
+    expect(run).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(180_000 * 3);
+    expect(run).toHaveBeenCalledTimes(4);
   });
 
   it('adapts batch size on timeout, retries in-run, and recovers on subsequent clean sweeps', async () => {
@@ -392,12 +665,174 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     // Saved reduced batch size 500 after in-run retry succeeded.
     expect(stateStore.get('a1')?.adaptiveBatchSize).toBe(500);
 
-    // Next clean run starts a1 at 500 and recovers back to default (null => 1000).
+    // The next clean batch at 500 brings a1 back to the default (null => 1000).
     dbNow = new Date(NOW.getTime() + 5 * 60_000);
     deleteBatch.mockReset().mockResolvedValue(batchResult());
     await worker.run();
-    expect(deleteBatch.mock.calls[0][0].limit).toBe(500);
+    expect(firstOf('a1')?.limit).toBe(500);
     expect(stateStore.get('a1')?.adaptiveBatchSize).toBeNull();
+  });
+
+  it('tries once more in the same run at the smallest batch size too, and grows back without waiting for a finished sweep', async () => {
+    // Production, 2026-12-30: four US stocks sat at 50 rows and an hourly
+    // attempt that always started with nothing in memory.
+    prisma.asset.findMany.mockResolvedValue([{ id: 'a1' }]);
+    stateStore.set(
+      'a1',
+      stateRow('a1', {
+        cursorEffectiveAt: cursor('stuck').effectiveAt,
+        cursorId: 'stuck',
+        consecutiveFailures: 158,
+        lastFailureKind: 'statement_timeout',
+        adaptiveBatchSize: MIN_ADAPTIVE_BATCH_SIZE,
+      }),
+    );
+    let calls = 0;
+    deleteBatch.mockImplementation(({ limit }) =>
+      calls++ === 0
+        ? Promise.reject(timeout())
+        : Promise.resolve(
+            batchResult({
+              deleted: limit,
+              scanned: limit,
+              next: cursor(`c${calls}`),
+            }),
+          ),
+    );
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '1';
+    expect((await worker.run())?.failedAssetCount).toBe(0);
+    expect(stateStore.get('a1')).toMatchObject({
+      consecutiveFailures: 0,
+      adaptiveBatchSize: MIN_ADAPTIVE_BATCH_SIZE,
+    });
+
+    deleteBatch.mockClear();
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '3';
+    await worker.run();
+    expect(deleteBatch.mock.calls.map(([scope]) => scope.limit)).toEqual([
+      50, 100, 200, 400, 800, 1000, 1000,
+    ]);
+    expect(stateStore.get('a1')?.adaptiveBatchSize).toBeNull();
+  });
+
+  it('does not enlarge a reduced batch that was slow', async () => {
+    prisma.asset.findMany.mockResolvedValue([{ id: 'a1' }]);
+    stateStore.set('a1', stateRow('a1', { adaptiveBatchSize: 250 }));
+    const clock = jest.spyOn(Date, 'now');
+    let ms = NOW.getTime();
+    clock.mockImplementation(() => ms);
+    deleteBatch.mockImplementation(() => {
+      ms += 1_000;
+      return Promise.resolve(batchResult({ scanned: 10, next: cursor('c') }));
+    });
+    await worker.run();
+    expect(stateStore.get('a1')?.adaptiveBatchSize).toBe(250);
+  });
+
+  it('reports a backlog only when it does not shrink, and stalled assets apart from it', async () => {
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '3';
+    let behindHours = 300;
+    deleteBatch.mockImplementation(({ assetId }) =>
+      Promise.resolve(
+        batchResult({
+          deleted: 1000,
+          scanned: 1000,
+          next: {
+            effectiveAt: new Date(dbNow.getTime() - behindHours * 3600_000),
+            id: `${assetId}-${behindHours}`,
+          },
+        }),
+      ),
+    );
+    const runFor = async (count: number, change: number) => {
+      for (let index = 0; index < count; index++) {
+        dbNow = new Date(dbNow.getTime() + 5 * 60_000);
+        behindHours += change;
+        await worker.run();
+      }
+    };
+    // Hours of capped runs, each closer to the cutoff: no alert.
+    await runFor(3 * RETENTION_BACKLOG_AFTER, -1);
+    expect(worker.getStatus()).toMatchObject({
+      backlog: false,
+      progress: 'shrinking',
+      lagHours: 222,
+      lastRun: { limitReached: true },
+    });
+    // The same runs, but new rows arrive as fast as old ones go.
+    await runFor(24, 0.5);
+    await runFor(RETENTION_BACKLOG_AFTER, 0.5);
+    expect(worker.getStatus()).toMatchObject({
+      backlog: true,
+      progress: 'not_shrinking',
+    });
+    expect(
+      events(warn).filter((e) => e.event === 'price_snapshot_retention_backlog')
+        .length > 0,
+    ).toBe(true);
+    // Caught up again.
+    deleteBatch.mockResolvedValue(batchResult({ scanned: 1 }));
+    await runFor(1, 0);
+    expect(worker.getStatus()).toMatchObject({
+      backlog: false,
+      progress: 'caught_up',
+      lagHours: 0,
+      stalledAssetCount: 0,
+    });
+    // Two assets time out for hours while the third is fine.
+    deleteBatch.mockImplementation(({ assetId }) =>
+      assetId === 'a3'
+        ? Promise.resolve(batchResult({ scanned: 1 }))
+        : Promise.reject(timeout()),
+    );
+    for (let failure = 1; failure <= STALLED_AFTER_FAILURES; failure++) {
+      dbNow = new Date(dbNow.getTime() + 3600_000);
+      await worker.run();
+      expect(worker.getStatus()).toMatchObject({
+        failing: false,
+        backlog: false,
+        stalledAssetCount: failure < STALLED_AFTER_FAILURES ? 0 : 2,
+        repeatedTimeoutAssetCount: failure === 1 ? 0 : 2,
+      });
+    }
+  });
+
+  it('counts it as progress when the asset furthest behind catches up while all others wait', async () => {
+    process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '1';
+    const at = new Map([
+      ['a1', NOW.getTime() - 40 * 24 * 3600_000],
+      ['a2', NOW.getTime() - 14 * 24 * 3600_000],
+      ['a3', NOW.getTime() - 14 * 24 * 3600_000],
+    ]);
+    for (const [assetId, cursorAt] of at)
+      stateStore.set(
+        assetId,
+        stateRow(assetId, {
+          cursorEffectiveAt: new Date(cursorAt),
+          cursorId: `${assetId}-start`,
+        }),
+      );
+    deleteBatch.mockImplementation(({ assetId }) => {
+      at.set(assetId, at.get(assetId)! + 3600_000);
+      return Promise.resolve(
+        batchResult({
+          deleted: 1000,
+          scanned: 1000,
+          next: { effectiveAt: new Date(at.get(assetId)!), id: assetId },
+        }),
+      );
+    });
+    for (let index = 0; index < 3 * RETENTION_BACKLOG_AFTER; index++) {
+      dbNow = new Date(dbNow.getTime() + 5 * 60_000);
+      await worker.run();
+    }
+    expect(
+      new Set(deleteBatch.mock.calls.map(([call]) => call.assetId)),
+    ).toEqual(new Set(['a1']));
+    expect(worker.getStatus()).toMatchObject({
+      backlog: false,
+      progress: 'shrinking',
+    });
   });
 
   it('isolates a persistently timing-out asset so healthy assets still process, and preserves committed progress without advancing failed cursor', async () => {
@@ -407,14 +842,14 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
       .mockResolvedValueOnce(
         batchResult({ deleted: 400, scanned: 1000, next: cursor('k') }),
       )
-      .mockRejectedValueOnce(timeout())
-      .mockRejectedValueOnce(timeout())
       .mockResolvedValueOnce(
         batchResult({ deleted: 50, scanned: 50, next: cursor('a2-done') }),
       )
       .mockResolvedValueOnce(
         batchResult({ deleted: 30, scanned: 30, next: cursor('a3-done') }),
-      );
+      )
+      .mockRejectedValueOnce(timeout())
+      .mockRejectedValueOnce(timeout());
 
     const result = await worker.run();
     expect(result).toMatchObject({
@@ -548,7 +983,11 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     });
     expect(worker.getStatus()).toMatchObject({
       enabled: true,
-      retentionDays: 14,
+      retentionDays: 2,
+      retentionHours: 48,
+      intervalSeconds: 300,
+      maxRowsPerRun: 20000,
+      boosted: false,
       failing: true,
       lastFailureKind: 'statement_timeout',
     });
@@ -614,7 +1053,7 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
       'lease_lost',
     );
 
-    // 2) Connection error after batch 1 committed on a1: stops immediately without touching a2/a3
+    // 2) Connection error after batch 1 committed on a1: stops immediately
     deleteBatch
       .mockResolvedValueOnce(
         batchResult({ deleted: 200, scanned: 1000, next: cursor('c1') }),
@@ -679,7 +1118,7 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
         batchResult({ deleted: 1, scanned: 1, next: endCursor }),
       );
     await worker.run();
-    expect(deleteBatch.mock.calls[0][0]).toMatchObject({
+    expect(firstOf('a1')).toMatchObject({
       assetId: 'a1',
       after: {
         effectiveAt: new Date(skippedAt.getTime() - 1),
@@ -719,7 +1158,7 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
     dbNow = new Date(NOW.getTime() + 6 * 3600_000);
     deleteBatch.mockReset().mockResolvedValue(batchResult());
     await worker.run();
-    expect(deleteBatch.mock.calls[0][0].after?.id).toBe('end-temp');
+    expect(firstOf('a1')?.after?.id).toBe('end-temp');
 
     // At/after unlockAt: rewinds to tempAt - 1ms and clears bookmark.
     dbNow = new Date(unlockAt.getTime() + 1000);
@@ -729,7 +1168,7 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
         batchResult({ deleted: 1, scanned: 1, next: endCursor }),
       );
     await worker.run();
-    expect(deleteBatch.mock.calls[0][0].after).toEqual({
+    expect(firstOf('a1')?.after).toEqual({
       effectiveAt: new Date(tempAt.getTime() - 1),
       id: '',
     });
@@ -739,26 +1178,19 @@ describe('AssetPriceSnapshotRetentionWorker', () => {
   it('never moves cursor forward when a due recheck points ahead of the current cursor', async () => {
     const earlierCursor = new Date('2026-09-10T00:00:00.000Z');
     const laterRecheck = new Date('2026-09-20T00:00:00.000Z');
-    stateStore.set('a1', {
-      assetId: 'a1',
-      cursorEffectiveAt: earlierCursor,
-      cursorId: 'earlier-id',
-      sweepCompleted: false,
-      isFullRescan: false,
-      lastSweptAt: null,
-      lastFullRescanAt: NOW,
-      recheckEffectiveAt: laterRecheck,
-      recheckDueAt: NOW,
-      consecutiveFailures: 0,
-      lastFailureKind: null,
-      lastFailedAt: null,
-      cooldownUntil: null,
-      adaptiveBatchSize: null,
-    });
+    stateStore.set(
+      'a1',
+      stateRow('a1', {
+        cursorEffectiveAt: earlierCursor,
+        cursorId: 'earlier-id',
+        recheckEffectiveAt: laterRecheck,
+        recheckDueAt: NOW,
+      }),
+    );
     deleteBatch.mockResolvedValue(batchResult());
 
     await worker.run();
-    expect(deleteBatch.mock.calls[0][0]).toMatchObject({
+    expect(firstOf('a1')).toMatchObject({
       assetId: 'a1',
       after: { effectiveAt: earlierCursor, id: 'earlier-id' },
     });

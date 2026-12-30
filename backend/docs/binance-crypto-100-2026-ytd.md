@@ -136,6 +136,9 @@ Order and results, for a later re-run or audit:
    those checks walk dead index entries and can time out for a few runs. One
    plain `VACUUM (ANALYZE) asset_price_snapshots` (68 s, autovacuum cost delay)
    cleared the first backlog's dead entries on 2026-10-16.
+   *Superseded 2026-12-30:* the retention is 48 hours, its cursors are stored in the
+   database, and the 1000-row default is the recommended size again
+   ([operations guide](asset-price-snapshot-retention-operations.md)).
 
 Rollback: before the first user trade in a new product, revert the catalog
 code (new contracts leave the Futures catalog and entry; open lifetimes keep

@@ -1,0 +1,134 @@
+{
+  "note": "Render production, 2026-12-30 09:04-09:37 UTC. READ ONLY transactions, statement_timeout 4-5 s, no DELETE and no row lock. Asset ids omitted.",
+  "server": {
+    "version": "PostgreSQL 17.12",
+    "sharedBuffersMB": 256,
+    "maxWalSizeMB": 4096
+  },
+  "database": {
+    "bytes": 113193842355,
+    "assetPriceSnapshotsHeapGB": 59.67,
+    "assetPriceSnapshotsIndexGB": 31.04
+  },
+  "retentionStatusBefore": {
+    "at": "2026-12-30T09:36:42.677Z",
+    "state": "stalled_assets",
+    "settings": {
+      "retentionHours": 336,
+      "intervalSeconds": null,
+      "maxRowsPerRun": null,
+      "boosted": null
+    },
+    "last24Hours": {
+      "runs": 290,
+      "failedRuns": 0,
+      "runsWithFailedAssets": 24,
+      "runsAtTheLimit": 289,
+      "deletedRows": 5771895,
+      "scannedRows": 5793278,
+      "readAheadRows": 0,
+      "averageSeconds": 26.3,
+      "longestSeconds": 59.6
+    },
+    "assets": {
+      "total": 292,
+      "behind": 5,
+      "failing": 4,
+      "coolingDown": 4,
+      "reducedBatch": 33,
+      "stalled": 4
+    },
+    "table": {
+      "estimatedRows": 21572009,
+      "deadRows": 4283315,
+      "bytes": 90724098048,
+      "lastAutovacuum": "2026-12-29T16:27:46.709Z"
+    }
+  },
+  "stalledAssets": [
+    {
+      "symbol": "APH",
+      "lagHours": 612.6,
+      "batchSize": 50,
+      "consecutiveFailures": 159,
+      "lastFailureKind": "statement_timeout"
+    },
+    {
+      "symbol": "GE",
+      "lagHours": 612.6,
+      "batchSize": 50,
+      "consecutiveFailures": 134,
+      "lastFailureKind": "statement_timeout"
+    },
+    {
+      "symbol": "C",
+      "lagHours": 612.6,
+      "batchSize": 50,
+      "consecutiveFailures": 113,
+      "lastFailureKind": "statement_timeout"
+    },
+    {
+      "symbol": "MRK",
+      "lagHours": 447.7,
+      "batchSize": 50,
+      "consecutiveFailures": 94,
+      "lastFailureKind": "statement_timeout"
+    }
+  ],
+  "previousStatementOnStalledBatch": {
+    "symbol": "APH",
+    "limit": 50,
+    "cutoffDays": 14,
+    "executionMs": 5765,
+    "sharedReadPages": 9357,
+    "rule3DayProbe": {
+      "loops": 4,
+      "rowsPerLoop": 1155,
+      "readPages": 4560,
+      "ms": 2767
+    },
+    "rule4SeasonProbe": {
+      "loops": 2,
+      "rowsPerLoop": 4650,
+      "readPages": 4719,
+      "ms": 2950
+    }
+  },
+  "newStatementsOnStalledBatches": [
+    {
+      "symbol": "MRK",
+      "limit": 50,
+      "judgement1": {
+        "ms": 234,
+        "readPages": 281
+      },
+      "readAhead": {
+        "rows": 10000,
+        "statements": 50,
+        "rowsPerStatement": 200,
+        "maxMs": 309
+      },
+      "judgement2": {
+        "ms": 27
+      },
+      "deletableRows": 24
+    },
+    {
+      "symbol": "C",
+      "limit": 1000,
+      "judgement1": {
+        "ms": 794
+      },
+      "readAhead": {
+        "rows": 10000,
+        "statements": 10,
+        "rowsPerStatement": 1000,
+        "maxMs": 782
+      },
+      "judgement2": {
+        "ms": 976
+      },
+      "deletableRows": 998
+    }
+  ]
+}

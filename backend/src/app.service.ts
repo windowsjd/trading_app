@@ -81,10 +81,12 @@ export const OPERATOR_ALERT_REASONS: ReadonlySet<string> = new Set([
   'FUTURES_MARK_RETENTION_BACKLOG',
   'FUTURES_LAST_PRICE_RETENTION_FAILING',
   'FUTURES_LAST_PRICE_RETENTION_BACKLOG',
-  // Its backlog stays a readiness note: the first cleanup of the existing
-  // history runs at the capped pace for hours by design, and storage growth
-  // is paged by the DB_STORAGE_ codes.
+  // Runs that end at their limit are no alert while the backlog shrinks: a
+  // large cleanup takes days at the capped pace by design. BACKLOG = it does
+  // not shrink; STALLED = some asset has failed for hours.
   'ASSET_PRICE_SNAPSHOT_RETENTION_FAILING',
+  'ASSET_PRICE_SNAPSHOT_RETENTION_BACKLOG',
+  'ASSET_PRICE_SNAPSHOT_RETENTION_STALLED',
   // Display-only history, but a failing writer or a retention that cannot
   // keep up is a database incident in the making.
   'CRYPTO_ORDER_BOOK_HISTORY_PERSIST_FAILING',
@@ -448,6 +450,11 @@ export class AppService {
       if (job.failing) reasons.push(`${prefix}_FAILING`);
       if (job.backlog) reasons.push(`${prefix}_BACKLOG`);
     }
+    if (
+      assetPriceRetention?.enabled &&
+      assetPriceRetention.stalledAssetCount > 0
+    )
+      reasons.push('ASSET_PRICE_SNAPSHOT_RETENTION_STALLED');
     if (
       (futuresMark?.enabled &&
         futuresMark.lastPersistFailure?.kind === 'disk_full' &&

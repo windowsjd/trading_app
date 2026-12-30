@@ -9,7 +9,9 @@
  *     and after retention sweep using real PortfolioValuationService;
  *  3) Concurrent retention deletion alongside live Quote, Order, and
  *     Conditional Buy/Sell FK pinning (zero FK corruption, zero deadlocks,
- *     zero orphaned references).
+ *     zero orphaned references);
+ *  4) A general-mode season closed later than the retention: the prices its
+ *     accounts are valued with are the same before and after the sweep.
  *
  * Usage:
  *   DATABASE_URL="postgresql://postgres@localhost:55917/retention_pg17_test?host=..." \
@@ -46,6 +48,8 @@ assert.ok(
 );
 
 const DAY = 24 * 60 * 60_000;
+/** The policy: 48 hours. The worker below reads it from the configuration. */
+const RETENTION_DAYS = 2;
 
 async function main() {
   const prisma = new PrismaService();
@@ -54,6 +58,7 @@ async function main() {
   const cleanupIds = {
     assets: [] as string[],
     seasons: [] as string[],
+    generalSeasons: [] as string[],
     users: [] as string[],
     accounts: [] as string[],
     fxIds: [] as string[],
@@ -113,8 +118,8 @@ async function main() {
     });
     cleanupIds.assets.push(krx.id, us.id, crypto.id);
 
-    // Pick a known regular trading day in 2026 (2026-07-10 Friday) that is > 14d
-    // old relative to NOW = 2026-12-17, and evaluate closed-market carry-forward
+    // Pick a known regular trading day in 2026 (2026-07-10 Friday) long past the
+    // retention, and evaluate closed-market carry-forward
     // on Sunday 2026-07-12 (or after a simulated holiday override on 2026-07-13)!
     const closedEvalNow = new Date('2026-07-13T09:00:00.000Z');
     applyMarketSessionOverrideSnapshot(
@@ -211,7 +216,7 @@ async function main() {
     // Add recent rows so Rule ②/④ don't accidentally protect the old intraday ticks
     const now = new Date();
     for (let i = 0; i < 25; i++) {
-      const ts = new Date(now.getTime() - (3 * DAY + i * 60_000));
+      const ts = new Date(now.getTime() - (DAY + i * 60_000));
       for (const [assetObj, src] of [
         [krx, PROVIDER_SOURCE_NAMES.domesticStockKrx],
         [us, PROVIDER_SOURCE_NAMES.usStockTiingo],
@@ -233,12 +238,12 @@ async function main() {
       }
     }
 
-    // Run retention sweep with 14-day cutoff (deletes old intraday ticks, MUST keep closing rows!)
+    // Run retention sweep with the 48-hour cutoff (deletes old intraday ticks, MUST keep closing rows!)
     for (const assetId of [krx.id, us.id]) {
       let after: PriceSnapshotRetentionCursor | null = null;
       for (;;) {
         const b = await retention.deleteBatch({
-          retentionDays: 14,
+          retentionDays: RETENTION_DAYS,
           assetId,
           limit: 100,
           now,
@@ -297,7 +302,7 @@ async function main() {
     }
     resetMarketSessionOverrideStoreForTest();
     console.log(
-      'financial regression 1/3 ok: closed-market carry-forward + trailing price=0',
+      'financial regression 1/4 ok: closed-market carry-forward + trailing price=0',
     );
 
     // ------------------------------------------------------------------------
@@ -418,7 +423,7 @@ async function main() {
     });
     cleanupIds.fxIds.push(fx.id);
 
-    // Seed 35 rows before seasonEnd + 25 rows after seasonEnd (still < 14d cutoff!) for each asset
+    // Seed 35 rows before seasonEnd + 25 rows after seasonEnd (still older than the cutoff!) for each asset
     for (let i = 0; i < 60; i++) {
       const ts = new Date(seasonEnd.getTime() + (i - 34) * 60_000);
       await prisma.assetPriceSnapshot.createMany({
@@ -477,7 +482,7 @@ async function main() {
       prisma,
     );
 
-    // 2) Full worker sweep (14-day retention) — deletes non-evidence rows around seasonEnd!
+    // 2) Full worker sweep (48-hour retention) — deletes non-evidence rows around seasonEnd!
     for (let pass = 0; pass < 10; pass++) {
       const res = await worker.run();
       if (res && !res.batchLimitReached) break;
@@ -510,7 +515,7 @@ async function main() {
     assert.equal(valAfter2.totalAssetKrw, valBefore.totalAssetKrw);
     assert.equal(valAfter2.returnRate, valBefore.returnRate);
     console.log(
-      `financial regression 2/3 ok: season settlement valuation exact before/after/re-run (totalAssetKrw=${valBefore.totalAssetKrw})`,
+      `financial regression 2/4 ok: season settlement valuation exact before/after/re-run (totalAssetKrw=${valBefore.totalAssetKrw})`,
     );
 
     // ------------------------------------------------------------------------
@@ -551,7 +556,7 @@ async function main() {
     }
     // Recent rows so old rows aren't protected by Rule ④
     for (let i = 0; i < 25; i++) {
-      const ts = new Date(now.getTime() - (3 * DAY + i * 60_000));
+      const ts = new Date(now.getTime() - (DAY + i * 60_000));
       await prisma.assetPriceSnapshot.create({
         data: {
           assetId: concAsset.id,
@@ -622,7 +627,7 @@ async function main() {
       for (;;) {
         try {
           const b = await retention.deleteBatch({
-            retentionDays: 14,
+            retentionDays: RETENTION_DAYS,
             assetId: concAsset.id,
             limit: 15,
             now,
@@ -655,7 +660,7 @@ async function main() {
       );
     }
     const postConcDry = await retention.dryRun({
-      retentionDays: 14,
+      retentionDays: RETENTION_DAYS,
       assetId: concAsset.id,
       now,
     });
@@ -665,7 +670,113 @@ async function main() {
       'zero unreferenced deletable rows remain after concurrent sweep',
     );
     console.log(
-      `financial regression 3/3 ok: concurrent retention + FK pinning (committedPins=${committedPins.length}, remainingCandidates=0)`,
+      `financial regression 3/4 ok: concurrent retention + FK pinning (committedPins=${committedPins.length}, remainingCandidates=0)`,
+    );
+
+    // ------------------------------------------------------------------------
+    // 4) General-mode season closed later than the retention
+    // ------------------------------------------------------------------------
+    // Ends on a Tuesday at noon New York time: the US stock and the coin are
+    // trading, KRX closed hours ago. Closing waits for days (a missing price
+    // of another account, an outage).
+    const boundary = new Date('2026-12-22T17:00:00.000Z');
+    const generalSeason = await prisma.generalSeason.create({
+      data: {
+        name: `fin-reg-general-${randomUUID()}`,
+        status: 'ended',
+        startAt: new Date(boundary.getTime() - 14 * DAY),
+        endAt: boundary,
+        approvedAt: new Date(boundary.getTime() - 15 * DAY),
+        activatedAt: new Date(boundary.getTime() - 14 * DAY),
+        endedAt: boundary,
+      },
+    });
+    cleanupIds.generalSeasons.push(generalSeason.id);
+    const boundaryAssets = [
+      {
+        asset: krx,
+        source: PROVIDER_SOURCE_NAMES.domesticStockKrx,
+        from: '2026-12-22T05:30:00.000Z',
+      },
+      {
+        asset: us,
+        source: PROVIDER_SOURCE_NAMES.usStockTiingo,
+        from: '2026-12-22T16:30:00.000Z',
+      },
+      {
+        asset: crypto,
+        source: PROVIDER_SOURCE_NAMES.cryptoUsdWebSocket,
+        from: '2026-12-22T16:30:00.000Z',
+      },
+    ];
+    const BOUNDARY_ROWS = 360;
+    for (const { asset, source, from } of boundaryAssets)
+      await prisma.assetPriceSnapshot.createMany({
+        data: Array.from({ length: BOUNDARY_ROWS }, (_, i) => {
+          const at = new Date(Date.parse(from) + i * 10_000);
+          return {
+            assetId: asset.id,
+            price: String(1_000 + i),
+            priceKrw: asset.id === krx.id ? String(1_000 + i) : null,
+            currencyCode: asset.currencyCode,
+            sourceType: 'provider_api' as const,
+            sourceName: source,
+            effectiveAt: at,
+            capturedAt: at,
+            createdAt: at,
+          };
+        }),
+      });
+    const closingPrices = () =>
+      Promise.all(
+        boundaryAssets.map(async ({ asset }) => {
+          const selected = await valuation.selectAssetPriceAsOf(
+            asset,
+            boundary,
+          );
+          assert.ok(selected !== null, `${asset.symbol} has a closing price`);
+          return [
+            asset.symbol,
+            selected.policy,
+            String(selected.snapshot.price),
+            selected.snapshot.effectiveAt.toISOString(),
+          ];
+        }),
+      );
+    const boundaryRows = () =>
+      prisma.assetPriceSnapshot.count({
+        where: {
+          assetId: { in: boundaryAssets.map(({ asset }) => asset.id) },
+          effectiveAt: {
+            gte: new Date('2026-12-22T00:00:00.000Z'),
+            lt: new Date('2026-12-23T00:00:00.000Z'),
+          },
+        },
+      });
+    const pricesBefore = await closingPrices();
+    assert.deepEqual(
+      pricesBefore.map(([, policy, , at]) => [policy, at]),
+      [
+        ['live', '2026-12-22T06:29:50.000Z'],
+        ['live', '2026-12-22T17:00:00.000Z'],
+        ['live', '2026-12-22T17:00:00.000Z'],
+      ],
+      'the prices shown at the boundary itself',
+    );
+    assert.equal(await boundaryRows(), 3 * BOUNDARY_ROWS);
+    // Written after these assets' sweeps: only a full rescan sees them.
+    await prisma.assetPriceSnapshotRetentionState.deleteMany({
+      where: { assetId: { in: boundaryAssets.map(({ asset }) => asset.id) } },
+    });
+    for (let pass = 0; pass < 10; pass++) {
+      const result = await worker.run();
+      if (result && !result.batchLimitReached) break;
+    }
+    const boundaryKept = await boundaryRows();
+    assert.ok(boundaryKept < 80, `the rest is deleted: ${boundaryKept} kept`);
+    assert.deepEqual(await closingPrices(), pricesBefore);
+    console.log(
+      `financial regression 4/4 ok: general season closing prices unchanged (${boundaryKept} of ${3 * BOUNDARY_ROWS} rows kept)`,
     );
     console.log('asset price snapshot retention financial regression ok');
   } finally {
@@ -680,6 +791,9 @@ async function main() {
       delete process.env.ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED;
     else process.env.ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED = savedRetEnabled;
 
+    await prisma.generalSeason.deleteMany({
+      where: { id: { in: cleanupIds.generalSeasons } },
+    });
     if (cleanupIds.seasons.length) {
       await prisma.seasonParticipant.deleteMany({
         where: { seasonId: { in: cleanupIds.seasons } },

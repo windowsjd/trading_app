@@ -12,6 +12,7 @@ import {
   RetentionHealth,
   type RetentionFailureKind,
 } from '../futures/futures-retention-health';
+import { SnapshotLookahead } from './asset-price-snapshot-lookahead';
 import { assetPriceSnapshotRetentionConfig } from './asset-price-snapshot-retention.config';
 import {
   AssetPriceSnapshotRetentionService,
@@ -32,6 +33,23 @@ export const ASSET_COOLDOWN_SCHEDULE_MS = [
   30 * 60_000,
   60 * 60_000,
 ] as const;
+/** Failures in a row, over about two hours of cooldowns, after which an asset
+ * is stalled: nothing of it is being deleted and an operator has to look. */
+export const STALLED_AFTER_FAILURES = 5;
+/** While others wait, one asset gets at most 1/this of a run's batches. */
+const ASSET_SHARE_OF_RUN = 4;
+/** A reduced batch doubles only after one this fast, so that twice the rows
+ * stay far from the 5 s statement timeout. */
+const GROW_BATCH_BELOW_MS = 1_000;
+/** Rows read ahead that are remembered between runs, all assets together: 16
+ * bytes each, so 32 MB at most. 100 US stocks need up to half of it. The
+ * longest unused are dropped first and read again when needed. */
+const MAX_REMEMBERED_ROWS = 2_000_000;
+/** Prices this fresh may still be joined by late ones; read them again. */
+const LATE_ROWS_MS = 10 * 60_000;
+/** How far back the backlog is compared to tell whether it shrinks. */
+const LAG_TREND_MS = 2 * 3600_000;
+const LAG_TREND_MIN_MS = 3600_000;
 const MAX_RECORDED_FAILED_ASSETS = 20;
 
 const ISOLATABLE_ASSET_FAILURE_KINDS = new Set<RetentionFailureKind>([
@@ -65,12 +83,31 @@ type PersistedAssetState = {
   adaptiveBatchSize: number | null;
 };
 
-/** Scheduled retention of asset_price_snapshots (opt-in, 14-day policy).
- * Every five minutes one instance (Ops lease) sweeps assets in durable
- * least-recently-swept order using bounded batches. Per-asset cursors,
- * targeted recheck bookmarks (for SKIP LOCKED and temporary Rule ⑥/⑦ holds),
- * periodic full-rescan timestamps, adaptive batch sizes, and bounded failure
- * cooldowns are persisted in `asset_price_snapshot_retention_states`.
+/** One asset's part of one run. */
+type AssetSweep = {
+  state: PersistedAssetState;
+  prepared: boolean;
+  batches: number;
+  retried: boolean;
+};
+
+export type RetentionProgress =
+  /** Not known yet: too little history in this process. */
+  | 'unknown'
+  /** The latest run reached the cutoff on every asset it may touch. */
+  | 'caught_up'
+  /** Rows are left at the end of each run, fewer and fewer of them. */
+  | 'shrinking'
+  | 'not_shrinking';
+
+/** Scheduled retention of asset_price_snapshots (opt-in, 48-hour policy).
+ * On every tick one instance (Ops lease) works through the assets in bounded
+ * batches, always the asset that is furthest behind, one batch at a time.
+ * Assets therefore advance together in time, which reads the pages that their
+ * rows share once instead of once per asset. Per-asset cursors, targeted
+ * recheck bookmarks (for SKIP LOCKED and temporary Rule ⑥/⑦ holds), periodic
+ * full-rescan timestamps, adaptive batch sizes, and bounded failure cooldowns
+ * are persisted in `asset_price_snapshot_retention_states`.
  *
  * Per-asset recoverable failures (statement_timeout, lock_timeout, FK race)
  * are isolated with adaptive batch reduction and bounded cooldown so one
@@ -94,6 +131,19 @@ export class AssetPriceSnapshotRetentionWorker
   private lastPartialFailureKind: RetentionFailureKind | null = null;
   private lastFailedAssetCount = 0;
   private cooldownAssetCount = 0;
+  private stalledAssetCount = 0;
+  private repeatedTimeoutAssetCount = 0;
+  private lastRun: {
+    finishedAt: string;
+    durationMs: number;
+    scannedCount: number;
+    deletedCount: number;
+    limitReached: boolean;
+  } | null = null;
+  private progress: RetentionProgress = 'unknown';
+  private lagHistory: Array<{ at: number; hours: number }> = [];
+  /** Insertion order = least recently used first. */
+  private readonly lookaheads = new Map<string, SnapshotLookahead>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -124,15 +174,25 @@ export class AssetPriceSnapshotRetentionWorker
   }
 
   getStatus() {
-    const { enabled, retentionDays } = assetPriceSnapshotRetentionConfig();
+    const config = assetPriceSnapshotRetentionConfig();
     return {
-      enabled,
-      retentionDays,
+      enabled: config.enabled,
+      retentionDays: config.retentionDays,
+      retentionHours: config.retentionDays * 24,
+      intervalSeconds: config.intervalMs / 1000,
+      maxRowsPerRun: config.maxRowsPerRun,
+      boosted: config.boosted,
       ...this.health.status(),
       lastPartialFailureAt: this.lastPartialFailureAt,
       lastPartialFailureKind: this.lastPartialFailureKind,
       lastFailedAssetCount: this.lastFailedAssetCount,
       cooldownAssetCount: this.cooldownAssetCount,
+      stalledAssetCount: this.stalledAssetCount,
+      repeatedTimeoutAssetCount: this.repeatedTimeoutAssetCount,
+      progress: this.progress,
+      /** How far behind the cutoff the assets are on average. */
+      lagHours: this.lagHistory.at(-1)?.hours ?? null,
+      lastRun: this.lastRun,
     };
   }
 
@@ -148,10 +208,12 @@ export class AssetPriceSnapshotRetentionWorker
     let cutoff: Date | undefined;
     let deletedCount = 0;
     let scannedCount = 0;
+    let lookaheadCount = 0;
     let batchCount = 0;
     let assetCount = 0;
     let assetsSwept = 0;
     let assetsSkippedCooldown = 0;
+    let assetsDeferred = 0;
     let leaseLost = false;
     const failedAssets: AssetRetentionFailureSummary[] = [];
     let lastIsolatableError: unknown;
@@ -162,6 +224,7 @@ export class AssetPriceSnapshotRetentionWorker
         ttlSeconds: 60,
       });
       if (!lock.acquired) return;
+      const lease = { lockKey, ownerId: lock.ownerId, ttlSeconds: 60 };
       ownerId = lock.ownerId;
       const now = (
         await this.prisma.$queryRaw<
@@ -188,219 +251,197 @@ export class AssetPriceSnapshotRetentionWorker
         persistedRows.map((row) => [row.assetId, row]),
       );
 
-      // Durable round-robin order: unswept or capped assets (oldest / null
-      // lastSweptAt) resume first even across server restarts; tie-break by id.
-      const orderedAssets = [...assets].sort((left, right) => {
-        const leftAt = stateByAsset.get(left.id)?.lastSweptAt?.getTime() ?? -1;
-        const rightAt =
-          stateByAsset.get(right.id)?.lastSweptAt?.getTime() ?? -1;
-        if (leftAt !== rightAt) return leftAt - rightAt;
-        return left.id.localeCompare(right.id);
-      });
+      const waiting = new Set<AssetSweep>();
+      for (const { id } of assets) {
+        const state = stateByAsset.get(id) ?? defaultState(id);
+        if (isCoolingDown(state, now)) assetsSkippedCooldown++;
+        else
+          waiting.add({ state, prepared: false, batches: 0, retried: false });
+      }
+      const save = async (sweep: AssetSweep, state: PersistedAssetState) => {
+        await this.saveAssetState(state);
+        sweep.state = state;
+        stateByAsset.set(state.assetId, state);
+      };
 
-      let capped = false;
-      const rowBudget = config.maxBatches * config.batchSize;
-      const hasBudget = () =>
-        scannedCount < rowBudget && Date.now() - started < config.maxRunMs;
+      const hasTime = () => Date.now() - started < config.maxRunMs;
+      const hasBudget = () => scannedCount < config.maxRowsPerRun && hasTime();
+      const extendLease = async () => {
+        if (await this.locks.extendLock(lease)) return;
+        leaseLost = true;
+        // @diagnosticSurface internal: run catches this fixed lease error and records an Ops failure before stopping deletion.
+        throw new Error('ASSET_PRICE_SNAPSHOT_RETENTION_LEASE_LOST');
+      };
+      const assetShare = Math.ceil(config.maxBatches / ASSET_SHARE_OF_RUN);
 
-      for (const asset of orderedAssets) {
-        if (capped) break;
-        const assetId = asset.id;
-        let state = stateByAsset.get(assetId) ?? defaultState(assetId);
-
-        if (
-          state.cooldownUntil !== null &&
-          state.cooldownUntil.getTime() > now.getTime()
-        ) {
-          assetsSkippedCooldown++;
-          continue;
-        }
-
-        if (!hasBudget()) {
-          capped = true;
-          break;
-        }
+      while (waiting.size > 0 && hasBudget()) {
+        const sweep = furthestBehind(waiting, assetShare);
+        const { assetId } = sweep.state;
 
         // Decide cursor rewind (24h full rescan after completed sweep, or due
         // targeted recheck) before starting this asset's batches, and persist
         // the rewind atomically so a crash never drops it.
-        const prepared = prepareAssetPass(state, now);
-        if (prepared.mutated) {
-          if (
-            !(await this.locks.extendLock({ lockKey, ownerId, ttlSeconds: 60 }))
-          ) {
-            leaseLost = true;
-            // @diagnosticSurface internal: run catches this fixed lease error and records an Ops failure before stopping deletion.
-            throw new Error('ASSET_PRICE_SNAPSHOT_RETENTION_LEASE_LOST');
-          }
-          state = prepared.state;
-          await this.saveAssetState(state);
-          stateByAsset.set(assetId, state);
+        await extendLease();
+        if (!sweep.prepared) {
+          sweep.prepared = true;
+          const prepared = prepareAssetPass(sweep.state, now);
+          if (prepared.mutated) await save(sweep, prepared.state);
         }
 
-        let effectiveBatchSize = clampBatchSize(
+        const { state } = sweep;
+        const limit = clampBatchSize(
           state.adaptiveBatchSize,
           minBatchSize,
           config.batchSize,
         );
-        let retriedInRun = false;
+        const cursor: PriceSnapshotRetentionCursor | null =
+          state.cursorEffectiveAt !== null && state.cursorId !== null
+            ? { effectiveAt: state.cursorEffectiveAt, id: state.cursorId }
+            : null;
+        const lookahead = this.lookaheadOf(assetId);
+        const batchStarted = Date.now();
+        sweep.batches++;
 
-        for (;;) {
-          if (!hasBudget()) {
-            capped = true;
-            break;
+        try {
+          const batch = await this.retention.deleteBatch({
+            retentionDays: config.retentionDays,
+            assetId,
+            limit,
+            now,
+            after: cursor,
+            lookahead,
+            // What was read is remembered, so stopping here loses nothing.
+            mayReadAhead: async () => {
+              if (!hasTime()) return false;
+              await extendLease();
+              return true;
+            },
+          });
+          lookaheadCount += batch.lookaheadRows;
+          if (batch.deferred) {
+            waiting.delete(sweep);
+            assetsDeferred++;
+            continue;
           }
-          if (
-            !(await this.locks.extendLock({ lockKey, ownerId, ttlSeconds: 60 }))
-          ) {
-            leaseLost = true;
-            // @diagnosticSurface internal: run catches this fixed lease error and records an Ops failure before stopping deletion.
-            throw new Error('ASSET_PRICE_SNAPSHOT_RETENTION_LEASE_LOST');
+          batchCount++;
+          deletedCount += batch.deleted;
+          scannedCount += batch.scanned;
+
+          const finishedAsset = batch.scanned < limit;
+          const nextCursor = batch.next ?? cursor;
+          const nextRecheck = mergeRecheckBookmark(
+            state.recheckEffectiveAt,
+            state.recheckDueAt,
+            batch.skippedLocked > 0 || batch.tempProtected > 0
+              ? batch.minTempAt
+              : null,
+            batch.skippedLocked > 0 ? now : (batch.minTempUnlockAt ?? now),
+          );
+          const mayGrow =
+            !sweep.retried && Date.now() - batchStarted < GROW_BATCH_BELOW_MS;
+
+          await save(sweep, {
+            ...state,
+            cursorEffectiveAt: nextCursor?.effectiveAt ?? null,
+            cursorId: nextCursor?.id ?? null,
+            sweepCompleted: finishedAsset,
+            isFullRescan: finishedAsset ? false : state.isFullRescan,
+            lastSweptAt: finishedAsset ? now : state.lastSweptAt,
+            lastFullRescanAt:
+              finishedAsset && state.isFullRescan
+                ? now
+                : state.lastFullRescanAt,
+            recheckEffectiveAt: nextRecheck.effectiveAt,
+            recheckDueAt: nextRecheck.dueAt,
+            consecutiveFailures: 0,
+            lastFailureKind: null,
+            cooldownUntil: null,
+            adaptiveBatchSize: storedBatchSize(
+              mayGrow ? limit * 2 : limit,
+              config.batchSize,
+            ),
+          });
+
+          if (finishedAsset) {
+            assetsSwept++;
+            waiting.delete(sweep);
+          }
+        } catch (error) {
+          const kind: RetentionFailureKind = databaseFailureKind(error);
+          if (!ISOLATABLE_ASSET_FAILURE_KINDS.has(kind)) throw error;
+          const isTimeout =
+            kind === 'statement_timeout' || kind === 'lock_timeout';
+          const reduced = isTimeout
+            ? storedBatchSize(
+                Math.max(minBatchSize, Math.floor(limit / 2)),
+                config.batchSize,
+              )
+            : state.adaptiveBatchSize;
+
+          // One more try per asset and run, with half the rows after a
+          // timeout. It is worth it at the smallest batch too: the first try
+          // already brought the pages it needs into memory.
+          if (!sweep.retried && hasBudget()) {
+            sweep.retried = true;
+            sweep.state = { ...state, adaptiveBatchSize: reduced };
+            continue;
           }
 
-          const cursor: PriceSnapshotRetentionCursor | null =
-            state.cursorEffectiveAt !== null && state.cursorId !== null
-              ? { effectiveAt: state.cursorEffectiveAt, id: state.cursorId }
-              : null;
+          // Failed batch NEVER advances cursor; isolate with bounded cooldown.
+          const consecutiveFailures = state.consecutiveFailures + 1;
+          const cooldownMs =
+            ASSET_COOLDOWN_SCHEDULE_MS[
+              Math.min(
+                consecutiveFailures - 1,
+                ASSET_COOLDOWN_SCHEDULE_MS.length - 1,
+              )
+            ];
+          const cooldownUntil = new Date(now.getTime() + cooldownMs);
+          waiting.delete(sweep);
+          await save(sweep, {
+            ...state,
+            sweepCompleted: false,
+            consecutiveFailures,
+            lastFailureKind: kind,
+            lastFailedAt: now,
+            cooldownUntil,
+            adaptiveBatchSize: reduced,
+          });
 
-          try {
-            const batch = await this.retention.deleteBatch({
-              retentionDays: config.retentionDays,
+          lastIsolatableError = error;
+          failedAssets.push({
+            assetId,
+            failureKind: kind,
+            consecutiveFailures,
+            cooldownUntil: cooldownUntil.toISOString(),
+            adaptiveBatchSize: reduced,
+          });
+          this.logger.warn(
+            JSON.stringify({
+              event: 'price_snapshot_retention_asset_failed',
+              job: 'asset_price_snapshot_retention',
               assetId,
-              limit: effectiveBatchSize,
-              now,
-              after: cursor,
-            });
-            batchCount++;
-            deletedCount += batch.deleted;
-            scannedCount += batch.scanned;
-
-            const finishedAsset = batch.scanned < effectiveBatchSize;
-            const nextCursor = batch.next ?? cursor;
-            const nextRecheck = mergeRecheckBookmark(
-              state.recheckEffectiveAt,
-              state.recheckDueAt,
-              batch.skippedLocked > 0 || batch.tempProtected > 0
-                ? batch.minTempAt
-                : null,
-              batch.skippedLocked > 0 ? now : (batch.minTempUnlockAt ?? now),
-            );
-            const nextAdaptive =
-              finishedAsset && !retriedInRun && state.adaptiveBatchSize !== null
-                ? recoverBatchSize(state.adaptiveBatchSize, config.batchSize)
-                : effectiveBatchSize < config.batchSize
-                  ? effectiveBatchSize
-                  : null;
-
-            state = {
-              ...state,
-              cursorEffectiveAt: nextCursor?.effectiveAt ?? null,
-              cursorId: nextCursor?.id ?? null,
-              sweepCompleted: finishedAsset,
-              isFullRescan: finishedAsset ? false : state.isFullRescan,
-              lastSweptAt: finishedAsset ? now : state.lastSweptAt,
-              lastFullRescanAt:
-                finishedAsset && state.isFullRescan
-                  ? now
-                  : state.lastFullRescanAt,
-              recheckEffectiveAt: nextRecheck.effectiveAt,
-              recheckDueAt: nextRecheck.dueAt,
-              consecutiveFailures: 0,
-              lastFailureKind: null,
-              cooldownUntil: null,
-              adaptiveBatchSize: nextAdaptive,
-            };
-            await this.saveAssetState(state);
-            stateByAsset.set(assetId, state);
-
-            if (finishedAsset) {
-              assetsSwept++;
-              break;
-            }
-          } catch (error) {
-            const kind: RetentionFailureKind = databaseFailureKind(error);
-            if (!ISOLATABLE_ASSET_FAILURE_KINDS.has(kind)) {
-              throw error;
-            }
-            const isTimeout =
-              kind === 'statement_timeout' || kind === 'lock_timeout';
-
-            // One immediate in-run adaptive retry before isolating the asset:
-            // halves batch size on timeout/lock_timeout, or retries once on FK race.
-            if (
-              !retriedInRun &&
-              hasBudget() &&
-              ((isTimeout && effectiveBatchSize > minBatchSize) ||
-                kind === 'data_rejected')
-            ) {
-              retriedInRun = true;
-              if (isTimeout) {
-                effectiveBatchSize = Math.max(
-                  minBatchSize,
-                  Math.floor(effectiveBatchSize / 2),
-                );
-              }
-              continue;
-            }
-
-            // Failed batch NEVER advances cursor; isolate with bounded cooldown.
-            const consecutiveFailures = state.consecutiveFailures + 1;
-            const cooldownMs =
-              ASSET_COOLDOWN_SCHEDULE_MS[
-                Math.min(
-                  consecutiveFailures - 1,
-                  ASSET_COOLDOWN_SCHEDULE_MS.length - 1,
-                )
-              ];
-            const cooldownUntil = new Date(now.getTime() + cooldownMs);
-            const nextAdaptive = isTimeout
-              ? shrinkBatchSize(
-                  effectiveBatchSize,
-                  minBatchSize,
-                  config.batchSize,
-                )
-              : state.adaptiveBatchSize;
-
-            state = {
-              ...state,
-              sweepCompleted: false,
-              consecutiveFailures,
-              lastFailureKind: kind,
-              lastFailedAt: now,
-              cooldownUntil,
-              adaptiveBatchSize: nextAdaptive,
-            };
-            await this.saveAssetState(state);
-            stateByAsset.set(assetId, state);
-
-            lastIsolatableError = error;
-            failedAssets.push({
-              assetId,
-              failureKind: kind,
+              kind,
               consecutiveFailures,
               cooldownUntil: cooldownUntil.toISOString(),
-              adaptiveBatchSize: nextAdaptive,
-            });
-            this.logger.warn(
-              JSON.stringify({
-                event: 'price_snapshot_retention_asset_failed',
-                job: 'asset_price_snapshot_retention',
-                assetId,
-                kind,
-                consecutiveFailures,
-                cooldownUntil: cooldownUntil.toISOString(),
-                adaptiveBatchSize: nextAdaptive,
-              }),
-            );
-            break;
-          }
+              adaptiveBatchSize: reduced,
+            }),
+          );
         }
       }
+      const capped = waiting.size > 0 || assetsDeferred > 0;
 
-      this.cooldownAssetCount = [...stateByAsset.values()].filter(
-        (entry) =>
-          entry.cooldownUntil !== null &&
-          entry.cooldownUntil.getTime() > now.getTime(),
+      const states = [...stateByAsset.values()];
+      this.cooldownAssetCount = states.filter((state) =>
+        isCoolingDown(state, now),
+      ).length;
+      this.stalledAssetCount = states.filter(
+        (state) => state.consecutiveFailures >= STALLED_AFTER_FAILURES,
+      ).length;
+      this.repeatedTimeoutAssetCount = states.filter(
+        (state) =>
+          state.consecutiveFailures > 1 &&
+          state.lastFailureKind === 'statement_timeout',
       ).length;
 
       // If every attempted asset failed with zero committed batches, treat the
@@ -433,14 +474,25 @@ export class AssetPriceSnapshotRetentionWorker
         );
       }
 
+      const lagHours = averageLagHours(states, cutoff, now);
+      this.progress = this.trackProgress(capped, lagHours, now.getTime());
       const result = {
         cutoff: cutoff.toISOString(),
+        retentionHours: config.retentionDays * 24,
+        maxRowsPerRun: config.maxRowsPerRun,
+        intervalSeconds: config.intervalMs / 1000,
+        boosted: config.boosted,
         deletedCount,
         scannedCount,
+        lookaheadCount,
         batchCount,
         assetCount,
         assetsSwept,
         assetsSkippedCooldown,
+        assetsDeferred,
+        stalledAssetCount: this.stalledAssetCount,
+        lagHours,
+        progress: this.progress,
         failedAssetCount: failedAssets.length,
         failedAssets: failedAssets.slice(0, MAX_RECORDED_FAILED_ASSETS),
         partialFailure,
@@ -448,7 +500,17 @@ export class AssetPriceSnapshotRetentionWorker
         batchLimitReached: capped,
       };
       await this.runs.recordSucceeded(run, { resultJson: result });
-      this.health.succeeded(capped);
+      this.lastRun = {
+        finishedAt: new Date().toISOString(),
+        durationMs: Date.now() - started,
+        scannedCount,
+        deletedCount,
+        limitReached: capped,
+      };
+      // Reaching the limit counts towards a backlog alert only when what is
+      // left does not shrink: working through a large backlog at full pace is
+      // not an incident.
+      this.health.succeeded(this.progress === 'not_shrinking');
       return result;
     } catch (error) {
       const kind: RetentionFailureKind = leaseLost
@@ -463,10 +525,12 @@ export class AssetPriceSnapshotRetentionWorker
             cutoff: cutoff?.toISOString() ?? null,
             deletedCount,
             scannedCount,
+            lookaheadCount,
             batchCount,
             assetCount,
             assetsSwept,
             assetsSkippedCooldown,
+            assetsDeferred,
             failedAssetCount: failedAssets.length,
             failedAssets: failedAssets.slice(0, MAX_RECORDED_FAILED_ASSETS),
             failureKind: kind,
@@ -475,11 +539,48 @@ export class AssetPriceSnapshotRetentionWorker
       this.health.failed(kind);
       throw error;
     } finally {
+      this.trimLookaheads(Date.now());
       try {
         if (ownerId) await this.locks.releaseLock({ lockKey, ownerId });
       } finally {
         this.running = false;
       }
+    }
+  }
+
+  /** Whether the backlog of runs that end at the limit gets smaller: the
+   * average lag now against the oldest one of the last two hours. */
+  private trackProgress(
+    capped: boolean,
+    lagHours: number,
+    now: number,
+  ): RetentionProgress {
+    this.lagHistory = this.lagHistory.filter(
+      (sample) => now - sample.at <= LAG_TREND_MS,
+    );
+    this.lagHistory.push({ at: now, hours: lagHours });
+    if (!capped) return 'caught_up';
+    const before = this.lagHistory[0];
+    if (now - before.at < LAG_TREND_MIN_MS) return 'unknown';
+    return lagHours < before.hours ? 'shrinking' : 'not_shrinking';
+  }
+
+  private lookaheadOf(assetId: string): SnapshotLookahead {
+    const lookahead = this.lookaheads.get(assetId) ?? new SnapshotLookahead();
+    this.lookaheads.delete(assetId);
+    this.lookaheads.set(assetId, lookahead);
+    return lookahead;
+  }
+
+  /** Keeps what the next run can still use, within MAX_REMEMBERED_ROWS. */
+  private trimLookaheads(now: number) {
+    const fresh = new Date(now - LATE_ROWS_MS);
+    let rows = 0;
+    for (const [assetId, lookahead] of [...this.lookaheads].reverse()) {
+      lookahead.forgetFrom(fresh);
+      rows += lookahead.size;
+      if (lookahead.size === 0 || rows > MAX_REMEMBERED_ROWS)
+        this.lookaheads.delete(assetId);
     }
   }
 
@@ -538,6 +639,60 @@ function defaultState(assetId: string): PersistedAssetState {
     cooldownUntil: null,
     adaptiveBatchSize: null,
   };
+}
+
+function isCoolingDown(state: PersistedAssetState, now: Date): boolean {
+  return (
+    state.cooldownUntil !== null &&
+    state.cooldownUntil.getTime() > now.getTime()
+  );
+}
+
+/** The next asset: the oldest cursor (none = never swept, first), then the
+ * least recently completed sweep, then the id. All three are durable, so a
+ * restart continues in the same order. An asset that had its share of the run
+ * waits until every other one has too. */
+function furthestBehind(
+  waiting: ReadonlySet<AssetSweep>,
+  assetShare: number,
+): AssetSweep {
+  const order = ({ batches, state }: AssetSweep) => [
+    batches < assetShare ? 0 : 1,
+    state.cursorEffectiveAt?.getTime() ?? -Infinity,
+    state.lastSweptAt?.getTime() ?? -Infinity,
+  ];
+  return [...waiting].reduce((first, sweep) => {
+    const left = order(first);
+    const right = order(sweep);
+    const at = left.findIndex((value, index) => value !== right[index]);
+    const earlier =
+      at === -1
+        ? sweep.state.assetId.localeCompare(first.state.assetId) < 0
+        : right[at] < left[at];
+    return earlier ? sweep : first;
+  });
+}
+
+/** Hours between the cutoff and an asset's cursor, on average: a few assets
+ * that catch up first while all others wait are progress too. An asset this
+ * run finished is at 0; one in cooldown is reported as failing, not as lag. */
+function averageLagHours(
+  states: readonly PersistedAssetState[],
+  cutoff: Date,
+  now: Date,
+): number {
+  const lags = states
+    .filter((state) => !isCoolingDown(state, now))
+    .flatMap((state) => {
+      if (state.sweepCompleted && +state.lastSweptAt! === +now) return [0];
+      if (state.cursorEffectiveAt === null) return [];
+      return [
+        Math.max(0, cutoff.getTime() - state.cursorEffectiveAt.getTime()),
+      ];
+    });
+  if (lags.length === 0) return 0;
+  const total = lags.reduce((sum, lag) => sum + lag, 0);
+  return +(total / lags.length / 3600_000).toFixed(2);
 }
 
 function prepareAssetPass(
@@ -625,19 +780,7 @@ function clampBatchSize(
   return Math.min(maxBatchSize, Math.max(minBatchSize, adaptive));
 }
 
-function shrinkBatchSize(
-  current: number,
-  minBatchSize: number,
-  maxBatchSize: number,
-): number | null {
-  const reduced = Math.max(minBatchSize, Math.floor(current / 2));
-  return reduced < maxBatchSize ? reduced : null;
-}
-
-function recoverBatchSize(
-  adaptive: number,
-  maxBatchSize: number,
-): number | null {
-  const doubled = adaptive * 2;
-  return doubled >= maxBatchSize ? null : doubled;
+/** NULL = the configured size, so that a later change of it applies. */
+function storedBatchSize(size: number, maxBatchSize: number): number | null {
+  return size < maxBatchSize ? size : null;
 }

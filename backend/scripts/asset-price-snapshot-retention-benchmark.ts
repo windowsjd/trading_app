@@ -86,6 +86,22 @@ function parseArgs(argv: readonly string[]): {
   return { mode, scale, label, which, warmup };
 }
 
+/** Whether the current statement judges its batch alone. If not, it deletes
+ * nothing and the service reads ahead in statements of their own (2026-12-30):
+ * asset-price-snapshot-retention-parity-integration.ts compares those. */
+async function settles(c: Client, statement: Prisma.Sql): Promise<boolean> {
+  await c.query('BEGIN');
+  try {
+    const { rows } = await c.query<{ pending: unknown }>({
+      text: statement.text,
+      values: statement.values,
+    });
+    return rows[0].pending === null;
+  } finally {
+    await c.query('ROLLBACK');
+  }
+}
+
 /** Exact pre-optimization correlated SQL (from main @ 108e3f66) for honest A/B comparison. */
 function legacyRetentionBatchSql(input: {
   retentionDays: number;
@@ -937,7 +953,7 @@ async function runExplainComparison(
         : null;
 
     // Exact deletion parity check when both ran!
-    if (legacyFull?.ok && new5s?.ok) {
+    if (legacyFull?.ok && new5s?.ok && (await settles(c, newSql))) {
       assert.equal(
         new5s.deleted,
         legacyFull.deleted,
@@ -1018,6 +1034,7 @@ async function runExplainComparison(
 
 async function runWorkerThroughputBenchmark(c: Client) {
   process.env.ASSET_PRICE_SNAPSHOT_RETENTION_ENABLED = 'true';
+  process.env.ASSET_PRICE_SNAPSHOT_RETENTION_DAYS = String(RETENTION_DAYS);
   process.env.ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE = '1000';
   process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES = '20';
 
@@ -1382,7 +1399,7 @@ async function runToxicComparison(
         ? await measureSql(newSql, 5_000)
         : null;
 
-    if (legacyFull?.ok && new5s?.ok) {
+    if (legacyFull?.ok && new5s?.ok && (await settles(c, newSql))) {
       assert.equal(
         new5s.deleted,
         legacyFull.deleted,

@@ -1,5 +1,16 @@
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  INLINE_PROBE_ROWS,
+  SEASON_EVIDENCE_ROWS,
+  SEASON_EVIDENCE_SCAN_ROWS,
+  SnapshotLookahead,
+  type LookaheadEvidence,
+  type LookaheadNeed,
+  type LookaheadRow,
+} from './asset-price-snapshot-lookahead';
+
+export { SEASON_EVIDENCE_ROWS, SEASON_EVIDENCE_SCAN_ROWS };
 
 /**
  * Every RESTRICT foreign key that points at asset_price_snapshots (design
@@ -18,21 +29,15 @@ export const ASSET_PRICE_SNAPSHOT_REFERENCES = [
   ['conditional_sell_orders', 'trigger_snapshot_id'],
 ] as const;
 
-/** ④ Settlement reads, at or before a Season's end, the newest positive
- * provider rows of an asset across its eligible sources together, 10 per
- * source (20 for KRX and crypto). A row inside that combined window is inside
- * the newest window-size rows of its own source, so keeping that many per
- * source keeps every row the reader can see. A spec ties this to the policy. */
-export const SEASON_EVIDENCE_ROWS = 20;
-/** ④ reads at most this many of the asset's next rows (all sources) looking
- * for same-source successors. A row with fewer than SEASON_EVIDENCE_ROWS among
- * them is kept, so the rule never keeps fewer rows than the unbounded one; it
- * bounds the probe for a source that stopped writing while another continues
- * (legacy KIS rows of a KRX stock now fed by KOSCOM), whose successors never come. */
-export const SEASON_EVIDENCE_SCAN_ROWS = 10_000;
 /** ⑦ quotes/orders pin ids within seconds; never race them. */
 export const MIN_SNAPSHOT_AGE_DAYS = 2;
 const DAY_MS = 24 * 60 * 60_000;
+/** Rows per read-ahead statement: enough to matter, far inside its 5 s. */
+const LOOKAHEAD_MIN_ROWS = 500;
+const LOOKAHEAD_MAX_ROWS = 1_000;
+/** Judgements of one batch. The second one settles it; a third is only needed
+ * when a late price lands inside the batch between two statements. */
+const MAX_JUDGEMENTS = 3;
 
 /** Keyset position of a per-asset sweep: the last row a batch examined. */
 export type PriceSnapshotRetentionCursor = { effectiveAt: Date; id: string };
@@ -50,6 +55,11 @@ export type PriceSnapshotRetentionBatch = {
   minTempAt: Date | null;
   /** Earliest instant when a skippedLocked or tempProtected row becomes recheck-eligible. */
   minTempUnlockAt: Date | null;
+  /** Rows read ahead of the batch in separate statements (0 for most). */
+  lookaheadRows: number;
+  /** Judging stopped before it was settled: nothing was deleted and `next` is
+   * still `after`, so the same batch must be asked for again. */
+  deferred: boolean;
 };
 
 export type PriceSnapshotRetentionScope = {
@@ -83,8 +93,9 @@ export class PriceSnapshotRetentionInputError extends Error {
 }
 
 /**
- * Reference-aware asset price snapshot retention (design v2.1 §8.5; the
- * 14-day policy of 2026-10-16; set-based optimization 2026-12-17).
+ * Reference-aware asset price snapshot retention (design v2.1 §8.5; policy of
+ * 2026-10-16; set-based 2026-12-17; 48-hour policy and split read-ahead
+ * 2026-12-30).
  *
  * A row is a deletion candidate only when ALL hold:
  * ① no FK references it (9 RESTRICT foreign keys);
@@ -94,7 +105,8 @@ export class PriceSnapshotRetentionInputError extends Error {
  *   holiday carry-over, reinforced so a trailing price <= 0 row can never
  *   evict the last valid positive price of a session date;
  * ④ not among the SEASON_EVIDENCE_ROWS newest positive rows of its
- *   (asset, source) before any Season's end within the bounded
+ *   (asset, source) before any Season's end (competition Season or
+ *   general-mode season) within the bounded
  *   SEASON_EVIDENCE_SCAN_ROWS lookahead — settlement evidence, kept after
  *   settlement too;
  * ⑤ not admin_manual;
@@ -105,11 +117,16 @@ export class PriceSnapshotRetentionInputError extends Error {
  *
  * `deleteBatch` reads one ordered range of `(asset_id, effective_at)` once,
  * evaluates Rules ⑤/⑥/⑦ and in-batch Rules ③/④ in memory over the bounded
- * `scan` CTE, runs Rule ③ probes only for day-boundary rows (typically 1–2
- * per batch) BEFORE Rule ④, runs Rule ④ probes at most once per distinct
- * `(source_type, source_name, next_season_end)` group that still needs
- * external successors, and locks/deletes solely through the primary key
- * (no `BitmapAnd` re-scan of `(asset_id, effective_at)`).
+ * `scan` CTE, and locks/deletes solely through the primary key (no `BitmapAnd`
+ * re-scan of `(asset_id, effective_at)`).
+ *
+ * Rules ③ and ④ also ask about rows after the batch. The statement reads at
+ * most INLINE_PROBE_ROWS of them. If that does not settle every question it
+ * deletes nothing and returns the questions; `deleteBatch` reads further ahead
+ * in separate bounded statements (SnapshotLookahead) and judges the batch
+ * again with what it found. No single statement therefore grows with the
+ * distance to a sparse source's next price, and the outcome is the same as if
+ * one statement had read everything.
  */
 export class AssetPriceSnapshotRetentionService {
   constructor(private readonly prisma: PrismaService) {}
@@ -167,12 +184,18 @@ export class AssetPriceSnapshotRetentionService {
   /** One bounded batch of one asset's sweep: examines at most `limit` rows
    * after `after` in (effective_at, id) order, deletes the candidates among
    * them and returns where the next batch continues plus any temporary holds
-   * (SKIP LOCKED / Rule ⑥ / Rule ⑦) that must be re-examined later. */
+   * (SKIP LOCKED / Rule ⑥ / Rule ⑦) that must be re-examined later.
+   *
+   * Pass the same `lookahead` for one asset's successive batches so that rows
+   * ahead of the sweep are read once. `mayReadAhead` is asked before every
+   * extra statement; false ends the call as `deferred`. */
   async deleteBatch(
     scope: PriceSnapshotRetentionScope & {
       assetId: string;
       limit: number;
       after?: PriceSnapshotRetentionCursor | null;
+      lookahead?: SnapshotLookahead;
+      mayReadAhead?: () => Promise<boolean>;
     },
   ): Promise<PriceSnapshotRetentionBatch> {
     if (
@@ -185,21 +208,22 @@ export class AssetPriceSnapshotRetentionService {
         'limit must be an integer between 1 and 10000.',
       );
     const now = scope.now ?? (await this.databaseNow());
-    return this.prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SET LOCAL statement_timeout = '5s'`;
-        const [row] = await tx.$queryRaw<
-          Array<{
-            deleted: number;
-            scanned: number;
-            last_at: Date | null;
-            last_id: string | null;
-            skipped_locked: number;
-            temp_protected: number;
-            min_temp_at: Date | null;
-            min_temp_unlock_at: Date | null;
-          }>
-        >(assetPriceSnapshotRetentionBatchSql({ ...scope, now }));
+    const lookahead = scope.lookahead ?? new SnapshotLookahead();
+    const rowsReadBefore = lookahead.rowsRead;
+    let evidence: LookaheadEvidence | undefined;
+    for (let judgement = 1; ; judgement++) {
+      const [row] = await this.bounded<{
+        deleted: number;
+        scanned: number;
+        last_at: Date | null;
+        last_id: string | null;
+        skipped_locked: number;
+        temp_protected: number;
+        min_temp_at: Date | null;
+        min_temp_unlock_at: Date | null;
+        pending: PendingNeed[] | null;
+      }>(assetPriceSnapshotRetentionBatchSql({ ...scope, now, evidence }));
+      if (row.pending === null || row.last_at === null)
         return {
           deleted: row.deleted,
           scanned: row.scanned,
@@ -211,7 +235,79 @@ export class AssetPriceSnapshotRetentionService {
           tempProtected: row.temp_protected,
           minTempAt: row.min_temp_at,
           minTempUnlockAt: row.min_temp_unlock_at,
+          lookaheadRows: lookahead.rowsRead - rowsReadBefore,
+          deferred: false,
         };
+      const needs = row.pending.map(
+        (need): LookaheadNeed => ({ ...need, until: new Date(need.until) }),
+      );
+      const settled =
+        judgement < MAX_JUDGEMENTS &&
+        (await this.readAhead(scope, lookahead, row.last_at, needs));
+      if (!settled)
+        return {
+          deleted: 0,
+          scanned: row.scanned,
+          next: scope.after ?? null,
+          skippedLocked: 0,
+          tempProtected: 0,
+          minTempAt: null,
+          minTempUnlockAt: null,
+          lookaheadRows: lookahead.rowsRead - rowsReadBefore,
+          deferred: true,
+        };
+      evidence = lookahead.evidence(needs);
+    }
+  }
+
+  /** Reads the rows after `anchorAt` until every need is answered; false when
+   * the caller stopped it first. What was read stays in `lookahead`. */
+  private async readAhead(
+    scope: {
+      assetId: string;
+      limit: number;
+      mayReadAhead?: () => Promise<boolean>;
+    },
+    lookahead: SnapshotLookahead,
+    anchorAt: Date,
+    needs: readonly LookaheadNeed[],
+  ): Promise<boolean> {
+    const limit = Math.min(
+      LOOKAHEAD_MAX_ROWS,
+      Math.max(LOOKAHEAD_MIN_ROWS, scope.limit),
+    );
+    lookahead.startAt(anchorAt);
+    while (!lookahead.answers(needs)) {
+      if (scope.mayReadAhead && !(await scope.mayReadAhead())) return false;
+      const from = lookahead.next();
+      const after =
+        from.id === null
+          ? Prisma.sql`m.effective_at > ${from.effectiveAt}::timestamp`
+          : Prisma.sql`(m.effective_at, m.id) > (${from.effectiveAt}::timestamp, ${from.id})`;
+      lookahead.append(
+        await this.bounded<LookaheadRow>(Prisma.sql`
+          SELECT
+            m.id,
+            m.effective_at AS "effectiveAt",
+            m.source_type::text AS "sourceType",
+            m.source_name AS "sourceName",
+            (m.price > 0) AS positive
+          FROM asset_price_snapshots m
+          WHERE m.asset_id = ${scope.assetId} AND ${after}
+          ORDER BY m.effective_at, m.id
+          LIMIT ${limit}`),
+        limit,
+      );
+    }
+    return true;
+  }
+
+  /** One retention statement in its own transaction, 5 s at most. */
+  private bounded<T>(statement: Prisma.Sql): Promise<T[]> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET LOCAL statement_timeout = '5s'`;
+        return tx.$queryRaw<T[]>(statement);
       },
       { timeout: 10_000 },
     );
@@ -225,14 +321,18 @@ export class AssetPriceSnapshotRetentionService {
   }
 }
 
+type PendingNeed = Omit<LookaheadNeed, 'until'> & { until: number };
+
 /** The exact batch statement AssetPriceSnapshotRetentionService.deleteBatch
- * runs, exported so PostgreSQL tests can EXPLAIN the production SQL itself. */
+ * runs, exported so PostgreSQL tests can EXPLAIN the production SQL itself.
+ * Without `evidence` it reads ahead by itself, up to INLINE_PROBE_ROWS. */
 export function assetPriceSnapshotRetentionBatchSql(
   scope: PriceSnapshotRetentionScope & {
     assetId: string;
     limit: number;
     now: Date;
     after?: PriceSnapshotRetentionCursor | null;
+    evidence?: LookaheadEvidence;
   },
 ) {
   const { cutoff, youngest } = bounds(scope.retentionDays, scope.now);
@@ -243,6 +343,7 @@ export function assetPriceSnapshotRetentionBatchSql(
     ? Prisma.sql`(s.source_name IS DISTINCT FROM ${scope.sourceName})`
     : Prisma.sql`false`;
   const referencedOnA = referencedCheck('a');
+  const { ahead, aheadRead } = aheadOfBatch(scope.assetId, scope.evidence);
 
   return Prisma.sql`
     WITH
@@ -253,8 +354,9 @@ export function assetPriceSnapshotRetentionBatchSql(
       WHERE a.id = ${scope.assetId}
     ),
     season_ends AS MATERIALIZED (
-      SELECT DISTINCT s.end_at
-      FROM seasons s
+      SELECT s.end_at FROM seasons s
+      UNION
+      SELECT g.end_at FROM general_seasons g
     ),
     scan AS MATERIALIZED (
       SELECT
@@ -272,6 +374,17 @@ export function assetPriceSnapshotRetentionBatchSql(
       ORDER BY m.effective_at, m.id
       LIMIT ${scope.limit}
     ),
+    last_row AS MATERIALIZED (
+      SELECT s.effective_at, s.id
+      FROM scan s
+      ORDER BY s.effective_at DESC, s.id DESC
+      LIMIT 1
+    ),
+    -- The asset's rows after the batch, positions counted from its last
+    -- effective_at. Read on demand: a probe that stops early reads no further.
+    ahead AS MATERIALIZED (${ahead}),
+    -- How far those rows reach. Read only by a probe that found too little.
+    ahead_read AS MATERIALIZED (${aheadRead}),
     scan_enriched AS MATERIALIZED (
       SELECT
         s.id,
@@ -348,35 +461,38 @@ export function assetPriceSnapshotRetentionBatchSql(
       WHERE w.next_season_end IS NOT NULL
       ORDER BY w.next_season_end, w.effective_at DESC, w.id DESC
     ),
-    session_boundary_checked AS MATERIALIZED (
+    -- ③ The last row (or last positive row) of a source's day inside the batch
+    -- is kept unless a later one of that day exists: at the same instant, or
+    -- ahead of the batch.
+    session_boundary_ties AS MATERIALIZED (
       SELECT
         w.id,
+        w.source_type,
+        w.source_name,
+        (w.price > 0) AS positive_only,
+        d.date_end,
         (
-          (w.effective_at < d.max_at AND EXISTS (
+          EXISTS (
             SELECT 1 FROM asset_price_snapshots n
             WHERE n.asset_id = ${scope.assetId}
               AND n.effective_at = w.effective_at
               AND n.source_type::text = w.source_type::text
               AND n.source_name IS NOT DISTINCT FROM w.source_name
               AND (w.price <= 0 OR n.price > 0)
-              AND (n.effective_at, n.captured_at, n.id) > (w.effective_at, w.captured_at, w.id)
-          ))
-          OR EXISTS (
+              AND (n.captured_at, n.id) > (w.captured_at, w.id)
+          )
+          OR (w.effective_at < d.max_at AND EXISTS (
             SELECT 1 FROM asset_price_snapshots n
             WHERE n.asset_id = ${scope.assetId}
-              AND n.effective_at >= d.max_at
-              AND n.effective_at < d.date_end
-              AND (w.effective_at = d.max_at OR (n.effective_at, n.id) > (d.max_at, d.max_id))
+              AND n.effective_at = d.max_at
+              AND n.id > d.max_id
               AND n.source_type::text = w.source_type::text
               AND n.source_name IS NOT DISTINCT FROM w.source_name
               AND (w.price <= 0 OR n.price > 0)
-              AND (n.effective_at, n.captured_at, n.id) > (w.effective_at, w.captured_at, w.id)
-              AND timezone(tz.tz, timezone('UTC', n.effective_at))::date = w.local_date
-          )
-        ) AS has_newer_in_day
+          ))
+        ) AS has_tie
       FROM scan_windowed w
       JOIN day_scan_bounds d ON d.local_date = w.local_date
-      CROSS JOIN asset_tz tz
       WHERE NOT w.is_admin_manual
         AND NOT w.is_too_young
         AND NOT w.is_captured_recent
@@ -385,6 +501,30 @@ export function assetPriceSnapshotRetentionBatchSql(
           (w.price > 0 AND w.pos_day_rn = 1)
           OR (w.price <= 0 AND w.day_rn = 1)
         )
+    ),
+    session_boundary AS MATERIALIZED (
+      SELECT
+        t.*,
+        (NOT t.has_tie AND EXISTS (
+          SELECT 1 FROM ahead n
+          WHERE n.effective_at < t.date_end
+            AND n.source_type = t.source_type::text
+            AND n.source_name IS NOT DISTINCT FROM t.source_name
+            AND (n.positive OR NOT t.positive_only)
+        )) AS has_later
+      FROM session_boundary_ties t
+    ),
+    session_boundary_checked AS MATERIALIZED (
+      SELECT
+        b.*,
+        CASE WHEN b.has_tie OR b.has_later
+          OR b.date_end <= (SELECT l.effective_at FROM last_row l)
+        THEN false
+        -- No row = the evidence belongs to another batch: it covers nothing.
+        ELSE NOT coalesce((
+          SELECT r.complete OR r.read_before >= b.date_end FROM ahead_read r
+        ), false) END AS undecided
+      FROM session_boundary b
     ),
     after_session AS MATERIALIZED (
       SELECT
@@ -404,7 +544,8 @@ export function assetPriceSnapshotRetentionBatchSql(
         AND (
           (w.price > 0 AND w.pos_day_rn > 1)
           OR (w.price <= 0 AND w.day_rn > 1)
-          OR coalesce(sb.has_newer_in_day, false)
+          -- An undecided row still tells ④ which sources to ask about.
+          OR coalesce(sb.has_tie OR sb.has_later OR sb.undecided, false)
         )
     ),
     season_probe_groups AS MATERIALIZED (
@@ -443,31 +584,61 @@ export function assetPriceSnapshotRetentionBatchSql(
           AND n.id > g.e_max_id
       ) tie
       CROSS JOIN LATERAL (
-        SELECT coalesce(array_agg(p.probe_pos), ARRAY[]::int[]) AS probe_positions
+        SELECT coalesce(array_agg(p.position), ARRAY[]::int[]) AS probe_positions
         FROM (
-          SELECT p.probe_pos
-          FROM (
-            SELECT
-              (row_number() OVER ())::int AS probe_pos,
-              n.source_type,
-              n.source_name,
-              n.price
-            FROM (
-              SELECT n.source_type, n.source_name, n.price
-              FROM asset_price_snapshots n
-              WHERE n.asset_id = ${scope.assetId}
-                AND n.effective_at > g.e_max_at
-                AND n.effective_at <= g.next_season_end
-              ORDER BY n.effective_at
-              LIMIT ${SEASON_EVIDENCE_SCAN_ROWS}
-            ) n
-          ) p
-          WHERE p.source_type = g.source_type
-            AND p.source_name IS NOT DISTINCT FROM g.source_name
-            AND p.price > 0
+          SELECT n.position
+          FROM ahead n
+          WHERE n.effective_at <= g.next_season_end
+            AND n.source_type = g.source_type::text
+            AND n.source_name IS NOT DISTINCT FROM g.source_name
+            AND n.positive
           LIMIT ${SEASON_EVIDENCE_ROWS}
         ) p
       ) strict_probe
+    ),
+    -- Every question that depends on rows ahead of the batch.
+    needs AS MATERIALIZED (
+      SELECT
+        'session'::text AS kind,
+        b.source_type::text AS source_type,
+        b.source_name,
+        b.positive_only,
+        b.date_end AS until,
+        b.undecided
+      FROM session_boundary_checked b
+      WHERE NOT b.has_tie
+        AND b.date_end > (SELECT l.effective_at FROM last_row l)
+      UNION
+      SELECT
+        'season'::text,
+        pr.source_type::text,
+        pr.source_name,
+        true,
+        pr.next_season_end,
+        CASE WHEN cardinality(pr.probe_positions) >= ${SEASON_EVIDENCE_ROWS}
+        THEN false
+        ELSE NOT coalesce((
+          SELECT r.complete
+            OR r.rows_read >= ${SEASON_EVIDENCE_SCAN_ROWS}
+            OR r.read_before > pr.next_season_end
+          FROM ahead_read r
+        ), false) END
+      FROM season_probe_results pr
+      WHERE pr.e_max_at = (SELECT l.effective_at FROM last_row l)
+    ),
+    -- One undecided question and the batch deletes nothing. All of them are
+    -- returned, because the next judgement gets its rows only from the caller.
+    pending AS MATERIALIZED (
+      SELECT CASE WHEN bool_or(n.undecided) THEN
+        json_agg(json_build_object(
+          'kind', n.kind,
+          'sourceType', n.source_type,
+          'sourceName', n.source_name,
+          'positiveOnly', n.positive_only,
+          'until', (extract(epoch FROM n.until) * 1000)::bigint
+        ))
+      END AS needs
+      FROM needs n
     ),
     eligible AS MATERIALIZED (
       SELECT a.id, a.effective_at
@@ -478,7 +649,8 @@ export function assetPriceSnapshotRetentionBatchSql(
         AND pr.source_type = a.source_type
         AND pr.source_name IS NOT DISTINCT FROM a.source_name
         AND pr.next_season_end = a.next_season_end
-      WHERE (
+      WHERE (SELECT p.needs IS NULL FROM pending p)
+      AND (
         a.next_season_end IS NULL
         OR a.in_scan_season_pos_after >= ${SEASON_EVIDENCE_ROWS}
         OR (
@@ -515,12 +687,6 @@ export function assetPriceSnapshotRetentionBatchSql(
       DELETE FROM asset_price_snapshots d
       WHERE d.id = ANY (ARRAY(SELECT l.id FROM locked l))
       RETURNING 1
-    ),
-    last_row AS (
-      SELECT s.effective_at, s.id
-      FROM scan s
-      ORDER BY s.effective_at DESC, s.id DESC
-      LIMIT 1
     ),
     temp_holds AS (
       SELECT
@@ -570,12 +736,87 @@ export function assetPriceSnapshotRetentionBatchSql(
       (SELECT skipped_locked_count FROM temp_holds)::int AS skipped_locked,
       (SELECT temp_protected_count FROM temp_holds)::int AS temp_protected,
       (SELECT min_temp_effective_at FROM temp_holds) AS min_temp_at,
-      (SELECT min_temp_unlock_at FROM temp_holds) AS min_temp_unlock_at`;
+      (SELECT min_temp_unlock_at FROM temp_holds) AS min_temp_unlock_at,
+      (SELECT p.needs FROM pending p) AS pending`;
+}
+
+/** Bodies of the batch statement's `ahead` and `ahead_read` CTEs. */
+function aheadOfBatch(assetId: string, evidence?: LookaheadEvidence) {
+  if (!evidence)
+    return {
+      ahead: Prisma.sql`
+      SELECT
+        n.source_type::text AS source_type,
+        n.source_name,
+        (n.price > 0) AS positive,
+        n.effective_at,
+        (row_number() OVER (ORDER BY n.effective_at, n.id))::int AS position
+      FROM asset_price_snapshots n
+      WHERE n.asset_id = ${assetId}
+        AND n.effective_at > (SELECT l.effective_at FROM last_row l)
+      ORDER BY n.effective_at, n.id
+      LIMIT ${INLINE_PROBE_ROWS}`,
+      aheadRead: Prisma.sql`
+      SELECT
+        count(*) < ${INLINE_PROBE_ROWS} AS complete,
+        count(*) AS rows_read,
+        max(a.effective_at) AS read_before
+      FROM ahead a`,
+    };
+  const anchored = Prisma.sql`EXISTS (
+        SELECT 1 FROM last_row l
+        WHERE l.effective_at = ${evidence.anchorAt}::timestamp)`;
+  return {
+    // What was read counts only if it is still there in this statement's own
+    // snapshot, so a deletion never rests on a remembered successor.
+    ahead: Prisma.sql`
+      SELECT e.source_type, e.source_name, e.positive, e.effective_at, e.position
+      FROM (
+        SELECT
+          r.*,
+          row_number() OVER (
+            PARTITION BY r.source_type, r.source_name, r.positive, r.effective_at
+            ORDER BY r.position
+          ) AS nth
+        FROM jsonb_to_recordset(${JSON.stringify(
+          evidence.rows.map((row) => ({
+            source_type: row.sourceType,
+            source_name: row.sourceName,
+            positive: row.positive,
+            effective_at: row.effectiveAt.toISOString(),
+            position: row.position,
+          })),
+        )}::jsonb) AS r(
+          source_type text,
+          source_name text,
+          positive boolean,
+          effective_at timestamp,
+          position int
+        )
+      ) e
+      WHERE ${anchored}
+        AND e.nth <= (
+          SELECT count(*) FROM asset_price_snapshots n
+          WHERE n.asset_id = ${assetId}
+            AND n.effective_at = e.effective_at
+            AND n.source_type::text = e.source_type
+            AND n.source_name IS NOT DISTINCT FROM e.source_name
+            AND (n.price > 0) = e.positive
+        )
+      ORDER BY e.position`,
+    aheadRead: Prisma.sql`
+      SELECT
+        ${evidence.readBefore === null}::boolean AS complete,
+        ${evidence.rowsRead}::int AS rows_read,
+        ${evidence.readBefore}::timestamp AS read_before
+      WHERE ${anchored}`,
+  };
 }
 
 /** Set-based read-only dry-run SQL using the exact same protection rules ①–⑦
  * (including ③ positive-price reinforcement and ④ bounded scan semantics) in
- * a single pass. */
+ * a single pass. An operator tool: it reads the whole scope and has no bound
+ * but its own statement timeout. */
 function assetPriceSnapshotRetentionDryRunSql(
   cutoff: Date,
   youngest: Date,
@@ -592,8 +833,9 @@ function assetPriceSnapshotRetentionDryRunSql(
   return Prisma.sql`
     WITH
     season_ends AS MATERIALIZED (
-      SELECT DISTINCT s.end_at
-      FROM seasons s
+      SELECT s.end_at FROM seasons s
+      UNION
+      SELECT g.end_at FROM general_seasons g
     ),
     -- Read all rows before cutoff for the scoped asset(s) without filtering by
     -- source_name or captured_at first, so in-range window counts have zero gaps
