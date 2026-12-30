@@ -15,6 +15,7 @@ const idle: CycleResult = {
   boundaryAccountsWaiting: 0,
   missingPrices: [],
   failedAccounts: [],
+  failedSeasons: [],
   ranking: null,
 };
 

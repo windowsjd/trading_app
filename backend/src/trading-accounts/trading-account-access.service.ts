@@ -47,6 +47,8 @@ const OWNED_ACCOUNT_SELECT = {
           endAt: true,
           tradeFeeRate: true,
           fxFeeRate: true,
+          // The season's Futures effective-leverage cap follows this rule.
+          finalRankingMinInvestmentRatio: true,
         },
       },
     },

@@ -1121,6 +1121,121 @@ async function settlementEntryGuard() {
   }
 }
 
+/**
+ * The effective-leverage cap (2026-12-30) under real locks. The general
+ * fixture is worth 10,000,000 KRW + 11,000 USD at 1400: about 18,143 USD, so
+ * 5x is about 90,714 USD of position.
+ */
+async function effectiveLeverageCap() {
+  const s = await fixture('general', '10000');
+  const EXCEEDED = 'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED';
+  // 600 × 90 = 54,000 USD.
+  const entry = (index: number, patch: Record<string, unknown> = {}) =>
+    entries.create(
+      s.userId,
+      s.accountId,
+      body(s, {
+        instrumentId: s.instruments[index].instrument.id,
+        quantity: '600',
+        leverage: 20,
+        limitPrice: '90',
+        ...patch,
+      }),
+    );
+  const pending = async () =>
+    (await entries.read(s.userId, s.accountId)).data.orders;
+  const bothFresh = async (first: string, second: string) => {
+    await fresh(s, second, 1);
+    await fresh(s, first, 0);
+  };
+  try {
+    await bothFresh('100', '100');
+    const both = await Promise.allSettled([entry(0), entry(1)]);
+    assert.deepEqual(
+      both.map((result) => result.status).sort(),
+      ['fulfilled', 'rejected'],
+      'two entries at once cannot pass the cap together',
+    );
+    for (const result of both)
+      if (result.status === 'rejected')
+        assert.equal(code(result.reason), EXCEEDED);
+    for (const order of await pending())
+      await entries.cancel(s.userId, s.accountId, order.id);
+
+    await bothFresh('100', '100');
+    const { id } = (await entry(0)).data.order;
+    const open = (quantity: string) =>
+      app.futures.execute(s.userId, s.accountId, {
+        instrumentId: s.instruments[1].instrument.id,
+        operation: 'open',
+        direction: 'long',
+        quantity,
+        leverage: 10,
+        idempotencyKey: randomUUID(),
+      });
+    // The pending 54,000 counts: 40,000 more is over, 36,000 is not.
+    await reject(open('400'), EXCEEDED);
+    const opened = await open('360');
+    // The other contract falls 5%: this entry would now end above 5x.
+    await bothFresh('91', '95');
+    const notices = (await pending()).map((order) => [
+      order.id,
+      order.cancelNotice,
+    ]);
+    assert.deepEqual(notices, [[id, 'immediate']]);
+    await bothFresh('90', '95');
+    assert.equal(
+      (await entries.evaluate(id)).state,
+      'effective_leverage_exceeded',
+    );
+    const ended = await db.futuresLimitOrder.findUniqueOrThrow({
+      where: { id },
+    });
+    assert.deepEqual(
+      [
+        ended.status,
+        ended.terminalReason,
+        ended.executionId,
+        ended.endedAt !== null,
+      ],
+      ['canceled', 'effective_leverage_exceeded', null, true],
+    );
+    assert.equal((await wallet(s)).reservedAmount.toFixed(8), '0.00000000');
+    assert.equal((await entries.evaluate(id)).state, 'terminal');
+    assert.equal(
+      await db.futuresExecution.count({
+        where: { tradingAccountId: s.accountId },
+      }),
+      1,
+      'only the market open executed',
+    );
+    const listed = await entries.read(s.userId, s.accountId, {
+      state: 'canceled',
+    });
+    assert.equal(
+      listed.data.orders.find((order) => order.id === id)?.terminalReason,
+      'effective_leverage_exceeded',
+    );
+    // A new entry above the room is refused; a reduction never is.
+    await bothFresh('91', '95');
+    await reject(entry(0), EXCEEDED);
+    await app.futures.execute(s.userId, s.accountId, {
+      instrumentId: s.instruments[1].instrument.id,
+      operation: 'reduce',
+      positionId: opened.data.position.id,
+      direction: 'long',
+      quantity: '60',
+      leverage: 10,
+      idempotencyKey: randomUUID(),
+    });
+    pass(
+      'effective-leverage cap: concurrent entries, pending counted, canceled at the fill with its reason, reductions free',
+    );
+  } finally {
+    await clean(s);
+  }
+}
+
 async function run() {
   for (const mode of ['general', 'season'] as const)
     for (const direction of ['long', 'short'] as const)
@@ -1441,6 +1556,7 @@ async function run() {
   await previewPriceRaces();
   await attachedDirectionContracts();
   await settlementEntryGuard();
+  await effectiveLeverageCap();
   console.log(`Futures Limit PostgreSQL PASS ${checks} checks`);
 }
 run()

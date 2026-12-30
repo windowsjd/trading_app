@@ -31,10 +31,14 @@ export type AggregateGeneralSeason = {
 
 export type GeneralSeasonAvgAggregateOutputType = {
   rankedCount: number | null
+  finalRankingMinInstruments: number | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
 }
 
 export type GeneralSeasonSumAggregateOutputType = {
   rankedCount: number | null
+  finalRankingMinInstruments: number | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
 }
 
 export type GeneralSeasonMinAggregateOutputType = {
@@ -51,6 +55,8 @@ export type GeneralSeasonMinAggregateOutputType = {
   canceledAt: Date | null
   rankingCapturedAt: Date | null
   rankedCount: number | null
+  finalRankingMinInstruments: number | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -69,6 +75,8 @@ export type GeneralSeasonMaxAggregateOutputType = {
   canceledAt: Date | null
   rankingCapturedAt: Date | null
   rankedCount: number | null
+  finalRankingMinInstruments: number | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -87,6 +95,8 @@ export type GeneralSeasonCountAggregateOutputType = {
   canceledAt: number
   rankingCapturedAt: number
   rankedCount: number
+  finalRankingMinInstruments: number
+  finalRankingMinInvestmentRatio: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -95,10 +105,14 @@ export type GeneralSeasonCountAggregateOutputType = {
 
 export type GeneralSeasonAvgAggregateInputType = {
   rankedCount?: true
+  finalRankingMinInstruments?: true
+  finalRankingMinInvestmentRatio?: true
 }
 
 export type GeneralSeasonSumAggregateInputType = {
   rankedCount?: true
+  finalRankingMinInstruments?: true
+  finalRankingMinInvestmentRatio?: true
 }
 
 export type GeneralSeasonMinAggregateInputType = {
@@ -115,6 +129,8 @@ export type GeneralSeasonMinAggregateInputType = {
   canceledAt?: true
   rankingCapturedAt?: true
   rankedCount?: true
+  finalRankingMinInstruments?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -133,6 +149,8 @@ export type GeneralSeasonMaxAggregateInputType = {
   canceledAt?: true
   rankingCapturedAt?: true
   rankedCount?: true
+  finalRankingMinInstruments?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -151,6 +169,8 @@ export type GeneralSeasonCountAggregateInputType = {
   canceledAt?: true
   rankingCapturedAt?: true
   rankedCount?: true
+  finalRankingMinInstruments?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -256,6 +276,8 @@ export type GeneralSeasonGroupByOutputType = {
   canceledAt: Date | null
   rankingCapturedAt: Date | null
   rankedCount: number
+  finalRankingMinInstruments: number | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date
   updatedAt: Date
   _count: GeneralSeasonCountAggregateOutputType | null
@@ -297,6 +319,8 @@ export type GeneralSeasonWhereInput = {
   canceledAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   rankingCapturedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   rankedCount?: Prisma.IntFilter<"GeneralSeason"> | number
+  finalRankingMinInstruments?: Prisma.IntNullableFilter<"GeneralSeason"> | number | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableFilter<"GeneralSeason"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   entries?: Prisma.GeneralSeasonEntryListRelationFilter
@@ -318,6 +342,8 @@ export type GeneralSeasonOrderByWithRelationInput = {
   canceledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingCapturedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   entries?: Prisma.GeneralSeasonEntryOrderByRelationAggregateInput
@@ -342,6 +368,8 @@ export type GeneralSeasonWhereUniqueInput = Prisma.AtLeast<{
   canceledAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   rankingCapturedAt?: Prisma.DateTimeNullableFilter<"GeneralSeason"> | Date | string | null
   rankedCount?: Prisma.IntFilter<"GeneralSeason"> | number
+  finalRankingMinInstruments?: Prisma.IntNullableFilter<"GeneralSeason"> | number | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableFilter<"GeneralSeason"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"GeneralSeason"> | Date | string
   entries?: Prisma.GeneralSeasonEntryListRelationFilter
@@ -363,6 +391,8 @@ export type GeneralSeasonOrderByWithAggregationInput = {
   canceledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingCapturedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.GeneralSeasonCountOrderByAggregateInput
@@ -389,6 +419,8 @@ export type GeneralSeasonScalarWhereWithAggregatesInput = {
   canceledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
   rankingCapturedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeason"> | Date | string | null
   rankedCount?: Prisma.IntWithAggregatesFilter<"GeneralSeason"> | number
+  finalRankingMinInstruments?: Prisma.IntNullableWithAggregatesFilter<"GeneralSeason"> | number | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableWithAggregatesFilter<"GeneralSeason"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeason"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeason"> | Date | string
 }
@@ -407,6 +439,8 @@ export type GeneralSeasonCreateInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutGeneralSeasonInput
@@ -428,6 +462,8 @@ export type GeneralSeasonUncheckedCreateInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutGeneralSeasonInput
@@ -449,6 +485,8 @@ export type GeneralSeasonUpdateInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUpdateManyWithoutGeneralSeasonNestedInput
@@ -470,6 +508,8 @@ export type GeneralSeasonUncheckedUpdateInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutGeneralSeasonNestedInput
@@ -491,6 +531,8 @@ export type GeneralSeasonCreateManyInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -509,6 +551,8 @@ export type GeneralSeasonUpdateManyMutationInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -527,6 +571,8 @@ export type GeneralSeasonUncheckedUpdateManyInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -550,12 +596,16 @@ export type GeneralSeasonCountOrderByAggregateInput = {
   canceledAt?: Prisma.SortOrder
   rankingCapturedAt?: Prisma.SortOrder
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type GeneralSeasonAvgOrderByAggregateInput = {
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
 }
 
 export type GeneralSeasonMaxOrderByAggregateInput = {
@@ -572,6 +622,8 @@ export type GeneralSeasonMaxOrderByAggregateInput = {
   canceledAt?: Prisma.SortOrder
   rankingCapturedAt?: Prisma.SortOrder
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -590,12 +642,16 @@ export type GeneralSeasonMinOrderByAggregateInput = {
   canceledAt?: Prisma.SortOrder
   rankingCapturedAt?: Prisma.SortOrder
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type GeneralSeasonSumOrderByAggregateInput = {
   rankedCount?: Prisma.SortOrder
+  finalRankingMinInstruments?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
 }
 
 export type GeneralSeasonScalarRelationFilter = {
@@ -665,6 +721,8 @@ export type GeneralSeasonCreateWithoutResetsInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutGeneralSeasonInput
@@ -685,6 +743,8 @@ export type GeneralSeasonUncheckedCreateWithoutResetsInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutGeneralSeasonInput
@@ -721,6 +781,8 @@ export type GeneralSeasonUpdateWithoutResetsInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUpdateManyWithoutGeneralSeasonNestedInput
@@ -741,6 +803,8 @@ export type GeneralSeasonUncheckedUpdateWithoutResetsInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutGeneralSeasonNestedInput
@@ -761,6 +825,8 @@ export type GeneralSeasonCreateWithoutEntriesInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   choices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutGeneralSeasonInput
@@ -781,6 +847,8 @@ export type GeneralSeasonUncheckedCreateWithoutEntriesInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   choices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutGeneralSeasonInput
@@ -817,6 +885,8 @@ export type GeneralSeasonUpdateWithoutEntriesInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   choices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutGeneralSeasonNestedInput
@@ -837,6 +907,8 @@ export type GeneralSeasonUncheckedUpdateWithoutEntriesInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   choices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutGeneralSeasonNestedInput
@@ -857,6 +929,8 @@ export type GeneralSeasonCreateWithoutChoicesInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutGeneralSeasonInput
@@ -877,6 +951,8 @@ export type GeneralSeasonUncheckedCreateWithoutChoicesInput = {
   canceledAt?: Date | string | null
   rankingCapturedAt?: Date | string | null
   rankedCount?: number
+  finalRankingMinInstruments?: number | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutGeneralSeasonInput
@@ -913,6 +989,8 @@ export type GeneralSeasonUpdateWithoutChoicesInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUpdateManyWithoutGeneralSeasonNestedInput
@@ -933,6 +1011,8 @@ export type GeneralSeasonUncheckedUpdateWithoutChoicesInput = {
   canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  finalRankingMinInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   entries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutGeneralSeasonNestedInput
@@ -1002,6 +1082,8 @@ export type GeneralSeasonSelect<ExtArgs extends runtime.Types.Extensions.Interna
   canceledAt?: boolean
   rankingCapturedAt?: boolean
   rankedCount?: boolean
+  finalRankingMinInstruments?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   entries?: boolean | Prisma.GeneralSeason$entriesArgs<ExtArgs>
@@ -1024,6 +1106,8 @@ export type GeneralSeasonSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   canceledAt?: boolean
   rankingCapturedAt?: boolean
   rankedCount?: boolean
+  finalRankingMinInstruments?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["generalSeason"]>
@@ -1042,6 +1126,8 @@ export type GeneralSeasonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   canceledAt?: boolean
   rankingCapturedAt?: boolean
   rankedCount?: boolean
+  finalRankingMinInstruments?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["generalSeason"]>
@@ -1060,11 +1146,13 @@ export type GeneralSeasonSelectScalar = {
   canceledAt?: boolean
   rankingCapturedAt?: boolean
   rankedCount?: boolean
+  finalRankingMinInstruments?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type GeneralSeasonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "status" | "startAt" | "endAt" | "choiceOpensAt" | "approvedAt" | "activatedAt" | "endedAt" | "settledAt" | "canceledAt" | "rankingCapturedAt" | "rankedCount" | "createdAt" | "updatedAt", ExtArgs["result"]["generalSeason"]>
+export type GeneralSeasonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "status" | "startAt" | "endAt" | "choiceOpensAt" | "approvedAt" | "activatedAt" | "endedAt" | "settledAt" | "canceledAt" | "rankingCapturedAt" | "rankedCount" | "finalRankingMinInstruments" | "finalRankingMinInvestmentRatio" | "createdAt" | "updatedAt", ExtArgs["result"]["generalSeason"]>
 export type GeneralSeasonInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   entries?: boolean | Prisma.GeneralSeason$entriesArgs<ExtArgs>
   choices?: boolean | Prisma.GeneralSeason$choicesArgs<ExtArgs>
@@ -1104,6 +1192,14 @@ export type $GeneralSeasonPayload<ExtArgs extends runtime.Types.Extensions.Inter
      */
     rankingCapturedAt: Date | null
     rankedCount: number
+    /**
+     * Final-ranking eligibility (docs/general-season-contract.md §5): at least
+     * this many instruments with at least baselineKrw × ratio (0.05 = 5%) put
+     * in each. NULL/NULL = no rule. SQL CHECK: both or neither; a trigger
+     * freezes them once the season has started.
+     */
+    finalRankingMinInstruments: number | null
+    finalRankingMinInvestmentRatio: runtime.Decimal | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["generalSeason"]>
@@ -1545,6 +1641,8 @@ export interface GeneralSeasonFieldRefs {
   readonly canceledAt: Prisma.FieldRef<"GeneralSeason", 'DateTime'>
   readonly rankingCapturedAt: Prisma.FieldRef<"GeneralSeason", 'DateTime'>
   readonly rankedCount: Prisma.FieldRef<"GeneralSeason", 'Int'>
+  readonly finalRankingMinInstruments: Prisma.FieldRef<"GeneralSeason", 'Int'>
+  readonly finalRankingMinInvestmentRatio: Prisma.FieldRef<"GeneralSeason", 'Decimal'>
   readonly createdAt: Prisma.FieldRef<"GeneralSeason", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"GeneralSeason", 'DateTime'>
 }

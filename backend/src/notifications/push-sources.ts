@@ -1,3 +1,7 @@
+import {
+  EFFECTIVE_LEVERAGE_CANCEL_REASON,
+  FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED,
+} from '../futures/futures-entry-cap.codes';
 import { publicSeasonWhere } from '../seasons/season-availability.policy';
 import type { Prisma, PushNotificationType } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -74,6 +78,7 @@ type Db = Pick<
   | 'conditionalBuyOrder'
   | 'conditionalSellOrder'
   | 'futuresConditionalEntry'
+  | 'futuresLimitOrder'
   | 'futuresTpSlSetting'
   | 'entryTpSlPlan'
   | 'friendship'
@@ -567,6 +572,7 @@ export async function readFuturesConditionalEntryFailures(
     select: {
       id: true,
       direction: true,
+      failureCode: true,
       endedAt: true,
       instrument: {
         select: { underlyingAsset: { select: { symbol: true } } },
@@ -587,6 +593,57 @@ export async function readFuturesConditionalEntryFailures(
         () =>
           orderFailureCopy({
             kind: 'futures_conditional_entry_failed',
+            account: label(row.tradingAccount),
+            symbol: row.instrument.underlyingAsset.symbol,
+            direction: row.direction,
+            overCap: row.failureCode === FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED,
+          }),
+      ),
+    ),
+    args.now,
+  );
+}
+
+/** §2.3 Futures limit entries the effective-leverage cap canceled at their
+ * fill, and only those: a user cancel, a reset and a Season end store another
+ * reason. The one a conditional entry created is included; that condition is
+ * `ordered`, so it reports nothing itself. */
+export async function readFuturesLimitEntryCancels(
+  db: Db,
+  args: ScanArgs,
+): Promise<SourcePage> {
+  const rows = await db.futuresLimitOrder.findMany({
+    where: {
+      tradingAccount: notificationAccountWhere(args.now),
+      status: 'canceled',
+      terminalReason: EFFECTIVE_LEVERAGE_CANCEL_REASON,
+      AND: keysetWhere('endedAt', 'id', args),
+    } as Prisma.FuturesLimitOrderWhereInput,
+    orderBy: [{ endedAt: 'asc' }, { id: 'asc' }],
+    take: SOURCE_PAGE_SIZE,
+    select: {
+      id: true,
+      direction: true,
+      endedAt: true,
+      instrument: {
+        select: { underlyingAsset: { select: { symbol: true } } },
+      },
+      tradingAccount: { select: accountSelect },
+    },
+  });
+  return page(
+    rows,
+    SOURCE_PAGE_SIZE,
+    (row) => ({ at: row.endedAt!, id: row.id }),
+    rows.flatMap((row) =>
+      failureCandidate(
+        row.tradingAccount,
+        { kind: 'futures_limit_entry', id: row.id },
+        row.endedAt,
+        'futures',
+        () =>
+          orderFailureCopy({
+            kind: 'futures_limit_entry_canceled',
             account: label(row.tradingAccount),
             symbol: row.instrument.underlyingAsset.symbol,
             direction: row.direction,

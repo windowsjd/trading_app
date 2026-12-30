@@ -8,7 +8,7 @@
 
 ## 설계와 제품 정책
 
-- 기존 `upcoming → active → ended → settled`와 lifecycle/settlement scheduler를 유지한다. `launchKind`(null/test/release)가 이름과 독립적인 출시 식별 정보다. test/release 모두 이름 `season0`, `displayBadge: "beta"`, 초기 10,000,000 KRW, 개발 시즌 수수료, **21×24시간(504시간)**, 최종 자격 **5종목 AND 인정 거래대금 3배(3,000만 원)**다. 기존 체결·FX 인정/평가·정산 계산은 그대로다. 개발 시즌 자격은 바꾸지 않는다.
+- 기존 `upcoming → active → ended → settled`와 lifecycle/settlement scheduler를 유지한다. `launchKind`(null/test/release)가 이름과 독립적인 출시 식별 정보다. test/release 모두 이름 `season0`, `displayBadge: "beta"`, 초기 10,000,000 KRW, 개발 시즌 수수료, **21×24시간(504시간)**, 최종 자격 **5종목 AND 인정 거래대금 3배(3,000만 원)**다(2026-12-30 이후 이 경로로 새로 만드는 행은 **3종목 × 각 시작 자산의 5%**이고 DB CHECK `seasons_launch_policy_v2_check`가 두 조합만 허용한다). 기존 체결·FX 인정/평가·정산 계산은 그대로다. 개발 시즌 자격은 바꾸지 않는다.
 - DB는 UTC 세션만 허용하며 비UTC 세션의 운영 명령은 거부한다. 앱은 기존 KST 포맷터로 표시한다. CLI는 `Z` 또는 명시적인 offset이 있는 ISO 시각을 요구한다. 준비 시 공식 날짜 기본값을 넣지 않는다.
 - `suspendedAt`은 **거래·공개 조회·자동 배치에서 제외**하는 시즌 전체 표식이다. 개발 시즌 status/startAt/endAt과 금융 행을 유지한다. `rankingHiddenAt`이나 가짜 `settled`를 사용하지 않는다.
 - `launchArmed` 기본 false: upcoming을 준비한 것만으로 자동 활성화하지 않는다. arm 시 개발 시즌 `tradingCutoffAt`을 출시 시작 시각으로 설정한다. 기존 Season 잠금과 잠금 후 DB 시각 검사가 해당 경계 이후 참가·신규 금융 쓰기를 거부한다. scheduler 지연 시 잠시 거래 가능 시즌이 없는 쪽으로 닫히며 개발 거래가 다시 열리지 않는다.

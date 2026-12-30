@@ -1,4 +1,5 @@
 import { Prisma, SeasonStatus } from '../generated/prisma/client';
+import { FINAL_RANKING_RULE } from '../ranking/investment-qualification';
 import {
   DEVELOPMENT_SEASON_ID,
   LAUNCH_DURATION_MS,
@@ -218,8 +219,8 @@ export async function prepareLaunchSeason(
     initialCapitalKrw: '10000000',
     tradeFeeRate: development.tradeFeeRate,
     fxFeeRate: development.fxFeeRate,
-    finalRankingMinTradedInstruments: 5,
-    finalRankingMinTurnoverRatio: '3',
+    finalRankingMinTradedInstruments: FINAL_RANKING_RULE.minInstrumentCount,
+    finalRankingMinInvestmentRatio: FINAL_RANKING_RULE.minInvestmentRatio,
     launchKind: input.kind,
     launchTestUserIds: users,
   } satisfies Prisma.SeasonUncheckedCreateInput;
@@ -319,6 +320,8 @@ export async function armLaunchSeason(
     finalRankingMinTradedInstruments: source.finalRankingMinTradedInstruments,
     finalRankingMinTurnoverRatio:
       source.finalRankingMinTurnoverRatio?.toString() ?? null,
+    finalRankingMinInvestmentRatio:
+      source.finalRankingMinInvestmentRatio?.toString() ?? null,
   };
   if (apply)
     await tx.season.update({
@@ -458,7 +461,10 @@ export async function restoreDevelopmentSeason(
     source.finalRankingMinTradedInstruments !==
       saved.finalRankingMinTradedInstruments ||
     (source.finalRankingMinTurnoverRatio?.toString() ?? null) !==
-      saved.finalRankingMinTurnoverRatio
+      saved.finalRankingMinTurnoverRatio ||
+    // A snapshot armed before this column existed has no such key.
+    (source.finalRankingMinInvestmentRatio?.toString() ?? null) !==
+      (saved.finalRankingMinInvestmentRatio ?? null)
   ) {
     throw /* @diagnosticSurface internal: Operator-only launch guard; CLI or existing BatchService records this failure. */ new Error(
       'Original development configuration changed; refusing to rewrite it.',

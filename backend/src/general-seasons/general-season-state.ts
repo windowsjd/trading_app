@@ -16,6 +16,8 @@ export const SEASON_SELECT = {
   settledAt: true,
   rankingCapturedAt: true,
   rankedCount: true,
+  finalRankingMinInstruments: true,
+  finalRankingMinInvestmentRatio: true,
 } satisfies Prisma.GeneralSeasonSelect;
 
 export type SeasonRow = Prisma.GeneralSeasonGetPayload<{

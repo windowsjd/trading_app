@@ -69,6 +69,9 @@ export function invalidateAfterOrderCreate(
     QUERY_KEYS.tradingAccount.positionsAll(accountId),
     ...walletKeys(accountId),
     ...portfolioKeys(accountId),
+    // A general account's season counts what was invested; season mode's
+    // eligibility sits under `ranking.all` below.
+    QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(accountId),
     // Season history/record lists are keyed by seasonId, not accountId; a new
     // order must appear there too.
     ...(options.seasonUi

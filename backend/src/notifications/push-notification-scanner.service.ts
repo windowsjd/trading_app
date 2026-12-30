@@ -13,6 +13,7 @@ import {
   readEntryPlanFailures,
   readFriendRequests,
   readFuturesConditionalEntryFailures,
+  readFuturesLimitEntryCancels,
   readFuturesFills,
   readFuturesTpSlFailures,
   readLiquidations,
@@ -58,6 +59,11 @@ export const WINDOWED_SOURCES: ReadonlyArray<{
     source: 'failures_futures_conditional_entry',
     catchUpMs: 2 * HOUR,
     read: readFuturesConditionalEntryFailures,
+  },
+  {
+    source: 'failures_futures_limit_entry',
+    catchUpMs: 2 * HOUR,
+    read: readFuturesLimitEntryCancels,
   },
   {
     source: 'failures_futures_tp_sl',

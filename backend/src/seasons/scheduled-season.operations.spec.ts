@@ -22,8 +22,8 @@ const SETTINGS = {
   seasonId: 'sea_2026_s0_20261114',
   name: 'season0',
   initialCapitalKrw: '10000000',
-  minTradedInstruments: '5',
-  minTurnoverRatio: '3',
+  minTradedInstruments: '3',
+  minInvestmentRatio: '0.05',
   feeSourceSeasonId: 'sea_2026_s0_release',
 };
 const SCHEDULE = {
@@ -171,8 +171,8 @@ describe('regular season settings', () => {
       id: 'sea_2026_s0_20261114',
       name: 'season0',
       initialCapitalKrw: '10000000',
-      finalRankingMinTradedInstruments: 5,
-      finalRankingMinTurnoverRatio: '3',
+      finalRankingMinTradedInstruments: 3,
+      finalRankingMinInvestmentRatio: '0.05',
       feeSourceSeasonId: 'sea_2026_s0_release',
     });
   });
@@ -189,8 +189,12 @@ describe('regular season settings', () => {
     [{ initialCapitalKrw: '1e7' }, /initial-capital-krw/],
     [{ minTradedInstruments: '0' }, /min-traded-instruments/],
     [{ minTradedInstruments: '2.5' }, /min-traded-instruments/],
-    [{ minTurnoverRatio: '0' }, /min-turnover-ratio/],
-    [{ minTurnoverRatio: '3.00001' }, /min-turnover-ratio/],
+    [{ minInvestmentRatio: '0' }, /min-investment-ratio/],
+    [{ minInvestmentRatio: '0.05001' }, /min-investment-ratio/],
+    // 5 would be 500%, not 5%.
+    [{ minInvestmentRatio: '5' }, /min-investment-ratio/],
+    // The retired 300% turnover is never created again.
+    [{ minInvestmentRatio: undefined }, /min-investment-ratio/],
     [{ feeSourceSeasonId: ' ' }, /fee-source-season-id/],
   ])('refuses %o', (change, message) => {
     expect(() => parseSeasonSettings({ ...SETTINGS, ...change })).toThrow(
@@ -242,8 +246,8 @@ describe('prepareScheduledSeason (database guards, mocked client)', () => {
       name: 'season0',
       status: 'upcoming',
       initialCapitalKrw: '10000000',
-      finalRankingMinTradedInstruments: 5,
-      finalRankingMinTurnoverRatio: '3',
+      finalRankingMinTradedInstruments: 3,
+      finalRankingMinInvestmentRatio: '0.05',
     });
     expect((plan.season as { startAt: Date }).startAt.toISOString()).toBe(
       '2026-11-14T11:00:00.000Z',

@@ -55,6 +55,16 @@ export class GeneralSeasonsController {
     return this.seasons.getRanking(request.user?.userId, query);
   }
 
+  /** Season mode's `GET /ranking/qualification`, for the general season. */
+  @Get('qualification')
+  getQualification(
+    @Req() request: AuthenticatedRequest,
+    @Query(new ScalarQueryPipe({ seasonId: 'VALIDATION_ERROR' }))
+    query: { seasonId?: string },
+  ) {
+    return this.seasons.getQualification(request.user?.userId, query);
+  }
+
   @Get('results')
   getResults(@Req() request: AuthenticatedRequest) {
     return this.seasons.getResults(request.user?.userId);

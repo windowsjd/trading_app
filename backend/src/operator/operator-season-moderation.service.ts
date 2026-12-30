@@ -22,7 +22,10 @@ import {
   requireSeasonRankingAccountScope,
 } from '../ranking/season-ranking-scope';
 import { toKstRankingDate } from '../ranking/ranking-date.policy';
-import { resolveSeasonFinalQualificationCriteria } from '../ranking/season-final-qualification';
+import {
+  resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
+} from '../ranking/season-final-qualification';
 import { SeasonTradingAccountLinkIntegrityError } from '../seasons/season-trading-account-link';
 import { OperatorAuditService } from './operator-audit.service';
 import type { OperatorRequestContext } from './operator-account-management.service';
@@ -78,8 +81,7 @@ const MODERATED_PARTICIPANT_SELECT = {
       status: true,
       endAt: true,
       initialCapitalKrw: true,
-      finalRankingMinTradedInstruments: true,
-      finalRankingMinTurnoverRatio: true,
+      ...SEASON_RULE_SELECT,
     },
   },
 } satisfies Prisma.SeasonParticipantSelect;

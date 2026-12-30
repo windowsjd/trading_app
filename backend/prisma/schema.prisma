@@ -662,13 +662,17 @@ model Season {
   launchActivatedAt                DateTime?    @map("launch_activated_at")
   launchSourceSnapshotJson          Json?        @map("launch_source_snapshot_json")
   /// Final-ranking eligibility (docs/season-final-ranking-eligibility.md).
-  /// Both NULL = no rule: every normal participant is ranked, as before.
-  /// Both set = only participants with at least this many distinct traded
-  /// instruments AND recognized turnover >= initialCapitalKrw × ratio
-  /// (3 = 300%) enter the final ranking. SQL CHECK: both or neither, positive.
+  /// All NULL = no rule: every normal participant is ranked. Otherwise exactly
+  /// one of two rules (SQL CHECK), kept on the row so that a season is always
+  /// judged by the rule it was created with:
+  ///   investment (since 2026-12-30): at least this many instruments with at
+  ///     least initialCapitalKrw × minInvestmentRatio (0.05 = 5%) put in each;
+  ///   turnover (older seasons): at least this many traded instruments AND
+  ///     recognized turnover >= initialCapitalKrw × minTurnoverRatio (3 = 300%).
   /// A trigger freezes them once the season has left `upcoming`.
   finalRankingMinTradedInstruments Int?         @map("final_ranking_min_traded_instruments")
   finalRankingMinTurnoverRatio     Decimal?     @map("final_ranking_min_turnover_ratio") @db.Decimal(10, 4)
+  finalRankingMinInvestmentRatio   Decimal?     @map("final_ranking_min_investment_ratio") @db.Decimal(10, 4)
   createdAt                        DateTime     @default(now()) @map("created_at")
   updatedAt                        DateTime     @updatedAt @map("updated_at")
 
@@ -709,7 +713,9 @@ model SeasonParticipant {
   resultCorrectedByUserId    String?           @map("result_corrected_by_user_id")
   /// Final-ranking eligibility confirmed by settlement at Season.endAt, written
   /// together (eligibility seasons only; NULL before settlement, on seasons
-  /// without the rule, and for participants settlement does not rank).
+  /// without the rule, and for participants settlement does not rank). Under
+  /// the investment rule the count is of recognized instruments and the
+  /// turnover stays NULL.
   /// false never holds a finalRank/finalTier (SQL CHECK). It is not an
   /// exclusion: the season record and financial results are kept.
   finalQualified             Boolean?          @map("final_qualified")
@@ -2438,6 +2444,14 @@ model GeneralSeason {
   /// The latest published ranking: its instant and number of ranked accounts.
   rankingCapturedAt DateTime?           @map("ranking_captured_at")
   rankedCount       Int                 @default(0) @map("ranked_count")
+
+  /// Final-ranking eligibility (docs/general-season-contract.md §5): at least
+  /// this many instruments with at least baselineKrw × ratio (0.05 = 5%) put
+  /// in each. NULL/NULL = no rule. SQL CHECK: both or neither; a trigger
+  /// freezes them once the season has started.
+  finalRankingMinInstruments     Int?     @map("final_ranking_min_instruments")
+  finalRankingMinInvestmentRatio Decimal? @map("final_ranking_min_investment_ratio") @db.Decimal(10, 4)
+
   createdAt         DateTime            @default(now()) @map("created_at")
   updatedAt         DateTime            @updatedAt @map("updated_at")
 
@@ -2463,6 +2477,11 @@ model GeneralSeasonEntry {
   baselineReason   GeneralSeasonBaselineReason @map("baseline_reason")
   /// The reset behind transition_reset / season_reset.
   baselineResetId  String?                     @map("baseline_reset_id")
+  /// What the baseline carried in: KRW per instrument (`spot:<assetId>` /
+  /// `futures:<instrumentId>` → 8-place string) at the baseline's own prices
+  /// and rate. Never recomputed. {} after a reset; NULL only on entries
+  /// written before 2026-12-30.
+  carriedInvestmentsJson Json? @map("carried_investments_json")
 
   /// Latest confirmed valuation since the baseline (the baseline itself first).
   totalAssetKrw   Decimal?  @map("total_asset_krw") @db.Decimal(24, 8)
@@ -2482,6 +2501,11 @@ model GeneralSeasonEntry {
   finalRank       Int?      @map("final_rank")
   finalTier       String?   @map("final_tier")
   finalizedAt     DateTime? @map("finalized_at")
+
+  /// Eligibility confirmed together with the result (seasons with a rule
+  /// only). false never holds a rank or tier (SQL CHECK).
+  finalQualified                 Boolean? @map("final_qualified")
+  finalRecognizedInstrumentCount Int?     @map("final_recognized_instrument_count")
 
   /// Operator escape for an account that cannot be valued.
   excludedAt     DateTime? @map("excluded_at")

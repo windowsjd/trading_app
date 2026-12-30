@@ -14,7 +14,13 @@ export const SEASON_ACCOUNT_TRANSACTION = {
 } as const;
 
 export type EntryBaseline =
-  | { reason: 'carry_over'; krw: Prisma.Decimal; at: Date }
+  | {
+      reason: 'carry_over';
+      krw: Prisma.Decimal;
+      at: Date;
+      /** KRW each held instrument was worth inside `krw` (season-qualification). */
+      investments: Record<string, string>;
+    }
   | {
       reason: 'transition_reset' | 'season_reset';
       krw: Prisma.Decimal;
@@ -32,6 +38,9 @@ export function baselineColumns(baseline: EntryBaseline) {
     baselineAt: baseline.at,
     baselineReason: baseline.reason,
     baselineResetId: 'resetId' in baseline ? baseline.resetId : null,
+    // A reset cleared the account: nothing it held before counts any more.
+    carriedInvestmentsJson:
+      'investments' in baseline ? baseline.investments : {},
     totalAssetKrw: baseline.krw,
     returnRate: seasonReturnRate(baseline.krw, baseline.krw),
     valuedAt: baseline.at,

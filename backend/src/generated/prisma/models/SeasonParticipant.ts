@@ -2538,7 +2538,9 @@ export type $SeasonParticipantPayload<ExtArgs extends runtime.Types.Extensions.I
     /**
      * Final-ranking eligibility confirmed by settlement at Season.endAt, written
      * together (eligibility seasons only; NULL before settlement, on seasons
-     * without the rule, and for participants settlement does not rank).
+     * without the rule, and for participants settlement does not rank). Under
+     * the investment rule the count is of recognized instruments and the
+     * turnover stays NULL.
      * false never holds a finalRank/finalTier (SQL CHECK). It is not an
      * exclusion: the season record and financial results are kept.
      */

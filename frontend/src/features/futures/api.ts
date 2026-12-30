@@ -435,6 +435,8 @@ export type FuturesLimitOrder = {
   revision?: number; revisedAt?: string | null;
   /** The confirmed change of the open same-direction position's leverage at the fill. */
   leverageChange?: { positionId: string; fromLeverage: number } | null;
+  /** What the 5x cap does to it at its price now (2026-12-30); null or absent: nothing to say. */
+  cancelNotice?: 'immediate' | 'possible' | null;
 };
 export type FuturesLimitResult = { tradingAccountId: string; order: Omit<FuturesLimitOrder, 'instrument'> };
 export async function getFuturesLimitOrders(id: string, signal?: AbortSignal) {
@@ -447,6 +449,36 @@ export async function getFuturesLimitOrders(id: string, signal?: AbortSignal) {
     if (!Number.isSafeInteger(page.pagination.nextOffset) || page.pagination.nextOffset <= offset || page.pagination.nextOffset > 100000) throw new Error('대기 주문을 다시 조회해주세요.');
     offset = page.pagination.nextOffset;
   }
+}
+/** Limit entries that ended without a fill, newest first, with their reason (one page). */
+export async function getCanceledFuturesLimitOrders(id: string, limit: number, signal?: AbortSignal) {
+  const page = await read<{ tradingAccountId: string; orders: FuturesLimitOrder[] }>(id, `limit-orders?state=canceled&limit=${limit}&offset=0`, signal);
+  // A server before `state` answers with pending entries: none of them ended.
+  return { ...page, orders: page.orders.filter((order) => order.status === 'canceled') };
+}
+
+/**
+ * How much more Futures notional the account may hold under the 5x cap, and —
+ * for the limit draft it was asked about, echoed as `order` — whether that
+ * entry would be canceled at its price (backend docs/futures-api-contract.md).
+ */
+export type FuturesEntryLimit = {
+  tradingAccountId: string;
+  /** `not_applicable`: this account has no cap. `unavailable`: total assets cannot be valued now. */
+  state: 'available' | 'not_applicable' | 'unavailable';
+  maxEffectiveLeverage: number | null;
+  remainingNotionalUsd: string | null;
+  order: { instrumentId: string; direction: Direction; quantity: string; limitPrice: string } | null;
+  cancelNotice: 'immediate' | 'possible' | null;
+  evaluatedAt: string;
+};
+export function getFuturesEntryLimit(
+  id: string,
+  order: { instrumentId: string; direction: Direction; quantity: string; limitPrice: string } | null,
+  signal?: AbortSignal,
+) {
+  const query = order ? `?${new URLSearchParams(order).toString()}` : '';
+  return read<FuturesEntryLimit>(id, `entry-limit${query}`, signal);
 }
 export async function createFuturesLimitOrder(id: string, command: FuturesLimitCommand) {
   const url = path(id, 'limit-orders');

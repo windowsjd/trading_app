@@ -3,6 +3,9 @@
  * approve arbitrary exception/Provider/DB prose for users or operators.
  */
 const PUBLIC_MESSAGES = new Set<string>([
+  // Futures effective-leverage cap (2026-12-30).
+  'Futures positions cannot exceed 5 times the total assets.',
+  'Total assets could not be verified, so a new Futures entry is unavailable. Please try again.',
   // Market favorites filter (2026-12-24, docs/market-favorites-contract.md).
   'favoritesOnly must be true or false.',
   // Community (2026-11-07, docs/community-api-contract.md §14).

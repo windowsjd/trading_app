@@ -216,8 +216,11 @@ export function rankingSearchParams(params: GetRankingsParams) {
 
 /**
  * My own final-ranking eligibility in one season (backend
- * docs/season-final-ranking-eligibility.md §7). Read-only; the verdict is the
+ * docs/season-final-ranking-eligibility.md §8). Read-only; the verdict is the
  * server's — `features/ranking/qualification.ts` decides what may be shown.
+ * `criteria.rule` names the season's rule (absent on a server before it); the
+ * fields of the other rule are null. A general account's season answers the
+ * same shape (features/generalSeason/api.ts).
  */
 export interface RankingQualificationDto {
   state: 'available' | 'not_applicable' | 'not_joined' | 'unavailable';
@@ -232,9 +235,12 @@ export interface RankingQualificationDto {
   basis: 'provisional' | 'final' | null;
   asOf: IsoDateTimeString | null;
   criteria: {
+    rule?: 'investment' | 'turnover';
     minTradedInstrumentCount: number;
-    minTurnoverRatio: string;
-    minRecognizedTurnoverKrw: MoneyString;
+    minInvestmentRatio?: string | null;
+    minInvestmentKrw?: MoneyString | null;
+    minTurnoverRatio: string | null;
+    minRecognizedTurnoverKrw: MoneyString | null;
   } | null;
   tradedInstrumentCount: number | null;
   recognizedTurnoverKrw: MoneyString | null;

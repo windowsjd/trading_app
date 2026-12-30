@@ -5,6 +5,7 @@ jest.mock('./futures-instrument-coverage', () => ({
   verifiedFuturesInstrument: () => true,
 }));
 jest.mock('../generated/prisma/client', () => ({
+  ...jest.requireActual<object>('../generated/prisma/enums'),
   CurrencyCode: { KRW: 'KRW', USD: 'USD' },
   Prisma: {
     Decimal: jest.requireActual('@prisma/client/runtime/client').Decimal,

@@ -17,7 +17,10 @@ remains `/api/v1`.
   `entryTpSl` plans that become independent Futures stop-loss/take-profit
   settings at the actual fill
   ([independent-tp-sl-entry-plans-contract.md](independent-tp-sl-entry-plans-contract.md)).
-- `GET .../limit-orders`: account-owned pending entries; bounded pagination.
+- `GET .../limit-orders?state=pending|canceled`: account-owned entries; bounded
+  pagination. `pending` (default) = `submitted`, each with `cancelNotice`;
+  `canceled` = every entry that ended without a fill, latest end first, with
+  its `terminalReason` (2026-12-30, below).
 - `POST .../limit-orders/:orderId/cancel`: idempotent terminal cancel. Read and
   cancel remain available with trading disabled and after Season end.
 
@@ -59,7 +62,7 @@ accepts (another margin mode, or a leverage change outside its approval) ends
 files are immutable; schema additions use one new migration. Feature flags are
 not enabled by this implementation.
 
-The API list returns only `submitted` entries, default 30/max 100 per page and
+The API list returns `submitted` entries by default, 30 by default/max 100 per page and
 offset up to 100000, with the standard `nextOffset` contract. Frontend pending
 reads stop at null and reject malformed/non-advancing offsets so an invalid
 response cannot create an unbounded request/accumulation loop.
@@ -99,3 +102,29 @@ Last and Mark coverage/freshness, current collateral integrity, worker lease and
 backlog, Conditional capabilities, Season cleanup and all financial/release
 gates. Default DISABLED is unchanged. No instrument provisioning, real exchange
 order, production database write or feature activation is part of this change.
+
+## Effective leverage cap (2026-12-30)
+
+The rule, its scope and the notice are defined once in
+[futures-api-contract.md](futures-api-contract.md#effective-leverage-cap-2026-12-30).
+For a Limit entry:
+
+- **Create and modify** refuse with `FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED` when the open
+  positions, the other pending entries and this entry (quantity × limit price) pass 5,
+  and with `FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE` when the account cannot be valued. A
+  modification is checked like a new entry even when it makes the entry smaller; to
+  leave less exposure than the cap allows, cancel is always possible.
+- **Fill** checks again with the positions and total assets of that moment, without
+  other pending entries. Above 5 the entry is not filled: it ends `canceled`,
+  `terminal_reason = effective_leverage_exceeded`, reservation released, entry TP/SL
+  plans ended — the existing cancel core, in one transaction. The reason separates it
+  from a user cancel (`user_canceled`) and from lifecycle cancels. When the account
+  cannot be valued the entry stays pending with its reservation; the matcher tries again.
+- **`cancelNotice`** (`immediate` | `possible` | `null`) is on every row of the pending
+  list (not on command responses, whose stored result must replay unchanged). It is
+  recalculated on each read, so opening or reducing a position or a price move changes or removes it. In the
+  list the contract's current Mark is known only while a position in it is open;
+  otherwise the limit price is assumed.
+- **After such a cancel** the owner gets one push
+  ([push-notifications-contract.md](push-notifications-contract.md) §2.3) and sees the
+  same reason in 거래 내역 › 주문 내역 (`state=canceled`), also with push turned off.

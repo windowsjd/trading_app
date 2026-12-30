@@ -105,6 +105,7 @@ Only terminal rows whose retries are over:
 | Conditional BUY | `conditional_buy_orders.status = 'failed'` by `ended_at` | `conditional_buy:<id>` |
 | Conditional SELL / stop-loss / take-profit | `conditional_sell_orders.status = 'failed'` | `conditional_sell:<id>` |
 | Futures conditional entry | `futures_conditional_entries.status = 'failed'` | `futures_conditional_entry:<id>` |
+| Futures limit entry (2026-12-30) | `futures_limit_orders.status = 'canceled'` **and** `terminal_reason = 'effective_leverage_exceeded'` by `ended_at` | `futures_limit_entry:<id>` |
 | Futures stop-loss/take-profit | `futures_tp_sl_settings.status = 'failed'` | `futures_tp_sl:<id>` |
 | Entry stop-loss/take-profit plan | `entry_tp_sl_plans.status = 'failed'` (could not be activated after the entry filled) | `entry_tp_sl_plan:<id>` |
 
@@ -113,12 +114,24 @@ Only terminal rows whose retries are over:
 - **Season cleanup is not a failure:** an event of a Season account at or
   after its Season's `endAt` is skipped (e.g. an LOC that expired because the
   Season ended). Season-end cancellations are `canceled` and not read anyway.
-- Futures limit entries have no failure or expiry state (they end `executed`
-  or `canceled`), and a user market order fails synchronously in its own
-  request, so neither produces a failure notification.
+- A Futures limit entry is announced only when the effective-leverage cap
+  canceled it at its fill
+  ([futures-api-contract.md](futures-api-contract.md#effective-leverage-cap-2026-12-30)).
+  A user cancel, an account reset, a Season end and `position_changed` have
+  other reasons and are never read. The scan reads committed rows, so nothing
+  is sent for a cancel that rolled back. Title `{종목} {롱/숏} 지정가 진입 취소`,
+  body `{계정} · 선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요.` The
+  partial index `futures_limit_orders_leverage_cancel_idx` holds only these
+  rows. Preference, expiry, dedup and tap are those of every other
+  `order_failure`. An older app does not know the kind: it shows the push and
+  a tap only opens the app.
+- A Futures conditional entry that failed on the same cap keeps its own kind
+  and title; the body is `조건은 충족됐지만` followed by the same reason.
+- A user market order fails synchronously in its own request, so it produces
+  no failure notification.
 - The payload names the row: `failureKind` = the key prefix (`loc`,
   `conditional_buy`, `conditional_sell`, `futures_conditional_entry`,
-  `futures_tp_sl`, `entry_tp_sl_plan`) and `failureId` = the id after it.
+  `futures_limit_entry`, `futures_tp_sl`, `entry_tp_sl_plan`) and `failureId` = the id after it.
 
 ### 2.3a Reading a failure on tap (read-only)
 
@@ -133,7 +146,8 @@ Answer `{ failure: { kind, id, tradingAccountId, market, status, final,
 instrument: { name, symbol }, side, direction, protection, reasonCode,
 failureCode, endedAt, createdAt } }`. `status` is the stored status as is;
 `final` is true only for the outcome this section announces (LOC
-`unfilled`/`expired`, otherwise `failed`) — a watching, triggered (retrying),
+`unfilled`/`expired`, a Futures limit entry `canceled` by the
+effective-leverage cap, otherwise `failed`) — a watching, triggered (retrying),
 ordered or pending row is `final: false` and the app does not call it a
 failure. `reasonCode` is the LOC `decision_reason` or the row's
 `terminal_reason`; `endedAt` is `decided_at` / `ended_at`. Codes are mapped

@@ -72,6 +72,14 @@ function futuresHarness(options = {}) {
             capabilities: h.conditionalCapabilities ?? { enabled: true, canCreate: true, maxLivePerAccount: 20 }, entries,
             pagination: { limit: 100, offset: 0, total: entries.length, returned: entries.length, nextOffset: null } } } };
         }
+        // The 5x cap: an account without one unless a test answers (`h.entryLimit(params)`: the fields it sets).
+        if (path.includes('/entry-limit')) {
+          const params = Object.fromEntries(new URLSearchParams(path.split('?')[1] ?? ''));
+          const order = params.quantity ? params : null;
+          return { data: { success: true, data: { tradingAccountId: h.wrongScope ?? id, state: 'not_applicable', maxEffectiveLeverage: null,
+            remainingNotionalUsd: null, order, cancelNotice: null, evaluatedAt: new Date().toISOString(), ...h.entryLimit?.(order) } } };
+        }
+        if (path.includes('state=canceled')) return { data: { data: { tradingAccountId: h.wrongScope ?? id, orders: h.canceledEntries ?? [], pagination: { limit: 30, offset: 0, total: 0, returned: 0, nextOffset: null } } } };
         if (path.includes('limit-orders')) return { data: { data: { tradingAccountId: h.wrongScope ?? id, orders: h.pendingEntries ?? [], pagination: { limit: 100, offset: 0, total: h.pendingEntries?.length ?? 0, returned: h.pendingEntries?.length ?? 0, nextOffset: null } } } };
         const key = path.includes('instruments') ? 'catalog' : path.includes('positions') ? 'positions' : path.includes('executions') ? 'executions' : path.includes('liquidations') ? 'liquidations' : 'final';
         if (key === 'positions' && h.changedPosition) {

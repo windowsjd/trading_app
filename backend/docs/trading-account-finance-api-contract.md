@@ -34,7 +34,8 @@ no final ranking row. Its portfolio is still `state: available` with
 `finalResult.state: not_qualified`, `reason: FINAL_RANKING_NOT_QUALIFIED`,
 `resultSource: season_participants` (the settled participant totals), `rank: null`,
 `tier: null`, `reachedReturnAt: null`, `tradedInstrumentCount`,
-`recognizedTurnoverKrw`, `endAt` and `capturedAt` (settlement snapshot, nullable).
+`recognizedTurnoverKrw` (`null` in a season with the 2026-12-30 investment rule,
+which has no turnover), `endAt` and `capturedAt` (settlement snapshot, nullable).
 Allocation comes from the latest settlement EquitySnapshot; one that disagrees with
 the settled totals fails with `TRADING_ACCOUNT_INTEGRITY`.
 

@@ -15,6 +15,7 @@ import {
   reserveAvailableCash,
 } from '../wallets/cash-wallet-atomic';
 import { createApiError } from '../common/api-error';
+import { apiErrorCode } from '../common/api-error-code';
 import {
   assertExpectedRevision,
   assertTermsChanged,
@@ -42,6 +43,11 @@ import {
 import { setAdminDiagnosticContext } from '../common/admin-diagnostics';
 import { FuturesService } from './futures.service';
 import { futuresError } from './futures-error';
+import { limitEntryNotional } from './futures-effective-leverage';
+import {
+  EFFECTIVE_LEVERAGE_CANCEL_REASON,
+  FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED,
+} from './futures-entry-cap.codes';
 import { parseFuturesCommand } from './futures-input';
 import { assertFuturesOperation, futuresTradingMode } from './futures.config';
 import { verifiedFuturesInstrument } from './futures-instrument-coverage';
@@ -351,7 +357,7 @@ export class FuturesLimitService {
       setAdminDiagnosticContext({
         failureStage: 'futures_entry_mark_selection',
       });
-      await readFuturesMark(tx, instrument, now);
+      const mark = (await readFuturesMark(tx, instrument, now))!;
       const wallet = await this.futures.wallet(tx, accountId);
       const plan = planFuturesExecution(
         request,
@@ -393,6 +399,15 @@ export class FuturesLimitService {
           'INSUFFICIENT_FUTURES_FREE_COLLATERAL',
           'Available Futures collateral is insufficient for margin and fees.',
         );
+      // At today's prices, with everything already pending. The fill checks
+      // again on the positions and total assets it meets.
+      await this.futures.entryCap.assertEntry(tx, {
+        account: locked,
+        at: now,
+        addedUsd: limitEntryNotional(request),
+        pending: 'counted',
+        marks: new Map([[instrument.id, Promise.resolve(mark)]]),
+      });
       const order = await tx.futuresLimitOrder.create({
         data: {
           tradingAccountId: accountId,
@@ -460,21 +475,38 @@ export class FuturesLimitService {
   async read(
     userId: string | undefined,
     accountId: string,
-    query: { limit?: string; offset?: string } = {},
+    query: { state?: string; limit?: string; offset?: string } = {},
   ) {
-    await this.account(userId, accountId);
+    const account = await this.account(userId, accountId);
+    if (!['pending', 'canceled'].includes(query.state ?? 'pending'))
+      futuresError('INVALID_PAGINATION', 'Invalid pagination.', 400);
+    // `canceled`: entries that ended without a fill, with the reason — the
+    // only place a member without push learns the cap canceled one.
+    const canceled = query.state === 'canceled';
     const limit = pageNumber(query.limit, 30, 1, 100);
     const offset = pageNumber(query.offset, 0, 0, 100000);
+    const where = {
+      tradingAccountId: accountId,
+      status: canceled ? ('canceled' as const) : ('submitted' as const),
+    };
     const rows = await this.prisma.futuresLimitOrder.findMany({
-      where: { tradingAccountId: accountId, status: 'submitted' },
+      where,
       include: { instrument: { include: futuresInstrumentInclude } },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: canceled
+        ? [{ endedAt: 'desc' }, { id: 'desc' }]
+        : [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
       skip: offset,
     });
-    const total = await this.prisma.futuresLimitOrder.count({
-      where: { tradingAccountId: accountId, status: 'submitted' },
-    });
+    const total = await this.prisma.futuresLimitOrder.count({ where });
+    const notices =
+      canceled || rows.length === 0
+        ? null
+        : await this.futures.entryCap.cancelNotices(
+            account,
+            rows,
+            await this.futures.dbNow(this.prisma),
+          );
     return {
       success: true,
       data: {
@@ -487,6 +519,7 @@ export class FuturesLimitService {
         }),
         orders: rows.map((row) => ({
           ...presentFuturesEntry(row),
+          cancelNotice: notices?.get(row.id) ?? null,
           instrument: presentFuturesInstrument(row.instrument),
         })),
         limit,
@@ -501,7 +534,8 @@ export class FuturesLimitService {
    * fill or cancel either committed first (the change is refused) or sees the
    * new terms. The reservation is derived exactly as at registration (margin
    * at the limit price and leverage, plus the fee plan) and moves by the
-   * difference; a shortage of free collateral refuses the whole change.
+   * difference; a shortage of free collateral refuses the whole change, and
+   * so does the effective-leverage cap (checked as at registration).
    * Direction, margin mode and leverage stay. An entry a conditional entry
    * created, or one under a live OCO, keeps its own path (cancel).
    */
@@ -606,7 +640,7 @@ export class FuturesLimitService {
       setAdminDiagnosticContext({
         failureStage: 'futures_entry_mark_selection',
       });
-      await readFuturesMark(tx, instrument, now);
+      const mark = (await readFuturesMark(tx, instrument, now))!;
       const wallet = await this.futures.wallet(tx, accountId);
       const plan = planFuturesExecution(
         request,
@@ -642,6 +676,15 @@ export class FuturesLimitService {
           'Futures wallet information could not be verified.',
           500,
         );
+      // As a registration of the new terms, in place of the old ones.
+      await this.futures.entryCap.assertEntry(tx, {
+        account: locked,
+        at: now,
+        addedUsd: limitEntryNotional(terms),
+        pending: 'counted',
+        exceptOrderId: orderId,
+        marks: new Map([[instrument.id, Promise.resolve(mark)]]),
+      });
       const updated = await tx.futuresLimitOrder.update({
         where: { id: orderId },
         data: {
@@ -718,14 +761,7 @@ export class FuturesLimitService {
       ))!;
       // Negative preview only, on the same Futures Last basis. Candidate
       // executions select evidence and check the predicate again under locks.
-      const floor = evidenceFloor(row, row.createdAt);
-      if (
-        price.effectiveAt < floor ||
-        price.capturedAt < floor ||
-        (row.direction === 'long'
-          ? price.price.gt(row.limitPrice)
-          : price.price.lt(row.limitPrice))
-      )
+      if (!entryLimitReached(row, price))
         futuresError(
           'FUTURES_ENTRY_LIMIT_NOT_REACHED',
           'The entry limit is not executable.',
@@ -799,23 +835,95 @@ export class FuturesLimitService {
     if (ended === 'position_changed') return { state: 'position_changed' };
     if (ended) return { state: 'canceled' };
     if (futuresTradingMode() !== 'ENABLED') return { state: 'paused' };
-    await this.futures.execute(
-      account.userId,
-      account.id,
-      {
-        instrumentId: row.instrumentId,
-        operation: 'open',
-        direction: row.direction,
-        marginMode: row.marginMode,
-        leverage: row.leverage,
-        quantity: row.quantity.toFixed(8),
-        idempotencyKey: row.id,
-      },
-      undefined,
-      row.id,
-    );
+    try {
+      await this.futures.execute(
+        account.userId,
+        account.id,
+        {
+          instrumentId: row.instrumentId,
+          operation: 'open',
+          direction: row.direction,
+          marginMode: row.marginMode,
+          leverage: row.leverage,
+          quantity: row.quantity.toFixed(8),
+          idempotencyKey: row.id,
+        },
+        undefined,
+        row.id,
+      );
+    } catch (error) {
+      if (apiErrorCode(error, '') !== FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED)
+        throw error;
+      return { state: await this.cancelOverCap(row.id, account) };
+    }
     return { state: 'executed' };
   }
+
+  /**
+   * The fill was refused by the effective-leverage cap and rolled back. The
+   * entry ends instead of retrying, but only if the refusal still stands
+   * under the locks: its limit is still reached, it still has the same terms
+   * and it is still over the cap. Otherwise the next cycle decides again. The
+   * reason is stored with the cancel, which is what the push scan reads.
+   */
+  private async cancelOverCap(orderId: string, account: OwnedTradingAccount) {
+    return this.prisma.$transaction(async (tx) => {
+      const located = await tx.futuresLimitOrder.findUniqueOrThrow({
+        where: { id: orderId },
+        select: { instrumentId: true },
+      });
+      const locked = await this.lock(tx, account, located.instrumentId);
+      const now = await this.futures.dbNow(tx);
+      const entry = await tx.futuresLimitOrder.findUniqueOrThrow({
+        where: { id: orderId },
+      });
+      if (entry.status !== 'submitted') return 'terminal';
+      if (!conditionalTradable(locked, now)) return 'retry';
+      const instrument = await this.futures.instrument(tx, entry.instrumentId);
+      const price = (await readFuturesLastPrice(tx, instrument, now))!;
+      if (!entryLimitReached(entry, price)) return 'retry';
+      const mark = (await readFuturesMark(tx, instrument, now))!;
+      try {
+        await this.futures.entryCap.assertEntry(tx, {
+          account: locked,
+          at: now,
+          addedUsd: futuresDecimal(entry.quantity).mul(mark.price),
+          pending: 'ignored',
+          marks: new Map([[instrument.id, Promise.resolve(mark)]]),
+        });
+        return 'retry';
+      } catch (error) {
+        if (apiErrorCode(error, '') !== FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED)
+          throw error;
+      }
+      await cancelFuturesEntriesInTransaction(
+        tx,
+        account.id,
+        EFFECTIVE_LEVERAGE_CANCEL_REASON,
+        now,
+        entry.id,
+      );
+      return EFFECTIVE_LEVERAGE_CANCEL_REASON;
+    });
+  }
+}
+
+/** A trade after registration (or the latest 설정 변경) at the limit or better. */
+function entryLimitReached(
+  entry: Pick<
+    FuturesLimitOrder,
+    'direction' | 'limitPrice' | 'createdAt' | 'revisedAt'
+  >,
+  price: { price: Prisma.Decimal; effectiveAt: Date; capturedAt: Date },
+) {
+  const floor = evidenceFloor(entry, entry.createdAt);
+  return (
+    price.effectiveAt >= floor &&
+    price.capturedAt >= floor &&
+    (entry.direction === 'long'
+      ? price.price.lte(entry.limitPrice)
+      : price.price.gte(entry.limitPrice))
+  );
 }
 
 function pageNumber(

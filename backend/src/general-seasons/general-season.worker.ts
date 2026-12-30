@@ -104,7 +104,9 @@ export class GeneralSeasonWorker implements OnModuleInit, OnModuleDestroy {
 
   private async record(startedAt: Date, result: CycleResult) {
     const waiting =
-      result.missingPrices.length > 0 || result.failedAccounts.length > 0;
+      result.missingPrices.length > 0 ||
+      result.failedAccounts.length > 0 ||
+      result.failedSeasons.length > 0;
     const changed =
       result.started.length +
         result.ended.length +
@@ -130,9 +132,12 @@ export class GeneralSeasonWorker implements OnModuleInit, OnModuleDestroy {
     }
     this.waitingReportedAt = Date.now();
     await this.runs.recordFailed(run, {
-      errorCode: 'GENERAL_SEASON_ACCOUNTS_WAITING',
-      errorMessage:
-        'Some accounts wait at a season boundary: a price is missing or their settlement failed.',
+      errorCode: result.failedSeasons.length
+        ? 'GENERAL_SEASON_SETTLEMENT_FAILED'
+        : 'GENERAL_SEASON_ACCOUNTS_WAITING',
+      errorMessage: result.failedSeasons.length
+        ? 'An ended season could not be settled; nothing of it was written and the next pass tries again.'
+        : 'Some accounts wait at a season boundary: a price is missing or their settlement failed.',
       resultJson,
     });
   }

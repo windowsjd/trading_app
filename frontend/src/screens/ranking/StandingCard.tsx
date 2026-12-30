@@ -30,7 +30,7 @@ export function rankingFigureText(ranking: Figures | null) {
  * ranking rows and the TOP 3 podium.
  */
 export default function StandingCard({
-  testIDPrefix, tier: tierCode, header, rankLabel, rank, settled = false, figures,
+  testIDPrefix, tier: tierCode, header, rankLabel, rank, noRankText = null, settled = false, figures,
   figureLabels = { rate: '수익률', total: '총자산' }, spotlight,
 }: {
   testIDPrefix: string;
@@ -39,6 +39,8 @@ export default function StandingCard({
   header?: (foreground: TextStyle | undefined) => React.ReactNode;
   rankLabel: string;
   rank: number | null | undefined;
+  /** What a confirmed result without a rank says in its place (최종 랭킹 자격 미충족). */
+  noRankText?: string | null;
   /** Adds 최종 랭킹 확정 under the rank. */
   settled?: boolean;
   figures: Figures | null;
@@ -56,7 +58,9 @@ export default function StandingCard({
       {header?.(foreground)}
       <View>
         <Text style={label}>{rankLabel}</Text>
-        <Text testID={`${testIDPrefix}-rank`} style={[styles.rank, foreground]}>{rank ? `#${rank}` : '-'}</Text>
+        {rank || !noRankText ? (
+          <Text testID={`${testIDPrefix}-rank`} style={[styles.rank, foreground]}>{rank ? `#${rank}` : '-'}</Text>
+        ) : <Text testID={`${testIDPrefix}-no-rank`} style={[styles.noRank, foreground]}>{noRankText}</Text>}
         {settled ? (
           <Text testID={`${testIDPrefix}-settled`} style={[styles.settledText, foreground && styles.onArtSettled,
             // Whale's art is dark even in Light, where the error red would not read.
@@ -106,6 +110,8 @@ const styles = StyleSheet.create({
   // The left column: header, then the rank, then the figures, with room between the three.
   standing: { gap: 12, minWidth: 0 },
   rank: { fontSize: 32, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  // Words, not a figure: they wrap whole at large text.
+  noRank: { minWidth: 0, fontSize: 20, lineHeight: 28, fontWeight: '800' },
   figures: { gap: 2, minWidth: 0 },
   // A value moves under its label only when the two cannot share the line;
   // alone on its line it may still wrap, so it never runs into the emblem.

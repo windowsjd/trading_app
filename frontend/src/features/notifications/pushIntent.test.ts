@@ -70,6 +70,7 @@ describe('push payloads', () => {
       failureKind: 'futures_tp_sl',
       failureId: 'tpsl-1',
     });
+    assert.equal((parsePushData({ ...failure, failureKind: 'futures_limit_entry' }) as { failureKind?: string }).failureKind, 'futures_limit_entry');
     assert.equal(
       (parsePushData({ ...fill, type: 'futures_liquidation', market: 'futures', liquidationId: 'liq-1' }) as { liquidationId?: string })
         .liquidationId,

@@ -75,6 +75,8 @@ import {
   positionCommand,
 } from "../../features/futures/policy";
 import { COLLATERAL_SHORT, MAINTENANCE_SHORT, futuresErrorMessage } from "../../features/futures/orderFeedback";
+import { futuresCapAmount, futuresCapProblem, isCapRefusal } from "../../features/futures/entryLimit";
+import { useFuturesEntryLimit } from "../../features/futures/useFuturesEntryLimit";
 import {
   FUTURES_PREVIOUS_DAY_RETRY_MS,
   FUTURES_PREVIOUS_DAY_WINDOW,
@@ -89,6 +91,7 @@ import {
   futuresAmountAtRatio,
   futuresAmountExceeds,
   futuresAmountRatio,
+  futuresCapacityWithin,
   futuresEntryCapacity,
   futuresEntryEstimate,
   futuresEstimatedLiquidationPrice,
@@ -389,6 +392,15 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       : false),
     retry: false,
   });
+  // The 5x cap on the account's Futures positions (never in beginner mode),
+  // with what it would do to the limit entry being written.
+  const limitDraft = method === "limit" ? futuresQuantityForAmount(amount, futuresPrice(limitPrice), "") : null;
+  const entryLimit = useFuturesEntryLimit({
+    accountId,
+    enabled: binding.state === "bound" && binding.account.mode !== "beginner" && focused && tab === "order",
+    draft: limitDraft?.state === "ready" && dayInstrumentId
+      ? { instrumentId: dayInstrumentId, direction, quantity: limitDraft.quantity, limitPrice: limitPrice.trim() } : null,
+  });
   // The account's trade fee rate, the policy the server charges (shared with
   // the spot order form's cache entry). The ratio slider keeps room for it.
   const tradingAccount = useQuery({
@@ -415,6 +427,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
         QUERY_KEYS.tradingAccount.walletsAll(accountId),
         QUERY_KEYS.tradingAccount.portfolioAll(accountId),
+        QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(accountId),
         QUERY_KEYS.ranking.all,
         QUERY_KEYS.record.all,
       ])
@@ -445,7 +458,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         // key for the same-request check. A clear refusal (4xx) did not fill.
         request.uncertain = !info.hasResponse || (info.status ?? 0) >= 500;
         if (!request.uncertain) action.current = null;
-        const message = futuresErrorMessage(info.serverCode, request.uncertain);
+        const message = futuresErrorMessage(info.serverCode, request.uncertain, error);
+        if (isCapRefusal(info.serverCode))
+          void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.entryLimits(accountId) });
         if (request.origin === 'close') { setCloseError({ cause: error, message }); return; }
         setFailure(error);
         setNotice(message);
@@ -739,7 +754,13 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       mark: method === "market" && markFresh ? (position?.markPrice ?? instrument?.markPrice ?? null) : null,
       opening: !position,
     });
-  const ratioBase = capacity.state === "ready" ? capacity.max : null;
+  // 100% is the smaller of the collateral and the room under the 5x cap. A
+  // market entry counts at Mark there; a limit entry at its price.
+  const { cap } = entryLimit;
+  const capAmount = futuresCapAmount(cap, method === "market"
+    ? { price: marketPrice, mark: futuresPrice(position?.markPrice ?? instrument?.markPrice) } : null);
+  const sized = futuresCapacityWithin(capacity, capAmount);
+  const ratioBase = sized.state === "ready" ? sized.max : null;
   const ratioReason = capacity.state === "unavailable"
     ? capacity.reason === "fee"
       ? tradingAccount.isError ? "수수료 정보를 확인할 수 없어 비율을 계산할 수 없습니다." : "수수료 정보를 확인하는 중입니다."
@@ -748,6 +769,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         : capacity.reason === "price" ? unpriced
         : capacity.reason === "maintenance" ? MAINTENANCE_SHORT
           : "사용 가능한 담보를 평가하는 중입니다."
+    : cap.state === "checking" ? "총자산을 확인하는 중입니다."
+    : cap.state === "unknown" ? "총자산을 확인할 수 없어 비율을 계산할 수 없습니다."
     : ratioBase === "0" ? "주문가능 금액이 없습니다." : null;
   const amountAtRatio = (ratio: number) => (ratioBase ? futuresAmountAtRatio(ratioBase, ratio) : null);
   // The chosen quick ratio survives cent rounding only while it still writes this amount.
@@ -757,7 +780,10 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const displayedRatio = activeRatio ?? (ratioReason ? 0 : futuresAmountRatio(amount, ratioBase));
   // Live pre-checks (the server still decides): no free collateral, or an
   // amount above what it carries, is refused here; unknown is never short.
-  const entryProblem = method === "conditional" || !markFresh || !selectedQuantity || inputError
+  // The cap is judged for a conditional entry only when it fires.
+  const capProblem = method === "conditional" ? null : futuresCapProblem(cap, capAmount, inputError ? "" : amount);
+  const entryProblem = capProblem ? capProblem
+    : method === "conditional" || !markFresh || !selectedQuantity || inputError
     ? null
     : capacity?.state === "unavailable" && capacity.reason === "maintenance"
       ? MAINTENANCE_SHORT
@@ -768,7 +794,9 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const riskBlocked = entryProblem === MAINTENANCE_SHORT;
   const currentNotice = typeof notice === 'string' ? notice
     : notice && position?.id === notice.positionId && position.leverage === notice.leverage ? notice.message : null;
-  const orderNotice = collateralAttempted ? (collateralShort ? COLLATERAL_SHORT : null) : currentNotice;
+  const orderNotice = collateralAttempted ? (collateralShort ? COLLATERAL_SHORT : null)
+    // The live line already says what the server's cap refusal did.
+    : capProblem && failure && isCapRefusal(getApiErrorInfo(failure).serverCode) ? null : currentNotice;
   const clearFailure = () => {
     setCollateralAttempted(false);
     setFailure(null);
@@ -851,7 +879,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   };
   /** The market entry's gates, applied before asking and again right before sending. */
   const entryReady = () => {
-    if (method !== 'market' || !allowed || inputError || riskBlocked || submitLock.current || !instrument) return false;
+    if (method !== 'market' || !allowed || inputError || riskBlocked || capProblem || submitLock.current || !instrument) return false;
     if (collateralShort) {
       setFailure(null);
       setNotice(null);
@@ -1156,7 +1184,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
       state={
         mutation.isPending
           ? "loading"
-          : allowed && !inputError && !riskBlocked
+          : allowed && !inputError && !riskBlocked && !capProblem
             ? "enabled"
             : "disabled"
       }
@@ -1411,13 +1439,18 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
                               {entryProblem}
                             </Text>
                           ) : null}
+                          {capProblem && method === 'market' ? (
+                            <Text testID="futures-entry-limit" accessibilityLiveRegion="polite" style={styles.error}>{capProblem}</Text>
+                          ) : null}
                           {method === 'limit' ? (
                             <FuturesLimitEntryForm key={`${accountId}:${instrument.id}`} accountId={accountId} instrumentId={instrument.id}
                               unit={instrument.underlying.symbol.replace(/USDT$/u, '')} direction={direction} marginMode={marginMode} leverage={leverage}
                               quantity={selectedQuantity} amount={amount} limitPrice={limitPrice}
                               allowed={bound && focused && !seasonEntryRequired && covered && data.capabilities[position ? 'canIncrease' : 'canOpen'] && markFresh
-                                && !inputError && !riskBlocked && !pendingResult && !marginLocked && !leverageMutation.isPending}
+                                && !inputError && !riskBlocked && !capProblem && !pendingResult && !marginLocked && !leverageMutation.isPending}
                               collateralError={collateralShort ? COLLATERAL_SHORT : null}
+                              capProblem={capProblem}
+                              cancelNotice={entryLimit.cancelNotice}
                               footer={footerFigures}
                               confirmRows={confirmRows}
                               onBusy={setLimitBusy} />

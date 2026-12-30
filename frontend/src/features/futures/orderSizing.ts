@@ -187,6 +187,12 @@ export function futuresEntryCapacity(input: {
   };
 }
 
+/** A capacity that is also held under another amount limit (the 5x cap): the smaller one, with the same headroom. */
+export function futuresCapacityWithin(capacity: FuturesEntryCapacity, amountLimit: string | null): FuturesEntryCapacity {
+  if (capacity.state !== 'ready' || amountLimit === null || new D(capacity.limit).lte(amountLimit)) return capacity;
+  return { state: 'ready', limit: amountLimit, max: cents(new D(amountLimit).mul(new D(1).sub(FUTURES_AMOUNT_HEADROOM))) };
+}
+
 /** `ratio` of a capacity, rounded down to cents ('0' when nothing fits). */
 export function futuresAmountAtRatio(capacity: string, ratio: number) {
   if (!Number.isFinite(ratio) || ratio < 0 || ratio > 1) return '0';

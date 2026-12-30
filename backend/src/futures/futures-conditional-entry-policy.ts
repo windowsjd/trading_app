@@ -9,6 +9,7 @@ import {
   conditionalHash,
   conditionalKey,
 } from '../conditional/conditional-policy';
+import { FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE } from './futures-entry-cap.codes';
 import { futuresError } from './futures-error';
 import { parseFuturesCommand } from './futures-input';
 import { parseFuturesFromLeverage } from './futures-position-policy';
@@ -45,7 +46,7 @@ export function futuresConditionalEntryWindowExpired(
 
 /**
  * Evidence races that may succeed on the next 1 s cycle inside the window.
- * Every other refusal (collateral, maintenance, position or pending entry,
+ * Every other refusal (collateral, effective leverage, maintenance, position or pending entry,
  * mode, account/Season gates, verification) fails the entry at once:
  * no forced fill, no endless retry.
  */
@@ -54,6 +55,8 @@ const RETRYABLE_EXECUTION_CODES = new Set([
   'FUTURES_PRICE_STALE',
   'FUTURES_MARK_UNAVAILABLE',
   'FUTURES_MARK_STALE',
+  // Total assets not valuable at this instant (a price or rate race).
+  FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE,
   FUTURES_CONDITIONAL_ENTRY_EXECUTION_FAILED,
 ]);
 

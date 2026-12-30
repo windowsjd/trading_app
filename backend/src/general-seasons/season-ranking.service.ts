@@ -10,6 +10,10 @@ import { assignRankingTier } from '../ranking/ranking-tier.policy';
 import { generalSeasonPhase, seasonReturnRate } from './general-season.policy';
 import { SEASON_SELECT } from './general-season-state';
 import { countEntryFills, valuationColumns } from './season-entry';
+import {
+  readEntryInstrumentCounts,
+  resolveGeneralSeasonRule,
+} from './season-qualification';
 
 type EntryValuation = {
   entryId: string;
@@ -222,6 +226,12 @@ export class SeasonRankingService {
    * without an entry never took part, whenever it was opened: it gets nothing
    * and holds nothing up. Returns null while an entry is still open or the
    * season is already settled.
+   *
+   * A season with a final-ranking rule ranks only the entries that meet it
+   * (§5), and tiers are shares of those. Eligibility is judged FIRST: missing
+   * or contradictory evidence throws before anything is written, so the season
+   * stays `ended` and the next pass tries again. The others keep their return,
+   * total and PnL without a rank or tier; nobody qualifying is a normal result.
    */
   async finalize(seasonId: string): Promise<number | null> {
     return this.prisma.$transaction(
@@ -233,9 +243,18 @@ export class SeasonRankingService {
           entries.some((entry) => !entry.closingTotalKrw && !entry.excludedAt)
         )
           return null;
-        const ranked = rankEntries(
-          entries.filter((entry) => entry.closingTotalKrw),
-        );
+        const closed = entries.filter((entry) => entry.closingTotalKrw);
+        const rule = resolveGeneralSeasonRule(season);
+        const recognized = rule
+          ? await readEntryInstrumentCounts(tx, {
+              season,
+              rule,
+              entries: closed,
+            })
+          : null;
+        const qualified = (entry: { id: string }) =>
+          !rule || (recognized!.get(entry.id) ?? 0) >= rule.minInstrumentCount;
+        const ranked = rankEntries(closed.filter(qualified));
         const rankOf = new Map(
           ranked.map((entry, index) => [entry.id, index + 1]),
         );
@@ -243,8 +262,12 @@ export class SeasonRankingService {
         const rows = entries.map((entry) => {
           const rank = rankOf.get(entry.id) ?? null;
           const { baselineKrw: baseline, closingTotalKrw: closing } = entry;
+          // No verdict for an entry an operator excluded: it was never judged.
+          const instruments = recognized?.get(entry.id) ?? null;
           return {
             id: entry.id,
+            instruments,
+            qualified: instruments === null ? null : qualified(entry),
             pnl: baseline && closing ? closing.sub(baseline).toFixed(8) : null,
             rate:
               baseline && closing
@@ -258,15 +281,19 @@ export class SeasonRankingService {
           UPDATE "general_season_entries" e SET
             "final_pnl_krw" = v.pnl, "final_return_rate" = v.rate,
             "final_rank" = v.rank, "final_tier" = v.tier,
-            "current_rank" = v.rank, "finalized_at" = ${now},
+            "current_rank" = v.rank, "final_qualified" = v.qualified,
+            "final_recognized_instrument_count" = v.instruments,
+            "finalized_at" = ${now},
             "updated_at" = CURRENT_TIMESTAMP
           FROM unnest(
             ${rows.map((row) => row.id)}::text[],
             ${rows.map((row) => row.pnl)}::numeric[],
             ${rows.map((row) => row.rate)}::numeric[],
             ${rows.map((row) => row.rank)}::int[],
-            ${rows.map((row) => row.tier)}::text[]
-          ) AS v(id, pnl, rate, rank, tier)
+            ${rows.map((row) => row.tier)}::text[],
+            ${rows.map((row) => row.qualified)}::boolean[],
+            ${rows.map((row) => row.instruments)}::int[]
+          ) AS v(id, pnl, rate, rank, tier, qualified, instruments)
           WHERE e."id" = v.id AND e."finalized_at" IS NULL
         `;
         await tx.generalSeason.update({
@@ -306,8 +333,11 @@ export class SeasonRankingService {
       select: {
         id: true,
         userId: true,
+        tradingAccountId: true,
         baselineKrw: true,
         baselineAt: true,
+        baselineReason: true,
+        carriedInvestmentsJson: true,
         totalAssetKrw: true,
         returnRate: true,
         peakTotalKrw: true,
@@ -338,8 +368,9 @@ type RankableEntry = {
 
 /**
  * Everyone with a valid baseline on an active general account of an active
- * member, in the season-mode ranking order. No other condition: resets,
- * turnover, trade counts and holding periods never exclude anyone.
+ * member, in the season-mode ranking order. This is the whole live ranking:
+ * eligibility (§5) never hides anyone while a season runs. Only `finalize`
+ * passes it the entries that met the season's rule.
  */
 export function rankEntries<T extends RankableEntry>(entries: T[]): T[] {
   return entries

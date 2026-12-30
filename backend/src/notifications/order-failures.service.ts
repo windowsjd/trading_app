@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createApiError } from '../common/api-error';
+import { EFFECTIVE_LEVERAGE_CANCEL_REASON } from '../futures/futures-entry-cap.codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { ORDER_FAILURE_KINDS, type OrderFailureKind } from './push-copy';
 
@@ -14,8 +15,9 @@ export type OrderFailureView = {
   /** The row's stored status, as is. */
   status: string;
   /** True only for the stored final outcome this kind announces (§2.3):
-   * LOC `unfilled`/`expired`, everything else `failed`. A watching,
-   * triggered or retrying row is never final. */
+   * LOC `unfilled`/`expired`, a Futures limit entry `canceled` by the
+   * effective-leverage cap, everything else `failed`. A watching, triggered
+   * or retrying row is never final. */
   final: boolean;
   /** Spot: the asset; Futures: the contract's underlying symbol. */
   instrument: { name: string | null; symbol: string };
@@ -181,6 +183,40 @@ export class OrderFailuresService {
               protection: row.kind,
               reasonCode: row.terminalReason,
               failureCode: row.failureCode,
+              endedAt: iso(row.endedAt),
+              createdAt: row.createdAt.toISOString(),
+            }
+          : null;
+      }
+      case 'futures_limit_entry': {
+        const row = await this.prisma.futuresLimitOrder.findFirst({
+          where: { id, ...owned },
+          select: {
+            tradingAccountId: true,
+            status: true,
+            direction: true,
+            terminalReason: true,
+            endedAt: true,
+            createdAt: true,
+            instrument: underlying,
+          },
+        });
+        return row
+          ? {
+              ...base,
+              tradingAccountId: row.tradingAccountId,
+              market: 'futures',
+              status: row.status,
+              final:
+                row.status === 'canceled' &&
+                row.terminalReason === EFFECTIVE_LEVERAGE_CANCEL_REASON,
+              instrument: {
+                name: null,
+                symbol: row.instrument.underlyingAsset.symbol,
+              },
+              direction: row.direction,
+              reasonCode: row.terminalReason,
+              failureCode: null,
               endedAt: iso(row.endedAt),
               createdAt: row.createdAt.toISOString(),
             }

@@ -8,11 +8,18 @@ CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작,
 
 **운영 DB에 시즌을 만들거나 시작하는 것은 이 문서의 apply 단계이며 매번 별도 승인이 필요하다.** dry run은 READ ONLY다.
 
+> **2026-12-30부터 새 시즌의 최종 순위 자격은 3종목 × 각 시작 자산의 5% 투자다**
+> ([season-final-ranking-eligibility.md](season-final-ranking-eligibility.md) §0). `prepare-season`은
+> `--min-turnover-ratio` 대신 `--min-investment-ratio 0.05`를 받고 `--min-traded-instruments`는 3으로 준다. 예:
+> `--min-traded-instruments 3 --min-investment-ratio 0.05`. 이 값으로 만든 시즌부터 선물 실배율 상한 5배도
+> 적용된다([futures-api-contract.md](futures-api-contract.md)). 4~6절은 2026-11-30 시즌을 만들 때의 이력이며
+> 그 시즌은 옛 기준(5종목 + 300%)을 그대로 유지한다.
+
 ## 1. 왜 launch 경로가 아닌가
 
 - 첫 출시용 `prepare/arm` 경로(`launch-season0-operations.md`)는 **개발 시즌 `sea_2026_s1`을 같은 트랜잭션에서 중지하며 넘기는
-  전환** 전용이다. DB CHECK `seasons_launch_policy_check`가 launch 행(`launch_kind` test/release)에 정확히 504시간(21일),
-  이름 `season0`, 10,000,000원, 5종목·3배를 강제하고, 활성화는 개발 시즌의 `tradingCutoffAt`이 시작 시각과 같아야 한다.
+  전환** 전용이다. DB CHECK `seasons_launch_policy_v2_check`가 launch 행(`launch_kind` test/release)에 정확히 504시간(21일),
+  이름 `season0`, 10,000,000원, 자격 기준(새 행은 3종목·5%, 옛 행은 5종목·3배)을 강제하고, 활성화는 개발 시즌의 `tradingCutoffAt`이 시작 시각과 같아야 한다.
   개발 시즌은 2026-10-24 출시 때 이미 중지(`suspended_at`)되어 이 전환을 다시 할 수 없다.
 - 그래서 이후 시즌은 `launch_kind = NULL`인 **일반 시즌**으로 만든다. CHECK의 일반 분기에는 기간 제한이 없고, 기존 lifecycle
   작업이 `upcoming → active`(시작 시각, 분당 tick) → `ended`(종료 시각) 전환을 이미 지원한다. 참가·초기 지급·랭킹·정산·최종 결과는
@@ -36,7 +43,7 @@ CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작,
 ## 3. 검증(코드가 거부하는 것)
 
 새 ID(형식 3–64자, 개발 시즌 ID 불가, 기존 시즌·기존 감사 기록에 없는 ID), 이름 1–40자, 초기자본 양수, 최소 종목 ≥ 1,
-최소 거래대금 배수 > 0(소수 4자리), 수수료 원본 시즌 존재(수수료는 **입력하지 않고 복사**), 시작이 승인된 첫날·미래,
+종목별 최소 투자 비율 > 0(소수 4자리), 수수료 원본 시즌 존재(수수료는 **입력하지 않고 복사**), 시작이 승인된 첫날·미래,
 마지막날 ≥ 첫날, 366일 이하, armed launch 없음, **중지되지 않은 upcoming/active 시즌과 기간이 겹치지 않음**(개발 시즌 포함).
 같은 계획의 재적용·동시 적용은 공통 advisory lock + plan 지문으로 하나만 성공한다. 일반 사용자 API에는 생성 경로가 없다
 (CLI + active admin/operator ID 필요). 시즌 생성은 아무에게도 자금을 주지 않는다(참가 시 1회 지급).
@@ -44,7 +51,7 @@ CLI `scripts/launch-season.ts`의 `prepare-season` / `reschedule-season` 동작,
 `reschedule-season`: 이 도구로 만든(감사 `launch_season.prepare-season`) upcoming 일반 시즌만, 원래 시작 전,
 참가·랭킹·보상 등 활동 0건일 때만 시작/종료를 옮긴다. 이름·자본·수수료·자격은 그대로.
 
-## 4. 이번 시즌 설정 (사용자 확정)
+## 4. 2026-11-30 시즌 설정 (사용자 확정, 이력)
 
 | 항목 | 값 |
 | --- | --- |
@@ -91,7 +98,7 @@ TZ=UTC pnpm run season:launch --apply --plan "$PLAN" --backup-ref "$VERIFIED_BAC
 ```sql
 SELECT id, name, status, start_at, end_at, launch_kind, launch_armed, suspended_at, trading_cutoff_at,
        initial_capital_krw, trade_fee_rate, fx_fee_rate,
-       final_ranking_min_traded_instruments, final_ranking_min_turnover_ratio
+       final_ranking_min_traded_instruments, final_ranking_min_turnover_ratio, final_ranking_min_investment_ratio
 FROM seasons ORDER BY start_at;                                   -- 새 행 upcoming, 기존 행 불변
 SELECT action, target_id, created_at FROM operator_audit_logs
 WHERE target_type = 'launch_season' AND target_id = 'sea_2026_s0_20261130';  -- prepare-season 1행

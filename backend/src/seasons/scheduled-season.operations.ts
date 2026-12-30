@@ -38,7 +38,7 @@ export type ScheduledSeasonRequest = {
   lastDayKst?: string;
   initialCapitalKrw?: string;
   minTradedInstruments?: string;
-  minTurnoverRatio?: string;
+  minInvestmentRatio?: string;
   feeSourceSeasonId?: string;
 };
 
@@ -170,10 +170,10 @@ export function parseSeasonSettings(request: ScheduledSeasonRequest) {
   const minTraded = request.minTradedInstruments ?? '';
   if (!COUNT.test(minTraded) || Number(minTraded) < 1)
     fail('min-traded-instruments must be a whole number of at least 1.');
-  const ratio = request.minTurnoverRatio ?? '';
-  if (!RATIO.test(ratio) || !/[1-9]/.test(ratio))
+  const ratio = request.minInvestmentRatio ?? '';
+  if (!RATIO.test(ratio) || !/[1-9]/.test(ratio) || Number(ratio) > 1)
     fail(
-      'min-turnover-ratio must be positive with up to 4 decimals (3 = 300%).',
+      'min-investment-ratio must be above 0 and at most 1 with up to 4 decimals (0.05 = 5%).',
     );
   const feeSourceSeasonId = request.feeSourceSeasonId?.trim() ?? '';
   if (!feeSourceSeasonId)
@@ -183,7 +183,7 @@ export function parseSeasonSettings(request: ScheduledSeasonRequest) {
     name,
     initialCapitalKrw: capital,
     finalRankingMinTradedInstruments: Number(minTraded),
-    finalRankingMinTurnoverRatio: ratio,
+    finalRankingMinInvestmentRatio: ratio,
     feeSourceSeasonId,
   };
 }
@@ -284,7 +284,7 @@ export async function prepareScheduledSeason(
     tradeFeeRate: feeSource.tradeFeeRate,
     fxFeeRate: feeSource.fxFeeRate,
     finalRankingMinTradedInstruments: settings.finalRankingMinTradedInstruments,
-    finalRankingMinTurnoverRatio: settings.finalRankingMinTurnoverRatio,
+    finalRankingMinInvestmentRatio: settings.finalRankingMinInvestmentRatio,
   } satisfies Prisma.SeasonUncheckedCreateInput;
   const summary = {
     schedule: describeSeasonSchedule(schedule),

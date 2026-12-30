@@ -58,6 +58,7 @@ import { assertFuturesOperation, futuresTradingMode } from './futures.config';
 import { verifiedFuturesInstrument } from './futures-instrument-coverage';
 import { isGuestFuturesMarketDataEnabled } from '../assets/guest-market-data.config';
 import { pinFuturesExecutionFxEvidence } from './futures-fx-evidence';
+import { FuturesEntryCapService } from './futures-entry-cap.service';
 import { settleFuturesCash } from './futures-settlement';
 import { FuturesPerformanceService } from './futures-performance.service';
 import { readFuturesMark } from './futures-mark';
@@ -107,6 +108,11 @@ export class FuturesService {
       prisma,
     ),
     @Optional() private readonly marketStats?: FuturesMarketStatsStore,
+    /** Shared with the limit entries: one check for every entry path. */
+    readonly entryCap: FuturesEntryCapService = new FuturesEntryCapService(
+      prisma,
+      access,
+    ),
   ) {}
 
   async execute(
@@ -607,14 +613,26 @@ export class FuturesService {
               ? 'Loss and fee cannot settle safely without liquidation.'
               : 'Available Futures collateral is insufficient for margin and fees.',
           );
+        // Only new exposure is capped, and only it waits for the valuation
+        // of the account. A fill is judged on the positions it meets; every
+        // other entry also counts the limit entries still pending.
+        if (riskMark) {
+          stage('futures_effective_leverage', accountId);
+          await this.entryCap.assertEntry(tx, {
+            account: lockedAccount,
+            at: executeNow,
+            addedUsd: futuresDecimal(command.quantity).mul(riskMark.price),
+            pending: limitEntryId ? 'ignored' : 'counted',
+            marks: new Map([[lockedInstrument.id, Promise.resolve(riskMark)]]),
+          });
+        }
         // A season with a final-ranking eligibility rule converts this
         // execution to KRW: its USD/KRW evidence is pinned now, before any
         // write, or the whole command is refused (null elsewhere).
         stage('futures_fx_evidence_selection', accountId);
         const fxRateSnapshotId = await pinFuturesExecutionFxEvidence(tx, {
-          seasonId: isStandaloneAccountMode(lockedAccount.mode)
-            ? null
-            : lockedAccount.seasonParticipant!.season.id,
+          mode: lockedAccount.mode,
+          seasonId: lockedAccount.seasonParticipant?.season.id ?? null,
           tradingAccountId: accountId,
           executedAt: executeNow,
         });
@@ -1195,6 +1213,20 @@ export class FuturesService {
           : null,
       },
     };
+  }
+
+  /** How much position amount still fits (order screen guidance). */
+  async entryLimit(
+    userId: string | undefined,
+    accountId: string,
+    query: Parameters<FuturesEntryCapService['read']>[2],
+  ) {
+    return this.entryCap.read(
+      userId,
+      accountId,
+      query,
+      await this.dbNow(this.prisma),
+    );
   }
 
   async instrument(

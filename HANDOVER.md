@@ -1,5 +1,39 @@
 # 프로젝트 인수인계서
 
+## 2026-12-30 — 최종 순위 자격 개정 · 선물 실배율 상한 5배 (`main`, 미커밋, 기준 `7ae4b14d`, 백엔드·프런트·DB·문서)
+
+**의도: 투기성 매매 한두 번의 운으로 순위권에 드는 일을 줄인다.** 옛 기준(5종목 + 인정 거래대금 300%)은 활동량만 봤다. 전 재산을 걸고 두 번 사고팔면 채워지고, 여러 종목을 나눠 사서 오래 든 사람은 떨어졌다. 그래서 자격은 "여러 종목에 의미 있는 금액을 투자했는가"로 바꾸고, 과한 베팅은 순위에서 빼는 벌칙이 아니라 선물 주문 단계에서 막는다. 시즌모드와 일반모드에 똑같이 적용한다.
+
+계약 문서: `backend/docs/season-final-ranking-eligibility.md`(0절이 새 기준), `backend/docs/general-season-contract.md`(5·9·10·13절), `backend/docs/futures-api-contract.md` 「Effective leverage cap」, `backend/docs/push-notifications-contract.md` 2.3절.
+
+- **최종 순위 자격:** 3종목 이상에 각각 시작 자산의 5% 이상을 투자해야 최종 순위와 티어를 받는다. 현물 매수 `grossAmount`와 선물 진입 `notional`(레버리지로 나누지 않음)만 센다. 진행 중의 순위와 티어는 전과 같이 모두에게 보이고, 자격은 정산에서만 적용한다.
+  - 판정은 `src/ranking/investment-qualification.ts` 하나를 두 모드가 함께 쓴다. 체결을 읽는 곳은 `qualification-fills.ts`, 두 자격 조회의 응답은 `qualification-response.ts`다.
+  - 일반모드의 이어가기는 참여 확정 때 종목별 평가액을 `general_season_entries.carried_investments_json`에 저장한다. **나중에 다시 계산하지 않는다.** 저장된 값이 깨졌으면 0으로 보지 않고 그 시즌의 정산을 멈춘다.
+  - 기준은 시즌 행에 저장하고 시작 뒤에는 DB trigger가 변경을 막는다. 옛 기준(5종목·300%) 시즌은 판정과 화면이 그대로다. 두 기준을 한 행에 함께 넣을 수는 없다.
+- **선물 실배율 상한:** 모든 선물 포지션 금액(Mark)의 합이 계정 전체 총자산의 5배를 넘게 되는 신규·추가 진입을 서버가 거절한다. 일반모드는 시즌 사이에도 항상, 시즌모드는 새 기준 시즌만, 초보모드는 적용하지 않는다. 축소·종료·손절·청산은 총자산을 평가하지도 않는다.
+  - 계산은 `src/futures/futures-effective-leverage.ts`의 순수 함수뿐이다. **새 진입 경로를 만들면 반드시 `FuturesEntryCapService.assertEntry`를 계정 잠금 안에서 부른다.**
+  - 지정가 진입은 체결될 때 다시 검사해, 넘으면 `effective_leverage_exceeded`로 취소하고 예약을 푼다. 푸시(`futures_limit_entry`)와 앱의 주문 내역에 이유가 나온다.
+  - 지정가의 취소 안내(즉시 취소 / 취소 가능)는 서버가 체결과 같은 함수로 계산한다. 앱에 같은 식을 만들지 않는다.
+- **일반계정의 선물 체결:** 자격 기준이 있는 시즌에 참여한 계정은 시즌모드처럼 체결에 USD/KRW를 고정한다. DB trigger도 같은 조건이다.
+- **화면:** 최종 랭킹 참가 기준 안내를 일반모드 랭킹의 같은 자리에 같은 컴포넌트로 띄운다. 선물 주문 화면은 남은 한도를 보여 주고, 비율 100%는 담보와 실배율 중 작은 쪽이다.
+- **문서로 정해지지 않아 정한 것 (바꾸려면 여기부터):**
+  - 상한의 총자산은 거래 전 값이고 수수료는 빼지 않는다. 정확히 5배는 허용한다. 총자산을 평가할 수 없는 순간에 지정가가 닿으면 취소하지 않고 기다린다.
+  - 지정가 정정은 수량을 줄이는 경우에도 등록과 같은 검사를 한다.
+  - 현재 Mark가 이미 지정가를 지나 있으면 취소 안내는 지정가 대신 Mark로 계산한다. 실제 체결이 그 가격이기 때문이다.
+  - 앱이 남은 한도를 읽지 못하면 주문을 막지 않는다. 판정은 서버가 한다.
+- **첫 일반시즌을 열기 전에 반드시 할 일:** 이 코드 이전에 `prepare`·`approve`한 시즌 행에는 자격 기준이 없다. **시작 전에** `pnpm ops:general-season -- set-rule --id <시즌 id>`를 실행한다. 시작하면 넣을 수 없고, 기준 없는 시즌은 모두가 최종 순위에 든다. 계획된 첫 시즌은 2027-01-02 00:00 KST다. 시즌모드에 이미 만들어 둔 `upcoming` 시즌은 만들 때의 5종목·300%로 진행된다.
+- **배포 순서:** migration(`20261230120000_add_investment_qualification`)과 서버 → `set-rule` → 앱. 구버전 앱은 새 기준의 응답을 모르면 안내를 띄우지 않고, 상한 거절은 일반 오류 문구로 보인다.
+- **되돌리기:** 자격 기준이 있는 시즌이 시작된 뒤에는 이전 서버로 되돌리지 않는다. 참여한 일반계정의 선물 체결이 DB trigger에 막히고, 일반시즌은 모두에게 최종 순위를 주며, 시즌모드 정산은 멈춘다.
+- **검증 (모두 DB 없이):**
+  - 백엔드: typecheck, build, `lint:accounts:check`, 진단 규칙 검사(`diagnostic-enforcement.cjs backend`), 단위 테스트 6,481건, E2E 489건 PASS. `auth-email.service.spec.ts`는 로컬에 `express`가 없어 전부터 실행되지 않는다. DB가 필요한 97개 스위트는 건너뛰었다.
+  - 프런트: `npm run check`의 네 항목(린트 2종, typecheck, 전체 테스트 4,528건)과 진단 규칙 검사 PASS.
+  - 브라우저(Chromium, 가짜 응답): 폭 320·390px, 글자 1배·2배에서 두 모드의 랭킹 안내와 ⓘ 시트, 옛 기준 시트, 선물 주문 화면의 한도 문구 3종, 취소 안내 2종, 대기 목록을 그려 잘리거나 화면을 벗어난 글자가 없음을 확인했다. 두 모드의 안내는 390px에서 같은 높이에 뜬다. 확인용 스크립트는 저장소에 넣지 않았다.
+- **실행하지 않은 것 (통과로 보지 않는다):**
+  - PostgreSQL이 필요한 모든 통합 스크립트. 새 정책에 맞게 고치고 시나리오를 더했지만 실행하지 않았다: `season-final-qualification-integration.ts`(17·18번), `general-season-integration.ts`(`finalRankingRule`, `futuresEntry`), `futures-limit-entry-integration.ts`(`effectiveLeverageCap`), `futures-integration.ts`, `season-schedule-integration.ts`, `launch-season-integration.ts`, `season-final-qualification-benchmark.ts`.
+  - migration은 어떤 DB에도 적용하지 않았다. SQL 문법만 파서로 확인했다. **배포 전에 별도의 테스트 DB에서 적용하고 위 스크립트를 돌린다.**
+  - 동시에 낸 주문 두 개, 체결 중 취소 같은 잠금 동작은 실제 PostgreSQL에서 확인하지 않았다.
+  - 실기기(iOS·Android), 실제 푸시 전달, GitHub Actions.
+
 ## 2026-12-29 — 초보모드 퀘스트 기반 거래 기능 제한 전면 해제 (`main`, 미커밋, 기준 `4b928c9a`, 백엔드·프런트·문서)
 
 **의도:**

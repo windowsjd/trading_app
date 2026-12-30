@@ -15,6 +15,7 @@ import {
 import { findPendingClosing, SEASON_SELECT } from './general-season-state';
 import { generalSeasonPhase } from './general-season.policy';
 import { SeasonBoundaryService } from './season-boundary.service';
+import { carriedInvestments } from './season-qualification';
 import {
   baselineColumns,
   SEASON_ACCOUNT_TRANSACTION,
@@ -174,24 +175,26 @@ export class GeneralSeasonEntryService {
   }
 
   /** Total assets now, by the policy every later ranking refresh uses, so the
-   * season return starts at exactly 0%. Nothing else about the account moves. */
+   * season return starts at exactly 0%. The same valuation says what each held
+   * instrument was worth: that much counts as invested in it (§5). Nothing
+   * else about the account moves. */
   private async carryOver(
     tx: Prisma.TransactionClient,
     tradingAccountId: string,
     now: Date,
   ): Promise<EntryBaseline> {
     try {
-      const { totalAssetKrw } =
-        await this.valuation.calculateTradingAccountValuation(
-          tradingAccountId,
-          now,
-          'live_portfolio_valuation',
-          tx,
-        );
+      const valuation = await this.valuation.calculateTradingAccountValuation(
+        tradingAccountId,
+        now,
+        'live_portfolio_valuation',
+        tx,
+      );
       return {
         reason: 'carry_over',
-        krw: new Prisma.Decimal(totalAssetKrw),
+        krw: new Prisma.Decimal(valuation.totalAssetKrw),
         at: now,
+        investments: carriedInvestments(valuation),
       };
     } catch (caught) {
       // Unknown is not zero: no baseline is made up.

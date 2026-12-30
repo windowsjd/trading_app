@@ -9,6 +9,7 @@ import { assertAccountScope } from '../tradingAccount/accountScope';
 import {
   rankingSearchParams,
   type GetRankingsParams,
+  type RankingQualificationDto,
   type RankingsResponseDto,
   type UserSeasonSummaryDto,
 } from '../ranking/api';
@@ -98,6 +99,8 @@ export interface GeneralSeasonResultDto {
   season: GeneralSeasonDto;
   rank: number | null;
   participantCount: number | null;
+  /** `false`: settled without meeting the season's final-ranking criteria. Null or absent: no such verdict. */
+  finalQualified?: boolean | null;
   tier: string | null;
   returnRate: PercentString | null;
   baselineKrw: MoneyString | null;
@@ -145,6 +148,14 @@ export async function getGeneralSeasonCurrent(signal?: AbortSignal) {
 export async function getGeneralSeasonRankings(params: GetRankingsParams) {
   const response = await apiClient.get<ApiSuccessResponse<RankingsResponseDto>>(
     `/general-seasons/ranking?${rankingSearchParams(params).toString()}`,
+  );
+  return response.data.data;
+}
+
+/** My eligibility for this season's final ranking: `/ranking/qualification`'s answer shape. */
+export async function getGeneralSeasonQualification(seasonId: string, signal?: AbortSignal) {
+  const response = await apiClient.get<ApiSuccessResponse<RankingQualificationDto>>(
+    `/general-seasons/qualification?seasonId=${encodeURIComponent(seasonId)}`, { signal },
   );
   return response.data.data;
 }

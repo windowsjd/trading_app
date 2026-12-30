@@ -22,6 +22,7 @@ function createService(rows: Record<string, unknown> = {}) {
     conditionalBuyOrder: model('conditionalBuyOrder'),
     conditionalSellOrder: model('conditionalSellOrder'),
     futuresConditionalEntry: model('futuresConditionalEntry'),
+    futuresLimitOrder: model('futuresLimitOrder'),
     futuresTpSlSetting: model('futuresTpSlSetting'),
     entryTpSlPlan: model('entryTpSlPlan'),
   };
@@ -161,6 +162,47 @@ describe('OrderFailuresService', () => {
     if (kind === 'conditional_buy' || kind === 'futures_conditional_entry')
       expect(failure.protection).toBeNull();
   });
+
+  it.each([
+    ['canceled', 'effective_leverage_exceeded', true],
+    ['canceled', 'user_canceled', false],
+    ['canceled', 'account_reset', false],
+    ['canceled', 'season_ended', false],
+    ['executed', null, false],
+    ['submitted', null, false],
+  ])(
+    'a Futures limit entry %s for %s is final=%s',
+    async (status, terminalReason, final) => {
+      const { service, calls } = createService({
+        futuresLimitOrder: {
+          tradingAccountId: 'acct-a',
+          status,
+          terminalReason,
+          direction: 'short',
+          endedAt: status === 'submitted' ? null : at,
+          createdAt: created,
+          instrument: { underlyingAsset: { symbol: 'BTCUSDT' } },
+        },
+      });
+      const { failure } = (
+        await service.get('user-a', 'acct-a', 'futures_limit_entry', 'row-1')
+      ).data;
+      expect((calls.futuresLimitOrder[0] as { where: unknown }).where).toEqual({
+        id: 'row-1',
+        ...owned,
+      });
+      expect(failure).toMatchObject({
+        kind: 'futures_limit_entry',
+        market: 'futures',
+        status,
+        final,
+        reasonCode: terminalReason,
+        failureCode: null,
+        direction: 'short',
+        instrument: { name: null, symbol: 'BTCUSDT' },
+      });
+    },
+  );
 
   it('a LOC still pending or filled is not a failure', async () => {
     for (const status of ['pending', 'filled', 'canceled']) {

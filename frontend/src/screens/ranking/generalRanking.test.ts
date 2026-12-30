@@ -5,13 +5,20 @@ import { availableRankings } from '../../features/ranking/fixtures.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 
 const require = createRequire(import.meta.url);
-const { generalSeasonHarness, active, coded, INACTIVE, RANKED, SEASON_1, React } = require('../../../test/generalSeasonHarness.cjs');
+const { generalSeasonHarness, sheetMocks, active, coded, INACTIVE, RANKED, SEASON_1, React } = require('../../../test/generalSeasonHarness.cjs');
 
 /**
  * 리그 › 랭킹 of a general account: the ranking screen over
  * `/general-seasons/ranking`. Any other read throws in the fixture server.
  */
 const PATH = '/general-seasons/ranking';
+const QUALIFICATION = '/general-seasons/qualification';
+/** A season without a rule; the notice has nothing to say. */
+const NO_RULE = { state: 'not_applicable', season: SEASON_1, basis: null, qualified: null, criteria: null, reason: 'FINAL_RANKING_QUALIFICATION_NOT_REQUIRED' };
+const SHORT = { state: 'available', season: SEASON_1, basis: 'provisional', asOf: '2027-01-05T03:00:00.000Z',
+  criteria: { rule: 'investment', minTradedInstrumentCount: 3, minInvestmentRatio: '0.0500', minInvestmentKrw: '750000.00000000', minTurnoverRatio: null, minRecognizedTurnoverKrw: null },
+  tradedInstrumentCount: 1, remainingTradedInstrumentCount: 2, tradedInstrumentRequirementMet: false,
+  recognizedTurnoverKrw: null, remainingRecognizedTurnoverKrw: null, turnoverRequirementMet: null, qualified: false };
 const CAPTURED = '2027-01-05T03:00:00.000Z';
 const row = (rank: number) => ({ ...availableRankings.rankings[0], rank, seasonParticipantId: `entry-${rank}`, userId: `user-${rank}`,
   nickname: `trader-${rank}`, profileImageUrl: null, provisionalTier: rank === 1 ? 'master' : 'gold', finalTier: null, returnRate: `${20 - rank}.5`, capturedAt: CAPTURED });
@@ -29,7 +36,10 @@ async function screen(t: TestContext, options: Record<string, unknown> = {}, ans
   const h = generalSeasonHarness(options);
   t.after(h.close);
   h.answers[`GET ${PATH}`] = answer;
+  h.answers[`GET ${QUALIFICATION}`] = options.qualification ?? NO_RULE;
   const Screen = h.load('src/screens/ranking/GeneralRankingScreen.tsx', {
+    '../../components/common/InlineBottomSheet': sheetMocks['../../components/common/InlineBottomSheet'],
+    '../../components/common/ScreenSheetHost': sheetMocks['../../components/common/ScreenSheetHost'],
     // Season mode's own reads: a general season must never make one.
     '../../features/season/api': { getCurrentSeason: async () => { h.requests.push({ method: 'GET', path: '/seasons/current', params: {} }); return {}; } },
     '../../features/ranking/useRankingInsights': { useRankingInsights: (input: any) => { h.insightSeason = input.season; return []; } },
@@ -44,7 +54,10 @@ async function screen(t: TestContext, options: Record<string, unknown> = {}, ans
 describe('일반모드 시즌 랭킹', () => {
   it('reads only the general season’s endpoints, under its own cache keys', async (t) => {
     const h = await screen(t);
-    assert.deepEqual(h.paths(), ['/general-seasons/current', PATH]);
+    assert.deepEqual(h.paths(), ['/general-seasons/current', QUALIFICATION, PATH]);
+    assert.deepEqual(h.sent('GET', QUALIFICATION).map((request: any) => request.params), [{ seasonId: 'gs-1' }]);
+    assert.equal(h.client.getQueryState(QUERY_KEYS.tradingAccount.generalSeason.qualification('general-account', 'gs-1'))?.status, 'success');
+    assert.equal(h.client.getQueryState(QUERY_KEYS.ranking.qualification('gs-1')) === undefined, true, 'never season mode’s entry');
     assert.equal(h.sent('GET', PATH).every((request: any) => request.params.seasonId === 'gs-1'), true);
     const cached = h.client.getQueryCache().getAll().map((entry: any) => entry.queryKey as unknown[]);
     const prefix = QUERY_KEYS.tradingAccount.generalSeason.rankingAll('general-account').join('/');
@@ -53,7 +66,7 @@ describe('일반모드 시즌 랭킹', () => {
     assert.equal(h.insightSeason === undefined, true, '순위 안내 is season mode’s');
   });
 
-  it('draws my card, the podium and the rows with the 시즌 수익률, and no join, reward or qualification text', async (t) => {
+  it('draws my card, the podium and the rows with the 시즌 수익률, and no join or reward text', async (t) => {
     const h = await screen(t);
     const text = h.text();
     for (const rank of [1, 2, 3, 4, 5]) assert.equal(h.has(`ranking-item-user-${rank}`), true, String(rank));
@@ -69,7 +82,40 @@ describe('일반모드 시즌 랭킹', () => {
     await h.press('ranking-tab-friends');
     const friends = h.sent('GET', PATH).at(-1).params;
     assert.deepEqual([friends.scope, friends.seasonId, friends.capturedAt], ['friends', 'gs-1', CAPTURED]);
-    assert.deepEqual(h.paths(), ['/general-seasons/current', PATH]);
+    assert.deepEqual(h.paths(), ['/general-seasons/current', QUALIFICATION, PATH]);
+  });
+
+  it('최종 랭킹 참가 기준: season mode’s notice in the same place, with a general season’s notes', async (t) => {
+    const h = await screen(t, { qualification: SHORT, width: 320, fontScale: 2 });
+    const hosts = h.renderer.root.findAll((node: any) => typeof node.type === 'string' && typeof node.props.testID === 'string').map((node: any) => node.props.testID);
+    const at = (id: string) => hosts.indexOf(id);
+    assert.equal(at('ranking-item-user-4') > at('ranking-tabs') && at('ranking-tabs') > at('ranking-qualification-notice') && at('ranking-qualification-notice') > -1, true);
+    assert.equal(h.text('ranking-qualification-text'), '최종 랭킹 참가 기준을 아직 충족하지 못했습니다.');
+    assert.equal(h.node('ranking-qualification-text').props.numberOfLines === undefined, true, 'wraps whole, never cut');
+    await h.press('ranking-qualification-notice');
+    assert.equal(h.node('ranking-qualification-sheet').props.title, '최종 랭킹 참가 기준');
+    assert.deepEqual(['required', 'current', 'remaining'].map((part) => h.text(`ranking-qualification-instruments-${part}`)), ['3개', '1개', '2개']);
+    const body = h.text('ranking-qualification-body');
+    for (const part of ['시작 자산의 5%(750,000원)', '이어가기로 가져온 종목은', '초기화한 뒤의 투자만', '최종 순위와 티어를 받습니다.'])
+      assert.equal(body.includes(part), true, part);
+    assert.doesNotMatch(body, /보상|거래대금/u);
+    assert.equal(h.has('ranking-item-user-3'), true, 'everyone’s provisional rank stays');
+  });
+
+  it('a failed criteria read shows no notice and leaves the ranking alone', async (t) => {
+    const h = await screen(t, { qualification: new Error('Network Error') });
+    assert.deepEqual([h.has('ranking-qualification-notice'), h.has('ranking-item-user-1')], [false, true]);
+  });
+
+  it('settled below the criteria: 내 순위 names it; nobody qualified: the list says so', async (t) => {
+    const settled = { ...SEASON_1, status: 'settled' };
+    const h = await screen(t, {}, (request: any) => ranking(request, { season: { ...availableRankings.season, ...settled }, rankType: 'final',
+      myRanking: { state: 'unavailable', reason: 'FINAL_RANKING_NOT_QUALIFIED', message: '-' } }));
+    assert.equal(h.text('ranking-my-unavailable'), '최종 랭킹 자격 미충족');
+    const none = await screen(t, {}, (request: any) => ranking(request, { state: 'unavailable', reason: 'NO_QUALIFIED_PARTICIPANTS', message: '-', rankings: [], rankType: 'final',
+      season: { ...availableRankings.season, ...settled }, myRanking: { state: 'unavailable', reason: 'NO_QUALIFIED_PARTICIPANTS', message: '-' } }));
+    assert.match(none.text(), /최종 랭킹 참가 기준을 충족한 참가자가 없습니다\./u);
+    assert.equal(none.has('ranking-item-user-1'), false);
   });
 
   it('while the season settles nothing is shown as a rank', async (t) => {

@@ -42,6 +42,7 @@ export const ORDER_FAILURE_KINDS = [
   'conditional_buy',
   'conditional_sell',
   'futures_conditional_entry',
+  'futures_limit_entry',
   'futures_tp_sl',
   'entry_tp_sl_plan',
 ] as const;
@@ -270,6 +271,15 @@ export type OrderFailureFacts =
       account: AccountLabelInput;
       symbol: string;
       direction: FuturesDirection;
+      /** Canceled by the effective-leverage cap, not by another failure. */
+      overCap: boolean;
+    }
+  | {
+      /** A pending limit entry the effective-leverage cap ended at its fill. */
+      kind: 'futures_limit_entry_canceled';
+      account: AccountLabelInput;
+      symbol: string;
+      direction: FuturesDirection;
     }
   | {
       kind: 'futures_tp_sl_failed';
@@ -286,6 +296,9 @@ export type OrderFailureFacts =
     };
 
 const TP_SL = { stop_loss: '손절', take_profit: '익절' } as const;
+
+/** The cap's reason, in the same words for every entry it ends. */
+const OVER_CAP = '선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요.';
 
 const LOC_EXPIRED_REASON: Record<string, string> = {
   loc_close_evidence_unavailable: '확정 종가를 기한 안에 확인하지 못해',
@@ -325,8 +338,15 @@ export function orderFailureCopy(facts: OrderFailureFacts): PushCopy {
     case 'futures_conditional_entry_failed':
       return copy(`${facts.symbol} 조건 진입 실패`, [
         account,
-        `조건은 충족됐지만 ${DIRECTION[facts.direction]} 진입을 실행하지 못해 종료되었어요.`,
+        facts.overCap
+          ? `조건은 충족됐지만 ${OVER_CAP}`
+          : `조건은 충족됐지만 ${DIRECTION[facts.direction]} 진입을 실행하지 못해 종료되었어요.`,
       ]);
+    case 'futures_limit_entry_canceled':
+      return copy(
+        `${facts.symbol} ${DIRECTION[facts.direction]} 지정가 진입 취소`,
+        [account, OVER_CAP],
+      );
     case 'futures_tp_sl_failed':
       return copy(`${facts.symbol} ${TP_SL[facts.tpSlKind]} 실행 실패`, [
         account,

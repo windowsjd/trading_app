@@ -204,8 +204,35 @@ describe('push copy', () => {
         account: general,
         symbol: 'BTC',
         direction: 'long',
-      }).title,
-    ).toBe('BTC 조건 진입 실패');
+        overCap: false,
+      }),
+    ).toEqual({
+      title: 'BTC 조건 진입 실패',
+      body: '일반모드 · 조건은 충족됐지만 롱 진입을 실행하지 못해 종료되었어요.',
+    });
+    // The effective-leverage cap: one reason, in the same words for both.
+    expect(
+      orderFailureCopy({
+        kind: 'futures_conditional_entry_failed',
+        account: general,
+        symbol: 'BTC',
+        direction: 'long',
+        overCap: true,
+      }).body,
+    ).toBe(
+      '일반모드 · 조건은 충족됐지만 선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요.',
+    );
+    expect(
+      orderFailureCopy({
+        kind: 'futures_limit_entry_canceled',
+        account: general,
+        symbol: 'BTC',
+        direction: 'short',
+      }),
+    ).toEqual({
+      title: 'BTC 숏 지정가 진입 취소',
+      body: '일반모드 · 선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요.',
+    });
     expect(
       orderFailureCopy({
         kind: 'futures_tp_sl_failed',

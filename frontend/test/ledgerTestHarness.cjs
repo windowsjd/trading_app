@@ -60,6 +60,9 @@ function load(file, mocks) {
       }
     }
     if (name.endsWith('/useTradingGuideFacts')) return load(resolve(dirname(file), name + '.ts'), mocks);
+    // The 5x cap's read, over the same Futures transport the screen uses.
+    if (name.endsWith('/futures/useFuturesEntryLimit')) return load(resolve(dirname(file), name + '.ts'), mocks);
+    if (file.endsWith('/futures/useFuturesEntryLimit.ts') && name === './api') return mocks['../../features/futures/api'];
     if (key.endsWith('/conditional/api') || (file.includes('/features/conditional/') && name === './api')) {
       return mocks['../../features/conditional/api'] ?? { getProtections: async id => ({ tradingAccountId: id, capabilities: { enabled: false, canCreateSpot: false, canCreateFutures: false, canUseSpotLimit: false, canCancel: true }, groups: [], pagination: { limit: 30, offset: 0, total: 0, returned: 0, nextOffset: null } }) };
     }

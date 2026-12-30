@@ -1,19 +1,20 @@
 import { formatDisplayDecimal, formatKstDateTime, getAssetNameDisplay } from '../../utils/format.ts';
 import { getConditionalBuyEndReason, getConditionalBuyStateLabel } from '../conditional/conditionalBuyDisplay.ts';
 import { getConditionalSellEndReason, getConditionalSellStateLabel } from '../conditional/conditionalSellDisplay.ts';
-import { getFuturesConditionalEndReason, getFuturesConditionalStateLabel } from '../futures/conditionalEntryDisplay.ts';
+import { getFuturesConditionalEndReason, getFuturesConditionalStateLabel, getFuturesLimitEndReason } from '../futures/conditionalEntryDisplay.ts';
 import { getEntryPlanFailureText, getEntryPlanStateLabel, getFuturesTpSlStateLabel } from '../conditional/tpSlModel.ts';
 import type { ConditionalBuyOrderDto } from '../conditional/conditionalBuyApi';
 import type { ConditionalSellOrderDto } from '../conditional/conditionalSellApi';
 import type { EntryTpSlPlanDto } from '../conditional/entryTpSlApi';
 import type { ProtectionGroup } from '../conditional/api';
-import type { FuturesConditionalEntry } from '../futures/api';
+import type { FuturesConditionalEntry, FuturesLimitOrder } from '../futures/api';
 import type { FuturesTpSlSetting } from '../futures/tpSlApi';
 
 /**
  * 종료 이력 of the unified pending list (2026-11-05): the newest ended rows
  * of every kind, newest end first, each with its real end (체결, 취소, 실패,
- * 만료) and reason. Limit orders' own fills and cancels stay in 거래 내역.
+ * 만료) and reason. A Futures limit entry that ended without a fill is here
+ * too (거래 내역 lists executions only); Spot limit orders stay in 거래 내역.
  * Pure: runs under `node --test`.
  */
 export type PendingHistoryItem = {
@@ -29,6 +30,7 @@ export type PendingHistorySources = {
   conditionalBuys?: readonly ConditionalBuyOrderDto[];
   conditionalSells?: readonly ConditionalSellOrderDto[];
   futuresConditionals?: readonly FuturesConditionalEntry[];
+  canceledFuturesLimits?: readonly FuturesLimitOrder[];
   futuresTpSl?: readonly FuturesTpSlSetting[];
   entryPlans?: readonly EntryTpSlPlanDto[];
   protections?: readonly ProtectionGroup[];
@@ -39,6 +41,8 @@ const ended = (at: string | null | undefined, fallback: string) => at ?? fallbac
 const LIVE = new Set(['watching', 'triggered', 'order_pending']);
 
 export function buildPendingHistory(sources: PendingHistorySources): PendingHistoryItem[] {
+  // An entry a listed condition placed ends on that condition's row.
+  const placed = new Set((sources.futuresConditionals ?? []).flatMap((row) => (row.limitOrder ? [row.limitOrder.orderId] : [])));
   // Only ended rows: a row still live belongs to the pending list, whatever a read returned.
   const items: PendingHistoryItem[] = [
     ...(sources.conditionalBuys ?? []).filter((row) => !LIVE.has(row.state)).map((row) => ({
@@ -64,6 +68,14 @@ export function buildPendingHistory(sources: PendingHistorySources): PendingHist
       stateLabel: getFuturesConditionalStateLabel(row),
       endedAt: ended(row.endedAt ?? row.execution?.executedAt, row.updatedAt),
       reason: getFuturesConditionalEndReason(row),
+    })),
+    ...(sources.canceledFuturesLimits ?? []).filter((row) => row.status === 'canceled' && !placed.has(row.id)).map((row) => ({
+      key: `futures_limit:${row.id}`,
+      assetName: row.instrument.underlying.name,
+      typeLabel: `선물 지정가 · ${row.direction === 'long' ? '롱' : '숏'}`,
+      stateLabel: row.terminalReason === 'user_canceled' ? '사용자 취소' : '주문 취소',
+      endedAt: ended(row.endedAt, row.createdAt),
+      reason: getFuturesLimitEndReason(row.terminalReason),
     })),
     ...(sources.futuresTpSl ?? []).filter((row) => !LIVE.has(row.state)).map((row) => ({
       key: `futures_tp_sl:${row.id}`,

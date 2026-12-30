@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, useWindowDimensions } from '../../theme/native'
 import WhaleLoader from '../../components/states/WhaleLoader';
 import type { GeneralSeasonDto, GeneralSeasonPreviousDto, GeneralSeasonResultDto } from '../../features/generalSeason/api';
 import { getRecordFinancialDisplay } from '../../features/record/financialDisplay';
+import { FINAL_RANKING_NOT_QUALIFIED_LABEL } from '../../features/record/seasonFinalResult';
 import { getSeasonLastDay, getShortSeasonPeriod } from '../../features/season/seasonPeriod';
 import { formatFixedSignedPercent, formatKrwDecimal } from '../../utils/format';
 import { getHomeTier } from '../home/tierPresentation';
@@ -70,7 +71,8 @@ function PreviousResult({ result }: { result: GeneralSeasonResultDto }) {
   const inner = Math.min(width, COLUMN) - 48;
   // A stage of its own: the emblem's art is the same in both appearances.
   const tier = result.rank === null ? null : getHomeTier(result.tier, 'dark');
-  const standing = tier ? `${tier.name} ${formatKrwDecimal(String(result.rank))}위` : null;
+  const standing = tier ? `${tier.name} ${formatKrwDecimal(String(result.rank))}위`
+    : result.finalQualified === false ? FINAL_RANKING_NOT_QUALIFIED_LABEL : null;
   const figures = [
     ['시즌 수익률', formatFixedSignedPercent(result.returnRate)],
     ['최종 자산', getRecordFinancialDisplay(result.totalAssetKrw, 'money', false).text],

@@ -1,6 +1,9 @@
 import { PrismaService } from '../src/prisma/prisma.service';
 import { assertSeasonSchedule } from '../src/general-seasons/general-season.policy';
-import { readGeneralSeasonStatus } from '../src/general-seasons/general-season.operations';
+import {
+  CURRENT_RULE_COLUMNS,
+  readGeneralSeasonStatus,
+} from '../src/general-seasons/general-season.operations';
 import {
   describeDatabaseTarget,
   formatDatabaseTarget,
@@ -79,6 +82,7 @@ export async function createDevelopmentSeasons(
       approvedAt: now,
       startAt,
       endAt: new Date(startAt.getTime() + minutes * minute),
+      ...CURRENT_RULE_COLUMNS,
     };
   });
   for (const row of rows) assertSeasonSchedule(row);

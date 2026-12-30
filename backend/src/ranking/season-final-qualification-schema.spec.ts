@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { EFFECTIVE_LEVERAGE_CANCEL_REASON } from '../futures/futures-entry-cap.codes';
 
 /**
  * Final-ranking eligibility schema + migration contract
@@ -162,6 +163,99 @@ describe('Season final-ranking eligibility — migration', () => {
     );
     expect(migration).toContain(
       '"final_qualified" IS NOT FALSE OR ("final_rank" IS NULL AND "final_tier" IS NULL)',
+    );
+  });
+});
+
+describe('Investment rule of both modes — schema + migration (2026-12-30)', () => {
+  const investment = readFileSync(
+    join(
+      __dirname,
+      '..',
+      '..',
+      'prisma',
+      'migrations',
+      '20261230120000_add_investment_qualification',
+      'migration.sql',
+    ),
+    'utf8',
+  );
+  const position = (text: string) => {
+    const at = investment.indexOf(text);
+    expect([text, at >= 0]).toEqual([text, true]);
+    return at;
+  };
+
+  it('stores the rule on the season rows and the evidence on the entry', () => {
+    expect(modelBlock('Season')).toMatch(
+      /finalRankingMinInvestmentRatio\s+Decimal\?\s+@map\("final_ranking_min_investment_ratio"\) @db\.Decimal\(10, 4\)/,
+    );
+    expect(modelBlock('GeneralSeason')).toMatch(
+      /finalRankingMinInstruments\s+Int\?\s+@map\("final_ranking_min_instruments"\)/,
+    );
+    const entry = modelBlock('GeneralSeasonEntry');
+    expect(entry).toMatch(
+      /carriedInvestmentsJson\s+Json\?\s+@map\("carried_investments_json"\)/,
+    );
+    expect(entry).toMatch(
+      /finalQualified\s+Boolean\?\s+@map\("final_qualified"\)/,
+    );
+    expect(entry).toMatch(
+      /finalRecognizedInstrumentCount\s+Int\?\s+@map\("final_recognized_instrument_count"\)/,
+    );
+  });
+
+  it('rewrites no row and adds only nullable columns', () => {
+    expect(investment).not.toMatch(/^\s*UPDATE\s/im);
+    expect(investment).not.toMatch(/^\s*DELETE\s/im);
+    expect(investment).not.toMatch(/DROP (?:TABLE|COLUMN|INDEX)/i);
+    expect(investment).not.toMatch(/ADD COLUMN [^,;]*\bNOT NULL\b/i);
+    expect(investment).not.toMatch(/ADD COLUMN [^,;]*\bDEFAULT\b/i);
+  });
+
+  it.each([
+    [
+      'seasons_final_ranking_rule_check',
+      'seasons_final_ranking_eligibility_check',
+    ],
+    ['seasons_launch_policy_v2_check', 'seasons_launch_policy_check'],
+    [
+      'season_participants_final_verdict_check',
+      'season_participants_final_qualification_check',
+    ],
+  ])('adds %s before it drops the narrower check', (added, dropped) => {
+    expect(position(`ADD CONSTRAINT "${added}"`)).toBeLessThan(
+      investment.search(
+        new RegExp(`DROP CONSTRAINT IF EXISTS "?${dropped}"?;`),
+      ),
+    );
+  });
+
+  it('freezes the rule of a started season in both modes', () => {
+    expect(investment).toContain(
+      'NEW.final_ranking_min_investment_ratio IS DISTINCT FROM OLD.final_ranking_min_investment_ratio',
+    );
+    position('CREATE TRIGGER "general_seasons_final_ranking_rule_immutable"');
+    expect(investment).toContain(
+      `OLD."status" = 'scheduled' AND (clock_timestamp() AT TIME ZONE 'UTC') >= OLD."start_at"`,
+    );
+  });
+
+  it('never lets an unqualified entry hold a rank or tier', () => {
+    expect(investment).toContain(
+      '"final_qualified" IS NOT FALSE OR ("final_rank" IS NULL AND "final_tier" IS NULL)',
+    );
+  });
+
+  it('requires the USD/KRW pin of general executions inside an entered rule season', () => {
+    expect(investment).toMatch(
+      /"general_season_entries" e JOIN "general_seasons" g[\s\S]*g\."final_ranking_min_instruments" IS NOT NULL\s+AND NEW\."executed_at" >= g\."start_at" AND NEW\."executed_at" < g\."end_at"/,
+    );
+  });
+
+  it('indexes the exact reason the effective-leverage cap stores', () => {
+    expect(investment).toContain(
+      `WHERE "terminal_reason" = '${EFFECTIVE_LEVERAGE_CANCEL_REASON}'`,
     );
   });
 });

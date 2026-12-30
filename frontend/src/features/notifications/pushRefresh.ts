@@ -26,6 +26,7 @@ export function refreshForPush(
       invalidate(QUERY_KEYS.tradingAccount.futures.all(intent.accountId));
       invalidate(QUERY_KEYS.tradingAccount.walletsAll(intent.accountId));
       invalidate(QUERY_KEYS.tradingAccount.portfolioAll(intent.accountId));
+      invalidate(QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(intent.accountId));
       if (options.seasonUi) {
         invalidate(QUERY_KEYS.record.all);
         invalidate(QUERY_KEYS.ranking.all);

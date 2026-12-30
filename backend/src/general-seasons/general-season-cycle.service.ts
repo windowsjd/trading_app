@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { apiErrorCode } from '../common/api-error-code';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MissingPrice } from './boundary-price.service';
 import { generalSeasonPhase, rankingRefreshMs } from './general-season.policy';
@@ -18,6 +19,9 @@ export type CycleResult = {
   boundaryAccountsWaiting: number;
   missingPrices: MissingPrice[];
   failedAccounts: Array<{ tradingAccountId: string; code: string }>;
+  /** Ended seasons whose final ranking could not be judged; nothing of them
+   * was written and the next pass tries again. */
+  failedSeasons: Array<{ seasonId: string; code: string }>;
   ranking: { ranked: number; valued: number; unvalued: number } | null;
 };
 
@@ -61,6 +65,7 @@ export class GeneralSeasonCycleService {
       boundaryAccountsWaiting: 0,
       missingPrices: [],
       failedAccounts: [],
+      failedSeasons: [],
       ranking: null,
     };
     const seasons = await this.prisma.generalSeason.findMany({
@@ -82,7 +87,23 @@ export class GeneralSeasonCycleService {
       result.boundaryAccountsWaiting += pass.waiting;
       result.missingPrices.push(...pass.missingPrices);
       result.failedAccounts.push(...pass.failures);
-      if ((await this.ranking.finalize(season.id)) === null) continue;
+      let ranked: number | null;
+      try {
+        ranked = await this.ranking.finalize(season.id);
+      } catch (caught) {
+        // One season's damaged evidence never stops the running season below.
+        const code = apiErrorCode(caught, 'GENERAL_SEASON_SETTLEMENT_FAILED');
+        result.failedSeasons.push({ seasonId: season.id, code });
+        this.logger.error(
+          JSON.stringify({
+            event: 'general_season_settlement_failed',
+            seasonId: season.id,
+            code,
+          }),
+        );
+        continue;
+      }
+      if (ranked === null) continue;
       result.settledSeasons.push(season.id);
       this.logger.log(
         JSON.stringify({

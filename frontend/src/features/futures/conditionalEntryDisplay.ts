@@ -1,4 +1,5 @@
 import type { FuturesConditionalEntry } from './api';
+import { EFFECTIVE_LEVERAGE_CANCELED, EFFECTIVE_LEVERAGE_EXCEEDED, EFFECTIVE_LEVERAGE_UNAVAILABLE, ENTRY_OVER_LIMIT_REASON } from './entryLimit.ts';
 
 /**
  * Display copy for Futures conditional entries. Pure module (node --test).
@@ -32,6 +33,8 @@ const END_REASON: Record<string, string> = {
 const FAILURE: Record<string, string> = {
   INSUFFICIENT_FUTURES_FREE_COLLATERAL: '사용 가능한 선물 담보가 부족했습니다.',
   FUTURES_MAINTENANCE_UNSAFE: '유지 증거금 기준을 충족하지 못했습니다.',
+  [EFFECTIVE_LEVERAGE_EXCEEDED]: ENTRY_OVER_LIMIT_REASON,
+  [EFFECTIVE_LEVERAGE_UNAVAILABLE]: '총자산을 확인할 수 없었습니다.',
   // Recorded before 2026-11-06 for any held position; since then for the same direction.
   FUTURES_POSITION_ALREADY_OPEN: '같은 상품에 보유 포지션이 있었습니다.',
   FUTURES_ENTRY_PENDING: '같은 상품에 대기 중인 지정가 진입이 있었습니다.',
@@ -53,12 +56,29 @@ export function getFuturesFailureText(code: string | null | undefined) {
   return (code && FAILURE[code]) || null;
 }
 
+const LIMIT_END_REASON: Record<string, string> = {
+  user_canceled: '직접 취소했습니다.',
+  account_reset: '계정을 초기화해 주문을 취소했습니다.',
+  season_ended: '시즌이 종료되어 주문을 취소했습니다.',
+  participant_excluded: '시즌 참가가 제외되어 주문을 취소했습니다.',
+  account_not_tradable: '계정을 거래할 수 없는 상태가 되어 주문을 취소했습니다.',
+  position_changed: '보유 포지션이 바뀌어 주문을 취소했습니다.',
+  [EFFECTIVE_LEVERAGE_CANCELED]: ENTRY_OVER_LIMIT_REASON,
+};
+
+/** Why a Futures limit entry ended without a fill. */
+export function getFuturesLimitEndReason(terminalReason: string | null | undefined) {
+  return (terminalReason && LIMIT_END_REASON[terminalReason]) || '주문이 취소되었습니다.';
+}
+
 /** Why a row ended, in words; null while it is still open. */
-export function getFuturesConditionalEndReason(entry: Pick<FuturesConditionalEntry, 'state' | 'terminalReason' | 'failureCode'>) {
+export function getFuturesConditionalEndReason(entry: Pick<FuturesConditionalEntry, 'state' | 'terminalReason' | 'failureCode'>
+  & Partial<Pick<FuturesConditionalEntry, 'limitOrder'>>) {
   if (entry.state === 'failed')
     return entry.terminalReason === 'execution_window_expired'
       ? END_REASON.execution_window_expired
       : (entry.failureCode && FAILURE[entry.failureCode]) ?? '주문을 실행하지 못했습니다.';
+  if (entry.state === 'order_canceled' && entry.limitOrder) return getFuturesLimitEndReason(entry.limitOrder.terminalReason);
   if (entry.state === 'canceled') return (entry.terminalReason && END_REASON[entry.terminalReason]) ?? '감시를 끝냈습니다.';
   return null;
 }

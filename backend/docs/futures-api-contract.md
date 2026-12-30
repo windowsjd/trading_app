@@ -46,6 +46,7 @@ All routes are authenticated and account scoped under
 | GET `/executions?limit=20&offset=0` | User Market execution history, newest first; limit 1–100 |
 | GET `/liquidations?limit=20&offset=0` | System liquidation events with all closes/Mark evidence; same bounds |
 | GET `/position-history?phase=entry\|exit&limit=20&offset=0` | 거래 내역 › 선물: 포지션 진입 or 포지션 종료 records, newest first, one paged union ([below](#position-history-2026-11-06)); same bounds |
+| GET `/entry-limit?instrumentId=&direction=&quantity=&limitPrice=` | How much position amount still fits under the effective-leverage cap and, for a limit entry, its cancel notice ([below](#effective-leverage-cap-2026-12-30)) |
 | GET/POST `/conditional-entries`, POST `/conditional-entries/:entryId/cancel` | Futures Conditional Entry v1: reservation-free watch on Futures Last that opens one new position ([contract](futures-conditional-entry-contract.md)) |
 | GET `/final-settlement` | This account's single Season final exit, closes, pinned Futures Last (or legacy Spot) evidence and cash/shortfall; null if absent |
 
@@ -187,17 +188,20 @@ replays that response; different request conflicts; no price/position/cash
 recalculation on replay. Ownership is always checked before replay.
 
 USD/KRW evidence (2026-10-15, [eligibility](season-final-ranking-eligibility.md)):
-only in a Season with a final-ranking eligibility rule, the transaction pins, as
+in a Season with a final-ranking eligibility rule — a season account's own
+Season, or since 2026-12-30 a general season with a rule that the account has
+entered and that runs at the execution — the transaction pins, as
 its last check before any write, the snapshot the Season settlement FX rule
 selects at `executedAt` (provider priority then approved manual; effective and
 captured at or before the execution; no freshness bound) in
-`fxRateSnapshotId`, which the eligibility turnover is converted with. Without
+`fxRateSnapshotId`, which the eligibility amounts are converted with. Without
 such evidence the command fails with 409 `FUTURES_FX_EVIDENCE_UNAVAILABLE` and
 nothing is written. Every path (market, Limit entry, conditional entry, TP/SL)
 shares this core. A DB trigger requires the pin in those Seasons, checks it was
-held at execution and freezes it. General, beginner and no-rule Season
-executions perform no FX lookup and keep `NULL`; responses and history are
-unchanged.
+held at execution and freezes it. Beginner and no-rule executions, and general
+executions outside such a season, pin nothing and keep `NULL`; responses and
+history are unchanged. A general execution costs one more read (its season
+entry).
 
 Locks: General account `FOR UPDATE`; Season `FOR SHARE`→account `FOR SHARE`→
 participant `FOR NO KEY UPDATE` via the lifecycle helper, since the transaction
@@ -462,3 +466,106 @@ expand-only and safe under the previous server. Rolling the server back after
 two-way lifetimes exist is not supported: the previous code assumes one open
 lifetime per instrument and would refuse reduce/close of the second one; close
 one direction first.
+
+## Effective leverage cap (2026-12-30)
+
+Purpose: one oversized bet should not decide a ranking. The bet is refused when
+it is placed; nobody is dropped from a ranking for it, and a position that a loss
+has pushed past the cap is left alone.
+
+**Effective leverage** = the sum of every open Futures position amount at its Mark
+(long and short added, never netted) ÷ the whole account's total assets. Total
+assets, USD/KRW and the Marks are those of `live_portfolio_valuation`, the
+valuation the rankings use — not the Futures wallet alone. The maximum is
+`MAX_EFFECTIVE_LEVERAGE` = 5; exactly 5 is allowed. With total assets of 10,000,000
+KRW, positions up to 50,000,000 KRW fit. The leverage a position is set to (1–100)
+is unrelated and unchanged.
+
+| Applies to | Does not apply to |
+| --- | --- |
+| General accounts, always, also between seasons | Beginner accounts |
+| Season accounts whose Season stores the investment rule (`final_ranking_min_investment_ratio`) | Seasons created with the older rule or none |
+| `open` and `increase`: market, Limit entry, conditional entry | reduce, close, TP/SL, liquidation, Season settlement, leverage-only change, wallet transfers, every Spot order |
+
+General accounts are capped between seasons too, because a position built while no
+season runs could otherwise be carried into the next one.
+
+**Where it is checked.** `futures-effective-leverage.ts` holds the arithmetic (pure
+functions, the only place the ratio is computed); `FuturesEntryCapService` reads
+the account and applies it inside the entry's own transaction, after the account
+and Futures wallet locks and after the collateral checks, so two concurrent entries
+cannot pass together.
+
+| Path | Added position amount | Pending Limit entries |
+| --- | --- | --- |
+| Market open/increase, conditional entry's market execution | quantity × Mark | counted |
+| Limit entry create, and modify (also one that reduces its size) | quantity × limit price | counted, except the one being changed |
+| Limit entry fill | quantity × Mark | not counted; positions and total assets of that moment decide |
+| Conditional entry registration | not checked | — (checked at the trigger) |
+
+A pending entry counts quantity × limit price. The total assets are those before the
+trade (its fee is not subtracted). An account whose total assets are 0 or less has
+no room.
+
+**Refusals** (both 409, nothing written). An idempotent replay returns the first
+result before the cap is looked at.
+
+| Code | Meaning |
+| --- | --- |
+| `FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED` | The entry would pass 5. `details.maxEffectiveLeverage`, `details.remainingNotionalUsd` (what still fits, 8 places, never negative) |
+| `FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE` | Total assets cannot be valued now (a missing or stale price, Mark or USD/KRW). Nothing is estimated. Reduce and close keep working |
+
+So an entry of a capped account now needs a valuable account: a live USD/KRW, a
+fresh Mark for every held contract and a price for every Spot holding.
+
+**Limit entry canceled at its fill.** When a reachable entry would pass the cap it
+is not filled: it ends `canceled` with terminal reason `effective_leverage_exceeded`
+in the same transaction, its reservation is released and its entry plans end. When
+the total assets cannot be valued the entry stays pending and is tried again. See
+[futures-limit-entry-contract.md](futures-limit-entry-contract.md).
+
+**Cancel notice.** A submitted Limit entry carries `cancelNotice`, computed by the
+server only, assuming the price has just reached the entry and everything else is as
+now: the contract's own positions (both directions) and the total assets are
+re-valued at that price.
+
+| `cancelNotice` | Condition |
+| --- | --- |
+| `immediate` | The fill's own check would refuse it (> 5), other pending entries ignored. An entry shown like this is canceled if nothing changes |
+| `possible` | Not `immediate`, and ≥ `CANCEL_WARNING_EFFECTIVE_LEVERAGE` (4) with the other pending entries added, because they may fill first |
+| `null` | Neither, the cap does not apply, or the account cannot be valued |
+
+The assumed price is the limit price, except when the contract's Mark has already
+passed it: the fill then happens at that Mark, so the notice uses it. `immediate`
+never blocks the order — reducing a position before the fill lets it through.
+
+Example: total assets 10,000,000 KRW, a long of 30,000,000 KRW at 100, a long limit of
+15,000,000 KRW. It registers (4.5). At a limit of 90: 42,000,000 ÷ 7,000,000 = 6 →
+`immediate`. At 97: 44,100,000 ÷ 9,100,000 ≈ 4.85 → `possible`.
+
+**`GET /entry-limit`** (guidance for the order screen; the command decides). Send
+`instrumentId`, `direction`, `quantity`, `limitPrice` together for a Limit entry, or
+none of them; anything else is 400 `INVALID_FUTURES_ENTRY_LIMIT_QUERY`. Answer:
+
+```jsonc
+{
+  "tradingAccountId": "...",
+  "state": "available | not_applicable | unavailable",
+  "maxEffectiveLeverage": 5,             // null when not_applicable
+  "remainingNotionalUsd": "1234.50000000", // pending entries already subtracted; null unless available
+  "order": { "instrumentId", "direction", "quantity", "limitPrice" } | null, // the terms this answer is for
+  "cancelNotice": "immediate | possible" | null,
+  "evaluatedAt": "..."
+}
+```
+
+**Added reads.** Each capped open/increase, Limit create/modify and Limit fill adds
+one account valuation in its transaction (account, wallets, positions, instruments;
+two Mark queries per held contract the command did not already read; one price
+selection per Spot holding; the USD/KRW selection) and, except at a fill, one read of
+the pending Limit entries. The Limit list adds one valuation and one pending read per
+request when it has rows. Reduce, close, TP/SL and liquidation read nothing more for
+the cap.
+
+**Rollout.** Migration and server first; the older app shows its generic refusal for
+the new codes. Existing positions above 5 are not touched by the deploy.

@@ -23,7 +23,10 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { findUsdKrwRatesAtOrBefore } from '../src/providers/fx-rate-snapshot-query';
 import { formatKstRankingDate } from '../src/ranking/ranking-date.policy';
 import { RankingService } from '../src/ranking/ranking.service';
-import { readSeasonTradingActivity } from '../src/ranking/season-final-qualification';
+import {
+  readSeasonTradingActivity,
+  resolveSeasonFinalQualificationCriteria,
+} from '../src/ranking/season-final-qualification';
 import { verifyEligibilityFinalResult } from '../src/ranking/season-final-result-integrity';
 
 const url = new URL(process.env.DATABASE_URL ?? 'file:///missing');
@@ -228,8 +231,8 @@ async function buildFixture(n: number) {
     fixtureDb.query(sql, values);
   await q(
     `INSERT INTO seasons (id, name, status, start_at, end_at, initial_capital_krw, trade_fee_rate, fx_fee_rate,
-       final_ranking_min_traded_instruments, final_ranking_min_turnover_ratio, updated_at)
-     VALUES ($1, 'bench', 'upcoming', $2, $3, 10000000, 0.001, 0.001, 5, 3, now())`,
+       final_ranking_min_traded_instruments, final_ranking_min_investment_ratio, updated_at)
+     VALUES ($1, 'bench', 'upcoming', $2, $3, 10000000, 0.001, 0.001, 3, 0.05, now())`,
     [SEASON, START, END],
   );
   await q(`UPDATE seasons SET status = 'ended' WHERE id = $1`, [SEASON]);
@@ -382,7 +385,7 @@ async function settleSynthetically() {
   await q(
     `UPDATE season_participants SET participant_status = 'finished',
        final_qualified = (substr(id, 9)::int % 10 < 4),
-       final_traded_instrument_count = 5, final_recognized_turnover_krw = 30000000,
+       final_traded_instrument_count = CASE WHEN substr(id, 9)::int % 10 < 4 THEN 3 ELSE 2 END,
        current_rank = NULL, final_rank = NULL, final_tier = NULL`,
   );
   await q(
@@ -460,16 +463,27 @@ async function measureReads(n: number, db: PrismaService) {
   const fixture = await buildFixture(n);
   const season = { id: SEASON, startAt: START, endAt: END };
   const accounts = Array.from({ length: n }, (_, i) => `bench-a-${i + 1}`);
+  const criteria = resolveSeasonFinalQualificationCriteria({
+    initialCapitalKrw: '10000000',
+    finalRankingMinTradedInstruments: 3,
+    finalRankingMinTurnoverRatio: null,
+    finalRankingMinInvestmentRatio: '0.05',
+  })!;
 
   // Warm-up (connection pool, plan cache) is not measured.
   await readSeasonTradingActivity(db, {
     season,
+    criteria,
     tradingAccountIds: accounts.slice(0, 10),
   });
 
   const seasonWide = await observe(
     () =>
-      readSeasonTradingActivity(db, { season, tradingAccountIds: accounts }),
+      readSeasonTradingActivity(db, {
+        season,
+        criteria,
+        tradingAccountIds: accounts,
+      }),
     { capture: /"orders"|"futures_executions"/ },
   );
   const plans = {
@@ -534,7 +548,11 @@ async function measureReads(n: number, db: PrismaService) {
 
   await unpinFuturesExecutions();
   const legacySeasonWide = await observe(() =>
-    readSeasonTradingActivity(db, { season, tradingAccountIds: accounts }),
+    readSeasonTradingActivity(db, {
+      season,
+      criteria,
+      tradingAccountIds: accounts,
+    }),
   );
   const legacyHeavy = sample(3000) ?? sample(500)!;
   const legacyProgressTimes: number[] = [];

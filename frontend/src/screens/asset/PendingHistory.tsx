@@ -9,7 +9,7 @@ import { getConditionalBuyOrders } from '../../features/conditional/conditionalB
 import { getConditionalSellOrders } from '../../features/conditional/conditionalSellApi';
 import { getAccountEntryTpSlPlans } from '../../features/conditional/entryTpSlApi';
 import { getProtectionHistory } from '../../features/conditional/api';
-import { getFuturesConditionalEntries } from '../../features/futures/api';
+import { getCanceledFuturesLimitOrders, getFuturesConditionalEntries } from '../../features/futures/api';
 import { getFuturesTpSlSettings } from '../../features/futures/tpSlApi';
 import { buildPendingHistory, historyTime, type PendingHistorySources } from '../../features/order/pendingHistory';
 
@@ -42,6 +42,7 @@ async function readHistory(accountId: string, scope: PendingScope, signal?: Abor
       ],
     }) },
     { label: '선물 조건주문', read: async (s) => ({ futuresConditionals: scoped(await getFuturesConditionalEntries(accountId, 'ended', s)).entries }) },
+    { label: '선물 지정가', read: async (s) => ({ canceledFuturesLimits: scoped(await getCanceledFuturesLimitOrders(accountId, PAGE, s)).orders }) },
     { label: '선물 손절가/익절가', read: async (s) => ({ futuresTpSl: scoped(await getFuturesTpSlSettings(accountId, 'ended', s)).settings }) },
     { label: '체결 후 손절가/익절가', read: async (s) => ({ entryPlans: scoped(await getAccountEntryTpSlPlans(accountId, 'ended', s)).plans
       .filter((plan) => inPendingScope(scope, plan.domain)) }) },
@@ -52,7 +53,7 @@ async function readHistory(accountId: string, scope: PendingScope, signal?: Abor
   ];
   // Each order screen's 종료 이력: its own kinds only (futures, or stock and crypto Spot).
   const parts = scope === 'futures' ? all.filter((part) => !['조건부 매수', '조건부 매도·익절가/손절가'].includes(part.label))
-    : scope === 'spot' ? all.filter((part) => !['선물 조건주문', '선물 손절가/익절가'].includes(part.label)) : all;
+    : scope === 'spot' ? all.filter((part) => !['선물 조건주문', '선물 지정가', '선물 손절가/익절가'].includes(part.label)) : all;
   const settled = await Promise.allSettled(parts.map((part) => part.read(signal)));
   const sources: PendingHistorySources = {};
   const failed: string[] = [];
@@ -77,7 +78,7 @@ export default function PendingHistory({ accountId, isFocused, scope = 'all' }: 
   if (!data) return <SectionSkeleton lines={3} />;
   return (
     <View style={styles.list} testID="pending-history">
-      <Text style={styles.hint}>유형별 최근 {PAGE}건까지 · 지정가 주문의 체결·취소 내역은 거래 내역에서 확인할 수 있어요.</Text>
+      <Text style={styles.hint}>유형별 최근 {PAGE}건까지 · 현물 지정가의 체결·취소와 선물 체결은 거래 내역에서 확인할 수 있어요.</Text>
       {data.failed.length ? (
         <Text style={styles.warning} testID="pending-history-partial">{data.failed.join(', ')} 이력을 불러오지 못했어요. 다시 열어 확인해 주세요.</Text>
       ) : null}

@@ -74,7 +74,12 @@ export type SeasonSettlementJobAccountSummary = {
  */
 export type SeasonSettlementJobFinalQualificationSummary = {
   applied: boolean;
+  /** Which of the two rules the season carries; null without one. */
+  rule: 'investment' | 'turnover' | null;
   minTradedInstrumentCount: number | null;
+  /** Investment rule: KRW each recognized instrument needs. */
+  minInvestmentKrw: string | null;
+  /** Turnover rule (older seasons) only. */
   minRecognizedTurnoverKrw: string | null;
   evaluated: number;
   qualified: number;

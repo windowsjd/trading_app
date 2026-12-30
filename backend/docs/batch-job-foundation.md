@@ -418,8 +418,8 @@ operator re-runs `season-settlement`.
 [기준 문서](season-final-ranking-eligibility.md). 자격 기준(`seasons.final_ranking_min_*`)이
 있는 시즌만 해당하며, 없는 시즌은 위 정책 그대로다.
 
-- `season-settlement`: 평가 뒤 정상 참가자 전원의 실적(서로 다른 종목 수, 인정 거래대금)을
-  판정한다. 적격자만 1..N 최종 순위·티어(모수 N)를 받고, 미달자도 정산 스냅샷·확정 재무값·
+- `season-settlement`: 정상 참가자 전원의 실적을 시즌 행에 저장된 기준으로 판정한다. 2026-12-30 이후
+  만든 시즌은 시작 자산의 5% 이상을 투자한 종목 수(3개), 그 전 시즌은 서로 다른 종목 수와 인정 거래대금이다. 적격자만 1..N 최종 순위·티어(모수 N)를 받고, 미달자도 정산 스냅샷·확정 재무값·
   판정(`final_qualified` 등)·`finished`·계정 종료를 같은 트랜잭션에서 받는다(`currentRank`는
   NULL). 적격자 0명이면 빈 최종 랭킹으로 정상 `settled`. 결과 payload에 `finalQualification`
   요약(`applied/evaluated/qualified/notQualified`)이 추가됐다.

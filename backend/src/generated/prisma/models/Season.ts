@@ -32,6 +32,7 @@ export type SeasonAvgAggregateOutputType = {
   fxFeeRate: runtime.Decimal | null
   finalRankingMinTradedInstruments: number | null
   finalRankingMinTurnoverRatio: runtime.Decimal | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
 }
 
 export type SeasonSumAggregateOutputType = {
@@ -40,6 +41,7 @@ export type SeasonSumAggregateOutputType = {
   fxFeeRate: runtime.Decimal | null
   finalRankingMinTradedInstruments: number | null
   finalRankingMinTurnoverRatio: runtime.Decimal | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
 }
 
 export type SeasonMinAggregateOutputType = {
@@ -58,6 +60,7 @@ export type SeasonMinAggregateOutputType = {
   launchActivatedAt: Date | null
   finalRankingMinTradedInstruments: number | null
   finalRankingMinTurnoverRatio: runtime.Decimal | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -78,6 +81,7 @@ export type SeasonMaxAggregateOutputType = {
   launchActivatedAt: Date | null
   finalRankingMinTradedInstruments: number | null
   finalRankingMinTurnoverRatio: runtime.Decimal | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -101,6 +105,7 @@ export type SeasonCountAggregateOutputType = {
   launchSourceSnapshotJson: number
   finalRankingMinTradedInstruments: number
   finalRankingMinTurnoverRatio: number
+  finalRankingMinInvestmentRatio: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -113,6 +118,7 @@ export type SeasonAvgAggregateInputType = {
   fxFeeRate?: true
   finalRankingMinTradedInstruments?: true
   finalRankingMinTurnoverRatio?: true
+  finalRankingMinInvestmentRatio?: true
 }
 
 export type SeasonSumAggregateInputType = {
@@ -121,6 +127,7 @@ export type SeasonSumAggregateInputType = {
   fxFeeRate?: true
   finalRankingMinTradedInstruments?: true
   finalRankingMinTurnoverRatio?: true
+  finalRankingMinInvestmentRatio?: true
 }
 
 export type SeasonMinAggregateInputType = {
@@ -139,6 +146,7 @@ export type SeasonMinAggregateInputType = {
   launchActivatedAt?: true
   finalRankingMinTradedInstruments?: true
   finalRankingMinTurnoverRatio?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -159,6 +167,7 @@ export type SeasonMaxAggregateInputType = {
   launchActivatedAt?: true
   finalRankingMinTradedInstruments?: true
   finalRankingMinTurnoverRatio?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -182,6 +191,7 @@ export type SeasonCountAggregateInputType = {
   launchSourceSnapshotJson?: true
   finalRankingMinTradedInstruments?: true
   finalRankingMinTurnoverRatio?: true
+  finalRankingMinInvestmentRatio?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -292,6 +302,7 @@ export type SeasonGroupByOutputType = {
   launchSourceSnapshotJson: runtime.JsonValue | null
   finalRankingMinTradedInstruments: number | null
   finalRankingMinTurnoverRatio: runtime.Decimal | null
+  finalRankingMinInvestmentRatio: runtime.Decimal | null
   createdAt: Date
   updatedAt: Date
   _count: SeasonCountAggregateOutputType | null
@@ -338,6 +349,7 @@ export type SeasonWhereInput = {
   launchSourceSnapshotJson?: Prisma.JsonNullableFilter<"Season">
   finalRankingMinTradedInstruments?: Prisma.IntNullableFilter<"Season"> | number | null
   finalRankingMinTurnoverRatio?: Prisma.DecimalNullableFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"Season"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Season"> | Date | string
   participants?: Prisma.SeasonParticipantListRelationFilter
@@ -368,6 +380,7 @@ export type SeasonOrderByWithRelationInput = {
   launchSourceSnapshotJson?: Prisma.SortOrderInput | Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrderInput | Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   participants?: Prisma.SeasonParticipantOrderByRelationAggregateInput
@@ -401,6 +414,7 @@ export type SeasonWhereUniqueInput = Prisma.AtLeast<{
   launchSourceSnapshotJson?: Prisma.JsonNullableFilter<"Season">
   finalRankingMinTradedInstruments?: Prisma.IntNullableFilter<"Season"> | number | null
   finalRankingMinTurnoverRatio?: Prisma.DecimalNullableFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFilter<"Season"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Season"> | Date | string
   participants?: Prisma.SeasonParticipantListRelationFilter
@@ -431,6 +445,7 @@ export type SeasonOrderByWithAggregationInput = {
   launchSourceSnapshotJson?: Prisma.SortOrderInput | Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrderInput | Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.SeasonCountOrderByAggregateInput
@@ -462,6 +477,7 @@ export type SeasonScalarWhereWithAggregatesInput = {
   launchSourceSnapshotJson?: Prisma.JsonNullableWithAggregatesFilter<"Season">
   finalRankingMinTradedInstruments?: Prisma.IntNullableWithAggregatesFilter<"Season"> | number | null
   finalRankingMinTurnoverRatio?: Prisma.DecimalNullableWithAggregatesFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.DecimalNullableWithAggregatesFilter<"Season"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Season"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Season"> | Date | string
 }
@@ -485,6 +501,7 @@ export type SeasonCreateInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -515,6 +532,7 @@ export type SeasonUncheckedCreateInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -545,6 +563,7 @@ export type SeasonUpdateInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -575,6 +594,7 @@ export type SeasonUncheckedUpdateInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -605,6 +625,7 @@ export type SeasonCreateManyInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -628,6 +649,7 @@ export type SeasonUpdateManyMutationInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -651,6 +673,7 @@ export type SeasonUncheckedUpdateManyInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -682,6 +705,7 @@ export type SeasonCountOrderByAggregateInput = {
   launchSourceSnapshotJson?: Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -692,6 +716,7 @@ export type SeasonAvgOrderByAggregateInput = {
   fxFeeRate?: Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
 }
 
 export type SeasonMaxOrderByAggregateInput = {
@@ -710,6 +735,7 @@ export type SeasonMaxOrderByAggregateInput = {
   launchActivatedAt?: Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -730,6 +756,7 @@ export type SeasonMinOrderByAggregateInput = {
   launchActivatedAt?: Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -740,6 +767,7 @@ export type SeasonSumOrderByAggregateInput = {
   fxFeeRate?: Prisma.SortOrder
   finalRankingMinTradedInstruments?: Prisma.SortOrder
   finalRankingMinTurnoverRatio?: Prisma.SortOrder
+  finalRankingMinInvestmentRatio?: Prisma.SortOrder
 }
 
 export type SeasonScalarRelationFilter = {
@@ -893,6 +921,7 @@ export type SeasonCreateWithoutParticipantsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutSeasonInput
@@ -922,6 +951,7 @@ export type SeasonUncheckedCreateWithoutParticipantsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutSeasonInput
@@ -967,6 +997,7 @@ export type SeasonUpdateWithoutParticipantsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutSeasonNestedInput
@@ -996,6 +1027,7 @@ export type SeasonUncheckedUpdateWithoutParticipantsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1025,6 +1057,7 @@ export type SeasonCreateWithoutUserBadgesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1054,6 +1087,7 @@ export type SeasonUncheckedCreateWithoutUserBadgesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1099,6 +1133,7 @@ export type SeasonUpdateWithoutUserBadgesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1128,6 +1163,7 @@ export type SeasonUncheckedUpdateWithoutUserBadgesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1157,6 +1193,7 @@ export type SeasonCreateWithoutSeasonRewardsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1186,6 +1223,7 @@ export type SeasonUncheckedCreateWithoutSeasonRewardsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1231,6 +1269,7 @@ export type SeasonUpdateWithoutSeasonRewardsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1260,6 +1299,7 @@ export type SeasonUncheckedUpdateWithoutSeasonRewardsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1289,6 +1329,7 @@ export type SeasonCreateWithoutRewardFulfillmentRequestsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1318,6 +1359,7 @@ export type SeasonUncheckedCreateWithoutRewardFulfillmentRequestsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1363,6 +1405,7 @@ export type SeasonUpdateWithoutRewardFulfillmentRequestsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1392,6 +1435,7 @@ export type SeasonUncheckedUpdateWithoutRewardFulfillmentRequestsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1421,6 +1465,7 @@ export type SeasonCreateWithoutSeasonRankingsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1450,6 +1495,7 @@ export type SeasonUncheckedCreateWithoutSeasonRankingsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1495,6 +1541,7 @@ export type SeasonUpdateWithoutSeasonRankingsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1524,6 +1571,7 @@ export type SeasonUncheckedUpdateWithoutSeasonRankingsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1553,6 +1601,7 @@ export type SeasonCreateWithoutFuturesFinalPricesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1582,6 +1631,7 @@ export type SeasonUncheckedCreateWithoutFuturesFinalPricesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1627,6 +1677,7 @@ export type SeasonUpdateWithoutFuturesFinalPricesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1656,6 +1707,7 @@ export type SeasonUncheckedUpdateWithoutFuturesFinalPricesInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1685,6 +1737,7 @@ export type SeasonCreateWithoutFuturesFinalSettlementsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantCreateNestedManyWithoutSeasonInput
@@ -1714,6 +1767,7 @@ export type SeasonUncheckedCreateWithoutFuturesFinalSettlementsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: number | null
   finalRankingMinTurnoverRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutSeasonInput
@@ -1759,6 +1813,7 @@ export type SeasonUpdateWithoutFuturesFinalSettlementsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUpdateManyWithoutSeasonNestedInput
@@ -1788,6 +1843,7 @@ export type SeasonUncheckedUpdateWithoutFuturesFinalSettlementsInput = {
   launchSourceSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   finalRankingMinTradedInstruments?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalRankingMinTurnoverRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalRankingMinInvestmentRatio?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutSeasonNestedInput
@@ -1902,6 +1958,7 @@ export type SeasonSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   launchSourceSnapshotJson?: boolean
   finalRankingMinTradedInstruments?: boolean
   finalRankingMinTurnoverRatio?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   participants?: boolean | Prisma.Season$participantsArgs<ExtArgs>
@@ -1933,6 +1990,7 @@ export type SeasonSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   launchSourceSnapshotJson?: boolean
   finalRankingMinTradedInstruments?: boolean
   finalRankingMinTurnoverRatio?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["season"]>
@@ -1956,6 +2014,7 @@ export type SeasonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   launchSourceSnapshotJson?: boolean
   finalRankingMinTradedInstruments?: boolean
   finalRankingMinTurnoverRatio?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["season"]>
@@ -1979,11 +2038,12 @@ export type SeasonSelectScalar = {
   launchSourceSnapshotJson?: boolean
   finalRankingMinTradedInstruments?: boolean
   finalRankingMinTurnoverRatio?: boolean
+  finalRankingMinInvestmentRatio?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SeasonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "status" | "startAt" | "endAt" | "initialCapitalKrw" | "tradeFeeRate" | "fxFeeRate" | "rewardPolicyJson" | "launchKind" | "launchArmed" | "launchTestUserIds" | "suspendedAt" | "tradingCutoffAt" | "launchActivatedAt" | "launchSourceSnapshotJson" | "finalRankingMinTradedInstruments" | "finalRankingMinTurnoverRatio" | "createdAt" | "updatedAt", ExtArgs["result"]["season"]>
+export type SeasonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "status" | "startAt" | "endAt" | "initialCapitalKrw" | "tradeFeeRate" | "fxFeeRate" | "rewardPolicyJson" | "launchKind" | "launchArmed" | "launchTestUserIds" | "suspendedAt" | "tradingCutoffAt" | "launchActivatedAt" | "launchSourceSnapshotJson" | "finalRankingMinTradedInstruments" | "finalRankingMinTurnoverRatio" | "finalRankingMinInvestmentRatio" | "createdAt" | "updatedAt", ExtArgs["result"]["season"]>
 export type SeasonInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   participants?: boolean | Prisma.Season$participantsArgs<ExtArgs>
   seasonRankings?: boolean | Prisma.Season$seasonRankingsArgs<ExtArgs>
@@ -2036,14 +2096,18 @@ export type $SeasonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     launchSourceSnapshotJson: runtime.JsonValue | null
     /**
      * Final-ranking eligibility (docs/season-final-ranking-eligibility.md).
-     * Both NULL = no rule: every normal participant is ranked, as before.
-     * Both set = only participants with at least this many distinct traded
-     * instruments AND recognized turnover >= initialCapitalKrw × ratio
-     * (3 = 300%) enter the final ranking. SQL CHECK: both or neither, positive.
+     * All NULL = no rule: every normal participant is ranked. Otherwise exactly
+     * one of two rules (SQL CHECK), kept on the row so that a season is always
+     * judged by the rule it was created with:
+     * investment (since 2026-12-30): at least this many instruments with at
+     * least initialCapitalKrw × minInvestmentRatio (0.05 = 5%) put in each;
+     * turnover (older seasons): at least this many traded instruments AND
+     * recognized turnover >= initialCapitalKrw × minTurnoverRatio (3 = 300%).
      * A trigger freezes them once the season has left `upcoming`.
      */
     finalRankingMinTradedInstruments: number | null
     finalRankingMinTurnoverRatio: runtime.Decimal | null
+    finalRankingMinInvestmentRatio: runtime.Decimal | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["season"]>
@@ -2494,6 +2558,7 @@ export interface SeasonFieldRefs {
   readonly launchSourceSnapshotJson: Prisma.FieldRef<"Season", 'Json'>
   readonly finalRankingMinTradedInstruments: Prisma.FieldRef<"Season", 'Int'>
   readonly finalRankingMinTurnoverRatio: Prisma.FieldRef<"Season", 'Decimal'>
+  readonly finalRankingMinInvestmentRatio: Prisma.FieldRef<"Season", 'Decimal'>
   readonly createdAt: Prisma.FieldRef<"Season", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Season", 'DateTime'>
 }

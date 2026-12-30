@@ -47,7 +47,7 @@ export type LaunchRequest = {
   lastDayKst?: string;
   initialCapitalKrw?: string;
   minTradedInstruments?: string;
-  minTurnoverRatio?: string;
+  minInvestmentRatio?: string;
   feeSourceSeasonId?: string;
 };
 const ACTIONS = [
@@ -293,7 +293,7 @@ const REGULAR_SEASON_OPTIONS = [
   ['--last-day-kst', 'lastDayKst'],
   ['--initial-capital-krw', 'initialCapitalKrw'],
   ['--min-traded-instruments', 'minTradedInstruments'],
-  ['--min-turnover-ratio', 'minTurnoverRatio'],
+  ['--min-investment-ratio', 'minInvestmentRatio'],
   ['--fee-source-season-id', 'feeSourceSeasonId'],
 ] as const;
 
@@ -333,7 +333,7 @@ function flags(argv: string[]) {
         '--last-day-kst',
         '--initial-capital-krw',
         '--min-traded-instruments',
-        '--min-turnover-ratio',
+        '--min-investment-ratio',
         '--fee-source-season-id',
       ].includes(key)
     )

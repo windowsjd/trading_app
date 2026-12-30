@@ -70,8 +70,7 @@ type Props = RankingScreenProps;
 export interface RankingSource {
   /**
    * The general account whose season this is; null in season mode. A general
-   * season has no join step, final-ranking criteria or 순위 안내, and its rate
-   * is the 시즌 수익률.
+   * season has no join step or 순위 안내, and its rate is the 시즌 수익률.
    */
   generalAccountId: string | null;
   seasonQuery: {
@@ -507,8 +506,8 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
           actionLabel={hasNotJoined && !seasonNotConfigured ? '시즌 참가하기' : undefined}
           onAction={hasNotJoined && !seasonNotConfigured ? () => rootNavigation.navigate('SeasonJoin') : undefined}
         />
-        {seasonNotConfigured || general ? null : (
-          <RankingQualificationNotice seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
+        {seasonNotConfigured ? null : (
+          <RankingQualificationNotice generalAccountId={generalAccountId} seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
             focused={isFocused} />
         )}
       </ScrollView>
@@ -560,10 +559,8 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
             {podium ? <RankingPodium entries={podium} rankType={rankType} rateLabel={general ? SEASON_FIGURE_LABELS.rate : undefined} style={styles.podium} /> : null}
 
             {/* 최종 랭킹 참가 기준 (2026-11-14): between 내 순위 and the list, right above its tabs. */}
-            {general ? null : (
-              <RankingQualificationNotice seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
-                focused={isFocused} />
-            )}
+            <RankingQualificationNotice generalAccountId={generalAccountId} seasonId={seasonQuery.data?.id}
+              enabled={seasonQuery.data?.joined === true} focused={isFocused} />
 
             <SegmentedControl testID="ranking-tabs" accessibilityLabel="랭킹 범위" value={selectedTab} onChange={selectTab}
               style={styles.tabs}
@@ -685,7 +682,7 @@ function MyRankingCard({
       <View style={styles.card}>
         <Text style={styles.label}>내 순위</Text>
         <Text testID="ranking-my-unavailable" style={styles.helper}>
-          {note ?? (notQualified ? FINAL_RANKING_NOT_QUALIFIED_LABEL : '내 랭킹 생성 대기 중입니다.')}
+          {notQualified ? FINAL_RANKING_NOT_QUALIFIED_LABEL : note ?? '내 랭킹 생성 대기 중입니다.'}
         </Text>
       </View>
     );

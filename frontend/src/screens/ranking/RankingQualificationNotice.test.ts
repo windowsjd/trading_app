@@ -115,6 +115,25 @@ describe('최종 랭킹 참가 기준 안내 on the ranking tab', () => {
     assert.equal(h.host('ranking-qualification-sheet').length, 0);
   });
 
+  it('a season with the 2026-12-30 rule: the same place and line, and one criterion in the sheet', async (t) => {
+    const h = await rankingTab(t, { answer: { ...shortOfBoth(),
+      criteria: { rule: 'investment', minTradedInstrumentCount: 3, minInvestmentRatio: '0.0500', minInvestmentKrw: '500000.00000000', minTurnoverRatio: null, minRecognizedTurnoverKrw: null },
+      tradedInstrumentCount: 1, remainingTradedInstrumentCount: 2, recognizedTurnoverKrw: null, remainingRecognizedTurnoverKrw: null, turnoverRequirementMet: null } });
+    assert.equal(h.headerOrder().indexOf('ranking-qualification-notice'), h.headerOrder().indexOf('ranking-tabs') - 1);
+    assert.equal(h.text('ranking-qualification-text'), '최종 랭킹 참가 기준을 아직 충족하지 못했습니다.');
+    await act(async () => { h.host('ranking-qualification-notice')[0].props.onPress(); });
+    await h.flush();
+    assert.deepEqual(['required', 'current', 'remaining'].map((k) => h.text(`ranking-qualification-instruments-${k}`)), ['3개', '1개', '2개']);
+    assert.equal(h.host('ranking-qualification-turnover-required').length, 0);
+    const body = h.text('ranking-qualification-body');
+    assert.match(body, /인정 종목/u);
+    assert.match(body, /시작 자산의 5%\(500,000원\) 이상 투자하면/u);
+    assert.doesNotMatch(body, /거래대금|이어가기|초기화/u);
+    // 320 wide at double text: every line of the sheet wraps, none is cut.
+    const [root] = h.host('ranking-qualification-body');
+    assert.equal(root.findAll((node: any) => node.type === 'Text' && node.props.numberOfLines !== undefined).length, 0);
+  });
+
   it('the sheet never stays over another tab', async (t) => {
     const h = await rankingTab(t);
     await act(async () => { h.host('ranking-qualification-notice')[0].props.onPress(); });

@@ -99,6 +99,7 @@ function FillSession({ generation, accounts }: { generation: number; accounts: T
       QUERY_KEYS.tradingAccount.futuresCollateral(accountId),
       QUERY_KEYS.tradingAccount.walletsAll(accountId),
       QUERY_KEYS.tradingAccount.portfolioAll(accountId),
+      QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(accountId),
       ...(seasonUi ? [QUERY_KEYS.record.all, QUERY_KEYS.ranking.all] : []),
     ]) {
       void queryClient.invalidateQueries({ queryKey });

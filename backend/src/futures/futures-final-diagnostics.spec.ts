@@ -8,6 +8,7 @@ jest.mock('../trading-accounts/trading-account-access.service', () => ({
   TradingAccountAccessService: class {},
 }));
 jest.mock('../generated/prisma/client', () => ({
+  ...jest.requireActual<object>('../generated/prisma/enums'),
   AssetType: { crypto: 'crypto' },
   CurrencyCode: { USD: 'USD', KRW: 'KRW' },
   Prisma: {

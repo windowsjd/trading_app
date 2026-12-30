@@ -300,8 +300,8 @@ async function main() {
     firstDayKst,
     lastDayKst,
     initialCapitalKrw: '10000000',
-    minTradedInstruments: '5',
-    minTurnoverRatio: '3',
+    minTradedInstruments: '3',
+    minInvestmentRatio: '0.05',
     feeSourceSeasonId: previousId,
   };
   const seasonsBefore = await db.season.count();
@@ -323,10 +323,11 @@ async function main() {
     preview.season.name === 'season0' &&
       preview.season.status === 'upcoming' &&
       preview.season.initialCapitalKrw === '10000000' &&
-      preview.season.finalRankingMinTradedInstruments === 5 &&
-      preview.season.finalRankingMinTurnoverRatio === '3' &&
+      preview.season.finalRankingMinTradedInstruments === 3 &&
+      preview.season.finalRankingMinInvestmentRatio === '0.05' &&
+      preview.season.finalRankingMinTurnoverRatio === undefined &&
       preview.launchKind === null,
-    'the preview is a regular season0 with 10,000,000 KRW and 5 instruments AND 300%',
+    'the preview is a regular season0 with 10,000,000 KRW and 3 instruments of 5% each',
   );
   ok(
     preview.feeSource.status === 'settled' &&
@@ -380,7 +381,8 @@ async function main() {
       'a missing fee source',
     ],
     [{ initialCapitalKrw: '0' }, /initial-capital-krw/, 'zero capital'],
-    [{ minTurnoverRatio: '0' }, /min-turnover-ratio/, 'zero turnover ratio'],
+    [{ minInvestmentRatio: '0' }, /min-investment-ratio/, 'zero ratio'],
+    [{ minInvestmentRatio: '5' }, /min-investment-ratio/, 'a ratio above 1'],
     [
       { minTradedInstruments: '0' },
       /min-traded-instruments/,
@@ -466,8 +468,9 @@ async function main() {
       created.initialCapitalKrw.equals('10000000') &&
       created.tradeFeeRate.equals('0.001') &&
       created.fxFeeRate.equals('0.002') &&
-      created.finalRankingMinTradedInstruments === 5 &&
-      created.finalRankingMinTurnoverRatio?.equals(3) === true,
+      created.finalRankingMinTradedInstruments === 3 &&
+      created.finalRankingMinInvestmentRatio?.equals('0.05') === true &&
+      created.finalRankingMinTurnoverRatio === null,
     'the stored season keeps the exact UTC instants and the copied fees',
   );
   ok(
@@ -683,11 +686,12 @@ async function main() {
   ok(
     qualification.data.state === 'available' &&
       qualification.data.basis === 'provisional' &&
-      qualification.data.criteria?.minTradedInstrumentCount === 5 &&
-      qualification.data.criteria?.minRecognizedTurnoverKrw ===
-        '30000000.00000000' &&
+      qualification.data.criteria?.rule === 'investment' &&
+      qualification.data.criteria.minTradedInstrumentCount === 3 &&
+      qualification.data.criteria.minInvestmentKrw === '500000.00000000' &&
+      qualification.data.criteria.minRecognizedTurnoverKrw === null &&
       qualification.data.qualified === false &&
-      qualification.data.remainingTradedInstrumentCount === 5,
+      qualification.data.remainingTradedInstrumentCount === 3,
     'the new season reports its own provisional criteria',
   );
   ok(

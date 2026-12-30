@@ -268,9 +268,10 @@ async function main() {
     'repeated rescheduling always keeps exactly 21 days',
   );
   ok(
-    prepared.finalRankingMinTradedInstruments === 5 &&
-      prepared.finalRankingMinTurnoverRatio?.equals(3) === true,
-    'launch criteria are 5 instruments AND 300%',
+    prepared.finalRankingMinTradedInstruments === 3 &&
+      prepared.finalRankingMinInvestmentRatio?.equals('0.05') === true &&
+      prepared.finalRankingMinTurnoverRatio === null,
+    'launch criteria are 3 instruments of 5% each',
   );
   ok(
     (await seasons.getCurrentSeason(tester.id)).data.id ===

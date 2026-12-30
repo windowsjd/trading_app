@@ -1,15 +1,19 @@
 import { getErrorMessageFromCode } from '../../services/api/errorMapper.ts';
+import { entryLimitRefusal } from './entryLimit.ts';
 
 export const COLLATERAL_SHORT = "사용 가능한 담보가 부족합니다. 주문 금액이나 레버리지를 조정해주세요.";
 export const MAINTENANCE_SHORT = "현재 평가 기준가로는 유지 증거금을 충족하지 못합니다. 레버리지를 낮춰주세요.";
 
 /**
  * A lost or failed response may have executed: it keeps its key and asks for
- * the same-request check. A clear refusal (4xx) did not fill and says why.
+ * the same-request check. A clear refusal (4xx) did not fill and says why
+ * (`failure` carries what the 5x cap still allows).
  */
-export function futuresErrorMessage(code: string | null, uncertain: boolean) {
+export function futuresErrorMessage(code: string | null, uncertain: boolean, failure?: unknown) {
   if (uncertain)
     return "체결을 확인하지 못했습니다. 같은 요청을 다시 누르면 중복 체결 없이 결과를 확인합니다.";
+  const overLimit = entryLimitRefusal(code, failure);
+  if (overLimit) return overLimit;
   if (code === "FUTURES_INSTRUMENT_UNVERIFIED")
     return "현재 이 상품은 신규 진입할 수 없습니다. 보유 포지션의 Reduce/Close는 가능합니다.";
   if (code === "FUTURES_PRICE_UNAVAILABLE" || code === "FUTURES_PRICE_STALE")

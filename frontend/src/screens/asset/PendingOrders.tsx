@@ -357,6 +357,11 @@ function PendingCard({ item, divider, readOnly, busy, locked, confirming, failur
         ))}
       </View>
       {item.notes.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
+      {item.capNotice ? (
+        <Text testID={`${id}-cap-notice`} accessibilityLiveRegion="polite" style={item.capNotice.certain ? styles.capCertain : styles.note}>
+          {item.capNotice.text}
+        </Text>
+      ) : null}
       {!readOnly && 'reason' in item.edit ? <Text style={styles.note} testID={`${id}-edit-reason`}>{item.edit.reason}</Text> : null}
       {onPlans ? <TpSlButton testID={`${id}-tp-sl`} summary={planSummary} onPress={onPlans} /> : null}
       {failure ? (
@@ -416,6 +421,7 @@ const styles = {
   value: { fontSize: 14, lineHeight: 20, color: semantic.text, flexShrink: 1, minWidth: 0 },
   note: { fontSize: 12, lineHeight: 18, color: semantic.secondary, flexShrink: 1 },
   error: { fontSize: 12, lineHeight: 17, color: semantic.error },
+  capCertain: { fontSize: 13, lineHeight: 19, color: semantic.error, flexShrink: 1 },
   confirm: { gap: 8, borderRadius: 8, padding: 12, backgroundColor: semantic.raised },
   confirmText: { fontSize: 13, lineHeight: 19, color: semantic.text, flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 8 },

@@ -9,6 +9,7 @@ import {
   prepareGeneralSeason,
   readGeneralSeasonStatus,
   rescheduleGeneralSeason,
+  setGeneralSeasonRule,
 } from '../src/general-seasons/general-season.operations';
 import {
   describeDatabaseTarget,
@@ -25,6 +26,7 @@ import {
  *     --start-at 2027-01-02T00:00:00+09:00 --end-at 2027-04-01T00:00:00+09:00
  *   pnpm ops:general-season -- approve --id <id>
  *   pnpm ops:general-season -- reschedule --id <id> [--name …] [--start-at …] …
+ *   pnpm ops:general-season -- set-rule --id <id>
  *   pnpm ops:general-season -- cancel --id <id>
  *   pnpm ops:general-season -- pin-price --id <id> --boundary-at <시각> \
  *     --kind asset|futures_mark|usd_krw --ref <id> --price <값> \
@@ -137,6 +139,8 @@ export function runGeneralSeasonAction(
         now,
         apply,
       );
+    case 'set-rule':
+      return setGeneralSeasonRule(tx, id, now, apply);
     case 'cancel':
       return cancelGeneralSeason(tx, id, now, apply);
     case 'pin-price':
@@ -166,7 +170,7 @@ export function runGeneralSeasonAction(
       );
     default:
       throw new Error(
-        '동작은 status, prepare, approve, reschedule, cancel, pin-price, exclude-entry 중 하나입니다.',
+        '동작은 status, prepare, approve, reschedule, set-rule, cancel, pin-price, exclude-entry 중 하나입니다.',
       );
   }
 }

@@ -25,11 +25,15 @@ import {
 } from './season-ranking-scope';
 import { assertSeasonRankingSetScope } from './season-ranking-set-scope';
 import {
+  qualificationAvailable,
+  qualificationFallback,
+  type QualificationData,
+} from './qualification-response';
+import {
   evaluateFinalQualification,
-  minRecognizedTurnoverKrwAtMoneyScale,
   readSeasonTradingActivity,
-  remainingRecognizedTurnoverKrw,
   resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
   type SeasonTradingActivity,
 } from './season-final-qualification';
 import { verifyEligibilityFinalResult } from './season-final-result-integrity';
@@ -64,6 +68,7 @@ type RankingSeason = {
   initialCapitalKrw: Prisma.Decimal;
   finalRankingMinTradedInstruments: number | null;
   finalRankingMinTurnoverRatio: Prisma.Decimal | null;
+  finalRankingMinInvestmentRatio: Prisma.Decimal | null;
 };
 
 export type ParsedRankingQuery = {
@@ -175,33 +180,9 @@ type RankingResponse = {
   };
 };
 
-/**
- * The caller's own final-ranking eligibility
- * (docs/season-final-ranking-eligibility.md). Money is an 8-place string;
- * `remaining*` are already floored at 0 so a client never does the arithmetic.
- */
 type RankingQualificationResponse = {
   success: true;
-  data: {
-    state: 'available' | 'not_applicable' | 'not_joined' | 'unavailable';
-    season: ReturnType<RankingService['formatSeason']> | null;
-    basis: 'provisional' | 'final' | null;
-    asOf: string | null;
-    criteria: {
-      minTradedInstrumentCount: number;
-      minTurnoverRatio: string;
-      minRecognizedTurnoverKrw: string;
-    } | null;
-    tradedInstrumentCount: number | null;
-    recognizedTurnoverKrw: string | null;
-    remainingTradedInstrumentCount: number | null;
-    remainingRecognizedTurnoverKrw: string | null;
-    tradedInstrumentRequirementMet: boolean | null;
-    turnoverRequirementMet: boolean | null;
-    qualified: boolean | null;
-    reason?: string;
-    message?: string;
-  };
+  data: QualificationData<ReturnType<RankingService['formatSeason']>>;
 };
 
 const RANKABLE_PARTICIPANT_STATUSES: readonly ParticipantStatus[] = [
@@ -225,8 +206,7 @@ const RANKING_SEASON_SELECT = {
   startAt: true,
   endAt: true,
   initialCapitalKrw: true,
-  finalRankingMinTradedInstruments: true,
-  finalRankingMinTurnoverRatio: true,
+  ...SEASON_RULE_SELECT,
 } satisfies Prisma.SeasonSelect;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -377,7 +357,8 @@ export class RankingService {
       if (
         participant.finalQualified === null ||
         participant.finalTradedInstrumentCount === null ||
-        participant.finalRecognizedTurnoverKrw === null
+        (criteria.rule === 'turnover' &&
+          participant.finalRecognizedTurnoverKrw === null)
       ) {
         this.throwApiError(
           HttpStatus.INTERNAL_SERVER_ERROR,
@@ -397,6 +378,7 @@ export class RankingService {
       asOf = now.getTime() < season.endAt.getTime() ? now : season.endAt;
       const accounts = await readSeasonTradingActivity(client, {
         season,
+        criteria,
         tradingAccountIds: [participant.tradingAccountId],
       });
       activity = accounts.get(participant.tradingAccountId)!;
@@ -416,32 +398,13 @@ export class RankingService {
 
     return {
       success: true,
-      data: {
-        state: 'available',
+      data: qualificationAvailable({
         season: this.formatSeason(season),
         basis,
-        asOf: asOf.toISOString(),
-        criteria: {
-          minTradedInstrumentCount: criteria.minTradedInstrumentCount,
-          minTurnoverRatio: criteria.minTurnoverRatio.toFixed(4),
-          minRecognizedTurnoverKrw:
-            minRecognizedTurnoverKrwAtMoneyScale(criteria).toFixed(8),
-        },
-        tradedInstrumentCount: evaluation.tradedInstrumentCount,
-        recognizedTurnoverKrw: evaluation.recognizedTurnoverKrw.toFixed(8),
-        remainingTradedInstrumentCount: Math.max(
-          criteria.minTradedInstrumentCount - evaluation.tradedInstrumentCount,
-          0,
-        ),
-        remainingRecognizedTurnoverKrw: remainingRecognizedTurnoverKrw(
-          criteria,
-          evaluation,
-        ).toFixed(8),
-        tradedInstrumentRequirementMet:
-          evaluation.tradedInstrumentRequirementMet,
-        turnoverRequirementMet: evaluation.turnoverRequirementMet,
-        qualified: evaluation.qualified,
-      },
+        asOf,
+        criteria,
+        evaluation,
+      }),
     };
   }
 
@@ -453,22 +416,12 @@ export class RankingService {
   ): RankingQualificationResponse {
     return {
       success: true,
-      data: {
+      data: qualificationFallback(
         state,
-        season: season ? this.formatSeason(season) : null,
-        basis: null,
-        asOf: null,
-        criteria: null,
-        tradedInstrumentCount: null,
-        recognizedTurnoverKrw: null,
-        remainingTradedInstrumentCount: null,
-        remainingRecognizedTurnoverKrw: null,
-        tradedInstrumentRequirementMet: null,
-        turnoverRequirementMet: null,
-        qualified: null,
+        season ? this.formatSeason(season) : null,
         reason,
         message,
-      },
+      ),
     };
   }
 

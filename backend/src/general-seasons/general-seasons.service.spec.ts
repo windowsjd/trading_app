@@ -5,6 +5,7 @@ jest.mock('../generated/prisma/client', () => ({
 }));
 
 import { Prisma } from '../generated/prisma/client';
+import { RankingService } from '../ranking/ranking.service';
 import { GeneralSeasonsService } from './general-seasons.service';
 
 const D = (value: string | number) => new Prisma.Decimal(value);
@@ -140,4 +141,176 @@ describe('the current season of a member', () => {
       ]).toEqual(['preparing', 'RANKING_PENDING', baselineReason, null]);
     },
   );
+});
+
+describe('the final-ranking eligibility of a member', () => {
+  const RULE = {
+    finalRankingMinInstruments: 3 as number | null,
+    finalRankingMinInvestmentRatio: D('0.05') as Prisma.Decimal | null,
+  };
+  const NO_RULE = {
+    finalRankingMinInstruments: null,
+    finalRankingMinInvestmentRatio: null,
+  };
+  const entry = (change: Record<string, unknown> = {}) => ({
+    id: 'entry',
+    userId: 'user',
+    tradingAccountId: 'account',
+    baselineKrw: D(10_000_000) as Prisma.Decimal | null,
+    baselineAt: from(-9),
+    baselineReason: 'carry_over',
+    carriedInvestmentsJson: { 'spot:a': '700000.00000000' },
+    excludedAt: null,
+    finalQualified: null as boolean | null,
+    finalRecognizedInstrumentCount: null as number | null,
+    ...change,
+  });
+
+  function service(row: Record<string, unknown>, mine: unknown) {
+    const reads = jest.fn().mockResolvedValue([]);
+    const tx = {
+      generalSeason: {
+        findMany: jest.fn().mockResolvedValue([row]),
+        findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+          Promise.resolve(where.id === row.id ? row : null),
+        ),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      generalSeasonEntry: {
+        findFirst: jest.fn(
+          ({ where }: { where: { finalQualified?: boolean } }) => {
+            const found = mine as { finalQualified: boolean | null } | null;
+            return Promise.resolve(
+              where.finalQualified === undefined ||
+                found?.finalQualified === where.finalQualified
+                ? found
+                : null,
+            );
+          },
+        ),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      order: { findMany: reads, count: jest.fn().mockResolvedValue(0) },
+      futuresExecution: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const prisma = {
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+    } as never;
+    return {
+      reads,
+      service: new GeneralSeasonsService(prisma, new RankingService(prisma)),
+    };
+  }
+  const running = (rule: object = RULE) => ({
+    ...season('s1', -10, 10),
+    ...rule,
+  });
+  const settled = (rankedCount: number, rule: object = RULE) => ({
+    ...season('s1', -30, -10),
+    status: 'settled',
+    settledAt: from(-5),
+    rankingCapturedAt: from(-10),
+    rankedCount,
+    ...rule,
+  });
+
+  it("answers in season mode's shape, from the member's own baseline", async () => {
+    const h = service(running(), entry());
+    const { data } = await h.service.getQualification('user');
+    expect(data).toMatchObject({
+      state: 'available',
+      basis: 'provisional',
+      season: { id: 's1', status: 'active' },
+      criteria: {
+        rule: 'investment',
+        minTradedInstrumentCount: 3,
+        minInvestmentRatio: '0.0500',
+        minInvestmentKrw: '500000.00000000',
+        minTurnoverRatio: null,
+        minRecognizedTurnoverKrw: null,
+      },
+      tradedInstrumentCount: 1,
+      remainingTradedInstrumentCount: 2,
+      tradedInstrumentRequirementMet: false,
+      recognizedTurnoverKrw: null,
+      remainingRecognizedTurnoverKrw: null,
+      turnoverRequirementMet: null,
+      qualified: false,
+    });
+    // Only this member's own account was read.
+    const [{ where }] = h.reads.mock.calls[0] as [
+      { where: { tradingAccountId: { in: string[] } } },
+    ];
+    expect(where.tradingAccountId.in).toEqual(['account']);
+  });
+
+  it.each([
+    ['not_applicable', running(NO_RULE), entry()],
+    ['not_joined', running(), null],
+    ['unavailable', running(), entry({ excludedAt: from(-1) })],
+    ['unavailable', running(), entry({ baselineKrw: D(0) })],
+  ])('is %s without reading any fill', async (state, row, mine) => {
+    const h = service(row, mine);
+    const { data } = await h.service.getQualification('user');
+    expect([data.state, data.qualified, data.criteria]).toEqual([
+      state,
+      null,
+      null,
+    ]);
+    expect(h.reads).not.toHaveBeenCalled();
+  });
+
+  it('reads the stored verdict once the season is settled', async () => {
+    const h = service(
+      settled(4),
+      entry({ finalQualified: false, finalRecognizedInstrumentCount: 2 }),
+    );
+    const { data } = await h.service.getQualification('user', {
+      seasonId: 's1',
+    });
+    expect([data.basis, data.tradedInstrumentCount, data.qualified]).toEqual([
+      'final',
+      2,
+      false,
+    ]);
+    expect(h.reads).not.toHaveBeenCalled();
+    // A verdict its own count contradicts is never shown.
+    await expect(
+      service(
+        settled(4),
+        entry({ finalQualified: true, finalRecognizedInstrumentCount: 2 }),
+      ).service.getQualification('user', { seasonId: 's1' }),
+    ).rejects.toMatchObject({
+      response: { error: { code: 'FINAL_RESULTS_INTEGRITY' } },
+    });
+  });
+
+  it('tells the settled ranking apart: not qualified, nobody qualified, no rule', async () => {
+    const read = async (row: object, mine: unknown) => {
+      const { data } = await service(row as never, mine).service.getRanking(
+        'user',
+        { seasonId: 's1' },
+      );
+      return [
+        data.state,
+        'reason' in data ? data.reason : null,
+        'reason' in data.myRanking ? data.myRanking.reason : null,
+      ];
+    };
+    const missed = entry({
+      finalQualified: false,
+      finalRecognizedInstrumentCount: 0,
+    });
+    expect(await read(settled(0), missed)).toEqual([
+      'unavailable',
+      'NO_QUALIFIED_PARTICIPANTS',
+      'FINAL_RANKING_NOT_QUALIFIED',
+    ]);
+    expect(await read(settled(0, NO_RULE), null)).toEqual([
+      'available',
+      null,
+      'MY_RANKING_UNAVAILABLE',
+    ]);
+  });
 });

@@ -22,6 +22,7 @@ import { hasOperatorRole } from '../operator/operator.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
   type SeasonFinalQualificationCriteriaSource,
 } from '../ranking/season-final-qualification';
 
@@ -336,8 +337,7 @@ export class RewardFulfillmentService {
             id: true,
             status: true,
             initialCapitalKrw: true,
-            finalRankingMinTradedInstruments: true,
-            finalRankingMinTurnoverRatio: true,
+            ...SEASON_RULE_SELECT,
           },
         });
 
@@ -630,8 +630,7 @@ export class RewardFulfillmentService {
             season: {
               select: {
                 initialCapitalKrw: true,
-                finalRankingMinTradedInstruments: true,
-                finalRankingMinTurnoverRatio: true,
+                ...SEASON_RULE_SELECT,
               },
             },
           },

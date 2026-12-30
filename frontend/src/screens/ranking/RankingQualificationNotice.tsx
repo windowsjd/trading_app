@@ -9,6 +9,7 @@ import ActionPressable from '../../components/common/ActionPressable';
 import InlineBottomSheet from '../../components/common/InlineBottomSheet';
 import { SheetPortal } from '../../components/common/ScreenSheetHost';
 import { QUERY_KEYS } from '../../constants/queryKeys';
+import { getGeneralSeasonQualification } from '../../features/generalSeason/api';
 import { getRankingQualification } from '../../features/ranking/api';
 import {
   qualificationNotice,
@@ -23,13 +24,16 @@ import {
  * participation in this season does not meet its final-ranking criteria
  * (features/ranking/qualification.ts). The line and its ⓘ are one control
  * (a 44pt target, the 증거금 모드 ⓘ's mark) that opens the criteria in the
- * screens' floating sheet: required, current and still-needed instruments and
- * recognized turnover, exactly as the server counted them.
+ * screens' floating sheet: what is required, recognized now and still needed,
+ * exactly as the server counted it. Season mode and a general account's
+ * season show the same notice; each asks its own endpoint.
  *
  * It is information, not a block: trading and the provisional rank and tier
  * stay as they are. A failed read shows nothing.
  */
-export default function RankingQualificationNotice({ seasonId, enabled, focused }: {
+export default function RankingQualificationNotice({ generalAccountId = null, seasonId, enabled, focused }: {
+  /** The general account whose season this is; null in season mode. */
+  generalAccountId?: string | null;
   seasonId: string | null | undefined;
   /** Only for a participant of this season (the server answers `not_joined` otherwise). */
   enabled: boolean;
@@ -38,15 +42,17 @@ export default function RankingQualificationNotice({ seasonId, enabled, focused 
   const { colors } = useAppearance();
   const [open, setOpen] = useState(false);
   const askedSeasonId = seasonId ?? '';
+  const general = generalAccountId !== null;
   const query = useQuery({
-    queryKey: QUERY_KEYS.ranking.qualification(askedSeasonId),
-    queryFn: ({ signal }) => getRankingQualification(askedSeasonId, signal),
+    queryKey: general ? QUERY_KEYS.tradingAccount.generalSeason.qualification(generalAccountId, askedSeasonId)
+      : QUERY_KEYS.ranking.qualification(askedSeasonId),
+    queryFn: ({ signal }) => (general ? getGeneralSeasonQualification : getRankingQualification)(askedSeasonId, signal),
     enabled: enabled && !!seasonId,
     staleTime: 30_000,
     refetchInterval: (read) => qualificationRefreshMs(read.state.data, focused),
   });
   // Never left open over another tab, and closed once the verdict is gone.
-  const notice = enabled && !query.isError ? qualificationNotice(query.data, seasonId, Date.now()) : null;
+  const notice = enabled && !query.isError ? qualificationNotice(query.data, seasonId, Date.now(), general) : null;
   const shown = !!notice;
   useEffect(() => {
     if (!focused || !shown) setOpen(false);
@@ -73,8 +79,10 @@ export default function RankingQualificationNotice({ seasonId, enabled, focused 
           <ScrollView style={styles.scroll} bounces={false}>
             <View style={styles.body} testID="ranking-qualification-body">
               <Text testID="ranking-qualification-basis" style={styles.basis}>{notice.basisLine}</Text>
-              <Criterion testID="ranking-qualification-instruments" title="서로 다른 거래 종목" value={notice.instruments} />
-              <Criterion testID="ranking-qualification-turnover" title="인정 거래대금" value={notice.turnover} />
+              <Criterion testID="ranking-qualification-instruments" title={notice.instrumentsTitle} value={notice.instruments} />
+              {notice.turnover ? (
+                <Criterion testID="ranking-qualification-turnover" title="인정 거래대금" value={notice.turnover} />
+              ) : null}
               {notice.notes.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
             </View>
           </ScrollView>

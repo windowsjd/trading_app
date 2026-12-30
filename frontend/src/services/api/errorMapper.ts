@@ -459,6 +459,10 @@ export function getErrorMessageFromCode(
       return '이 종목의 기존 손절가/익절가(OCO) 보호와 함께 사용할 수 없습니다. 대기 목록의 손절가/익절가에서 기존 보호를 확인하고 취소한 뒤 다시 시도해주세요.';
     case ERROR_CODE.PROTECTION_REGISTRATION_RETIRED:
       return '기존 TP/SL(OCO) 방식은 새로 등록할 수 없습니다. 손절가/익절가 설정을 이용해주세요. 이미 등록된 TP/SL은 그대로 감시되고 취소할 수 있습니다.';
+    case ERROR_CODE.FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED:
+      return '선물 포지션은 총자산의 5배까지 잡을 수 있습니다. 주문 금액을 줄여주세요.';
+    case ERROR_CODE.FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE:
+      return '총자산을 확인할 수 없어 새로 진입할 수 없습니다. 잠시 후 다시 시도해주세요.';
     case ERROR_CODE.INVALID_FUTURES_TP_SL:
     case ERROR_CODE.INVALID_ENTRY_TP_SL:
       return '손절가/익절가 입력값을 다시 확인해주세요.';

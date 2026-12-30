@@ -309,6 +309,7 @@ export const SeasonScalarFieldEnum = {
   launchSourceSnapshotJson: 'launchSourceSnapshotJson',
   finalRankingMinTradedInstruments: 'finalRankingMinTradedInstruments',
   finalRankingMinTurnoverRatio: 'finalRankingMinTurnoverRatio',
+  finalRankingMinInvestmentRatio: 'finalRankingMinInvestmentRatio',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1250,6 +1251,8 @@ export const GeneralSeasonScalarFieldEnum = {
   canceledAt: 'canceledAt',
   rankingCapturedAt: 'rankingCapturedAt',
   rankedCount: 'rankedCount',
+  finalRankingMinInstruments: 'finalRankingMinInstruments',
+  finalRankingMinInvestmentRatio: 'finalRankingMinInvestmentRatio',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1266,6 +1269,7 @@ export const GeneralSeasonEntryScalarFieldEnum = {
   baselineAt: 'baselineAt',
   baselineReason: 'baselineReason',
   baselineResetId: 'baselineResetId',
+  carriedInvestmentsJson: 'carriedInvestmentsJson',
   totalAssetKrw: 'totalAssetKrw',
   returnRate: 'returnRate',
   valuedAt: 'valuedAt',
@@ -1281,6 +1285,8 @@ export const GeneralSeasonEntryScalarFieldEnum = {
   finalRank: 'finalRank',
   finalTier: 'finalTier',
   finalizedAt: 'finalizedAt',
+  finalQualified: 'finalQualified',
+  finalRecognizedInstrumentCount: 'finalRecognizedInstrumentCount',
   excludedAt: 'excludedAt',
   excludedReason: 'excludedReason',
   createdAt: 'createdAt',

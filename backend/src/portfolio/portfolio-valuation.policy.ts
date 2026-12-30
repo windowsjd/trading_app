@@ -148,6 +148,9 @@ export type PortfolioValuationResult = Partial<FuturesValuationComponents> & {
     sourceDecision: SourceDecision;
   }>;
   fxRateSourceDecision: SourceDecision | null;
+  /** The USD/KRW rate this valuation converted with; null when it held no USD
+   * value and so needed none. */
+  usdKrwRate?: string | null;
 };
 
 export class PortfolioValuationError extends Error {
@@ -403,6 +406,7 @@ export function calculatePortfolioValuation(
     ]),
     assetPriceSourceDecisions,
     fxRateSourceDecision: input.usdKrwSnapshot?.sourceDecision ?? null,
+    usdKrwRate: usdKrwRate?.toString() ?? null,
   };
 }
 

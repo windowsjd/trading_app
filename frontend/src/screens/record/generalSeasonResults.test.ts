@@ -40,6 +40,15 @@ describe('지난 시즌 결과', () => {
     assert.doesNotMatch(h.text(), /#\d|0위|\+0/u);
   });
 
+  it('below the final-ranking criteria: the rank’s place says so and every figure stays', async (t) => {
+    const h = await start(t, RESULTS, [result({ rank: null, tier: null, finalQualified: false }), result({ entryId: 'entry-2', season: { ...SEASON_2, status: 'settled' }, finalQualified: true })]);
+    const text = h.text('general-season-result-gs-1');
+    for (const part of ['최종 랭킹 자격 미충족', '+23.45%', '18,517,500원', '시즌 손익+3,517,500원']) assert.equal(text.includes(part), true, part);
+    assert.equal(h.has('general-season-result-gs-1-unranked'), false, 'one reason, not two');
+    assert.doesNotMatch(text, /#\d/u);
+    assert.match(h.text('general-season-result-gs-2'), /#12/u);
+  });
+
   it('no settled season is an empty state, a failed read can be retried', async (t) => {
     const empty = await start(t, RESULTS, []);
     assert.equal(empty.has('general-season-results-empty'), true);

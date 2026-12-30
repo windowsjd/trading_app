@@ -91,6 +91,17 @@ describe('통합 대기목록', () => {
     assert.deepEqual(byKey(items, 'futures_conditional:fc-1').cancel?.id, 'fchild');
   });
 
+  it('the 5x cap notice is the server’s, also on the card of the condition that placed the entry', () => {
+    const items = buildPendingItems({
+      futuresLimits: [futuresLimit({ cancelNotice: 'possible' }), futuresLimit({ id: 'fchild', cancelNotice: 'immediate' }), futuresLimit({ id: 'none', cancelNotice: null }), futuresLimit({ id: 'later', cancelNotice: 'someday' })],
+      futuresConditionals: [futuresWatch({ state: 'order_pending', status: 'ordered', limitOrder: { orderId: 'fchild', status: 'submitted', reservedAmount: '50.00000000' } }), futuresWatch({ id: 'watching' })],
+    });
+    const notice = (key: string) => byKey(items, key).capNotice;
+    assert.deepEqual([notice('futures_limit:fl-1')?.certain, notice('futures_conditional:fc-1')?.certain], [false, true]);
+    assert.match(notice('futures_conditional:fc-1')!.text, /지정가에 닿는 즉시 취소됩니다/u);
+    for (const key of ['futures_limit:none', 'futures_limit:later', 'futures_conditional:watching']) assert.equal(notice(key), undefined, key);
+  });
+
   it('cards read 금액 (수량), 실행 유형, 주문 조건 in the side context, with the registration time', () => {
     const items = buildPendingItems({ spotOrders: [spotLimit(), spotLimit({ orderId: 's', id: 's', side: 'sell', reservedAmount: null })], conditionalBuys: [watch()] });
     const buy = byKey(items, 'spot_limit:o-1');

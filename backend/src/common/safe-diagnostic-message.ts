@@ -6,6 +6,11 @@ import { STATUS_CODES } from 'node:http';
  * This catalog affects diagnostic projection, not public API codes or branching.
  */
 const SAFE_MESSAGES = new Set<string>([
+  // Investment eligibility and the Futures effective-leverage cap (2026-12-30).
+  'A season entry has no usable record of what it carried in.',
+  'The confirmed final ranking eligibility could not be verified.',
+  'Futures positions cannot exceed 5 times the total assets.',
+  'Total assets could not be verified, so a new Futures entry is unavailable. Please try again.',
   // Two-way Futures positions and leverage changes (2026-11-06).
   'This direction already has an open position; add to it instead.',
   'Direction must match the position.',

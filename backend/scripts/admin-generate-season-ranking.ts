@@ -13,7 +13,10 @@ import {
   buildRankingParticipantScopes,
   RANKING_PARTICIPANT_SCOPE_SELECT,
 } from '../src/ranking/ranking-source-scope';
-import { resolveSeasonFinalQualificationCriteria } from '../src/ranking/season-final-qualification';
+import {
+  resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
+} from '../src/ranking/season-final-qualification';
 
 type SeasonRankingCliArgs = {
   seasonId?: string;
@@ -281,8 +284,7 @@ async function assertFinalRankingGeneratedBySettlementOnly(
     where: { id: seasonId },
     select: {
       initialCapitalKrw: true,
-      finalRankingMinTradedInstruments: true,
-      finalRankingMinTurnoverRatio: true,
+      ...SEASON_RULE_SELECT,
     },
   });
   if (season && resolveSeasonFinalQualificationCriteria(season)) {

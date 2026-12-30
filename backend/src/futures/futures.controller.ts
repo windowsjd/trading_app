@@ -43,6 +43,29 @@ export class FuturesController {
   positions(@Req() req: AuthenticatedRequest, @Param('accountId') id: string) {
     return this.futures.positions(req.user?.userId, id);
   }
+  /** Room left under the effective-leverage cap; with the four terms of a
+   * limit entry, also whether that entry would be canceled at its fill. */
+  @Get('entry-limit')
+  entryLimit(
+    @Req() req: AuthenticatedRequest,
+    @Param('accountId') id: string,
+    @Query(
+      new ScalarQueryPipe({
+        instrumentId: 'INVALID_FUTURES_ENTRY_LIMIT_QUERY',
+        direction: 'INVALID_FUTURES_ENTRY_LIMIT_QUERY',
+        quantity: 'INVALID_FUTURES_ENTRY_LIMIT_QUERY',
+        limitPrice: 'INVALID_FUTURES_ENTRY_LIMIT_QUERY',
+      }),
+    )
+    query: {
+      instrumentId?: string;
+      direction?: string;
+      quantity?: string;
+      limitPrice?: string;
+    },
+  ) {
+    return this.futures.entryLimit(req.user?.userId, id, query);
+  }
   /** Leverage change of an open lifetime, confirmed by the user (2026-11-06). */
   @Post('positions/:positionId/leverage')
   @HttpCode(200)

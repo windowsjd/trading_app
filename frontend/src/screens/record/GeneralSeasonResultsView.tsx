@@ -6,6 +6,7 @@ import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import type { GeneralSeasonDto, GeneralSeasonResultDto } from '../../features/generalSeason/api';
 import { useGeneralSeasonResults } from '../../features/generalSeason/useGeneralSeason';
 import { getRecordFinancialDisplay } from '../../features/record/financialDisplay';
+import { FINAL_RANKING_NOT_QUALIFIED_LABEL } from '../../features/record/seasonFinalResult';
 import { getSeasonPeriod } from '../../features/season/seasonPeriod';
 import EmptyState from '../../components/states/EmptyState';
 import ErrorState from '../../components/states/ErrorState';
@@ -65,11 +66,12 @@ export function GeneralSeasonResultCard({ result }: { result: GeneralSeasonResul
   const period = getSeasonPeriod(result.season);
   const baseline = getRecordFinancialDisplay(result.baselineKrw, 'money', false);
   const pnl = getRecordFinancialDisplay(result.pnlKrw);
+  const notQualified = result.finalQualified === false;
   return (
     <View testID={id} style={styles.result}>
       <StandingCard testIDPrefix={id} tier={result.tier}
         rankLabel={result.rank && result.participantCount ? `최종 순위 · ${result.participantCount.toLocaleString('ko-KR')}명 중` : '최종 순위'}
-        rank={result.rank}
+        rank={result.rank} noRankText={notQualified ? FINAL_RANKING_NOT_QUALIFIED_LABEL : null}
         figures={{ returnRate: result.returnRate, totalAssetKrw: result.totalAssetKrw }}
         figureLabels={{ rate: '시즌 수익률', total: '최종 자산' }}
         header={(foreground) => (
@@ -82,7 +84,7 @@ export function GeneralSeasonResultCard({ result }: { result: GeneralSeasonResul
         )} />
       <Row id={`${id}-baseline`} label="시작 자산" value={baseline.text} />
       <Row id={`${id}-pnl`} label="시즌 손익" value={pnl.text} color={pnl.color} />
-      {result.rank ? null : <Text testID={`${id}-unranked`} style={styles.note}>순위 없이 마감한 시즌입니다.</Text>}
+      {result.rank || notQualified ? null : <Text testID={`${id}-unranked`} style={styles.note}>순위 없이 마감한 시즌입니다.</Text>}
     </View>
   );
 }

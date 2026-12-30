@@ -165,6 +165,7 @@ function scannerHarness(
     conditionalBuyOrder: empty(),
     conditionalSellOrder: empty(),
     futuresConditionalEntry: empty(),
+    futuresLimitOrder: empty(),
     futuresTpSlSetting: empty(),
     entryTpSlPlan: empty(),
     friendship: empty(),

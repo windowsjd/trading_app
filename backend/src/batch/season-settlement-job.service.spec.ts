@@ -1441,6 +1441,7 @@ describe('SeasonSettlementJobService final-ranking eligibility', () => {
       initialCapitalKrw: new Prisma.Decimal('1000000'),
       finalRankingMinTradedInstruments: 5,
       finalRankingMinTurnoverRatio: new Prisma.Decimal('3'),
+      finalRankingMinInvestmentRatio: null,
     });
   }
 
@@ -1530,6 +1531,76 @@ describe('SeasonSettlementJobService final-ranking eligibility', () => {
         .map((row) => `${row.seasonParticipantId}:${row.rank}`)
         .join(','),
     ).toBe('sp-1:1');
+  });
+
+  it('judges a season of the investment rule by the money put in, not by turnover', async () => {
+    const { service, prisma } = createService();
+    mockEligibilitySeason(prisma, SeasonStatus.ended);
+    prisma.season.findUnique.mockResolvedValue({
+      id: 'season-1',
+      status: SeasonStatus.ended,
+      startAt: new Date('2026-05-01T00:00:00.000Z'),
+      endAt: SEASON_END_AT,
+      initialCapitalKrw: new Prisma.Decimal('1000000'),
+      finalRankingMinTradedInstruments: 3,
+      finalRankingMinTurnoverRatio: null,
+      finalRankingMinInvestmentRatio: new Prisma.Decimal('0.05'),
+    });
+    mockParticipants(prisma, [
+      { id: 'sp-1', userId: 'user-1' },
+      { id: 'sp-2', userId: 'user-2' },
+    ]);
+    mockExistingRankings(prisma, []);
+    mockSnapshots(prisma, [
+      snapshot('sp-1', 'user-1', '900000.00000000', '-10.00000000'),
+      snapshot('sp-2', 'user-2', '1300000.00000000', '30.00000000'),
+    ]);
+    const buy = (participant: string, asset: string, amount: string) => ({
+      id: `order-${participant}-${asset}`,
+      tradingAccountId: `account-of-${participant}`,
+      assetId: `asset-${asset}`,
+      currencyCode: 'KRW',
+      grossAmount: new Prisma.Decimal(amount),
+      executedAt: new Date('2026-05-02T00:00:00.000Z'),
+      fxRateSnapshot: null,
+    });
+    // sp-1 bought and held three at 5%; sp-2 went all in on one, repeatedly.
+    prisma.order.findMany.mockImplementation(
+      (args: { where: { status?: string } }) =>
+        Promise.resolve(
+          args.where.status === 'executed'
+            ? [
+                buy('sp-1', 'a', '50000'),
+                buy('sp-1', 'b', '50000'),
+                buy('sp-1', 'c', '50000'),
+                buy('sp-2', 'a', '9000000'),
+              ]
+            : [],
+        ),
+    );
+    Object.assign(prisma, {
+      futuresExecution: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+
+    const result = await runAndGetResult(service, {
+      seasonId: 'season-1',
+      settlementDate,
+      dryRun: true,
+    });
+
+    expect(result.finalQualification).toMatchObject({
+      applied: true,
+      rule: 'investment',
+      minTradedInstrumentCount: 3,
+      minInvestmentKrw: '50000.00000000',
+      minRecognizedTurnoverKrw: null,
+      evaluated: 2,
+      qualified: 1,
+      notQualified: 1,
+    });
+    expect(
+      result.topRanks.map((row) => `${row.seasonParticipantId}:${row.rank}`),
+    ).toEqual(['sp-1:1']);
   });
 
   it('refuses an ended eligibility season that already holds a final row', async () => {

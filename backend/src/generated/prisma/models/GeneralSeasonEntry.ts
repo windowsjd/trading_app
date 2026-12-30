@@ -40,6 +40,7 @@ export type GeneralSeasonEntryAvgAggregateOutputType = {
   finalPnlKrw: runtime.Decimal | null
   finalReturnRate: runtime.Decimal | null
   finalRank: number | null
+  finalRecognizedInstrumentCount: number | null
 }
 
 export type GeneralSeasonEntrySumAggregateOutputType = {
@@ -54,6 +55,7 @@ export type GeneralSeasonEntrySumAggregateOutputType = {
   finalPnlKrw: runtime.Decimal | null
   finalReturnRate: runtime.Decimal | null
   finalRank: number | null
+  finalRecognizedInstrumentCount: number | null
 }
 
 export type GeneralSeasonEntryMinAggregateOutputType = {
@@ -80,6 +82,8 @@ export type GeneralSeasonEntryMinAggregateOutputType = {
   finalRank: number | null
   finalTier: string | null
   finalizedAt: Date | null
+  finalQualified: boolean | null
+  finalRecognizedInstrumentCount: number | null
   excludedAt: Date | null
   excludedReason: string | null
   createdAt: Date | null
@@ -110,6 +114,8 @@ export type GeneralSeasonEntryMaxAggregateOutputType = {
   finalRank: number | null
   finalTier: string | null
   finalizedAt: Date | null
+  finalQualified: boolean | null
+  finalRecognizedInstrumentCount: number | null
   excludedAt: Date | null
   excludedReason: string | null
   createdAt: Date | null
@@ -125,6 +131,7 @@ export type GeneralSeasonEntryCountAggregateOutputType = {
   baselineAt: number
   baselineReason: number
   baselineResetId: number
+  carriedInvestmentsJson: number
   totalAssetKrw: number
   returnRate: number
   valuedAt: number
@@ -140,6 +147,8 @@ export type GeneralSeasonEntryCountAggregateOutputType = {
   finalRank: number
   finalTier: number
   finalizedAt: number
+  finalQualified: number
+  finalRecognizedInstrumentCount: number
   excludedAt: number
   excludedReason: number
   createdAt: number
@@ -160,6 +169,7 @@ export type GeneralSeasonEntryAvgAggregateInputType = {
   finalPnlKrw?: true
   finalReturnRate?: true
   finalRank?: true
+  finalRecognizedInstrumentCount?: true
 }
 
 export type GeneralSeasonEntrySumAggregateInputType = {
@@ -174,6 +184,7 @@ export type GeneralSeasonEntrySumAggregateInputType = {
   finalPnlKrw?: true
   finalReturnRate?: true
   finalRank?: true
+  finalRecognizedInstrumentCount?: true
 }
 
 export type GeneralSeasonEntryMinAggregateInputType = {
@@ -200,6 +211,8 @@ export type GeneralSeasonEntryMinAggregateInputType = {
   finalRank?: true
   finalTier?: true
   finalizedAt?: true
+  finalQualified?: true
+  finalRecognizedInstrumentCount?: true
   excludedAt?: true
   excludedReason?: true
   createdAt?: true
@@ -230,6 +243,8 @@ export type GeneralSeasonEntryMaxAggregateInputType = {
   finalRank?: true
   finalTier?: true
   finalizedAt?: true
+  finalQualified?: true
+  finalRecognizedInstrumentCount?: true
   excludedAt?: true
   excludedReason?: true
   createdAt?: true
@@ -245,6 +260,7 @@ export type GeneralSeasonEntryCountAggregateInputType = {
   baselineAt?: true
   baselineReason?: true
   baselineResetId?: true
+  carriedInvestmentsJson?: true
   totalAssetKrw?: true
   returnRate?: true
   valuedAt?: true
@@ -260,6 +276,8 @@ export type GeneralSeasonEntryCountAggregateInputType = {
   finalRank?: true
   finalTier?: true
   finalizedAt?: true
+  finalQualified?: true
+  finalRecognizedInstrumentCount?: true
   excludedAt?: true
   excludedReason?: true
   createdAt?: true
@@ -362,6 +380,7 @@ export type GeneralSeasonEntryGroupByOutputType = {
   baselineAt: Date
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId: string | null
+  carriedInvestmentsJson: runtime.JsonValue | null
   totalAssetKrw: runtime.Decimal | null
   returnRate: runtime.Decimal | null
   valuedAt: Date | null
@@ -377,6 +396,8 @@ export type GeneralSeasonEntryGroupByOutputType = {
   finalRank: number | null
   finalTier: string | null
   finalizedAt: Date | null
+  finalQualified: boolean | null
+  finalRecognizedInstrumentCount: number | null
   excludedAt: Date | null
   excludedReason: string | null
   createdAt: Date
@@ -415,6 +436,7 @@ export type GeneralSeasonEntryWhereInput = {
   baselineAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFilter<"GeneralSeasonEntry"> | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
+  carriedInvestmentsJson?: Prisma.JsonNullableFilter<"GeneralSeasonEntry">
   totalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
@@ -430,6 +452,8 @@ export type GeneralSeasonEntryWhereInput = {
   finalRank?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   finalTier?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   finalizedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
+  finalQualified?: Prisma.BoolNullableFilter<"GeneralSeasonEntry"> | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   excludedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
   excludedReason?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
@@ -449,6 +473,7 @@ export type GeneralSeasonEntryOrderByWithRelationInput = {
   baselineAt?: Prisma.SortOrder
   baselineReason?: Prisma.SortOrder
   baselineResetId?: Prisma.SortOrderInput | Prisma.SortOrder
+  carriedInvestmentsJson?: Prisma.SortOrderInput | Prisma.SortOrder
   totalAssetKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   returnRate?: Prisma.SortOrderInput | Prisma.SortOrder
   valuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -464,6 +489,8 @@ export type GeneralSeasonEntryOrderByWithRelationInput = {
   finalRank?: Prisma.SortOrderInput | Prisma.SortOrder
   finalTier?: Prisma.SortOrderInput | Prisma.SortOrder
   finalizedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalQualified?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrderInput | Prisma.SortOrder
   excludedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   excludedReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -487,6 +514,7 @@ export type GeneralSeasonEntryWhereUniqueInput = Prisma.AtLeast<{
   baselineAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFilter<"GeneralSeasonEntry"> | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
+  carriedInvestmentsJson?: Prisma.JsonNullableFilter<"GeneralSeasonEntry">
   totalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
@@ -502,6 +530,8 @@ export type GeneralSeasonEntryWhereUniqueInput = Prisma.AtLeast<{
   finalRank?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   finalTier?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   finalizedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
+  finalQualified?: Prisma.BoolNullableFilter<"GeneralSeasonEntry"> | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   excludedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
   excludedReason?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
@@ -521,6 +551,7 @@ export type GeneralSeasonEntryOrderByWithAggregationInput = {
   baselineAt?: Prisma.SortOrder
   baselineReason?: Prisma.SortOrder
   baselineResetId?: Prisma.SortOrderInput | Prisma.SortOrder
+  carriedInvestmentsJson?: Prisma.SortOrderInput | Prisma.SortOrder
   totalAssetKrw?: Prisma.SortOrderInput | Prisma.SortOrder
   returnRate?: Prisma.SortOrderInput | Prisma.SortOrder
   valuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -536,6 +567,8 @@ export type GeneralSeasonEntryOrderByWithAggregationInput = {
   finalRank?: Prisma.SortOrderInput | Prisma.SortOrder
   finalTier?: Prisma.SortOrderInput | Prisma.SortOrder
   finalizedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalQualified?: Prisma.SortOrderInput | Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrderInput | Prisma.SortOrder
   excludedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   excludedReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -559,6 +592,7 @@ export type GeneralSeasonEntryScalarWhereWithAggregatesInput = {
   baselineAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeasonEntry"> | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonWithAggregatesFilter<"GeneralSeasonEntry"> | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.StringNullableWithAggregatesFilter<"GeneralSeasonEntry"> | string | null
+  carriedInvestmentsJson?: Prisma.JsonNullableWithAggregatesFilter<"GeneralSeasonEntry">
   totalAssetKrw?: Prisma.DecimalNullableWithAggregatesFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.DecimalNullableWithAggregatesFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeasonEntry"> | Date | string | null
@@ -574,6 +608,8 @@ export type GeneralSeasonEntryScalarWhereWithAggregatesInput = {
   finalRank?: Prisma.IntNullableWithAggregatesFilter<"GeneralSeasonEntry"> | number | null
   finalTier?: Prisma.StringNullableWithAggregatesFilter<"GeneralSeasonEntry"> | string | null
   finalizedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeasonEntry"> | Date | string | null
+  finalQualified?: Prisma.BoolNullableWithAggregatesFilter<"GeneralSeasonEntry"> | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.IntNullableWithAggregatesFilter<"GeneralSeasonEntry"> | number | null
   excludedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GeneralSeasonEntry"> | Date | string | null
   excludedReason?: Prisma.StringNullableWithAggregatesFilter<"GeneralSeasonEntry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"GeneralSeasonEntry"> | Date | string
@@ -585,6 +621,7 @@ export type GeneralSeasonEntryCreateInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -600,6 +637,8 @@ export type GeneralSeasonEntryCreateInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -619,6 +658,7 @@ export type GeneralSeasonEntryUncheckedCreateInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -634,6 +674,8 @@ export type GeneralSeasonEntryUncheckedCreateInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -645,6 +687,7 @@ export type GeneralSeasonEntryUpdateInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -660,6 +703,8 @@ export type GeneralSeasonEntryUpdateInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -679,6 +724,7 @@ export type GeneralSeasonEntryUncheckedUpdateInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -694,6 +740,8 @@ export type GeneralSeasonEntryUncheckedUpdateInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -709,6 +757,7 @@ export type GeneralSeasonEntryCreateManyInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -724,6 +773,8 @@ export type GeneralSeasonEntryCreateManyInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -735,6 +786,7 @@ export type GeneralSeasonEntryUpdateManyMutationInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -750,6 +802,8 @@ export type GeneralSeasonEntryUpdateManyMutationInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -765,6 +819,7 @@ export type GeneralSeasonEntryUncheckedUpdateManyInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -780,6 +835,8 @@ export type GeneralSeasonEntryUncheckedUpdateManyInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -810,6 +867,7 @@ export type GeneralSeasonEntryCountOrderByAggregateInput = {
   baselineAt?: Prisma.SortOrder
   baselineReason?: Prisma.SortOrder
   baselineResetId?: Prisma.SortOrder
+  carriedInvestmentsJson?: Prisma.SortOrder
   totalAssetKrw?: Prisma.SortOrder
   returnRate?: Prisma.SortOrder
   valuedAt?: Prisma.SortOrder
@@ -825,6 +883,8 @@ export type GeneralSeasonEntryCountOrderByAggregateInput = {
   finalRank?: Prisma.SortOrder
   finalTier?: Prisma.SortOrder
   finalizedAt?: Prisma.SortOrder
+  finalQualified?: Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrder
   excludedAt?: Prisma.SortOrder
   excludedReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -843,6 +903,7 @@ export type GeneralSeasonEntryAvgOrderByAggregateInput = {
   finalPnlKrw?: Prisma.SortOrder
   finalReturnRate?: Prisma.SortOrder
   finalRank?: Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrder
 }
 
 export type GeneralSeasonEntryMaxOrderByAggregateInput = {
@@ -869,6 +930,8 @@ export type GeneralSeasonEntryMaxOrderByAggregateInput = {
   finalRank?: Prisma.SortOrder
   finalTier?: Prisma.SortOrder
   finalizedAt?: Prisma.SortOrder
+  finalQualified?: Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrder
   excludedAt?: Prisma.SortOrder
   excludedReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -899,6 +962,8 @@ export type GeneralSeasonEntryMinOrderByAggregateInput = {
   finalRank?: Prisma.SortOrder
   finalTier?: Prisma.SortOrder
   finalizedAt?: Prisma.SortOrder
+  finalQualified?: Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrder
   excludedAt?: Prisma.SortOrder
   excludedReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -917,6 +982,7 @@ export type GeneralSeasonEntrySumOrderByAggregateInput = {
   finalPnlKrw?: Prisma.SortOrder
   finalReturnRate?: Prisma.SortOrder
   finalRank?: Prisma.SortOrder
+  finalRecognizedInstrumentCount?: Prisma.SortOrder
 }
 
 export type GeneralSeasonEntryCreateNestedManyWithoutUserInput = {
@@ -1096,6 +1162,7 @@ export type GeneralSeasonEntryCreateWithoutUserInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1111,6 +1178,8 @@ export type GeneralSeasonEntryCreateWithoutUserInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1128,6 +1197,7 @@ export type GeneralSeasonEntryUncheckedCreateWithoutUserInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1143,6 +1213,8 @@ export type GeneralSeasonEntryUncheckedCreateWithoutUserInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1187,6 +1259,7 @@ export type GeneralSeasonEntryScalarWhereInput = {
   baselineAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFilter<"GeneralSeasonEntry"> | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
+  carriedInvestmentsJson?: Prisma.JsonNullableFilter<"GeneralSeasonEntry">
   totalAssetKrw?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.DecimalNullableFilter<"GeneralSeasonEntry"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
@@ -1202,6 +1275,8 @@ export type GeneralSeasonEntryScalarWhereInput = {
   finalRank?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   finalTier?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   finalizedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
+  finalQualified?: Prisma.BoolNullableFilter<"GeneralSeasonEntry"> | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.IntNullableFilter<"GeneralSeasonEntry"> | number | null
   excludedAt?: Prisma.DateTimeNullableFilter<"GeneralSeasonEntry"> | Date | string | null
   excludedReason?: Prisma.StringNullableFilter<"GeneralSeasonEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"GeneralSeasonEntry"> | Date | string
@@ -1213,6 +1288,7 @@ export type GeneralSeasonEntryCreateWithoutTradingAccountInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1228,6 +1304,8 @@ export type GeneralSeasonEntryCreateWithoutTradingAccountInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1245,6 +1323,7 @@ export type GeneralSeasonEntryUncheckedCreateWithoutTradingAccountInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1260,6 +1339,8 @@ export type GeneralSeasonEntryUncheckedCreateWithoutTradingAccountInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1297,6 +1378,7 @@ export type GeneralSeasonEntryCreateWithoutBaselineResetInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1312,6 +1394,8 @@ export type GeneralSeasonEntryCreateWithoutBaselineResetInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1329,6 +1413,7 @@ export type GeneralSeasonEntryUncheckedCreateWithoutBaselineResetInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1344,6 +1429,8 @@ export type GeneralSeasonEntryUncheckedCreateWithoutBaselineResetInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1381,6 +1468,7 @@ export type GeneralSeasonEntryCreateWithoutGeneralSeasonInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1396,6 +1484,8 @@ export type GeneralSeasonEntryCreateWithoutGeneralSeasonInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1413,6 +1503,7 @@ export type GeneralSeasonEntryUncheckedCreateWithoutGeneralSeasonInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1428,6 +1519,8 @@ export type GeneralSeasonEntryUncheckedCreateWithoutGeneralSeasonInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1468,6 +1561,7 @@ export type GeneralSeasonEntryCreateManyUserInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1483,6 +1577,8 @@ export type GeneralSeasonEntryCreateManyUserInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1494,6 +1590,7 @@ export type GeneralSeasonEntryUpdateWithoutUserInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1509,6 +1606,8 @@ export type GeneralSeasonEntryUpdateWithoutUserInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1526,6 +1625,7 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutUserInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1541,6 +1641,8 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutUserInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1555,6 +1657,7 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutUserInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1570,6 +1673,8 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutUserInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1584,6 +1689,7 @@ export type GeneralSeasonEntryCreateManyTradingAccountInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1599,6 +1705,8 @@ export type GeneralSeasonEntryCreateManyTradingAccountInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1610,6 +1718,7 @@ export type GeneralSeasonEntryUpdateWithoutTradingAccountInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1625,6 +1734,8 @@ export type GeneralSeasonEntryUpdateWithoutTradingAccountInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1642,6 +1753,7 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutTradingAccountInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1657,6 +1769,8 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutTradingAccountInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1671,6 +1785,7 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1686,6 +1801,8 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1700,6 +1817,7 @@ export type GeneralSeasonEntryCreateManyBaselineResetInput = {
   baselineKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1715,6 +1833,8 @@ export type GeneralSeasonEntryCreateManyBaselineResetInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1726,6 +1846,7 @@ export type GeneralSeasonEntryUpdateWithoutBaselineResetInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1741,6 +1862,8 @@ export type GeneralSeasonEntryUpdateWithoutBaselineResetInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1758,6 +1881,7 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutBaselineResetInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1773,6 +1897,8 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutBaselineResetInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1787,6 +1913,7 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1802,6 +1929,8 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutBaselineResetInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1816,6 +1945,7 @@ export type GeneralSeasonEntryCreateManyGeneralSeasonInput = {
   baselineAt: Date | string
   baselineReason: $Enums.GeneralSeasonBaselineReason
   baselineResetId?: string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Date | string | null
@@ -1831,6 +1961,8 @@ export type GeneralSeasonEntryCreateManyGeneralSeasonInput = {
   finalRank?: number | null
   finalTier?: string | null
   finalizedAt?: Date | string | null
+  finalQualified?: boolean | null
+  finalRecognizedInstrumentCount?: number | null
   excludedAt?: Date | string | null
   excludedReason?: string | null
   createdAt?: Date | string
@@ -1842,6 +1974,7 @@ export type GeneralSeasonEntryUpdateWithoutGeneralSeasonInput = {
   baselineKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1857,6 +1990,8 @@ export type GeneralSeasonEntryUpdateWithoutGeneralSeasonInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1874,6 +2009,7 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutGeneralSeasonInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1889,6 +2025,8 @@ export type GeneralSeasonEntryUncheckedUpdateWithoutGeneralSeasonInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1903,6 +2041,7 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutGeneralSeasonInput = {
   baselineAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baselineReason?: Prisma.EnumGeneralSeasonBaselineReasonFieldUpdateOperationsInput | $Enums.GeneralSeasonBaselineReason
   baselineResetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  carriedInvestmentsJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   totalAssetKrw?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   returnRate?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   valuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1918,6 +2057,8 @@ export type GeneralSeasonEntryUncheckedUpdateManyWithoutGeneralSeasonInput = {
   finalRank?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   finalTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   finalizedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  finalQualified?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  finalRecognizedInstrumentCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   excludedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   excludedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1935,6 +2076,7 @@ export type GeneralSeasonEntrySelect<ExtArgs extends runtime.Types.Extensions.In
   baselineAt?: boolean
   baselineReason?: boolean
   baselineResetId?: boolean
+  carriedInvestmentsJson?: boolean
   totalAssetKrw?: boolean
   returnRate?: boolean
   valuedAt?: boolean
@@ -1950,6 +2092,8 @@ export type GeneralSeasonEntrySelect<ExtArgs extends runtime.Types.Extensions.In
   finalRank?: boolean
   finalTier?: boolean
   finalizedAt?: boolean
+  finalQualified?: boolean
+  finalRecognizedInstrumentCount?: boolean
   excludedAt?: boolean
   excludedReason?: boolean
   createdAt?: boolean
@@ -1969,6 +2113,7 @@ export type GeneralSeasonEntrySelectCreateManyAndReturn<ExtArgs extends runtime.
   baselineAt?: boolean
   baselineReason?: boolean
   baselineResetId?: boolean
+  carriedInvestmentsJson?: boolean
   totalAssetKrw?: boolean
   returnRate?: boolean
   valuedAt?: boolean
@@ -1984,6 +2129,8 @@ export type GeneralSeasonEntrySelectCreateManyAndReturn<ExtArgs extends runtime.
   finalRank?: boolean
   finalTier?: boolean
   finalizedAt?: boolean
+  finalQualified?: boolean
+  finalRecognizedInstrumentCount?: boolean
   excludedAt?: boolean
   excludedReason?: boolean
   createdAt?: boolean
@@ -2003,6 +2150,7 @@ export type GeneralSeasonEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.
   baselineAt?: boolean
   baselineReason?: boolean
   baselineResetId?: boolean
+  carriedInvestmentsJson?: boolean
   totalAssetKrw?: boolean
   returnRate?: boolean
   valuedAt?: boolean
@@ -2018,6 +2166,8 @@ export type GeneralSeasonEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.
   finalRank?: boolean
   finalTier?: boolean
   finalizedAt?: boolean
+  finalQualified?: boolean
+  finalRecognizedInstrumentCount?: boolean
   excludedAt?: boolean
   excludedReason?: boolean
   createdAt?: boolean
@@ -2037,6 +2187,7 @@ export type GeneralSeasonEntrySelectScalar = {
   baselineAt?: boolean
   baselineReason?: boolean
   baselineResetId?: boolean
+  carriedInvestmentsJson?: boolean
   totalAssetKrw?: boolean
   returnRate?: boolean
   valuedAt?: boolean
@@ -2052,13 +2203,15 @@ export type GeneralSeasonEntrySelectScalar = {
   finalRank?: boolean
   finalTier?: boolean
   finalizedAt?: boolean
+  finalQualified?: boolean
+  finalRecognizedInstrumentCount?: boolean
   excludedAt?: boolean
   excludedReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type GeneralSeasonEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "generalSeasonId" | "tradingAccountId" | "userId" | "baselineKrw" | "baselineAt" | "baselineReason" | "baselineResetId" | "totalAssetKrw" | "returnRate" | "valuedAt" | "peakTotalKrw" | "maxDrawdown" | "totalFillCount" | "reachedReturnAt" | "currentRank" | "closingTotalKrw" | "closingAt" | "finalPnlKrw" | "finalReturnRate" | "finalRank" | "finalTier" | "finalizedAt" | "excludedAt" | "excludedReason" | "createdAt" | "updatedAt", ExtArgs["result"]["generalSeasonEntry"]>
+export type GeneralSeasonEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "generalSeasonId" | "tradingAccountId" | "userId" | "baselineKrw" | "baselineAt" | "baselineReason" | "baselineResetId" | "carriedInvestmentsJson" | "totalAssetKrw" | "returnRate" | "valuedAt" | "peakTotalKrw" | "maxDrawdown" | "totalFillCount" | "reachedReturnAt" | "currentRank" | "closingTotalKrw" | "closingAt" | "finalPnlKrw" | "finalReturnRate" | "finalRank" | "finalTier" | "finalizedAt" | "finalQualified" | "finalRecognizedInstrumentCount" | "excludedAt" | "excludedReason" | "createdAt" | "updatedAt", ExtArgs["result"]["generalSeasonEntry"]>
 export type GeneralSeasonEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   generalSeason?: boolean | Prisma.GeneralSeasonDefaultArgs<ExtArgs>
   tradingAccount?: boolean | Prisma.TradingAccountDefaultArgs<ExtArgs>
@@ -2102,6 +2255,13 @@ export type $GeneralSeasonEntryPayload<ExtArgs extends runtime.Types.Extensions.
      */
     baselineResetId: string | null
     /**
+     * What the baseline carried in: KRW per instrument (`spot:<assetId>` /
+     * `futures:<instrumentId>` → 8-place string) at the baseline's own prices
+     * and rate. Never recomputed. {} after a reset; NULL only on entries
+     * written before 2026-12-30.
+     */
+    carriedInvestmentsJson: runtime.JsonValue | null
+    /**
      * Latest confirmed valuation since the baseline (the baseline itself first).
      */
     totalAssetKrw: runtime.Decimal | null
@@ -2122,6 +2282,12 @@ export type $GeneralSeasonEntryPayload<ExtArgs extends runtime.Types.Extensions.
     finalRank: number | null
     finalTier: string | null
     finalizedAt: Date | null
+    /**
+     * Eligibility confirmed together with the result (seasons with a rule
+     * only). false never holds a rank or tier (SQL CHECK).
+     */
+    finalQualified: boolean | null
+    finalRecognizedInstrumentCount: number | null
     /**
      * Operator escape for an account that cannot be valued.
      */
@@ -2564,6 +2730,7 @@ export interface GeneralSeasonEntryFieldRefs {
   readonly baselineAt: Prisma.FieldRef<"GeneralSeasonEntry", 'DateTime'>
   readonly baselineReason: Prisma.FieldRef<"GeneralSeasonEntry", 'GeneralSeasonBaselineReason'>
   readonly baselineResetId: Prisma.FieldRef<"GeneralSeasonEntry", 'String'>
+  readonly carriedInvestmentsJson: Prisma.FieldRef<"GeneralSeasonEntry", 'Json'>
   readonly totalAssetKrw: Prisma.FieldRef<"GeneralSeasonEntry", 'Decimal'>
   readonly returnRate: Prisma.FieldRef<"GeneralSeasonEntry", 'Decimal'>
   readonly valuedAt: Prisma.FieldRef<"GeneralSeasonEntry", 'DateTime'>
@@ -2579,6 +2746,8 @@ export interface GeneralSeasonEntryFieldRefs {
   readonly finalRank: Prisma.FieldRef<"GeneralSeasonEntry", 'Int'>
   readonly finalTier: Prisma.FieldRef<"GeneralSeasonEntry", 'String'>
   readonly finalizedAt: Prisma.FieldRef<"GeneralSeasonEntry", 'DateTime'>
+  readonly finalQualified: Prisma.FieldRef<"GeneralSeasonEntry", 'Boolean'>
+  readonly finalRecognizedInstrumentCount: Prisma.FieldRef<"GeneralSeasonEntry", 'Int'>
   readonly excludedAt: Prisma.FieldRef<"GeneralSeasonEntry", 'DateTime'>
   readonly excludedReason: Prisma.FieldRef<"GeneralSeasonEntry", 'String'>
   readonly createdAt: Prisma.FieldRef<"GeneralSeasonEntry", 'DateTime'>

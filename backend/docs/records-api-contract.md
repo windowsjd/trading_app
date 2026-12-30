@@ -232,7 +232,7 @@ Authenticated user's official final result for one season (앱 `시즌최종결�
 
 - Season not `settled` (including `ended`, awaiting settlement): `result.state = pending`, no figures.
 - Participant `excluded`: `result.state = excluded`, no figures.
-- `finalQualified = false`: `result.state = not_qualified` with the participant's settled `totalAssetKrw`/`returnRate` (the totals settlement stored beside the verdict, as the records list and the settled portfolio show them), `tradedInstrumentCount`, `recognizedTurnoverKrw`; no rank and no tier.
+- `finalQualified = false`: `result.state = not_qualified` with the participant's settled `totalAssetKrw`/`returnRate` (the totals settlement stored beside the verdict, as the records list and the settled portfolio show them), `tradedInstrumentCount`, `recognizedTurnoverKrw` (`null` in a season with the 2026-12-30 investment rule, which has no turnover); no rank and no tier.
 - Ranked: `result.state = available` with `finalRank`/`finalTier` from the participant (the values `내 뱃지` shows) and `totalAssetKrw`/`returnRate`/`capturedAt` from the participant's latest `final` ranking row. The row's `rank` must equal `finalRank`.
 - Settled but none of the above holds (no final row, a disagreeing row rank, a blank tier, an unranked `registered` participant): `result.state = unavailable`, `reason = FINAL_RESULT_UNAVAILABLE`.
 - Not joined: `result.state = not_joined`, `participantStatus = null`, `viewedAt = null`.

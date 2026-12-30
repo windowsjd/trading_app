@@ -193,6 +193,9 @@ async function fixture(
     instruments,
   };
   await price(s);
+  // A general entry is checked against the whole account's total assets
+  // (effective-leverage cap, 2026-12-30): its USD wallets need a live USD/KRW.
+  if (mode === 'general') await fxEvidence();
   if (mode === 'beginner' && !freshLearning)
     await prepareLearnedBeginner(db, user.id, accountId);
   return s;

@@ -5,6 +5,7 @@ jest.mock('../generated/prisma/client', () => {
 
   return {
     CurrencyCode: { KRW: 'KRW', USD: 'USD' },
+    OrderSide: { buy: 'buy', sell: 'sell' },
     OrderStatus: {
       submitted: 'submitted',
       executed: 'executed',
@@ -28,6 +29,7 @@ import {
   readSeasonTradingActivity,
   remainingRecognizedTurnoverKrw,
   resolveSeasonFinalQualificationCriteria,
+  type SeasonFinalQualificationCriteria,
 } from './season-final-qualification';
 
 const d = (value: string) => new Prisma.Decimal(value);
@@ -36,11 +38,25 @@ const season = {
   startAt: new Date('2026-11-02T00:00:00.000Z'),
   endAt: new Date('2026-11-23T00:00:00.000Z'),
 };
+/** The rule of seasons created before 2026-12-30: 5 instruments + 300%. */
 const launchCriteria = () =>
   resolveSeasonFinalQualificationCriteria({
     initialCapitalKrw: d('10000000'),
     finalRankingMinTradedInstruments: 5,
     finalRankingMinTurnoverRatio: d('3'),
+    finalRankingMinInvestmentRatio: null,
+  }) as TurnoverCriteria;
+type TurnoverCriteria = Extract<
+  SeasonFinalQualificationCriteria,
+  { rule: 'turnover' }
+>;
+/** The rule of every new season: 3 instruments with 5% of the start each. */
+const investmentCriteria = () =>
+  resolveSeasonFinalQualificationCriteria({
+    initialCapitalKrw: d('10000000'),
+    finalRankingMinTradedInstruments: 3,
+    finalRankingMinTurnoverRatio: null,
+    finalRankingMinInvestmentRatio: d('0.05'),
   })!;
 
 type OrderRow = {
@@ -49,6 +65,7 @@ type OrderRow = {
   assetId: string;
   currencyCode: 'KRW' | 'USD';
   grossAmount: Prisma.Decimal | null;
+  side?: 'buy' | 'sell';
   fxRateSnapshot: {
     id: string;
     baseCurrency: string;
@@ -62,6 +79,7 @@ type ExecutionRow = {
   instrumentId: string;
   notional: Prisma.Decimal;
   leverage: number;
+  operation?: 'open' | 'increase' | 'reduce' | 'close';
   executedAt: Date;
   /** The evidence the execution transaction pinned; null = before pinning. */
   fxRateSnapshot: {
@@ -80,6 +98,8 @@ type ReadWhere = {
   executedAt: { gte: Date; lt: Date } | null;
   tradingAccountId: { in: string[] };
   tradingAccount: { seasonParticipant: { seasonId: string } };
+  side?: string;
+  operation?: { in: string[] };
 };
 const whereOf = (mock: jest.Mock) =>
   (mock.mock.calls[0] as [{ where: ReadWhere }])[0].where;
@@ -111,13 +131,19 @@ function createClient(
     },
   );
 
-  // Like the database, a read returns only rows of the accounts it names.
-  const inAccounts = <T extends { tradingAccountId: string }>(
+  // Like the database, a read returns only the rows it names.
+  const inAccounts = <
+    T extends { tradingAccountId: string; side?: string; operation?: string },
+  >(
     rows: T[] | undefined,
-    args: { where: ReadWhere },
+    { where }: { where: ReadWhere },
   ) =>
-    (rows ?? []).filter((row) =>
-      args.where.tradingAccountId.in.includes(row.tradingAccountId),
+    (rows ?? []).filter(
+      (row) =>
+        where.tradingAccountId.in.includes(row.tradingAccountId) &&
+        (!where.side || (row.side ?? 'buy') === where.side) &&
+        (!where.operation ||
+          where.operation.in.includes(row.operation ?? 'open')),
     );
 
   return {
@@ -210,9 +236,11 @@ function pin(
 async function activityOf(
   client: ReturnType<typeof createClient>,
   accountIds: string[] = ['account-1'],
+  criteria: SeasonFinalQualificationCriteria = launchCriteria(),
 ) {
   return readSeasonTradingActivity(client as never, {
     season,
+    criteria,
     tradingAccountIds: accountIds,
   });
 }
@@ -242,12 +270,7 @@ describe('resolveSeasonFinalQualificationCriteria', () => {
         initialCapitalKrw: d('10000000'),
         finalRankingMinTradedInstruments: null,
         finalRankingMinTurnoverRatio: null,
-      }) === null,
-    ).toBe(true);
-    // Seasons read before the columns existed (mocked rows) behave the same.
-    expect(
-      resolveSeasonFinalQualificationCriteria({
-        initialCapitalKrw: d('10000000'),
+        finalRankingMinInvestmentRatio: null,
       }) === null,
     ).toBe(true);
   });
@@ -264,30 +287,48 @@ describe('resolveSeasonFinalQualificationCriteria', () => {
       initialCapitalKrw: '5000000.00000000',
       finalRankingMinTradedInstruments: 5,
       finalRankingMinTurnoverRatio: '3.0000',
-    })!;
+      finalRankingMinInvestmentRatio: null,
+    }) as TurnoverCriteria;
     expect(other.minRecognizedTurnoverKrw.toFixed(8)).toBe('15000000.00000000');
   });
 
-  it.each([
-    [5, null],
-    [null, '3'],
-    [0, '3'],
-    [5, '0'],
-    [5, '-1'],
-    [2.5, '3'],
-  ])('fails closed on a damaged rule (%s, %s)', async (minCount, ratio) => {
-    const failure = await failureOf(
-      Promise.resolve().then(() =>
-        resolveSeasonFinalQualificationCriteria({
-          initialCapitalKrw: d('10000000'),
-          finalRankingMinTradedInstruments: minCount,
-          finalRankingMinTurnoverRatio: ratio,
-        }),
-      ),
-    );
-    expect(failure.status).toBe(500);
-    expect(failure.code).toBe('RANKING_QUALIFICATION_CRITERIA_INVALID');
+  it('derives the investment minimum per instrument from the starting assets', () => {
+    const criteria = investmentCriteria();
+    expect(
+      criteria.rule === 'investment' && criteria.minInvestmentKrw.toFixed(8),
+    ).toBe('500000.00000000');
+    expect(criteria.minTradedInstrumentCount).toBe(3);
   });
+
+  it.each([
+    [5, null, null],
+    [null, '3', null],
+    [0, '3', null],
+    [5, '0', null],
+    [5, '-1', null],
+    [2.5, '3', null],
+    [null, null, '0.05'],
+    [0, null, '0.05'],
+    [3, null, '0'],
+    // One season never carries both rules.
+    [3, '3', '0.05'],
+  ])(
+    'fails closed on a damaged rule (%s, %s, %s)',
+    async (minCount, turnover, investment) => {
+      const failure = await failureOf(
+        Promise.resolve().then(() =>
+          resolveSeasonFinalQualificationCriteria({
+            initialCapitalKrw: d('10000000'),
+            finalRankingMinTradedInstruments: minCount,
+            finalRankingMinTurnoverRatio: turnover,
+            finalRankingMinInvestmentRatio: investment,
+          }),
+        ),
+      );
+      expect(failure.status).toBe(500);
+      expect(failure.code).toBe('RANKING_QUALIFICATION_CRITERIA_INVALID');
+    },
+  );
 });
 
 describe('evaluateFinalQualification', () => {
@@ -340,9 +381,10 @@ describe('evaluateFinalQualification', () => {
       initialCapitalKrw: d('1000.00000001'),
       finalRankingMinTradedInstruments: 1,
       finalRankingMinTurnoverRatio: d('3.3333'),
+      finalRankingMinInvestmentRatio: null,
     })!;
     // 3333.300000033333 exactly; any 8-place turnover >= it is >= the ceiling.
-    expect(minRecognizedTurnoverKrwAtMoneyScale(odd).toFixed(8)).toBe(
+    expect(minRecognizedTurnoverKrwAtMoneyScale(odd)!.toFixed(8)).toBe(
       '3333.30000004',
     );
     expect(
@@ -362,13 +404,13 @@ describe('evaluateFinalQualification', () => {
       remainingRecognizedTurnoverKrw(criteria, {
         tradedInstrumentCount: 0,
         recognizedTurnoverKrw: d('12000000'),
-      }).toFixed(8),
+      })!.toFixed(8),
     ).toBe('18000000.00000000');
     expect(
       remainingRecognizedTurnoverKrw(criteria, {
         tradedInstrumentCount: 0,
         recognizedTurnoverKrw: d('31000000'),
-      }).toFixed(8),
+      })!.toFixed(8),
     ).toBe('0.00000000');
   });
 });
@@ -412,7 +454,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = await activityOf(createClient(), ['account-1']);
 
     expect(activity.get('account-1')!.tradedInstrumentCount).toBe(0);
-    expect(activity.get('account-1')!.recognizedTurnoverKrw.toFixed(8)).toBe(
+    expect(activity.get('account-1')!.recognizedTurnoverKrw!.toFixed(8)).toBe(
       '0.00000000',
     );
   });
@@ -430,7 +472,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     expect(activity.tradedInstrumentCount).toBe(2);
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('2350000.50000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('2350000.50000000');
   });
 
   it('converts a USD Spot fill with the FX snapshot pinned at its execution', async () => {
@@ -440,7 +482,7 @@ describe('readSeasonTradingActivity', () => {
 
     const activity = (await activityOf(client)).get('account-1')!;
 
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('140050.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('140050.00000000');
     // A pinned Spot rate needs no as-of lookup.
     expect(client.$queryRaw).not.toHaveBeenCalled();
   });
@@ -471,7 +513,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     // (1000 + 200 + 100 + 50) USD × 1000 KRW/USD.
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('1350000.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('1350000.00000000');
     expect(activity.tradedInstrumentCount).toBe(2);
   });
 
@@ -486,7 +528,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     expect(activity.tradedInstrumentCount).toBe(2);
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('150000.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('150000.00000000');
   });
 
   it('uses the FX source priority of season settlement: Korea EXIM, then exchange_rate_api, then approved admin_manual', async () => {
@@ -512,7 +554,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     // 100 × 1300 + 100 × 1400 + 100 × 1500.
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('420000.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('420000.00000000');
     // Each later query only asks for the instants still unresolved.
     const asked = client.$queryRaw.mock.calls.map(
       (call) => (call[1] as string[]).length,
@@ -537,7 +579,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     // 1000 ÷ 4 × 1250.
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('312500.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('312500.00000000');
     expect(client.$queryRaw).not.toHaveBeenCalled();
   });
 
@@ -557,7 +599,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     // 100 × 1200 (pinned) + 100 × 1300 (legacy as-of lookup).
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('250000.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('250000.00000000');
     expect(client.$queryRaw.mock.calls[0][1]).toEqual([legacyAt]);
   });
 
@@ -604,7 +646,7 @@ describe('readSeasonTradingActivity', () => {
 
     const activity = (await activityOf(client)).get('account-1')!;
 
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('130000.00000000');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('130000.00000000');
   });
 
   it('sums raw Decimals and rounds the total half-up to 8 places once', async () => {
@@ -620,7 +662,7 @@ describe('readSeasonTradingActivity', () => {
     const activity = (await activityOf(client)).get('account-1')!;
 
     // 2 × 33.333333336666… = 66.66666667333… → 66.66666667
-    expect(activity.recognizedTurnoverKrw.toFixed(8)).toBe('66.66666667');
+    expect(activity.recognizedTurnoverKrw!.toFixed(8)).toBe('66.66666667');
   });
 
   it('keeps accounts apart and reads large participant sets in bounded batches', async () => {
@@ -712,4 +754,124 @@ describe('readSeasonTradingActivity', () => {
       expect(failure.code).toBe(code);
     },
   );
+});
+
+describe('investment rule (seasons created since 2026-12-30)', () => {
+  const at = '2026-11-03T01:00:00.000Z';
+  const futures = (
+    id: string,
+    operation: ExecutionRow['operation'],
+    notional: string,
+    instrumentId = 'btc-perp',
+    leverage = 10,
+  ): ExecutionRow => ({
+    ...execution(id, instrumentId, notional, leverage, at, 'account-1', {
+      ...pin(`fx-${id}`, '1000', at),
+    }),
+    operation,
+  });
+  const judge = async (input: Parameters<typeof createClient>[0]) => {
+    const criteria = investmentCriteria();
+    const client = createClient(input);
+    const activity = (await activityOf(client, ['account-1'], criteria)).get(
+      'account-1',
+    )!;
+    const result = evaluateFinalQualification(criteria, activity);
+    return {
+      count: result.tradedInstrumentCount,
+      qualified: result.qualified,
+      turnover: result.recognizedTurnoverKrw === null,
+      turnoverMet: result.turnoverRequirementMet === null,
+      client,
+    };
+  };
+  const buy = (id: string, assetId: string, gross: string) =>
+    order({ id, assetId, grossAmount: d(gross) });
+
+  it('recognizes an instrument at exactly 5% and not 1 KRW below it', async () => {
+    const exact = await judge({
+      orders: [
+        buy('1', 'a', '500000'),
+        buy('2', 'b', '500000'),
+        buy('3', 'c', '500000'),
+      ],
+    });
+    expect([exact.count, exact.qualified]).toEqual([3, true]);
+    // No turnover exists under this rule, met or unmet.
+    expect([exact.turnover, exact.turnoverMet]).toEqual([true, true]);
+    const short = await judge({
+      orders: [
+        buy('1', 'a', '500000'),
+        buy('2', 'b', '500000'),
+        buy('3', 'c', '499999'),
+      ],
+    });
+    expect([short.count, short.qualified]).toEqual([2, false]);
+  });
+
+  it('adds up split buys of one instrument', async () => {
+    const result = await judge({
+      orders: [
+        buy('1', 'a', '200000'),
+        buy('2', 'a', '299999.99999999'),
+        buy('3', 'a', '0.00000001'),
+        usdOrder('4', 'aapl', '250', '1000'),
+        usdOrder('5', 'aapl', '250', '1000'),
+      ],
+    });
+    expect(result.count).toBe(2);
+  });
+
+  it('never counts sells, reductions or closes', async () => {
+    const result = await judge({
+      orders: [
+        { ...buy('1', 'a', '9000000'), side: 'sell' },
+        buy('2', 'a', '400000'),
+      ],
+      executions: [
+        futures('3', 'open', '400'),
+        futures('4', 'reduce', '9000'),
+        futures('5', 'close', '9000'),
+      ],
+    });
+    expect([result.count, result.qualified]).toEqual([0, false]);
+    // They are not even read.
+    expect(whereOf(result.client.order.findMany).side).toBe('buy');
+    expect(
+      whereOf(result.client.futuresExecution.findMany).operation?.in,
+    ).toEqual(['open', 'increase']);
+  });
+
+  it('counts a Futures entry at its position amount, not divided by leverage', async () => {
+    // 5,000 USD × 1,000 = 5,000,000 KRW on 50,000 KRW of margin at 100×.
+    const result = await judge({
+      executions: [futures('1', 'open', '5000', 'btc-perp', 100)],
+    });
+    expect(result.count).toBe(1);
+  });
+
+  it('adds long and short, opens and increases, of one contract; Spot is another', async () => {
+    const result = await judge({
+      orders: [usdOrder('o', 'asset-btc', '500', '1000')],
+      executions: [
+        futures('long', 'open', '250'),
+        futures('short', 'open', '150'),
+        futures('more', 'increase', '100'),
+      ],
+    });
+    expect(result.count).toBe(2);
+  });
+
+  it('still fails closed on a buy without its FX evidence', async () => {
+    const failure = await failureOf(
+      activityOf(
+        createClient({
+          orders: [order({ id: 'o', assetId: 'aapl', currencyCode: 'USD' })],
+        }),
+        ['account-1'],
+        investmentCriteria(),
+      ),
+    );
+    expect(failure.code).toBe('RANKING_QUALIFICATION_FX_EVIDENCE_MISSING');
+  });
 });

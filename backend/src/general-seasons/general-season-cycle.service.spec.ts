@@ -4,6 +4,7 @@ jest.mock('../generated/prisma/client', () => ({
   Prisma: jest.requireActual<object>('@prisma/client/runtime/client'),
 }));
 
+import { createApiError } from '../common/api-error';
 import { GeneralSeasonCycleService } from './general-season-cycle.service';
 import { SeasonBoundaryService } from './season-boundary.service';
 
@@ -19,11 +20,12 @@ function harness(startAt: Date, endAt: Date) {
     endAt,
     rankingCapturedAt: null,
   };
+  const seasons = [season];
   const entryWrites = jest.fn();
   const prisma = {
     $executeRaw: entryWrites,
     generalSeason: {
-      findMany: jest.fn().mockResolvedValue([season]),
+      findMany: jest.fn().mockResolvedValue(seasons),
       updateMany: jest.fn(({ data }: { data: { status?: string } }) => {
         const changed = data.status && data.status !== season.status;
         if (data.status) season.status = data.status;
@@ -50,7 +52,7 @@ function harness(startAt: Date, endAt: Date) {
     new SeasonBoundaryService(prisma as never, {} as never),
     ranking as never,
   );
-  return { cycle, entryWrites, ranking };
+  return { cycle, entryWrites, ranking, seasons };
 }
 
 describe('GeneralSeasonCycleService', () => {
@@ -69,5 +71,25 @@ describe('GeneralSeasonCycleService', () => {
     expect(pass.boundaryAccountsWaiting).toBe(0);
     expect(ranking.finalize).toHaveBeenCalledTimes(1);
     expect(entryWrites).not.toHaveBeenCalled();
+  });
+
+  it('reports damaged evidence of an ended season and keeps the running one going', async () => {
+    const { cycle, seasons, ranking } = harness(from(-20), from(-10));
+    seasons.push({
+      id: 's2',
+      status: 'active',
+      startAt: from(-5),
+      endAt: from(10),
+      rankingCapturedAt: null,
+    });
+    ranking.finalize.mockRejectedValue(
+      createApiError('RANKING_QUALIFICATION_FX_EVIDENCE_MISSING', 'x', 500),
+    );
+    const pass = await cycle.run();
+    expect(pass.settledSeasons).toEqual([]);
+    expect(pass.failedSeasons).toEqual([
+      { seasonId: 's1', code: 'RANKING_QUALIFICATION_FX_EVIDENCE_MISSING' },
+    ]);
+    expect(ranking.refresh).toHaveBeenCalledWith('s2');
   });
 });

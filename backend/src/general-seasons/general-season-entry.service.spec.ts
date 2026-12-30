@@ -137,6 +137,8 @@ describe('entering with an account opened during the season', () => {
       false,
       '10000000.00000000',
     ]);
+    // Cash is not an investment: nothing was carried into any instrument.
+    expect(h.stored.entry?.carriedInvestmentsJson).toEqual({});
     const { baselineReason, returnRate, baselineAt } = h.stored.entry as Row & {
       baselineReason: string;
       returnRate: Prisma.Decimal;

@@ -17,7 +17,10 @@ import {
   assertSeasonRankingScopes,
   SEASON_RANKING_SCOPE_SELECT,
 } from '../ranking/season-ranking-scope';
-import { resolveSeasonFinalQualificationCriteria } from '../ranking/season-final-qualification';
+import {
+  resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
+} from '../ranking/season-final-qualification';
 import { BatchService } from './batch.service';
 import {
   FINAL_TIER_ASSIGNMENT_JOB_NAME,
@@ -139,8 +142,7 @@ export class FinalTierAssignmentJobService {
         id: true,
         status: true,
         initialCapitalKrw: true,
-        finalRankingMinTradedInstruments: true,
-        finalRankingMinTurnoverRatio: true,
+        ...SEASON_RULE_SELECT,
       },
     });
 

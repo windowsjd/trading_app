@@ -9,6 +9,7 @@ import {
   readFriendRequests,
   readFuturesConditionalEntryFailures,
   readFuturesFills,
+  readFuturesLimitEntryCancels,
   readFuturesTpSlFailures,
   readLiquidations,
   readLocFailures,
@@ -70,6 +71,7 @@ function fakeDb(rows: Record<string, unknown[]> = {}) {
     'conditionalBuyOrder',
     'conditionalSellOrder',
     'futuresConditionalEntry',
+    'futuresLimitOrder',
     'futuresTpSlSetting',
     'entryTpSlPlan',
     'friendship',
@@ -373,6 +375,67 @@ describe('push sources', () => {
     expect(candidates[3].copy.title).toBe('BTC 익절가 설정 실패');
     // The skipped cleanup row still advances the scan.
     expect(pages[0].last).toEqual({ at, id: 'loc-2' });
+  });
+
+  it('reports a limit entry only when the effective-leverage cap ended it', async () => {
+    const at = new Date('2026-10-17T00:02:00.000Z');
+    const row = {
+      id: 'entry-1',
+      direction: 'long',
+      endedAt: at,
+      instrument: { underlyingAsset: { symbol: 'BTC' } },
+      tradingAccount: account({ mode: 'general' }),
+    };
+    const { db, calls } = fakeDb({
+      futuresLimitOrder: [
+        row,
+        {
+          ...row,
+          id: 'entry-2',
+          tradingAccount: account({
+            endAt: new Date('2026-10-17T00:01:00.000Z'),
+          }),
+        },
+      ],
+    });
+    const { candidates } = await readFuturesLimitEntryCancels(db, args);
+    // A user cancel, a reset and a Season end store other reasons.
+    expect(calls.futuresLimitOrder[0]).toMatchObject({
+      where: {
+        status: 'canceled',
+        terminalReason: 'effective_leverage_exceeded',
+      },
+    });
+    expect(candidates.map((c) => [c.sourceKey, c.copy.title])).toEqual([
+      ['futures_limit_entry:entry-1', 'BTC 롱 지정가 진입 취소'],
+    ]);
+    expect(candidates[0].data).toMatchObject({
+      type: 'order_failure',
+      market: 'futures',
+      failureKind: 'futures_limit_entry',
+      failureId: 'entry-1',
+    });
+  });
+
+  it('gives a conditional entry the reason of the cap', async () => {
+    const entry = (id: string, failureCode: string) => ({
+      id,
+      direction: 'long',
+      failureCode,
+      endedAt: new Date('2026-10-17T00:02:00.000Z'),
+      instrument: { underlyingAsset: { symbol: 'BTC' } },
+      tradingAccount: account({ mode: 'general' }),
+    });
+    const { db } = fakeDb({
+      futuresConditionalEntry: [
+        entry('a', 'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED'),
+        entry('b', 'INSUFFICIENT_FUTURES_FREE_COLLATERAL'),
+      ],
+    });
+    const { candidates } = await readFuturesConditionalEntryFailures(db, args);
+    expect(candidates.map((c) => c.copy.body.includes('총자산의 5배'))).toEqual(
+      [true, false],
+    );
   });
 
   it('continues strictly after the last row in (time, id) order', () => {

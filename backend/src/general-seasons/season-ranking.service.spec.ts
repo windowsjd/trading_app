@@ -79,7 +79,10 @@ describe('final settlement', () => {
    * entry, and says so to any query about the accounts. */
   const settle = async (
     entries: Array<Record<string, unknown>>,
-    status = 'ended',
+    {
+      rule = null as { count: number; ratio: string } | null,
+      buys = [] as Array<Record<string, unknown>>,
+    } = {},
   ) => {
     const results: unknown[][] = [];
     const tx = {
@@ -96,15 +99,22 @@ describe('final settlement', () => {
       generalSeason: {
         findUnique: jest.fn().mockResolvedValue({
           id: 's1',
-          status,
+          status: 'ended',
           startAt: new Date(0),
           endAt: new Date(1_000),
+          finalRankingMinInstruments: rule?.count ?? null,
+          finalRankingMinInvestmentRatio: rule ? D(rule.ratio) : null,
         }),
         update: jest.fn().mockResolvedValue({ id: 's1' }),
       },
       generalSeasonEntry: {
         findMany: jest.fn().mockResolvedValue(entries),
       },
+      order: {
+        findMany: jest.fn().mockResolvedValue(buys),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      futuresExecution: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const service = new SeasonRankingService(
       {
@@ -112,7 +122,8 @@ describe('final settlement', () => {
       } as never,
       {} as never,
     );
-    return { ranked: await service.finalize('s1'), results, tx };
+    const settled = service.finalize('s1');
+    return { ranked: await settled.catch(() => 'failed'), results, tx };
   };
   const closed = (id: string, total: number) =>
     entry(id, { closingTotalKrw: D(total) });
@@ -160,5 +171,200 @@ describe('final settlement', () => {
       }),
     ]);
     expect(ranked).toBe(1);
+  });
+
+  describe('with a final-ranking rule', () => {
+    const rule = { count: 3, ratio: '0.05' };
+    /** Took part from the start; `carried` is what they brought in. */
+    const member = (
+      id: string,
+      total: number,
+      carried: Record<string, string> = {},
+      change: Record<string, unknown> = {},
+    ) =>
+      entry(id, {
+        tradingAccountId: `account-${id}`,
+        baselineAt: new Date(0),
+        baselineReason: 'carry_over',
+        carriedInvestmentsJson: carried,
+        closingTotalKrw: D(total),
+        ...change,
+      });
+    const buy = (id: string, assetId: string, krw: string) => ({
+      id: `${id}-${assetId}-${krw}`,
+      tradingAccountId: `account-${id}`,
+      assetId,
+      currencyCode: 'KRW',
+      grossAmount: D(krw),
+      executedAt: new Date(500),
+      fxRateSnapshot: null,
+    });
+    const diversified = {
+      'spot:a': '500000.00000000',
+      'spot:b': '500000.00000000',
+      'futures:c': '500000.00000000',
+    };
+    /** The columns of the one result statement, by entry id. */
+    const resultOf = (results: unknown[][], id: string) => {
+      const values = results[0].filter(Array.isArray) as unknown[][];
+      const [ids, pnl, rate, rank, tier, qualified, instruments] = values;
+      const row = ids.indexOf(id);
+      return {
+        pnl: pnl[row],
+        rate: rate[row],
+        rank: rank[row],
+        tier: tier[row],
+        qualified: qualified[row],
+        instruments: instruments[row],
+      };
+    };
+
+    it('leaves out a member who never traded, whom the live ranking shows', async () => {
+      const entries = [
+        member('never-traded', 13_000_000),
+        member('investor', 11_000_000, diversified),
+      ];
+      expect(rankEntries(entries)).toHaveLength(2);
+
+      const { ranked, results, tx } = await settle(entries, { rule });
+      expect(ranked).toBe(1);
+      // The result stays; only the rank and the tier are missing.
+      expect(resultOf(results, 'never-traded')).toEqual({
+        pnl: '3000000.00000000',
+        rate: '30.00000000',
+        rank: null,
+        tier: null,
+        qualified: false,
+        instruments: 0,
+      });
+      expect(resultOf(results, 'investor')).toEqual({
+        pnl: '1000000.00000000',
+        rate: '10.00000000',
+        rank: 1,
+        tier: 'master',
+        qualified: true,
+        instruments: 3,
+      });
+      // "N명 중" is the number that qualified.
+      expect(tx.generalSeason.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ rankedCount: 1 }) as unknown,
+        }),
+      );
+    });
+
+    it('takes tier shares from the qualified members only', async () => {
+      const qualified = Array.from({ length: 10 }, (_, index) =>
+        member(`q${index}`, 12_000_000 - index * 1_000, diversified),
+      );
+      const others = Array.from({ length: 90 }, (_, index) =>
+        member(`u${index}`, 20_000_000 + index),
+      );
+      const { ranked, results } = await settle([...others, ...qualified], {
+        rule,
+      });
+      expect(ranked).toBe(10);
+      expect(
+        qualified.map((row) => {
+          const { rank, tier } = resultOf(results, row.id);
+          return [rank, tier];
+        }),
+      ).toEqual(
+        qualified.map((_, index) => [
+          index + 1,
+          assignRankingTier(index + 1, 10),
+        ]),
+      );
+    });
+
+    it('adds what was bought to what was carried in', async () => {
+      const carried = {
+        ...diversified,
+        'futures:c': '300000.00000000',
+      };
+      const short = await settle([member('m', 11_000_000, carried)], { rule });
+      expect(resultOf(short.results, 'm')).toMatchObject({
+        qualified: false,
+        instruments: 2,
+      });
+      const carriedSpot = { ...diversified, 'spot:b': '300000.00000000' };
+      const bought = await settle([member('m', 11_000_000, carriedSpot)], {
+        rule,
+        buys: [buy('m', 'b', '150000'), buy('m', 'b', '50000')],
+      });
+      expect(resultOf(bought.results, 'm')).toMatchObject({
+        qualified: true,
+        instruments: 3,
+      });
+    });
+
+    it('settles normally when nobody qualifies', async () => {
+      const { ranked, results, tx } = await settle(
+        [member('a', 12_000_000), member('b', 9_000_000)],
+        { rule },
+      );
+      expect(ranked).toBe(0);
+      expect(
+        ['a', 'b'].map((id) => {
+          const { rank, tier, qualified } = resultOf(results, id);
+          return [rank, tier, qualified];
+        }),
+      ).toEqual([
+        [null, null, false],
+        [null, null, false],
+      ]);
+      expect(tx.generalSeason.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'settled',
+            rankedCount: 0,
+          }) as unknown,
+        }),
+      );
+    });
+
+    it('judges nobody an operator excluded', async () => {
+      const { results } = await settle(
+        [
+          member('investor', 11_000_000, diversified),
+          member('excluded', 0, diversified, {
+            closingTotalKrw: null,
+            excludedAt: new Date(700),
+          }),
+        ],
+        { rule },
+      );
+      expect(resultOf(results, 'excluded')).toEqual({
+        pnl: null,
+        rate: null,
+        rank: null,
+        tier: null,
+        qualified: null,
+        instruments: null,
+      });
+    });
+
+    it('writes nothing at all when the evidence is damaged', async () => {
+      const { ranked, results, tx } = await settle(
+        [
+          member('investor', 11_000_000, diversified),
+          member('damaged', 12_000_000, {}, { carriedInvestmentsJson: null }),
+        ],
+        { rule },
+      );
+      expect(ranked).toBe('failed');
+      expect(results).toEqual([]);
+      expect(tx.generalSeason.update).not.toHaveBeenCalled();
+    });
+  });
+
+  it('judges nobody in a season from before the rule', async () => {
+    const { ranked, results, tx } = await settle([
+      closed('never-traded', 11_000_000),
+    ]);
+    expect(ranked).toBe(1);
+    expect(tx.order.findMany).not.toHaveBeenCalled();
+    const values = results[0].filter(Array.isArray) as unknown[][];
+    expect(values.slice(5)).toEqual([[null], [null]]);
   });
 });

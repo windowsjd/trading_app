@@ -10,6 +10,12 @@ import {
   calculateRankingPercentile,
 } from '../ranking/ranking-tier.policy';
 import {
+  qualificationAvailable,
+  qualificationFallback,
+  type QualificationData,
+} from '../ranking/qualification-response';
+import { evaluateFinalQualification } from '../ranking/season-final-qualification';
+import {
   RankingService,
   type ParsedRankingQuery,
   type RankingQuery,
@@ -23,6 +29,11 @@ import {
   SEASON_SELECT,
   type SeasonRow,
 } from './general-season-state';
+import {
+  entryCriteria,
+  readEntryInstrumentCounts,
+  resolveGeneralSeasonRule,
+} from './season-qualification';
 import {
   APPROVED_SEASON_STATUSES,
   FREE_RESET_LIMIT,
@@ -154,6 +165,28 @@ export class GeneralSeasonsService {
     );
   }
 
+  /**
+   * The caller's own final-ranking eligibility (§5), in season mode's shape
+   * (`GET /ranking/qualification`). Default: the running season, else the one
+   * being settled. While a season is not settled it is PROVISIONAL, measured
+   * from the caller's own entry and fills as of now; afterwards it is the
+   * verdict settlement stored. Only this one account is read.
+   */
+  async getQualification(
+    userId: string | undefined,
+    query: { seasonId?: string } = {},
+  ) {
+    const member = requireUser(userId);
+    const seasonId = query.seasonId?.trim() || undefined;
+    return this.prisma.$transaction(
+      async (tx) => ({
+        success: true as const,
+        data: await this.readQualification(tx, member, seasonId),
+      }),
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
   /** The caller's own finished seasons, newest first, and the ones they took
    * part in that ended but are still being settled. */
   async getResults(userId: string | undefined) {
@@ -265,6 +298,108 @@ export class GeneralSeasonsService {
 
   // ------------------------------------------------------------ helpers
 
+  private async readQualification(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    seasonId: string | undefined,
+  ): Promise<QualificationData<ReturnType<typeof formatSeason>>> {
+    const now = new Date();
+    const row = await this.findRankingSeason(tx, seasonId, now);
+    if (!row)
+      return qualificationFallback<never>(
+        'unavailable',
+        null,
+        seasonId ? 'SEASON_NOT_FOUND' : 'CURRENT_SEASON_NOT_FOUND',
+        seasonId ? 'Season not found.' : 'Current season is not configured.',
+      );
+    const season = formatSeason(row, now);
+    const rule = resolveGeneralSeasonRule(row);
+    if (!rule)
+      return qualificationFallback(
+        'not_applicable',
+        season,
+        'FINAL_RANKING_QUALIFICATION_NOT_REQUIRED',
+        'This season ranks every participant without trading activity criteria.',
+      );
+    const entry = await tx.generalSeasonEntry.findFirst({
+      where: { generalSeasonId: row.id, userId },
+    });
+    if (!entry)
+      return qualificationFallback(
+        'not_joined',
+        season,
+        'SEASON_NOT_JOINED',
+        'Final ranking eligibility is available after joining the season.',
+      );
+    const unranked = unrankedReason(entry);
+    if (unranked || !entry.baselineKrw)
+      return qualificationFallback(
+        'unavailable',
+        season,
+        unranked ?? 'EXCLUDED',
+        'Final ranking eligibility is unavailable for this participant.',
+      );
+
+    const criteria = entryCriteria(rule, entry.baselineKrw);
+    const evaluate = (tradedInstrumentCount: number) =>
+      evaluateFinalQualification(criteria, {
+        tradedInstrumentCount,
+        recognizedTurnoverKrw: null,
+      });
+    if (row.status === 'settled') {
+      // The confirmed verdict is the authority; it is never re-derived.
+      const evaluation =
+        entry.finalRecognizedInstrumentCount === null
+          ? null
+          : evaluate(entry.finalRecognizedInstrumentCount);
+      if (!evaluation || evaluation.qualified !== entry.finalQualified)
+        throw createApiError(
+          'FINAL_RESULTS_INTEGRITY',
+          'The confirmed final ranking eligibility could not be verified.',
+          500,
+        );
+      return qualificationAvailable({
+        season,
+        basis: 'final',
+        asOf: row.endAt,
+        criteria,
+        evaluation,
+      });
+    }
+    const counts = await readEntryInstrumentCounts(tx, {
+      season: row,
+      rule,
+      entries: [entry],
+    });
+    return qualificationAvailable({
+      season,
+      basis: 'provisional',
+      asOf: now < row.endAt ? now : row.endAt,
+      criteria,
+      evaluation: evaluate(counts.get(entry.id) ?? 0),
+    });
+  }
+
+  /** The season a ranking read is about: the given one unless it was never
+   * approved, else the running one, else the one being settled. */
+  private async findRankingSeason(
+    tx: Prisma.TransactionClient,
+    seasonId: string | undefined,
+    now: Date,
+  ): Promise<SeasonRow | null> {
+    if (seasonId) {
+      const season = await tx.generalSeason.findUnique({
+        where: { id: seasonId },
+        select: SEASON_SELECT,
+      });
+      return season && generalSeasonPhase(season, now) !== 'inactive'
+        ? season
+        : null;
+    }
+    const { active, ended } = await readSeasonTimeline(tx, now);
+    return active ?? ended.at(-1) ?? null;
+  }
+
   /** A member has at most one open general account. */
   private findAccount(tx: Prisma.TransactionClient, userId: string) {
     return tx.tradingAccount.findFirst({
@@ -339,27 +474,52 @@ export class GeneralSeasonsService {
     };
   }
 
+  /** Why the caller has no row: settled without meeting the rule, or simply
+   * not ranked (yet). */
+  private async unavailableMyRanking(
+    tx: Prisma.TransactionClient,
+    season: SeasonRow,
+    userId: string,
+  ) {
+    const notQualified =
+      season.status === 'settled' &&
+      (await tx.generalSeasonEntry.findFirst({
+        where: { generalSeasonId: season.id, userId, finalQualified: false },
+        select: { id: true },
+      })) !== null;
+    return {
+      state: 'unavailable' as const,
+      ...(notQualified
+        ? {
+            reason: 'FINAL_RANKING_NOT_QUALIFIED',
+            message: 'The season final ranking criteria were not met.',
+          }
+        : {
+            reason: 'MY_RANKING_UNAVAILABLE',
+            message:
+              'My ranking is unavailable until season rankings are generated.',
+          }),
+    };
+  }
+
   private async readRanking(
     tx: Prisma.TransactionClient,
     userId: string,
     query: ParsedRankingQuery,
   ) {
     const now = new Date();
-    let season: SeasonRow | null;
-    if (query.seasonId) {
-      season = await tx.generalSeason.findUnique({
-        where: { id: query.seasonId },
-        select: SEASON_SELECT,
-      });
-      if (season && generalSeasonPhase(season, now) === 'inactive')
-        season = null;
-    } else {
-      const { active, ended } = await readSeasonTimeline(tx, now);
-      season = active ?? ended.at(-1) ?? null;
-    }
+    const season = await this.findRankingSeason(tx, query.seasonId, now);
     const phase = season ? generalSeasonPhase(season, now) : null;
     const rankType = phase === 'settled' ? 'final' : 'daily';
-    const unavailable = (reason: string, message: string) => ({
+    const unavailable = (
+      reason: string,
+      message: string,
+      myRanking = {
+        state: 'unavailable' as const,
+        reason: 'RANKING_UNAVAILABLE',
+        message: 'Ranking is unavailable.',
+      },
+    ) => ({
       success: true as const,
       data: {
         state: 'unavailable' as const,
@@ -374,11 +534,7 @@ export class GeneralSeasonsService {
           returned: 0,
         }),
         rankings: [],
-        myRanking: {
-          state: 'unavailable' as const,
-          reason: 'RANKING_UNAVAILABLE',
-          message: 'Ranking is unavailable.',
-        },
+        myRanking,
         reason,
         message,
       },
@@ -412,6 +568,18 @@ export class GeneralSeasonsService {
       currentRank: { not: null },
     } satisfies Prisma.GeneralSeasonEntryWhereInput;
     const { rankedCount } = season;
+    // Settled with nobody meeting the rule: a normal, empty final ranking,
+    // answered as season mode answers it.
+    if (
+      phase === 'settled' &&
+      rankedCount === 0 &&
+      season.finalRankingMinInstruments !== null
+    )
+      return unavailable(
+        'NO_QUALIFIED_PARTICIPANTS',
+        'No participant met the season final ranking criteria.',
+        await this.unavailableMyRanking(tx, season, userId),
+      );
     const mine = await tx.generalSeasonEntry.findFirst({
       where: { ...where, userId },
       select: RANKED_ENTRY_SELECT,
@@ -489,12 +657,7 @@ export class GeneralSeasonsService {
         })),
         myRanking: mine
           ? { state: 'available' as const, rankingDate, ...format(mine) }
-          : {
-              state: 'unavailable' as const,
-              reason: 'MY_RANKING_UNAVAILABLE',
-              message:
-                'My ranking is unavailable until season rankings are generated.',
-            },
+          : await this.unavailableMyRanking(tx, season, userId),
       },
     };
   }
@@ -528,7 +691,10 @@ function formatResult(
     entryId: entry.id,
     season: formatSeason(season, now),
     rank: entry.finalRank,
+    /** Everyone with a final rank: under a rule, only who met it. */
     participantCount: season.rankedCount,
+    /** false: no rank or tier because the rule was not met. Null: no rule. */
+    finalQualified: entry.finalQualified,
     tier: entry.finalTier,
     returnRate: money(entry.finalReturnRate),
     baselineKrw: money(entry.baselineKrw),

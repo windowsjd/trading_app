@@ -8,8 +8,10 @@
  * fills inserted under the real CHECKs/triggers. Each scenario asserts the
  * stored state, not only the command outcome:
  *
- *   - only participants with >= 5 distinct instruments AND turnover >=
- *     300% of initial capital are ranked; ranks are 1..N and the tier
+ *   - under the rule older seasons keep (scenarios 1-16) only participants
+ *     with >= 5 distinct instruments AND turnover >= 300% of initial capital
+ *     are ranked; under the 2026-12-30 rule (17, 18) those with >= 3
+ *     instruments bought or entered for >= 5% each; ranks are 1..N and the tier
  *     denominator is N; everyone else keeps a final valuation, a settlement
  *     snapshot, a stored verdict and a closed account,
  *   - Spot uses its pinned execution FX; Futures uses notional ÷ leverage at
@@ -178,7 +180,8 @@ async function createSeason(input: {
   status: 'upcoming' | 'active' | 'ended' | 'settled';
   startAt: Date;
   endAt: Date;
-  criteria: boolean;
+  /** `true`: the rule of seasons created before 2026-12-30. */
+  criteria: boolean | 'investment';
 }) {
   const season = await db.season.create({
     data: {
@@ -189,12 +192,17 @@ async function createSeason(input: {
       initialCapitalKrw: CAPITAL,
       tradeFeeRate: '0.001',
       fxFeeRate: '0.001',
-      ...(input.criteria
+      ...(input.criteria === 'investment'
         ? {
-            finalRankingMinTradedInstruments: 5,
-            finalRankingMinTurnoverRatio: '3',
+            finalRankingMinTradedInstruments: 3,
+            finalRankingMinInvestmentRatio: '0.05',
           }
-        : {}),
+        : input.criteria
+          ? {
+              finalRankingMinTradedInstruments: 5,
+              finalRankingMinTurnoverRatio: '3',
+            }
+          : {}),
     },
   });
   created.seasons.push(season.id);
@@ -1226,7 +1234,7 @@ scenario(
         data: { finalTradedInstrumentCount: null },
       }),
     );
-    assert.match(halfEvidence, /season_participants_final_qualification_check/);
+    assert.match(halfEvidence, /season_participants_final_verdict_check/);
     const ruleChange = await dbError(
       db.season.update({
         where: { id: season.id },
@@ -1657,7 +1665,7 @@ scenario(
           },
         }),
       ),
-      /seasons_final_ranking_eligibility_check/,
+      /seasons_final_ranking_rule_check/,
     );
     return { busy: qBusy.data.qualified, quiet: qQuiet.data.qualified };
   },
@@ -2822,6 +2830,250 @@ scenario(
     // 100 ÷ 2 × 1250 from the pinned evidence; one instrument.
     assert.equal(`${a.qualified}:${a.turnover}`, 'false:62500.00000000');
     return { first: okOrCode(first), a, b };
+  },
+);
+
+scenario(
+  '17 the investment rule: 3 instruments with 5% each, buys and entries only',
+  async () => {
+    const now = await dbNow();
+    const startAt = at(now, -10 * DAY);
+    const endAt = at(now, -11 * HOUR);
+    const season = await createSeason({
+      label: 'invest',
+      status: 'ended',
+      startAt,
+      endAt,
+      criteria: 'investment',
+    });
+    const market = await createMarket(at(startAt, HOUR));
+    const rate = await fx({
+      source: KOREA_EXIM,
+      rate: '1000',
+      effectiveAt: at(startAt, -DAY),
+      capturedAt: at(startAt, -DAY),
+    });
+    const t = (days: number) => at(startAt, days * DAY);
+    const [K1, K2, K3, K4] = market.krx;
+    // 5% of 1,000,000 is 50,000 KRW per instrument.
+    const exact = await join(season.id, startAt, 'I1', '1100000');
+    await fill(exact, K1, '50000', t(1));
+    await fill(exact, K2, '20000', t(1));
+    await fill(exact, K2, '30000', t(2));
+    // 50 USD of position at 25x: the notional counts, not the 2 USD margin.
+    await futuresLifetime(exact, market.btc, 25, t(3), [
+      {
+        operation: 'open',
+        quantity: '0.5',
+        after: '0.5',
+        executedAt: t(2),
+        fxId: rate,
+      },
+      {
+        operation: 'close',
+        quantity: '0.5',
+        after: '0',
+        executedAt: t(3),
+        fxId: rate,
+      },
+    ]);
+    // One won short on the third instrument, and the best return.
+    const short = await join(season.id, startAt, 'I2', '1500000');
+    await fill(short, K1, '700000', t(1));
+    await fill(short, K2, '50000', t(1));
+    await fill(short, K3, '49999', t(1));
+    // Sells, reductions and closes are no investment.
+    const seller = await join(season.id, startAt, 'I3', '1400000');
+    await fill(seller, K1, '900000', t(1));
+    await fill(seller, K2, '900000', t(2), { side: 'sell' });
+    await fill(seller, K3, '900000', t(2), { side: 'sell' });
+    await futuresLifetime(seller, market.eth, 1, t(4), [
+      {
+        operation: 'open',
+        quantity: '0.4',
+        after: '0.4',
+        executedAt: t(3),
+        fxId: rate,
+      },
+      {
+        operation: 'close',
+        quantity: '0.4',
+        after: '0',
+        executedAt: t(4),
+        fxId: rate,
+      },
+    ]);
+    // The end instant is outside [startAt, endAt).
+    const late = await join(season.id, startAt, 'I4', '1000000');
+    await fill(late, K1, '50000', t(1));
+    await fill(late, K2, '50000', t(1));
+    await fill(late, K4, '50000', endAt);
+    const idle = await join(season.id, startAt, 'I5', '1000000');
+
+    const run = resultOf(await settle(season.id, endAt, 'invest'));
+    assert.equal(
+      `${run.resultPayloadJson.finalQualification.evaluated}:${run.resultPayloadJson.finalQualification.qualified}:${run.resultPayloadJson.finalRankings.created}`,
+      '5:1:1',
+    );
+    const verdicts = await Promise.all(
+      [exact, short, seller, late, idle].map(async (member) => {
+        const p = await participantState(member);
+        return `${p.qualified}:${p.count}:${p.turnover}:${p.finalRank}:${p.account}`;
+      }),
+    );
+    assert.deepEqual(verdicts, [
+      'true:3:null:1:closed',
+      'false:2:null:null:closed',
+      'false:1:null:null:closed',
+      'false:2:null:null:closed',
+      'false:0:null:null:closed',
+    ]);
+    await assignTiers(season.id, endAt);
+    const read = (
+      await ranking.getFinalQualification(short.userId, {
+        seasonId: season.id,
+      })
+    ).data;
+    assert.equal(
+      [
+        read.basis,
+        read.criteria?.rule,
+        read.criteria?.minInvestmentKrw,
+        read.criteria?.minRecognizedTurnoverKrw,
+        read.tradedInstrumentCount,
+        read.remainingTradedInstrumentCount,
+        read.recognizedTurnoverKrw,
+        read.qualified,
+      ].join('|'),
+      'final|investment|50000.00000000||2|1||false',
+    );
+    assert.equal((await participantState(exact)).finalTier !== null, true);
+
+    // The new column is part of the frozen rule, and a season has one rule.
+    assert.match(
+      await dbError(
+        db.season.update({
+          where: { id: season.id },
+          data: { finalRankingMinInvestmentRatio: '0.01' },
+        }),
+      ),
+      /fixed once the season has left upcoming/,
+    );
+    assert.match(
+      await dbError(
+        db.season.create({
+          data: {
+            name: `fq-both-${RUN}`,
+            status: 'upcoming',
+            startAt: at(now, 30 * DAY),
+            endAt: at(now, 51 * DAY),
+            initialCapitalKrw: CAPITAL,
+            tradeFeeRate: '0.001',
+            fxFeeRate: '0.001',
+            finalRankingMinTradedInstruments: 3,
+            finalRankingMinTurnoverRatio: '3',
+            finalRankingMinInvestmentRatio: '0.05',
+          },
+        }),
+      ),
+      /seasons_final_ranking_rule_check/,
+    );
+    return { verdicts, final: await finalRanks(season.id) };
+  },
+);
+
+scenario(
+  '18 the effective-leverage cap: only a season with the investment rule refuses an entry above 5x',
+  async () => {
+    const now = await dbNow();
+    const window = { startAt: at(now, -DAY), endAt: at(now, 5 * DAY) };
+    const capped = await createSeason({
+      label: 'cap',
+      status: 'active',
+      ...window,
+      criteria: 'investment',
+    });
+    const older = await createSeason({
+      label: 'cap-older',
+      status: 'active',
+      ...window,
+      criteria: true,
+    });
+    const contract = await offeredContract();
+    await fx({
+      source: KOREA_EXIM,
+      rate: '1350',
+      effectiveAt: at(now, -10_000),
+      capturedAt: at(now, -10_000),
+    });
+    // 1,000,000 KRW + 1,000 USD of collateral: 5x is far below 20,000 USD.
+    const futuresUsd = '1000';
+    const M = await join(capped.id, window.startAt, 'C1', '1000000', {
+      futuresUsd,
+    });
+    const O = await join(older.id, window.startAt, 'C2', '1000000', {
+      futuresUsd,
+    });
+    const futures = futuresFor(db);
+    const command = (
+      operation: 'open' | 'increase' | 'reduce',
+      quantity: string,
+      positionId?: string,
+    ) => ({
+      instrumentId: contract.instrumentId,
+      operation,
+      marginMode: 'isolated',
+      direction: 'long',
+      quantity,
+      leverage: 50,
+      idempotencyKey: randomUUID(),
+      ...(positionId ? { positionId } : {}),
+    });
+    await freshFuturesPrices(contract);
+    const before = await financialState(capped.id, [M]);
+    assert.equal(
+      okOrCode(
+        await outcome(
+          futures.execute(M.userId, M.accountId, command('open', '200')),
+        ),
+      ),
+      'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED',
+    );
+    assert.equal(await financialState(capped.id, [M]), before);
+    const opened = await futures.execute(
+      M.userId,
+      M.accountId,
+      command('open', '40'),
+    );
+    const positionId = opened.data.position.id;
+    assert.equal(
+      okOrCode(
+        await outcome(
+          futures.execute(
+            M.userId,
+            M.accountId,
+            command('increase', '160', positionId),
+          ),
+        ),
+      ),
+      'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED',
+    );
+    await futures.execute(
+      M.userId,
+      M.accountId,
+      command('reduce', '10', positionId),
+    );
+    await freshFuturesPrices(contract);
+    assert.equal(
+      okOrCode(
+        await outcome(
+          futures.execute(O.userId, O.accountId, command('open', '200')),
+        ),
+      ),
+      'ok',
+      'a season with the older rule has no cap',
+    );
+    return { positionId };
   },
 );
 

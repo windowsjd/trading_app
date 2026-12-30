@@ -23,6 +23,7 @@ jest.mock('../generated/prisma/client', () => {
     PrismaClient: class PrismaClient {},
     // Read by the final-ranking eligibility measurement.
     OrderStatus: { executed: 'executed' },
+    OrderSide: { buy: 'buy', sell: 'sell' },
     CurrencyCode: { KRW: 'KRW', USD: 'USD' },
     SeasonRankingType: {
       daily: 'daily',
@@ -372,6 +373,7 @@ describe('RankingService', () => {
         initialCapitalKrw: true,
         finalRankingMinTradedInstruments: true,
         finalRankingMinTurnoverRatio: true,
+        finalRankingMinInvestmentRatio: true,
       },
     });
     expect(prisma.seasonRanking.findFirst).toHaveBeenCalledWith(
@@ -1029,6 +1031,14 @@ describe('RankingService', () => {
       initialCapitalKrw: new Prisma.Decimal('1000000'),
       finalRankingMinTradedInstruments: 5,
       finalRankingMinTurnoverRatio: new Prisma.Decimal('3'),
+      finalRankingMinInvestmentRatio: null,
+    });
+    /** The investment rule of the seasons created from 2026-12-30 on. */
+    const investmentSeason = (status: SeasonStatus) => ({
+      ...eligibilitySeason(status),
+      finalRankingMinTradedInstruments: 3,
+      finalRankingMinTurnoverRatio: null,
+      finalRankingMinInvestmentRatio: new Prisma.Decimal('0.05'),
     });
     const withReads = (prisma: ReturnType<typeof createPrisma>) =>
       Object.assign(prisma, {
@@ -1374,6 +1384,60 @@ describe('RankingService', () => {
         'account-sp-2',
       );
       expectNoRankingWrites(prisma);
+    });
+
+    it('names the rule and leaves every field of the other rule null', async () => {
+      const buy = (assetId: string, amount: string) => ({
+        id: `order-${assetId}-${amount}`,
+        tradingAccountId: 'account-sp-2',
+        assetId,
+        currencyCode: 'KRW',
+        grossAmount: new Prisma.Decimal(amount),
+        executedAt: startAt,
+        fxRateSnapshot: null,
+      });
+      const { prisma, service } = createService();
+      withReads(prisma);
+      Object.assign(prisma, {
+        order: {
+          // Exactly 5% in two buys of `a`, one won less in `b`.
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              buy('a', '30000'),
+              buy('a', '20000'),
+              buy('b', '49999'),
+            ]),
+          count: jest.fn().mockResolvedValue(0),
+        },
+      });
+      prisma.season.findUnique.mockResolvedValueOnce(
+        investmentSeason(SeasonStatus.active),
+      );
+      prisma.seasonParticipant.findUnique.mockResolvedValueOnce(
+        participantWith({ participantStatus: ParticipantStatus.active }),
+      );
+
+      const { data } = await service.getFinalQualification('user-2', {
+        seasonId: 'season-1',
+      });
+      expect(data).toMatchObject({
+        state: 'available',
+        criteria: {
+          rule: 'investment',
+          minTradedInstrumentCount: 3,
+          minInvestmentRatio: '0.0500',
+          minInvestmentKrw: '50000.00000000',
+          minTurnoverRatio: null,
+          minRecognizedTurnoverKrw: null,
+        },
+        tradedInstrumentCount: 1,
+        remainingTradedInstrumentCount: 2,
+        recognizedTurnoverKrw: null,
+        remainingRecognizedTurnoverKrw: null,
+        turnoverRequirementMet: null,
+        qualified: false,
+      });
     });
 
     it('returns the confirmed verdict of a settled season and fails closed when it is missing', async () => {

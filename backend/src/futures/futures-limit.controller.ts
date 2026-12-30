@@ -30,11 +30,12 @@ export class FuturesLimitController {
     @Param('accountId') id: string,
     @Query(
       new ScalarQueryPipe({
+        state: 'INVALID_PAGINATION',
         limit: 'INVALID_PAGINATION',
         offset: 'INVALID_PAGINATION',
       }),
     )
-    query: { limit?: string; offset?: string },
+    query: { state?: string; limit?: string; offset?: string },
   ) {
     return this.entries.read(req.user?.userId, id, query);
   }

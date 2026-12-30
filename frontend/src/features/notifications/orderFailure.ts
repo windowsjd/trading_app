@@ -1,7 +1,7 @@
 import { getConditionalBuyEndReason } from '../conditional/conditionalBuyDisplay.ts';
 import { getConditionalSellEndReason } from '../conditional/conditionalSellDisplay.ts';
 import { getEntryPlanFailureText } from '../conditional/tpSlModel.ts';
-import { getFuturesConditionalEndReason, getFuturesFailureText } from '../futures/conditionalEntryDisplay.ts';
+import { getFuturesConditionalEndReason, getFuturesFailureText, getFuturesLimitEndReason } from '../futures/conditionalEntryDisplay.ts';
 import { getLimitOnCloseStatusLabel } from '../record/openOrder.ts';
 import { getAssetNameDisplay } from '../../utils/format.ts';
 
@@ -10,13 +10,15 @@ import { getAssetNameDisplay } from '../../utils/format.ts';
  *
  * The push names one failure row (backend docs/push-notifications-contract.md
  * §2.3); the screen reads that row from the server and words its STORED
- * state. Only `final: true` (LOC unfilled/expired, otherwise `failed`) reads
- * as a failure: a watching, triggered or retrying row is never called one.
+ * state. Only `final: true` (LOC unfilled/expired, a Futures limit entry the
+ * 5x cap canceled, otherwise `failed`) reads as a failure: a watching,
+ * triggered or retrying row is never called one.
  */
 export const ORDER_FAILURE_KINDS = [
   'loc',
   'conditional_buy',
   'conditional_sell',
+  'futures_limit_entry',
   'futures_conditional_entry',
   'futures_tp_sl',
   'entry_tp_sl_plan',
@@ -127,6 +129,15 @@ export function describeOrderFailure(row: OrderFailureDto): OrderFailureView {
         tradeHistory: false,
       };
     }
+    case 'futures_limit_entry':
+      return {
+        title: `${symbol} ${row.direction ? `${DIRECTION[row.direction]} ` : ''}지정가 진입 취소`,
+        status: '주문 취소',
+        reason: getFuturesLimitEndReason(row.reasonCode),
+        consequence: '포지션은 그대로이고, 주문에 묶였던 담보 예약은 해제되었어요.',
+        where: ENDED_LIST,
+        tradeHistory: false,
+      };
     case 'futures_conditional_entry':
       return {
         title: `${symbol} ${row.direction ? `${DIRECTION[row.direction]} ` : ''}조건 진입 실패`,

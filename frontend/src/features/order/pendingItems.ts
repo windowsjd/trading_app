@@ -7,6 +7,7 @@ import { SELL_REFERENCE_HINT, SELL_REFERENCE_LABEL } from '../conditional/condit
 import type { EntryTpSlEntryType, EntryTpSlPlanDto } from '../conditional/entryTpSlApi';
 import type { FuturesConditionalEntry, FuturesLimitOrder } from '../futures/api';
 import type { FuturesTpSlSetting } from '../futures/tpSlApi';
+import { ENTRY_CANCEL_NOTICE, entryCancelNotice } from '../futures/entryLimit.ts';
 
 /**
  * 통합 대기목록 (2026-11-05): every active pending order and setting of one
@@ -123,6 +124,8 @@ export type PendingItem = {
   /** 금액 (수량), 실행 유형, 주문 조건 — in that order. */
   rows: PendingRow[];
   notes: string[];
+  /** What the 5x cap does to a Futures limit entry at its price, as the server judged it now. */
+  capNotice?: { text: string; certain: boolean };
   edit: PendingEditSpec;
   cancel: PendingCancel | null;
   /** Pending entries take 손절가/익절가 plans that activate on their fill
@@ -439,6 +442,11 @@ const leverageChangeNote = (from: number, to: number, at: '체결' | '실행') =
   `${at} 시 보유 포지션 레버리지 ${from}x → ${to}x 함께 변경 (그사이 포지션이 바뀌면 ${at === '체결' ? '자동 취소' : '실행 안 됨'})`;
 const baseUnit = (symbol: string) => symbol.replace(/USDT$/u, '');
 
+function capNotice(order: Pick<FuturesLimitOrder, 'cancelNotice'> | undefined): Pick<PendingItem, 'capNotice'> {
+  const notice = entryCancelNotice(order?.cancelNotice);
+  return notice ? { capNotice: { text: ENTRY_CANCEL_NOTICE[notice], certain: notice === 'immediate' } } : {};
+}
+
 function futuresLimitItem(order: FuturesLimitOrder): PendingItem {
   const unit = baseUnit(order.instrument.underlying.symbol);
   const notional = product(order.quantity, order.limitPrice);
@@ -461,6 +469,7 @@ function futuresLimitItem(order: FuturesLimitOrder): PendingItem {
       `예약 증거금 ${formatMoney(order.reservedAmount, 'USD')} (수수료 포함)`,
       ...(order.leverageChange ? [leverageChangeNote(order.leverageChange.fromLeverage, order.leverage, '체결')] : []),
     ],
+    ...capNotice(order),
     edit: {
       editable: true,
       target: { kind: 'futures_limit_order', id: order.id },
@@ -652,7 +661,9 @@ export function buildPendingItems(sources: PendingSources): PendingItem[] {
     ...conditionalSells.map((row) => conditionalSellItem(row, sources.conditionalSellLimitAvailable ?? false)),
     ...(sources.futuresLimits ?? []).filter((order) => !childFutures.has(order.id)).map(futuresLimitItem)
       .map(protectedBy(sources.ocoProtectedOrderIds)),
-    ...futuresConditionals.map(futuresConditionalItem),
+    // The limit entry a condition placed is judged like any other; its card is the condition's.
+    ...futuresConditionals.map((row) => ({ ...futuresConditionalItem(row),
+      ...capNotice(sources.futuresLimits?.find((order) => order.id === row.limitOrder?.orderId)) })),
     ...(sources.futuresTpSl ?? []).filter((row) => row.state === 'watching' || row.state === 'triggered').map(futuresTpSlItem),
     ...(sources.entryPlans ?? []).filter((plan) => plan.status === 'pending').map(entryPlanItem),
   ];

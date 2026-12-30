@@ -8,6 +8,7 @@ jest.mock('./futures-instrument-coverage', () => ({
   verifiedFuturesInstrument: () => true,
 }));
 jest.mock('../generated/prisma/client', () => ({
+  ...jest.requireActual<object>('../generated/prisma/enums'),
   CurrencyCode: { KRW: 'KRW', USD: 'USD' },
   Prisma: {
     Decimal: jest.requireActual('@prisma/client/runtime/client').Decimal,
@@ -35,6 +36,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TradingAccountAccessService } from '../trading-accounts/trading-account-access.service';
 import { GeneralAccountPerformanceService } from '../portfolio/general-account-performance.service';
 import { FuturesService } from './futures.service';
+import { createApiError } from '../common/api-error';
+import { futuresCommandHash, parseFuturesCommand } from './futures-input';
 import { readFuturesLastPrice } from './futures-last-price';
 import { readFuturesMark } from './futures-mark';
 import {
@@ -160,7 +163,10 @@ describe('Futures existing execution diagnostic boundary', () => {
   let tx: any;
   let wallet: any;
   let service: FuturesService;
+  // The cap has its own specs; here only where the execution calls it.
+  let entryCap: { assertEntry: jest.Mock };
   beforeEach(() => {
+    entryCap = { assertEntry: jest.fn() };
     process.env.FUTURES_TRADING_MODE = 'ENABLED';
     process.env.GENERAL_TRADE_FEE_RATE = '0.001000';
     wallet = {
@@ -213,6 +219,7 @@ describe('Futures existing execution diagnostic boundary', () => {
       futuresExecution: {
         create: jest.fn().mockImplementation(({ data }) => decimalRow(data)),
       },
+      generalSeasonEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       walletTransaction: { createMany: jest.fn() },
     };
     tx.$transaction = jest.fn((work) => work(tx));
@@ -243,6 +250,9 @@ describe('Futures existing execution diagnostic boundary', () => {
       {
         assertGeneralAccountReady: jest.fn(),
       } as unknown as GeneralAccountPerformanceService,
+      undefined,
+      undefined,
+      entryCap as never,
     );
   });
   afterEach(() => {
@@ -317,6 +327,106 @@ describe('Futures existing execution diagnostic boundary', () => {
       client.$queryRaw.mock.calls as Array<[TemplateStringsArray]>
     ).filter(([sql]) => sql.join('').includes('fx_rate_snapshots'));
     expect(fxLookups.length).toBe(0);
+  });
+
+  const lifetime = () => ({
+    id: 'position-1',
+    tradingAccountId: 'account-1',
+    instrumentId: instrument.id,
+    status: 'open',
+    direction: 'long',
+    leverage: 10,
+    marginMode: 'isolated',
+    quantity: d('1'),
+    averageEntryPrice: d('123.45678912'),
+    entryNotional: d('123.45678912'),
+    isolatedMargin: d('12.34567892'),
+    realizedPnl: d('0'),
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  it.each([
+    ['open', {}],
+    ['increase', { positionId: 'position-1' }],
+  ])(
+    'refuses an %s over the effective-leverage cap before any write',
+    async (operation, extra) => {
+      if (operation === 'increase')
+        tx.futuresPosition.findFirst.mockResolvedValue(lifetime());
+      entryCap.assertEntry.mockRejectedValue(
+        createApiError('FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED', 'x', 409),
+      );
+      const { body, response } = await failure(() =>
+        service.execute('user-1', 'account-1', {
+          ...command,
+          ...extra,
+          operation,
+          quantity: '2',
+        }),
+      );
+      expect(body.error.code).toBe('FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED');
+      expect(response.status).toHaveBeenCalledWith(409);
+      const [client, input] = entryCap.assertEntry.mock.calls[0] as [
+        unknown,
+        { addedUsd: Prisma.Decimal; pending: string; at: Date },
+      ];
+      // In the command's own transaction, at the Mark, pending entries too.
+      expect(client === tx).toBe(true);
+      expect([input.addedUsd.toFixed(8), input.pending]).toEqual([
+        '246.91357824',
+        'counted',
+      ]);
+      expect(tx.$executeRaw).not.toHaveBeenCalled();
+      expect(tx.futuresPosition.create).not.toHaveBeenCalled();
+      expect(tx.futuresPosition.update).not.toHaveBeenCalled();
+      expect(tx.futuresExecution.create).not.toHaveBeenCalled();
+      expect(tx.futuresExecuteRequest.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['reduce', 'close'])(
+    'never asks the cap, nor a valuation, for a %s',
+    async (operation) => {
+      tx.futuresPosition.findFirst.mockResolvedValue(lifetime());
+      tx.futuresPosition.aggregate.mockResolvedValue({
+        _sum: { isolatedMargin: d('12.34567892') },
+      });
+      tx.futuresPosition.update.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ ...lifetime(), ...decimalRow(data) }),
+      );
+      entryCap.assertEntry.mockRejectedValue(new Error('asked'));
+      const result = await service
+        .execute('user-1', 'account-1', {
+          ...command,
+          operation,
+          positionId: 'position-1',
+          quantity: operation === 'close' ? '1' : '0.5',
+        })
+        .then(
+          () => 'executed',
+          (error: Error) => error.message,
+        );
+      expect(result).toBe('executed');
+      expect(entryCap.assertEntry).not.toHaveBeenCalled();
+    },
+  );
+
+  it('replays a committed command before the cap is looked at', async () => {
+    const stored = {
+      requestHash: futuresCommandHash(
+        'account-1',
+        parseFuturesCommand(command),
+      ),
+      responsePayloadJson: { success: true, data: { commandId: 'first' } },
+    };
+    tx.futuresExecuteRequest.findUnique.mockResolvedValue(stored);
+    entryCap.assertEntry.mockRejectedValue(new Error('asked'));
+    expect(await service.execute('user-1', 'account-1', command)).toEqual(
+      stored.responsePayloadJson,
+    );
+    expect(entryCap.assertEntry).not.toHaveBeenCalled();
   });
 
   it('keeps reduction insufficiency meaning and predicates without balance/fee/PnL', async () => {

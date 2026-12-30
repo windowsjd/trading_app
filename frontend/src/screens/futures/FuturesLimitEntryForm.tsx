@@ -17,6 +17,7 @@ import { useTradingAccount } from '../../features/tradingAccount/TradingAccountC
 import { getSessionGeneration, isCurrentSession } from '../../services/api/sessionOwnership';
 import { getApiErrorInfo, getErrorMessageFromCode } from '../../services/api/errorMapper';
 import { createIdempotencyKey } from '../../utils/idempotency';
+import { ENTRY_CANCEL_NOTICE, isCapRefusal, type EntryCancelNotice } from '../../features/futures/entryLimit';
 import { invalidateAfterOrderCreate } from '../../features/tradingAccount/invalidation';
 import { OrderAsidePortal } from '../order/OrderAside';
 import { FooterFigures, type FooterFigure } from '../order/TradingFrame';
@@ -30,11 +31,15 @@ import { formatEnteredAmount } from '../order/stockOrderSummary';
  * share of the filled quantity) and owns the idempotent submit. `onBusy` holds
  * the screen's inputs while a request or an uncertain result keeps this exact
  * intent. With `footer` (the futures screen) the main button sits in the
- * sticky footer under those figures; the notices stay in the form.
+ * sticky footer under those figures; the notices stay in the form. The 5x cap
+ * is the screen's: `capProblem` says why it refuses this entry now, and
+ * `cancelNotice` what the server says would happen to it at its price (never
+ * a reason not to order). Both step aside once the entry is placed.
  */
-export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, onBusy, footer, confirmRows = (own) => [...own] }: {
+export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, direction, marginMode, leverage, quantity, amount, limitPrice, allowed, collateralError, capProblem = null, cancelNotice = null, onBusy, footer, confirmRows = (own) => [...own] }: {
   accountId: string; instrumentId: string; unit: string; direction: Direction; marginMode: MarginMode;
   leverage: string; quantity: string; amount: string; limitPrice: string; allowed: boolean; collateralError: string | null;
+  capProblem?: string | null; cancelNotice?: EntryCancelNotice | null;
   onBusy: (busy: boolean) => void;
   footer?: readonly FooterFigure[];
   /** The screen's confirm sheet lines around this form's own. */
@@ -45,6 +50,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
   const [sheetOpen, setSheetOpen] = useState(false);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState<string | null>(null), [failure, setFailure] = useState<unknown>(null);
+  const [placed, setPlaced] = useState(false);
   const { selectedAccountId } = useTradingAccount();
   const client = useQueryClient();
   const alive = useRef(true), locked = useRef(false);
@@ -71,7 +77,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
   const current = () => alive.current && selected.current === accountId && isCurrentSession(session);
   useEffect(() => {
     if (!locked.current && !request.current) {
-      setFailure(null); setMessage(null); setCollateralAttempted(false);
+      setFailure(null); setMessage(null); setCollateralAttempted(false); setPlaced(false);
     }
   }, [amount, quantity, leverage, limitPrice, direction, marginMode, drafts]);
   const shownMessage = collateralAttempted ? collateralError : message;
@@ -109,7 +115,7 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       await createFuturesLimitOrder(accountId, request.current);
       if (!current()) return;
       const withPlans = !!request.current.entryTpSl?.length;
-      request.current = null; setUncertain(false); setDrafts([]);
+      request.current = null; setUncertain(false); setDrafts([]); setPlaced(true);
       setMessage(withPlans ? '지정가 진입 주문이 접수되었습니다. 체결 전까지 담보가 예약되고, 손절가/익절가는 체결 후 활성화됩니다.' : '지정가 진입 주문이 접수되었습니다. 체결 전까지 담보가 예약됩니다.');
       await Promise.all([client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.all(accountId) }), client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.entryTpSl.all(accountId) }), invalidateAfterOrderCreate(client, accountId, { seasonUi: true })]);
     } catch (error) {
@@ -118,7 +124,9 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       setUncertain(retry); if (!retry) request.current = null;
       setFailure(error); setMessage(retry ? '접수 여부를 확인해야 합니다. 동일 요청으로 다시 확인해주세요.'
         : info.serverCode?.startsWith('ENTRY_TP_SL') || info.serverCode === 'INVALID_ENTRY_TP_SL' || info.serverCode === 'FUTURES_TP_SL_DISABLED'
-          ? getErrorMessageFromCode(info.serverCode) : futuresErrorMessage(info.serverCode, false));
+          ? getErrorMessageFromCode(info.serverCode) : futuresErrorMessage(info.serverCode, false, error));
+      if (isCapRefusal(info.serverCode))
+        void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.futures.entryLimits(accountId) });
     } finally { locked.current = false; if (current()) { setBusy(false); onBusy(!!request.current); } else onBusy(false); }
   };
   const validLimit = /^\d{1,16}(\.\d{1,8})?$/.test(limitPrice.trim()) && Number(limitPrice) > 0;
@@ -148,6 +156,12 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
         />
       </View>
     ) : null}
+    {placed ? null : capProblem ? (
+      <Text testID="futures-entry-limit" accessibilityLiveRegion="polite" style={styles.problem}>{capProblem}</Text>
+    ) : cancelNotice ? (
+      <Text testID="futures-limit-cancel-notice" accessibilityLiveRegion="polite"
+        style={cancelNotice === 'immediate' ? styles.problem : styles.hint}>{ENTRY_CANCEL_NOTICE[cancelNotice]}</Text>
+    ) : null}
     {footer ? <OrderAsidePortal name="footer"><FooterFigures figures={footer} />{cta}</OrderAsidePortal> : cta}
     <OrderConfirmSheet
       confirm={confirm}
@@ -161,10 +175,11 @@ export default function FuturesLimitEntryForm({ accountId, instrumentId, unit, d
       ])}
       notes={['접수할 때 증거금과 예상 수수료를 예약해요. 접수는 체결이 아니며, 가격이 지정가에 도달하면 체결돼요.']}
       confirmLabel={direction === 'long' ? '롱 확인' : '숏 확인'}
-      blockedReason={allowed && validPrice && !collateralError ? null : collateralError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
+      blockedReason={allowed && validPrice && !collateralError ? null : capProblem ?? collateralError ?? '지금은 진입할 수 없어요. 가격과 거래 상태를 확인해 주세요.'}
       onConfirm={() => void submit()}
     />
     {shownMessage ? failure ? <ErrorNotice testID="futures-limit-notice" error={failure} message={shownMessage} style={styles.text} /> : <Text testID="futures-limit-notice" style={styles.text} accessibilityLiveRegion="polite">{shownMessage}</Text> : null}
   </View>;
 }
-const styles = StyleSheet.create({ stack: { gap: 12, minWidth: 0 }, attached: { gap: 8, minWidth: 0 }, label: { color: semantic.muted, fontSize: 12 }, text: { color: semantic.text, fontSize: 14, flexShrink: 1 }, hint: { color: semantic.secondary, fontSize: 12, flexShrink: 1 } });
+const styles = StyleSheet.create({ stack: { gap: 12, minWidth: 0 }, attached: { gap: 8, minWidth: 0 }, label: { color: semantic.muted, fontSize: 12 }, text: { color: semantic.text, fontSize: 14, flexShrink: 1 }, hint: { color: semantic.secondary, fontSize: 12, flexShrink: 1 },
+  problem: { color: semantic.error, fontSize: 13, lineHeight: 19, flexShrink: 1 } });

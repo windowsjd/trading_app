@@ -47,6 +47,7 @@ import {
   minRecognizedTurnoverKrwAtMoneyScale,
   readSeasonTradingActivity,
   resolveSeasonFinalQualificationCriteria,
+  SEASON_RULE_SELECT,
   type SeasonFinalQualificationCriteria,
 } from '../ranking/season-final-qualification';
 import { BatchService } from './batch.service';
@@ -108,6 +109,7 @@ type SettlementSeason = {
   initialCapitalKrw: Prisma.Decimal;
   finalRankingMinTradedInstruments: number | null;
   finalRankingMinTurnoverRatio: Prisma.Decimal | null;
+  finalRankingMinInvestmentRatio: Prisma.Decimal | null;
 };
 
 /**
@@ -118,7 +120,8 @@ type SettlementSeason = {
 type FinalQualificationEvidence = {
   qualified: boolean;
   tradedInstrumentCount: number;
-  recognizedTurnoverKrw: string;
+  /** Null under the investment rule, which has no turnover. */
+  recognizedTurnoverKrw: string | null;
 };
 
 type EquityHistoryPoint = {
@@ -527,8 +530,7 @@ export class SeasonSettlementJobService {
         startAt: true,
         endAt: true,
         initialCapitalKrw: true,
-        finalRankingMinTradedInstruments: true,
-        finalRankingMinTurnoverRatio: true,
+        ...SEASON_RULE_SELECT,
       },
     });
 
@@ -844,6 +846,7 @@ export class SeasonSettlementJobService {
   }): Promise<Map<string, FinalQualificationEvidence>> {
     const activity = await readSeasonTradingActivity(this.prisma, {
       season: input.season,
+      criteria: input.criteria,
       tradingAccountIds: [...input.participantScopes.values()],
     });
     const verdicts = new Map<string, FinalQualificationEvidence>();
@@ -856,9 +859,9 @@ export class SeasonSettlementJobService {
       verdicts.set(participantId, {
         qualified: evaluation.qualified,
         tradedInstrumentCount: evaluation.tradedInstrumentCount,
-        recognizedTurnoverKrw: formatMoneyScale8(
-          evaluation.recognizedTurnoverKrw,
-        ),
+        recognizedTurnoverKrw:
+          evaluation.recognizedTurnoverKrw &&
+          formatMoneyScale8(evaluation.recognizedTurnoverKrw),
       });
     }
 
@@ -2291,7 +2294,7 @@ export class SeasonSettlementJobService {
       )
     ) {
       mismatches.push(
-        `finalRecognizedTurnoverKrw=${participant.finalRecognizedTurnoverKrw?.toString() ?? 'null'} vs ${expected.recognizedTurnoverKrw}`,
+        `finalRecognizedTurnoverKrw=${participant.finalRecognizedTurnoverKrw?.toString() ?? 'null'} vs ${expected.recognizedTurnoverKrw ?? 'null'}`,
       );
     }
     return mismatches;
@@ -2500,8 +2503,14 @@ export class SeasonSettlementJobService {
         applied: input.criteria !== null,
         minTradedInstrumentCount:
           input.criteria?.minTradedInstrumentCount ?? null,
+        rule: input.criteria?.rule ?? null,
+        minInvestmentKrw:
+          input.criteria?.rule === 'investment'
+            ? input.criteria.minInvestmentKrw.toFixed(8)
+            : null,
         minRecognizedTurnoverKrw: input.criteria
-          ? minRecognizedTurnoverKrwAtMoneyScale(input.criteria).toFixed(8)
+          ? (minRecognizedTurnoverKrwAtMoneyScale(input.criteria)?.toFixed(8) ??
+            null)
           : null,
         evaluated: 0,
         qualified: 0,
@@ -2653,10 +2662,10 @@ function hasVerdict(participant: { finalQualified?: boolean | null }): boolean {
  */
 function decimalEquals(
   left: Prisma.Decimal | string | null,
-  right: Prisma.Decimal | string,
+  right: Prisma.Decimal | string | null,
 ): boolean {
-  if (left === null) {
-    return false;
+  if (left === null || right === null) {
+    return left === right;
   }
 
   return new Prisma.Decimal(left).equals(new Prisma.Decimal(right));

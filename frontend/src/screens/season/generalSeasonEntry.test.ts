@@ -127,6 +127,12 @@ describe('새 시즌 참여: the opening', () => {
     }
   });
 
+  it('07 a previous season closed below the criteria says so where the rank would be', async (t) => {
+    const h = await open(t, { current: second({ previous: { ...settledBefore, result: resultRow({ rank: null, tier: null, finalQualified: false }) } }) });
+    assert.equal(h.text('season-entry-previous-rank'), '최종 랭킹 자격 미충족');
+    assert.match(h.text('season-entry-previous'), /시즌 수익률\+23\.45%.*최종 자산18,517,500원/u);
+  });
+
   it('01 without a result: the first season, a season I took no part in, and one still being settled', async (t) => {
     const first = await open(t, { current: entryRequired() });
     assert.match(first.text(), /2027 시즌 1.*새 시즌이 시작됐어요\..*시작 방법을 선택하면 순위에 포함되고,\n새로 거래할 수 있어요\./u);

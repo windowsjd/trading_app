@@ -4,12 +4,7 @@ jest.mock('../generated/prisma/client', () => {
   >('@prisma/client/runtime/client');
 
   return {
-    CurrencyCode: { KRW: 'KRW', USD: 'USD' },
-    FxRateSourceType: {
-      official_batch: 'official_batch',
-      provider_api: 'provider_api',
-      admin_manual: 'admin_manual',
-    },
+    ...jest.requireActual<object>('../generated/prisma/enums'),
     Prisma: { Decimal },
   };
 });
@@ -19,22 +14,43 @@ import { pinFuturesExecutionFxEvidence } from './futures-fx-evidence';
 
 const executedAt = new Date('2026-11-03T01:00:00.000Z');
 
+const RULES = {
+  none: [null, null, null],
+  turnover: [5, '3', null],
+  investment: [3, null, '0.05'],
+} as const;
+
 function createTx(input: {
-  rule: boolean;
+  rule: keyof typeof RULES;
   evidence?: { source: string; id: string; rate: string };
+  /** The rule season the general account has entered, if any. */
+  entered?: { startAt: Date; endAt: Date };
 }) {
+  const [count, turnover, investment] = RULES[input.rule];
   return {
     season: {
-      findUniqueOrThrow: jest.fn().mockResolvedValue(
-        input.rule
-          ? {
-              finalRankingMinTradedInstruments: 5,
-              finalRankingMinTurnoverRatio: '3',
-            }
-          : {
-              finalRankingMinTradedInstruments: null,
-              finalRankingMinTurnoverRatio: null,
-            },
+      findUniqueOrThrow: jest.fn().mockResolvedValue({
+        finalRankingMinTradedInstruments: count,
+        finalRankingMinTurnoverRatio: turnover,
+        finalRankingMinInvestmentRatio: investment,
+      }),
+    },
+    generalSeasonEntry: {
+      findFirst: jest.fn(
+        ({
+          where: { generalSeason },
+        }: {
+          where: {
+            generalSeason: { startAt: { lte: Date }; endAt: { gt: Date } };
+          };
+        }) =>
+          Promise.resolve(
+            input.entered &&
+              input.entered.startAt <= generalSeason.startAt.lte &&
+              input.entered.endAt > generalSeason.endAt.gt
+              ? { generalSeasonId: 'general-1' }
+              : null,
+          ),
       ),
     },
     $queryRaw: jest.fn(
@@ -75,10 +91,11 @@ async function failureOf(promise: Promise<unknown>) {
 }
 
 describe('pinFuturesExecutionFxEvidence', () => {
-  it('pins nothing and reads nothing for a general or beginner account', async () => {
-    const tx = createTx({ rule: true });
+  it('pins nothing for a beginner account', async () => {
+    const tx = createTx({ rule: 'investment' });
 
     const pinned = await pinFuturesExecutionFxEvidence(tx as never, {
+      mode: 'beginner',
       seasonId: null,
       tradingAccountId: 'account-1',
       executedAt,
@@ -86,13 +103,54 @@ describe('pinFuturesExecutionFxEvidence', () => {
 
     expect(pinned === null).toBe(true);
     expect(tx.season.findUniqueOrThrow).not.toHaveBeenCalled();
+    expect(tx.generalSeasonEntry.findFirst).not.toHaveBeenCalled();
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['during the entered season', -1, 1, 'fx-era'],
+    ['at its start', 0, 1, 'fx-era'],
+    ['at its end', -1, 0, null],
+    ['before it', 1, 2, null],
+    ['without an entry', null, null, null],
+  ])(
+    'pins a general execution %s of a season with a rule',
+    async (_label, start, end, expected) => {
+      const minutes = (value: number) =>
+        new Date(executedAt.getTime() + value * 60_000);
+      const tx = createTx({
+        rule: 'none',
+        evidence: { source: 'exchange_rate_api', id: 'fx-era', rate: '1385' },
+        entered:
+          start === null
+            ? undefined
+            : { startAt: minutes(start), endAt: minutes(end) },
+      });
+
+      const pinned = await pinFuturesExecutionFxEvidence(tx as never, {
+        mode: 'general',
+        seasonId: null,
+        tradingAccountId: 'account-1',
+        executedAt,
+      });
+
+      expect(pinned).toBe(expected);
+      expect(tx.$queryRaw.mock.calls.length > 0).toBe(expected !== null);
+      // Only a season with a rule is asked for.
+      expect(tx.generalSeasonEntry.findFirst.mock.calls[0][0]).toMatchObject({
+        where: {
+          tradingAccountId: 'account-1',
+          generalSeason: { finalRankingMinInstruments: { not: null } },
+        },
+      });
+    },
+  );
+
   it('pins nothing in a season without an eligibility rule, even without any FX', async () => {
-    const tx = createTx({ rule: false });
+    const tx = createTx({ rule: 'none' });
 
     const pinned = await pinFuturesExecutionFxEvidence(tx as never, {
+      mode: 'season',
       seasonId: 'season-1',
       tradingAccountId: 'account-1',
       executedAt,
@@ -102,33 +160,38 @@ describe('pinFuturesExecutionFxEvidence', () => {
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
 
-  it('pins the settlement-rule USD/KRW evidence held at the execution instant', async () => {
-    const tx = createTx({
-      rule: true,
-      evidence: {
-        source: 'exchange_rate_api',
-        id: 'fx-era',
-        rate: '1385.12',
-      },
-    });
+  it.each(['turnover' as const, 'investment' as const])(
+    'pins the settlement-rule USD/KRW evidence held at the execution instant (%s rule)',
+    async (rule) => {
+      const tx = createTx({
+        rule,
+        evidence: {
+          source: 'exchange_rate_api',
+          id: 'fx-era',
+          rate: '1385.12',
+        },
+      });
 
-    const pinned = await pinFuturesExecutionFxEvidence(tx as never, {
-      seasonId: 'season-1',
-      tradingAccountId: 'account-1',
-      executedAt,
-    });
+      const pinned = await pinFuturesExecutionFxEvidence(tx as never, {
+        mode: 'season',
+        seasonId: 'season-1',
+        tradingAccountId: 'account-1',
+        executedAt,
+      });
 
-    expect(pinned).toBe('fx-era');
-    // Tiingo, Korea EXIM, then exchange_rate_api; the exact execution instant.
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
-    expect(tx.$queryRaw.mock.calls[0][1]).toEqual([executedAt.toISOString()]);
-  });
+      expect(pinned).toBe('fx-era');
+      // Tiingo, Korea EXIM, then exchange_rate_api; the exact execution instant.
+      expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
+      expect(tx.$queryRaw.mock.calls[0][1]).toEqual([executedAt.toISOString()]);
+    },
+  );
 
   it('refuses the execution in a rule season when no USD/KRW evidence was held', async () => {
-    const tx = createTx({ rule: true });
+    const tx = createTx({ rule: 'investment' });
 
     const failure = await failureOf(
       pinFuturesExecutionFxEvidence(tx as never, {
+        mode: 'season',
         seasonId: 'season-1',
         tradingAccountId: 'account-1',
         executedAt,

@@ -55,6 +55,15 @@ describe('order failure copy', () => {
         { kind: 'futures_conditional_entry', market: 'futures', instrument: { name: null, symbol: 'BTCUSDT' }, direction: 'short', side: null, failureCode: 'INSUFFICIENT_FUTURES_FREE_COLLATERAL' },
         /BTCUSDT 숏 조건 진입 실패/, /담보가 부족/,
       ],
+      // The 5x cap (2026-12-30): the same words for a condition's entry and a limit entry.
+      [
+        { kind: 'futures_conditional_entry', market: 'futures', instrument: { name: null, symbol: 'BTCUSDT' }, direction: 'long', side: null, failureCode: 'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED' },
+        /BTCUSDT 롱 조건 진입 실패/, /^선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요\.$/,
+      ],
+      [
+        { kind: 'futures_limit_entry', market: 'futures', status: 'canceled', instrument: { name: null, symbol: 'BTCUSDT' }, direction: 'short', side: null, reasonCode: 'effective_leverage_exceeded' },
+        /^BTCUSDT 숏 지정가 진입 취소$/, /^선물 포지션이 총자산의 5배를 넘게 되어 체결되지 않았어요\.$/,
+      ],
       [
         { kind: 'futures_tp_sl', market: 'futures', instrument: { name: null, symbol: 'ETHUSDT' }, protection: 'take_profit', side: null, failureCode: 'FUTURES_MARK_STALE' },
         /ETHUSDT 익절 실행 실패/, /평가 기준가/,

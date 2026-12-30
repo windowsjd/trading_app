@@ -72,7 +72,10 @@ immediately. Registration stores the Last snapshot it was checked against.
 
 Registering reserves nothing: no wallet, position, ledger, execution or fill
 count changes. Collateral, leverage, fee and risk are checked by the existing
-services only when the order is created.
+services only when the order is created. The effective-leverage cap (2026-12-30,
+[futures-api-contract.md](futures-api-contract.md#effective-leverage-cap-2026-12-30))
+is likewise checked at the trigger, not here: an entry that reserves nothing does
+not count toward the cap of other entries either.
 
 ## Trigger
 
@@ -119,9 +122,11 @@ workers or retries serialize on the same row; the idempotency key replays a
 committed command, so an entry never executes twice.
 
 Transient refusals (`FUTURES_PRICE_UNAVAILABLE`, `FUTURES_PRICE_STALE`,
-`FUTURES_MARK_UNAVAILABLE`, `FUTURES_MARK_STALE`, unexpected non-API errors)
+`FUTURES_MARK_UNAVAILABLE`, `FUTURES_MARK_STALE`, since 2026-12-30
+`FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE`, unexpected non-API errors)
 retry on the next cycle, at most 3 attempts within 30 s of the trigger. Every
-other refusal — insufficient collateral, maintenance, existing position or
+other refusal — insufficient collateral, the effective-leverage cap
+(`FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED`), maintenance, existing position or
 pending entry, mode, account/Season/beginner gates, verification, and (in a
 Season with a final-ranking eligibility rule) missing USD/KRW evidence
 `FUTURES_FX_EVIDENCE_UNAVAILABLE` — fails the entry at once with the engine's
@@ -141,6 +146,11 @@ older never becomes an order (`failed`/`execution_window_expired`).
 
 `triggered` is never presented as filled; order creation and fill are separate
 for limit execution.
+
+A failure by the effective-leverage cap uses this contract's existing failure push and
+row, with the cap's reason in the same words as a canceled Limit entry. A `limit`
+entry whose Limit entry was created and is later canceled by the cap is
+`order_canceled`; that cancel is announced once, as the Limit entry's.
 
 ## Data and lifecycle
 

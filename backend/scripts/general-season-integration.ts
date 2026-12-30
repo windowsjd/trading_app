@@ -34,7 +34,10 @@ import { GeneralSeasonWorker } from '../src/general-seasons/general-season.worke
 import { GeneralSeasonsService } from '../src/general-seasons/general-seasons.service';
 import { SeasonBoundaryService } from '../src/general-seasons/season-boundary.service';
 import { SeasonRankingService } from '../src/general-seasons/season-ranking.service';
-import { readGeneralSeasonStatus } from '../src/general-seasons/general-season.operations';
+import {
+  CURRENT_RULE_COLUMNS,
+  readGeneralSeasonStatus,
+} from '../src/general-seasons/general-season.operations';
 import { executeGeneralSeason, parseGeneralSeasonArgs } from './general-season';
 import {
   assertDevelopmentTarget,
@@ -261,6 +264,8 @@ async function fill(
   quantity: number,
   price: number,
   at: Date,
+  /** The USD/KRW a real fill pins; a season with a rule needs it. */
+  fxRateSnapshotId: string | null = null,
 ) {
   const gross = quantity * price;
   await db.order.create({
@@ -277,6 +282,7 @@ async function fill(
       grossAmount: gross,
       feeAmount: 0,
       netAmount: gross,
+      fxRateSnapshotId,
       submittedAt: at,
       executedAt: at,
       createdAt: at,
@@ -330,9 +336,11 @@ const entryOf = (seasonId: string, who: Member) =>
       },
     },
   });
-async function season(id: string, startAt: Date, endAt: Date) {
+/** Without a rule unless asked: a season from before 2026-12-30 ranks everyone. */
+async function season(id: string, startAt: Date, endAt: Date, rule = false) {
   return db.generalSeason.create({
     data: {
+      ...(rule ? CURRENT_RULE_COLUMNS : {}),
       id,
       name: `통합 시즌 ${id}`,
       status: 'scheduled',
@@ -519,6 +527,22 @@ async function operator() {
     ],
     'KST midnights stored as UTC',
   );
+  const ruleOf = async () => {
+    const stored = await db.generalSeason.findUniqueOrThrow({ where: { id } });
+    return `${stored.finalRankingMinInstruments}:${stored.finalRankingMinInvestmentRatio?.toFixed(4)}`;
+  };
+  assert.equal(await ruleOf(), '3:0.0500', 'a new season carries the rule');
+  // One prepared before the rule existed has none: not approved without it.
+  await db.generalSeason.update({
+    where: { id },
+    data: {
+      finalRankingMinInstruments: null,
+      finalRankingMinInvestmentRatio: null,
+    },
+  });
+  await refuses(cli('approve', '--id', id, ...apply), /set-rule/);
+  await cli('set-rule', '--id', id, ...apply);
+  assert.equal(await ruleOf(), '3:0.0500');
   await cli('approve', '--id', id, ...apply);
   assert.equal(
     (await db.generalSeason.findUniqueOrThrow({ where: { id } })).status,
@@ -616,6 +640,7 @@ async function operator() {
     ).map((log) => log.action),
     [
       'general_season.prepare',
+      'general_season.set_rule',
       'general_season.approve',
       'general_season.reschedule',
       'general_season.cancel',
@@ -1626,6 +1651,7 @@ async function main() {
   pass('season mode is byte-identical after five general seasons');
 
   await development();
+  await finalRankingRule();
   console.log(`General season PostgreSQL PASS (${checks} checks)`);
 }
 
@@ -1681,6 +1707,231 @@ async function development() {
     canceled: [],
   });
   pass('development seasons only on a loopback database, and removable');
+}
+
+/** §5. The final-ranking rule: 3 instruments with 5% of the baseline each. */
+async function finalRankingRule() {
+  const id = 'it_rule';
+  await usdKrw('1300', ago(10));
+  const fx = (await usdKrw('1300', ago(8, -1_000))).id;
+  const coins = [await crypto(), await crypto(), await crypto()];
+  for (const coin of coins) await quoted(coin, '100', ago(10));
+  const now = async () => {
+    for (const coin of coins) await quoted(coin, '100', new Date());
+    await usdKrw('1300', new Date());
+  };
+  // 10,000,000 KRW + 3,000 USD × 1300 = 13,900,000: 5% is 695,000 KRW,
+  // which 600 USD (780,000) passes and 500 USD (650,000) does not.
+  const names = [
+    'buyer',
+    'short',
+    'carrier',
+    'mixer',
+    'reset',
+    'idle',
+  ] as const;
+  const who = Object.fromEntries(
+    await Promise.all(
+      names.map(async (name) => {
+        const each = await member();
+        await move(each, 3_000, ago(20), 'crypto_spot', 'USD');
+        return [name, each] as const;
+      }),
+    ),
+  ) as Record<(typeof names)[number], Member>;
+  const buy = (name: keyof typeof who, coin: number, usd: number, at: Date) =>
+    fill(who[name], coins[coin], 'buy', usd / 100, 100, at, fx);
+  for (const coin of [0, 1, 2]) await buy('carrier', coin, 600, ago(9));
+  await buy('mixer', 0, 300, ago(9));
+  await season(id, ago(8), ago(-60), true);
+  assert.deepEqual((await cycle.run()).started, [id]);
+  await now();
+  for (const name of names) await enterAt(who[name], id, 'carry_over', ago(7));
+  const carried = (await entryOf(id, who.carrier)).carriedInvestmentsJson;
+  assert.deepEqual(
+    carried,
+    Object.fromEntries(
+      coins.map((coin) => [`spot:${coin}`, '780000.00000000']),
+    ),
+    'what was carried in, at the value the baseline was taken at',
+  );
+
+  for (const coin of [0, 1, 2]) {
+    await buy('buyer', coin, 200, ago(6));
+    await buy('buyer', coin, 400, ago(5));
+    await buy('reset', coin, 600, ago(5));
+    await buy('short', coin, coin === 2 ? 500 : 600, ago(5));
+  }
+  // Selling a carried holding takes nothing back.
+  await fill(who.carrier, coins[0], 'sell', 6, 100, ago(5), fx);
+  await buy('mixer', 0, 300, ago(5)); // 300 carried + 300 bought.
+  await buy('mixer', 1, 600, ago(5));
+  await futuresEntry(who.mixer, coins[1], fx, ago(5)); // The same coin's contract.
+  // Whoever starts over in the season keeps only what they buy afterwards.
+  await now();
+  await resets.reset(who.reset.userId, who.reset.accountId, {
+    seasonId: id,
+    idempotencyKey: randomUUID(),
+  });
+  await backdateReset(who.reset, id, ago(3));
+
+  await now();
+  await ranking.refresh(id);
+  assert.equal(
+    (await seasons.getRanking(who.idle.userId)).data.rankings.length,
+    names.length,
+    'the live ranking still holds everyone',
+  );
+  const verdict = async (name: keyof typeof who) => {
+    const { data } = await seasons.getQualification(who[name].userId, {
+      seasonId: id,
+    });
+    return `${data.basis}:${data.tradedInstrumentCount}:${data.qualified}`;
+  };
+  const verdicts = () => Promise.all(names.map(verdict));
+  const counted = [
+    '3:true',
+    '2:false',
+    '3:true',
+    '3:true',
+    '0:false',
+    '0:false',
+  ];
+  assert.deepEqual(
+    await verdicts(),
+    counted.map((each) => `provisional:${each}`),
+  );
+  await assert.rejects(
+    db.generalSeason.update({
+      where: { id },
+      data: { finalRankingMinInstruments: 1 },
+    }),
+    /fixed once the season has started/,
+  );
+
+  for (const coin of coins) await quoted(coin, '100', ago(1, -1_000));
+  await usdKrw('1300', ago(1, -1_000));
+  await db.generalSeason.update({ where: { id }, data: { endAt: ago(1) } });
+  assert.deepEqual((await cycle.run()).settledSeasons, [id]);
+  assert.deepEqual(
+    await verdicts(),
+    counted.map((each) => `final:${each}`),
+  );
+  const row = await db.generalSeason.findUniqueOrThrow({ where: { id } });
+  assert.equal(row.rankedCount, 3, 'N is who met the rule');
+  for (const name of names) {
+    const entry = await entryOf(id, who[name]);
+    const qualified = ['buyer', 'carrier', 'mixer'].includes(name);
+    assert.deepEqual(
+      [
+        entry.finalQualified,
+        entry.finalRank !== null,
+        entry.finalTier !== null,
+        entry.closingTotalKrw !== null && entry.finalPnlKrw !== null,
+      ],
+      [qualified, qualified, qualified, true],
+      name,
+    );
+  }
+  const [result] = (await seasons.getResults(who.short.userId)).data.results;
+  assert.deepEqual(
+    [result.rank, result.tier, result.finalQualified, result.participantCount],
+    [null, null, false, 3],
+  );
+  const mine = (
+    await seasons.getRanking(who.short.userId, { seasonId: id, anchor: 'me' })
+  ).data.myRanking;
+  assert.equal('reason' in mine && mine.reason, 'FINAL_RANKING_NOT_QUALIFIED');
+
+  // Nobody met it: a normal settlement with an empty final ranking.
+  await season('it_none', ago(1), ago(-60), true);
+  await cycle.run();
+  await now();
+  await enterAt(who.idle, 'it_none', 'carry_over', ago(0.5));
+  await usdKrw('1300', ago(0, -1_000));
+  await db.generalSeason.update({
+    where: { id: 'it_none' },
+    data: { endAt: ago(0) },
+  });
+  assert.deepEqual((await cycle.run()).settledSeasons, ['it_none']);
+  const none = (
+    await seasons.getRanking(who.idle.userId, { seasonId: 'it_none' })
+  ).data;
+  assert.deepEqual(
+    [none.state, 'reason' in none && none.reason, none.rankings.length],
+    ['unavailable', 'NO_QUALIFIED_PARTICIPANTS', 0],
+  );
+  pass('the final-ranking rule: carried, bought, sold, reset, short, nobody');
+}
+
+/** A closed Futures lifetime of 600 USD at 20x; its executions must pin USD/KRW. */
+async function futuresEntry(
+  who: Member,
+  assetId: string,
+  fxRateSnapshotId: string,
+  at: Date,
+) {
+  const { id: instrumentId } = await db.futuresInstrument.create({
+    data: { underlyingAssetId: assetId },
+  });
+  const { symbol } = await db.asset.findUniqueOrThrow({
+    where: { id: assetId },
+  });
+  const last = await db.futuresLastPriceSnapshot.create({
+    data: {
+      instrumentId,
+      symbol,
+      source: 'binance_usdm_agg_trade_ws',
+      price: '100',
+      effectiveAt: at,
+      capturedAt: at,
+    },
+  });
+  const shared = {
+    tradingAccountId: who.accountId,
+    instrumentId,
+    direction: 'long',
+    marginMode: 'isolated',
+    leverage: 20,
+  } as const;
+  const position = await db.futuresPosition.create({
+    data: {
+      ...shared,
+      status: 'closed',
+      quantity: '0',
+      averageEntryPrice: '100',
+      entryNotional: '0',
+      isolatedMargin: '0',
+      closedAt: at,
+    },
+  });
+  const execution = (operation: 'open' | 'close', fx: string | null) =>
+    db.futuresExecution.create({
+      data: {
+        ...shared,
+        positionId: position.id,
+        operation,
+        quantity: '6',
+        executionPrice: '100',
+        lastPriceSnapshotId: last.id,
+        priceSourceType: 'provider_api',
+        priceSourceName: last.source,
+        priceEffectiveAt: last.effectiveAt,
+        priceCapturedAt: last.capturedAt,
+        notional: '600',
+        feeRate: '0.001',
+        feeAmount: '0',
+        realizedPnl: '0',
+        positionQuantityAfter: operation === 'open' ? '6' : '0',
+        averageEntryPriceAfter: '100',
+        isolatedMarginAfter: operation === 'open' ? '30' : '0',
+        executedAt: at,
+        fxRateSnapshotId: fx,
+      },
+    });
+  await assert.rejects(execution('open', null), /requires USD\/KRW evidence/);
+  await execution('open', fxRateSnapshotId);
+  await execution('close', fxRateSnapshotId);
 }
 
 main()

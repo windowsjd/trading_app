@@ -96,6 +96,7 @@ export default function GeneralSeasonSync() {
     if (change.assets) void invalidateAfterAccountReset(client, accountId);
     if (change.season || recovered) {
       void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.rankingAll(accountId) });
+      void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(accountId) });
       void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.resultsAll });
     }
   }, [accountId, client, current, isError]);

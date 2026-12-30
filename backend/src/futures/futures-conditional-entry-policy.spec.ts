@@ -173,11 +173,13 @@ describe('Futures conditional entry trigger and execution rules', () => {
       'FUTURES_PRICE_STALE',
       'FUTURES_MARK_UNAVAILABLE',
       'FUTURES_MARK_STALE',
+      'FUTURES_EFFECTIVE_LEVERAGE_UNAVAILABLE',
       FUTURES_CONDITIONAL_ENTRY_EXECUTION_FAILED,
     ])
       expect(isRetryableFuturesConditionalEntryFailure(retryable)).toBe(true);
     for (const terminal of [
       'INSUFFICIENT_FUTURES_FREE_COLLATERAL',
+      'FUTURES_EFFECTIVE_LEVERAGE_EXCEEDED',
       'FUTURES_MAINTENANCE_UNSAFE',
       'FUTURES_POSITION_ALREADY_OPEN',
       'FUTURES_ENTRY_PENDING',

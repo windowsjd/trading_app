@@ -3,6 +3,7 @@ import {
   type GeneralSeasonPriceKind,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { FINAL_RANKING_RULE } from '../ranking/investment-qualification';
 import { USD_KRW_REF, type MissingPrice } from './boundary-price.service';
 import { needsUsdKrw, readHoldingsAsOf } from './boundary-valuation';
 import {
@@ -23,6 +24,12 @@ import { findPendingClosing } from './general-season-state';
  */
 
 type Tx = Prisma.TransactionClient;
+
+/** The rule every new season is created with (stored on its own row). */
+export const CURRENT_RULE_COLUMNS = {
+  finalRankingMinInstruments: FINAL_RANKING_RULE.minInstrumentCount,
+  finalRankingMinInvestmentRatio: FINAL_RANKING_RULE.minInvestmentRatio,
+} as const;
 
 function refuse(message: string): never {
   // @diagnosticSurface internal: operator CLI refusal; never an HTTP response.
@@ -80,6 +87,7 @@ export async function prepareGeneralSeason(
     status: 'draft' as const,
     startAt: input.startAt,
     endAt: input.endAt,
+    ...CURRENT_RULE_COLUMNS,
   };
   if (apply) await tx.generalSeason.create({ data });
   return { season: data };
@@ -97,6 +105,10 @@ export async function approveGeneralSeason(
   assertSeasonSchedule(season);
   if (season.startAt.getTime() - now.getTime() < MIN_APPROVAL_LEAD_MS)
     refuse('시작까지 10분 이상 남아야 승인할 수 있습니다.');
+  if (season.finalRankingMinInstruments === null)
+    refuse(
+      '최종 순위 자격 기준이 없는 시즌입니다. set-rule로 기준을 넣은 뒤 승인하세요.',
+    );
   await assertNoOverlap(tx, id, season);
   if (apply)
     await tx.generalSeason.update({
@@ -166,6 +178,28 @@ export async function cancelGeneralSeason(
       data: { status: 'canceled', canceledAt: now },
     });
   return { season: { ...season, status: 'canceled', canceledAt: now } };
+}
+
+/**
+ * Puts the current final-ranking rule on a season prepared before the rule
+ * existed (2026-12-30), scheduled ones included. Only before the start: a
+ * running or finished season keeps being judged by what it started with (a DB
+ * trigger refuses it too).
+ */
+export async function setGeneralSeasonRule(
+  tx: Tx,
+  id: string,
+  now: Date,
+  apply: boolean,
+) {
+  const season = await lockSeason(tx, id);
+  assertNotStarted(season, now);
+  if (apply)
+    await tx.generalSeason.update({
+      where: { id },
+      data: CURRENT_RULE_COLUMNS,
+    });
+  return { before: season, season: { ...season, ...CURRENT_RULE_COLUMNS } };
 }
 
 /** A price nobody recorded at a season's end, entered by hand with its source. */
@@ -320,6 +354,16 @@ export async function readGeneralSeasonStatus(
       endAt: season.endAt.toISOString(),
       entries: season._count.entries,
       ranked: season.rankedCount,
+      // Null: created before the rule existed, everyone is ranked.
+      finalRankingRule:
+        season.finalRankingMinInstruments !== null &&
+        season.finalRankingMinInvestmentRatio !== null
+          ? {
+              minInstruments: season.finalRankingMinInstruments,
+              minInvestmentRatio:
+                season.finalRankingMinInvestmentRatio.toFixed(4),
+            }
+          : null,
       rankingCapturedAt: season.rankingCapturedAt?.toISOString() ?? null,
     })),
     nextApprovedSeason:

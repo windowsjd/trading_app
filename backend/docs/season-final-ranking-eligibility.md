@@ -1,4 +1,4 @@
-# 시즌 최종 랭킹 참여 자격 (2026-10-15, current)
+# 시즌 최종 랭킹 참여 자격 (2026-10-15 도입, 2026-12-30 개정, current)
 
 시즌 진행 중 잠정 순위·티어는 지금처럼 모든 정상 참가자에게 계산한다. 시즌이 끝나면
 **최소 투자활동 기준을 충족한 참가자만** 최종 순위·티어·순위 연계 보상을 받는다.
@@ -8,12 +8,47 @@
 `src/batch/season-settlement-job.service.ts`(확정), `RankingService.getFinalQualification`
 (읽기 API). 실제 PostgreSQL 검증: `scripts/season-final-qualification-integration.ts`.
 
+## 0. 2026-12-30 개정: 투자 기준
+
+**의도.** 투기성 매매 한두 번의 운으로 순위권에 드는 일을 줄인다. 도입 때의 기준(5종목 + 인정
+거래대금 300%)은 활동량만 본다. 전 재산을 걸고 두 번 사고팔면 거래대금은 채워지고, 여러 종목을 나눠
+사서 오래 들고 있는 사람은 탈락한다. 그래서 "여러 종목에 의미 있는 금액을 투자했는가"로 바꿨다.
+과한 베팅은 순위에서 빼는 벌칙이 아니라 주문 단계에서 막는다(선물 실배율 상한,
+[futures-api-contract.md](futures-api-contract.md) 「Effective leverage cap」).
+
+**기준.** 새로 만드는 시즌은 **3종목 이상에 각각 시작 자산의 5% 이상**을 투자한 참가자만 최종 순위와
+티어를 받는다. 거래대금 300%와 5종목은 새 시즌에 쓰지 않는다. 시즌모드와 일반모드가 같은 계산을
+쓴다(`src/ranking/investment-qualification.ts`). 일반모드의 시작 자산·이어온 보유·초기화는
+[general-season-contract.md](general-season-contract.md) 5절에 있다.
+
+| 항목 | 규칙 |
+| --- | --- |
+| 시작 자산 | `Season.initialCapitalKrw` |
+| 집계 구간 | `[startAt, endAt)`의 체결 |
+| 현물 | 매수 체결의 `grossAmount`. 매도는 세지 않는다 |
+| 선물 | `open`·`increase` 체결의 `notional`. **레버리지로 나누지 않는다.** 롱과 숏은 같은 종목으로 더한다. 축소·종료·강제청산·시즌 종료 정산은 세지 않는다 |
+| 종목 단위 | 전과 같다. BTC 현물과 BTC 선물은 2종목이다 |
+| 판정 | 종목별 합계(8자리 반올림) ≥ 시작 자산 × 5%. 정확히 같으면 충족. 나눠 사도 합산한다 |
+| 환율 | 전과 같다(§3). 체결이 고정한 USD/KRW만 쓴다 |
+
+기준은 시즌 행에 저장한다: `final_ranking_min_traded_instruments = 3`,
+`final_ranking_min_investment_ratio = 0.05`, `final_ranking_min_turnover_ratio = NULL`. 한 시즌은 두 기준
+중 하나만 가질 수 있다(CHECK). `upcoming`을 벗어나면 바꿀 수 없다(트리거).
+
+**지난 시즌과 이미 만든 시즌.** 소급하지 않는다. 이 개정 전에 만든 시즌은 자기 행에 저장된 기준
+(5종목 + 300%)과 결과를 그대로 쓰고, 화면도 옛 문구 그대로다. 아래 §1~§10은 두 기준에 공통인
+정산·우회 차단·증거 규칙과 옛 기준의 계산을 함께 적는다. "옛 기준"이라고 적은 부분만 옛 시즌에
+해당한다.
+
+진행 중의 잠정 순위와 티어는 지금처럼 모두에게 보인다. 자격은 정산에서만 적용한다. 미달자는 최종
+순위와 티어가 NULL이고 수익률·총자산·손익은 남는다. 티어 비율의 모수와 "N명 중"의 N은 충족자 수다.
+
 ## 1. 기능 구현 의도
 
 - **실제 투자활동을 최종 랭킹 자격으로 요구하는 이유**: 시즌 초에 한두 번 거래하고 방치한
   계정, 수익이 난 순간 거래를 멈춘 계정이 끝까지 운용한 참가자보다 높은 최종 순위·보상을
   받지 않게 한다. 최종 순위는 "시즌 동안 실제로 운용한 결과"여야 한다.
-- **선물에서 레버리지 효과를 제외하는 이유**: 명목가치를 그대로 인정하면 100배 레버리지 한
+- **(옛 기준) 선물에서 레버리지 효과를 제외하는 이유**: 명목가치를 그대로 인정하면 100배 레버리지 한
   번으로 현물 100번 거래와 같은 실적이 된다. `명목가치 ÷ 레버리지`(체결 시점 증거금 규모)는
   사용자가 실제로 투입한 자본 기준이라 현물 체결대금과 같은 의미로 합산할 수 있다.
 - **시즌 중 잠정 랭킹을 유지하는 이유**: 기준은 "최종 확정" 조건이다. 진행 중에 미달자를
@@ -62,16 +97,17 @@
 | 컬럼 (`seasons`) | 의미 |
 | --- | --- |
 | `final_ranking_min_traded_instruments` | 최소 서로 다른 거래 종목 수 (정수 ≥ 1) |
-| `final_ranking_min_turnover_ratio` | 최소 인정 거래대금 = `initial_capital_krw × ratio` (3 = 300%) |
+| `final_ranking_min_turnover_ratio` | 옛 기준: 최소 인정 거래대금 = `initial_capital_krw × ratio` (3 = 300%) |
+| `final_ranking_min_investment_ratio` | 투자 기준: 종목마다 필요한 투자 금액 = `initial_capital_krw × ratio` (0.05 = 5%) |
 
-- 둘 다 NULL = 자격 기준 없음: 기존처럼 모든 정상 참가자를 최종 랭킹에 넣는다. 이번 작업
+- 셋 다 NULL = 자격 기준 없음: 기존처럼 모든 정상 참가자를 최종 랭킹에 넣는다. 이번 작업
   이전의 모든 시즌과 개발용 2099 시즌이 여기에 해당하며, 소급 적용하지 않는다.
-- 둘 중 하나만 설정하거나 0 이하 값은 CHECK 위반이다(코드도 `RANKING_QUALIFICATION_CRITERIA_INVALID`로 실패).
+- 종목 수와 비율 하나를 함께 넣어야 한다. 종목 수만 있거나, 두 비율이 모두 있거나, 0 이하 값은 CHECK 위반이다(코드도 `RANKING_QUALIFICATION_CRITERIA_INVALID`로 실패).
 - 기준은 시즌이 `upcoming`을 벗어난 뒤 추가·변경·삭제할 수 없다(트리거). 진행 중 기준을
   바꾸면 이미 한 거래에 소급 적용되기 때문이다.
-- 첫 출시 시즌(3주): `5`, `3`. 절대 금액은 저장하지 않는다. 최소 거래대금은 항상
-  `Season.initialCapitalKrw × ratio`로 계산한다.
-- 기준 금액과 정확히 같으면 충족이다. 두 조건을 모두 충족해야 자격이 있다.
+- 첫 출시 시즌(3주)과 두 번째 season0: `5`, `3`. 2026-12-30 이후 새 시즌: `3`, `0.05`. 절대 금액은 저장하지
+  않고 항상 `Season.initialCapitalKrw × ratio`로 계산한다.
+- 기준 금액과 정확히 같으면 충족이다. 옛 기준은 두 조건을 모두 충족해야 자격이 있다.
 - 최소 거래일 수 조건은 없다.
 
 ## 3. 계산 규칙
@@ -83,7 +119,9 @@
 **서로 다른 종목 수** = 체결이 있는 현물 `assetId` 수 + 체결이 있는 선물 `instrumentId` 수.
 같은 종목을 여러 번 거래해도 1, BTC 현물과 BTC 선물은 2. 체결이 없으면 세지 않는다.
 
-**인정 거래대금(KRW)**:
+투자 기준에서는 그중 투자 금액이 기준 이상인 종목만 "인정 종목"으로 센다(§0).
+
+**옛 기준의 인정 거래대금(KRW)**. 환율 근거와 무결성 규칙은 투자 기준도 같다:
 
 | 원천 | 인정 금액 | 환율 근거 |
 | --- | --- | --- |
@@ -141,6 +179,7 @@
 5. 시즌 행 잠금 아래 원자적 쓰기:
    - 평가된 **모든** 참가자: 정산 `EquitySnapshot`, `totalAssetKrw/totalReturnRate/maxDrawdown`,
      판정 증거 `final_qualified / final_traded_instrument_count / final_recognized_turnover_krw`.
+     투자 기준 시즌은 `final_traded_instrument_count`가 인정 종목 수이고 거래대금은 NULL이다.
    - 적격자: `finalRank/finalTier/currentRank` + final `SeasonRanking`.
    - 미달자: `finalRank/finalTier/currentRank = NULL`(잠정 순위가 남아 "현재 순위"로 보이지 않게),
      상태는 다른 참가자처럼 `active → finished`.
@@ -217,20 +256,29 @@
     "basis": "provisional",
     "asOf": "2026-11-10T03:00:00.000Z",
     "criteria": {
-      "minTradedInstrumentCount": 5,
-      "minTurnoverRatio": "3.0000",
-      "minRecognizedTurnoverKrw": "30000000.00000000"
+      "rule": "investment",
+      "minTradedInstrumentCount": 3,
+      "minInvestmentRatio": "0.0500",
+      "minInvestmentKrw": "500000.00000000",
+      "minTurnoverRatio": null,
+      "minRecognizedTurnoverKrw": null
     },
-    "tradedInstrumentCount": 3,
-    "recognizedTurnoverKrw": "12000000.00000000",
+    "tradedInstrumentCount": 1,
+    "recognizedTurnoverKrw": null,
     "remainingTradedInstrumentCount": 2,
-    "remainingRecognizedTurnoverKrw": "18000000.00000000",
+    "remainingRecognizedTurnoverKrw": null,
     "tradedInstrumentRequirementMet": false,
-    "turnoverRequirementMet": false,
+    "turnoverRequirementMet": null,
     "qualified": false
   }
 }
 ```
+
+- `criteria.rule`: `investment` 또는 `turnover`(옛 기준). 옛 기준이면 `minInvestment*`가 null이고 거래대금 필드에
+  값이 있다(`minTurnoverRatio: "3.0000"`, `minRecognizedTurnoverKrw: "30000000.00000000"` …).
+- 도입 때의 필드는 모두 남아 있다. 구버전 앱은 거래대금 필드가 null이면 응답을 모순으로 보고 안내를 띄우지
+  않는다(깨지지 않는다).
+- 일반모드는 같은 모양의 `GET /api/v1/general-seasons/qualification`을 쓴다.
 
 - `basis`: `provisional`(정산 전, 지금까지의 체결; `ended`면 `asOf = endAt`이지만 미확정),
   `final`(정산이 저장한 판정; `asOf = endAt`, 다시 계산하지 않음).
@@ -284,6 +332,10 @@ Please try again later.")로 거부되고 아무것도 체결되지 않는다. �
 없습니다.`로 표시한다(이전 `랭킹 생성 대기 중` 대신). 앱은 체결·거래대금을 재집계하지 않는다
 (`frontend/src/features/ranking/qualification.ts`).
 
+**2026-12-30**: ⓘ 시트는 `criteria.rule`로 갈린다. 투자 기준은 "인정 종목" 한 항목과 계산 설명, 옛 기준은
+기존 두 항목과 문구 그대로다. 앱이 모르는 `rule`이면 아무것도 띄우지 않는다. 일반모드 랭킹 탭의 같은
+자리에 같은 컴포넌트를 쓴다(`RankingQualificationNotice.tsx`).
+
 **현재 앱과의 호환(4번 UI 작업 전, 이력)**: 앱은 위 값을 몰라도 깨지지 않는다(런타임 검증 없음,
 `state !== 'available'`은 미확정으로 처리). 미달자에게는 "최종 결과 조회 불가"/"랭킹 생성 대기
 중" 문구가 보이므로, 4번 작업에서 `not_qualified`/`FINAL_RANKING_NOT_QUALIFIED`/
@@ -312,6 +364,17 @@ Please try again later.")로 거부되고 아무것도 체결되지 않는다. �
   전부 NULL). 운영 시즌에 자격 기준이 없어서 배포 빌드 중 이전 인스턴스(고정하지 않는 코드)의
   선물 체결도 트리거에 걸리지 않는다. **자격 시즌이 `active`가 되기 전에** 배포해야 한다(§9).
 
+마이그레이션 `20261230120000_add_investment_qualification` (2026-12-30, 추가형, 기존 행 변경 없음):
+
+- `seasons.final_ranking_min_investment_ratio`. CHECK `seasons_final_ranking_eligibility_check`를 두 기준 중 하나를
+  허용하는 `seasons_final_ranking_rule_check`로 바꾸고, 변경 금지 트리거에 새 컬럼을 넣었다.
+- 출시 시즌 정책 CHECK는 `seasons_launch_policy_v2_check`: 옛 행의 5/3과 새 행의 3/5%를 모두 허용한다.
+- `season_participants_final_qualification_check` → `season_participants_final_verdict_check`: 거래대금이 NULL인 판정을
+  허용한다. 미달자에게 순위를 금지하는 `season_participants_unqualified_unranked_check`는 그대로다.
+- `futures_executions_fx_evidence_guard`가 투자 기준 시즌과, 자격 기준이 있는 일반 시즌에 참여한 일반계정의
+  시즌 중 체결에도 USD/KRW 고정을 요구한다.
+- 일반모드 컬럼은 general-season-contract.md 5절.
+
 검토한 대안:
 - 판정을 저장하지 않고 매번 재계산: 0명 결과와 "행 삭제" 손상을 구분할 수 없고, 읽기마다 시즌
   전체 재계산이 된다. 채택하지 않음.
@@ -326,7 +389,15 @@ Please try again later.")로 거부되고 아무것도 체결되지 않는다. �
 
 ## 9. 운영 절차
 
-- **출시 시즌 설정**: 시즌을 `upcoming`으로 만들 때 함께 설정한다(또는 `upcoming`인 동안).
+- **2026-12-30 이후 새 시즌**: `season:launch`의 `prepare`(출시 시즌)와 `prepare-season`(정규 시즌)이
+  `3`종목, `0.05`를 함께 넣는다
+  ([launch-season0-operations.md](launch-season0-operations.md),
+  [season-schedule-operations.md](season-schedule-operations.md)). 아래 SQL은 첫 출시 때의 이력이다.
+- **개정 배포와 롤백**: 마이그레이션과 서버를 먼저 배포한다. 새 기준 시즌이 생긴 뒤에는 서버를 개정 이전으로
+  되돌리지 않는다. 이전 서버는 시즌모드의 새 기준을 잘못된 기준(`RANKING_QUALIFICATION_CRITERIA_INVALID`)으로 읽어
+  자격 조회와 정산에 실패하고, 기준이 있는 일반 시즌은 자격 없이 전원을 순위에 넣으며, 그 시즌에 참여한 일반계정의
+  선물 체결은 환율을 고정하지 않아 트리거에 거부된다.
+- **(이력) 첫 출시 시즌 설정**: 시즌을 `upcoming`으로 만들 때 함께 설정한다(또는 `upcoming`인 동안).
   2026-10-15 공개 API 확인 기준 운영 DB에는 개발용 시즌(`sea_2026_s1`, 2000-01-01~2099-12-31,
   `active`) 하나뿐이며 출시 시즌은 아직 없다. 개발 시즌에는 기준을 넣지 않는다(트리거가 막음).
 
@@ -384,6 +455,11 @@ Please try again later.")로 거부되고 아무것도 체결되지 않는다. �
 - 정상 참가자 0명인 자격 시즌은 별도 조치 없이 정산된다(빈 최종 랭킹, 계정 전원 종료).
 
 ## 10. 검증과 제한
+
+- 2026-12-30 개정: 단위 `investment-qualification`·`season-final-qualification.spec.ts`(정확히 5%, 1원 부족, 나눠 산
+  합계, 매도·축소·종료 제외, 100배 선물의 포지션 금액, 옛 기준 그대로), 정산·티어·랭킹·기록·홈 스펙. 실제
+  PostgreSQL 러너에 ⑰ 투자 기준 정산과 ⑱ 실배율 상한 시나리오를 추가했지만 **실행하지 않았다**(DB 접속 금지
+  작업). 아래 실측도 옛 기준의 값이다.
 
 - 단위: `season-final-qualification.spec.ts`(경계값·환산·우선순위·오류, 고정 FX 사용·불일치·고정 전
   체결만 조회), `futures-fx-evidence.spec.ts`(일반·기준 없는 시즌 무조회, 고정, 거부), 정산(판정이
