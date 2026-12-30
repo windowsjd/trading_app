@@ -13,8 +13,8 @@ const SEASON_1 = { id: 'gs-1', name: '2027 시즌 1', status: 'active', startAt:
 const SEASON_2 = { id: 'gs-2', name: '2027 시즌 2', status: 'upcoming', startAt: '2027-03-31T15:00:00.000Z', endAt: '2027-06-30T15:00:00.000Z' };
 const RANKED = { state: 'ranked', reason: null, entryId: 'entry-me', baselineKrw: '15000000.00000000', baselineAt: '2027-01-01T15:00:00.000Z',
   baselineReason: 'carry_over', totalAssetKrw: '16500000.00000000', pnlKrw: '1500000.00000000', returnRate: '10.00000000',
-  rank: 3, participantCount: 1240, tier: 'diamond', valuedAt: '2027-01-05T03:00:00.000Z' };
-const PREPARING = { ...RANKED, state: 'preparing', reason: 'RANKING_PENDING', totalAssetKrw: null, pnlKrw: null, returnRate: null, rank: null, participantCount: null, tier: null };
+  rank: 3, participantCount: 1240, tier: 'diamond', valuedAt: '2027-01-05T03:00:00.000Z', rankingCapturedAt: '2027-01-05T03:00:00.000Z' };
+const PREPARING = { ...RANKED, state: 'preparing', reason: 'RANKING_PENDING', totalAssetKrw: null, pnlKrw: null, returnRate: null, rank: null, participantCount: null, tier: null, rankingCapturedAt: null };
 const RESET = { limit: 1, used: 0, remaining: 1, available: true, reason: null, targetKrwBalance: '10000000.00000000' };
 
 /** Not entered yet: the member still has to choose 이어가기 or 초기화. */

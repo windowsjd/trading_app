@@ -137,10 +137,99 @@ describe('the current season of a member', () => {
         data.me?.state,
         data.me?.reason,
         data.me?.baselineReason,
+        data.me?.rankingCapturedAt,
         data.entry,
-      ]).toEqual(['preparing', 'RANKING_PENDING', baselineReason, null]);
+      ]).toEqual(['preparing', 'RANKING_PENDING', baselineReason, null, null]);
     },
   );
+
+  it('exposes the active season rankingCapturedAt apart from entry valuedAt, matching getRanking', async () => {
+    const valuedAt = from(-15);
+    const rankingCapturedAt = new Date(from(-10).getTime() + 1);
+    const activeSeason = {
+      ...season('s1', -30, 30),
+      rankingCapturedAt,
+      rankedCount: 10,
+    };
+    const rankedEntry = {
+      id: 'entry-1',
+      userId: 'user',
+      baselineKrw: D(10_000_000),
+      baselineAt: from(-25),
+      baselineReason: 'carry_over',
+      totalAssetKrw: D(10_001_751),
+      returnRate: D('0.01751000'),
+      maxDrawdown: D(0),
+      totalFillCount: 1,
+      reachedReturnAt: valuedAt,
+      currentRank: 3,
+      excludedAt: null,
+      valuedAt,
+    };
+    const data = await current({
+      seasons: [activeSeason],
+      opened: -100,
+      entry: rankedEntry,
+    });
+    expect(data.me).toMatchObject({
+      state: 'ranked',
+      rank: 3,
+      participantCount: 10,
+      tier: 'platinum',
+      returnRate: '0.01751000',
+      totalAssetKrw: '10001751.00000000',
+      valuedAt: valuedAt.toISOString(),
+      rankingCapturedAt: rankingCapturedAt.toISOString(),
+    });
+    const tx = {
+      generalSeason: {
+        findMany: jest.fn().mockResolvedValue([activeSeason]),
+        findUnique: jest.fn().mockResolvedValue(activeSeason),
+      },
+      generalSeasonEntry: {
+        findFirst: jest.fn().mockResolvedValue(rankedEntry),
+        count: jest.fn().mockResolvedValue(10),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            ...rankedEntry,
+            user: { nickname: 'mic', profileImageUrl: null },
+          },
+        ]),
+      },
+    };
+    const prisma = {
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+    } as never;
+    const ranking = await new GeneralSeasonsService(
+      prisma,
+      new RankingService(prisma),
+    ).getRanking('user', {
+      scope: 'all',
+      seasonId: 's1',
+      limit: '3',
+      offset: '0',
+    });
+    expect(ranking.data.capturedAt).toBe(data.me?.rankingCapturedAt);
+    expect(ranking.data.myRanking).toMatchObject({
+      state: 'available',
+      rank: data.me?.rank,
+      provisionalTier: data.me?.tier,
+      returnRate: data.me?.returnRate,
+      totalAssetKrw: data.me?.totalAssetKrw,
+      capturedAt: data.me?.rankingCapturedAt,
+    });
+  });
+
+  it('returns null rankingCapturedAt while a season is settling', async () => {
+    const ended = {
+      ...season('s1', -30, -5),
+      rankingCapturedAt: from(-10),
+      rankedCount: 10,
+    };
+    const data = await current({ seasons: [ended], opened: -100 });
+    expect(data.state).toBe('settling');
+    expect(data.me?.rankingCapturedAt).toBeNull();
+  });
 });
 
 describe('the final-ranking eligibility of a member', () => {

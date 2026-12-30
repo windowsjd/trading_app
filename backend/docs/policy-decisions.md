@@ -1,5 +1,13 @@
 # Policy Decisions
 
+## 일반시즌 홈·랭킹 순위·티어 동기화 및 집계 기준 시각 표시 (2026-12-31, current)
+
+상세 계약: [general-season-contract.md](general-season-contract.md) 10·11절.
+
+- **자산 기준 분리 유지:** 홈 화면은 기존 계정 포트폴리오의 실시간 평가자산을 유지하고, 랭킹 화면은 참가자 간 비교 기준의 일관성을 위해 서버 랭킹 집계 시점의 평가자산을 유지한다. 두 화면의 총자산을 강제로 일치시키지 않으며, 불필요한 서버 부하 증가를 막기 위해 기존 랭킹 집계 주기(정식 시즌 약 5분, 개발시즌 단축 주기)와 계산 정책을 변경하지 않는다.
+- **순위·티어 일관성:** 동일 일반계정·동일 일반시즌·동일 집계 결과에서 홈과 랭킹의 순위·티어·시즌 수익률·참가자 수가 다르게 표시되는 혼란을 방지하기 위해 `GET /api/v1/general-seasons/current`의 `me.rankingCapturedAt`(기존 DB `general_seasons.ranking_captured_at`, 추가 쿼리 없음)과 `GET /api/v1/general-seasons/ranking`의 `capturedAt`을 공통 최신성 기준으로 사용한다. 양방향 캐시 동기화와 단조 비교로 먼저 시작된 오래된 응답의 역전 덮어쓰기를 차단한다.
+- **집계 기준 시각 표시:** 홈과 랭킹의 평가자산 시점 차이를 사용자가 이해할 수 있도록 진행 중인 일반시즌 랭킹 상단 내 순위 카드 총자산 아래에 `capturedAt`을 한국시간(KST) 기준(`22:40 집계 기준`, 전일 이전은 `12월 25일 22:40 집계 기준`)으로 표시한다. 집계 시각 누락, 정산 중, 최종 랭킹, 특별시즌, 목록 행에는 표시하지 않는다.
+
 ## 최종 순위 조건 개정과 선물 실배율 상한 (2026-12-30, current)
 
 상세 계약: [season-final-ranking-eligibility.md](season-final-ranking-eligibility.md) §0,

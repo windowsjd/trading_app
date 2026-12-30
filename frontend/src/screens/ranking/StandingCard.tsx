@@ -31,7 +31,7 @@ export function rankingFigureText(ranking: Figures | null) {
  */
 export default function StandingCard({
   testIDPrefix, tier: tierCode, header, rankLabel, rank, noRankText = null, settled = false, figures,
-  figureLabels = { rate: '수익률', total: '총자산' }, spotlight,
+  figureLabels = { rate: '수익률', total: '총자산' }, figuresFootnote = null, spotlight,
 }: {
   testIDPrefix: string;
   /** The ranking API's tier code (`gold`, `master`, …); unknown or absent is no tier. */
@@ -45,6 +45,8 @@ export default function StandingCard({
   settled?: boolean;
   figures: Figures | null;
   figureLabels?: { rate: string; total: string };
+  /** Optional subordinate line below the total (e.g. `22:40 집계 기준` in an active general season). */
+  figuresFootnote?: string | null;
   spotlight?: TierSpotlight;
 }) {
   const { mode } = useAppearance();
@@ -53,6 +55,9 @@ export default function StandingCard({
   const foreground = tier ? tierForeground(tier, mode) : undefined;
   const { rate, total } = rankingFigureText(figures);
   const label = [styles.label, foreground && styles.onArtLabel, foreground];
+  const figuresLabel = [`${figureLabels.rate} ${rate.text}`, `${figureLabels.total} ${total}`, figuresFootnote]
+    .filter(Boolean)
+    .join(', ');
   const content = (
     <View style={styles.standing}>
       {header?.(foreground)}
@@ -68,7 +73,7 @@ export default function StandingCard({
         ) : null}
       </View>
       <View testID={`${testIDPrefix}-figures`} style={styles.figures} accessible
-        accessibilityLabel={`${figureLabels.rate} ${rate.text}, ${figureLabels.total} ${total}`}>
+        accessibilityLabel={figuresLabel}>
         <View style={styles.figure}>
           <Text style={label}>{figureLabels.rate}</Text>
           <Text testID={`${testIDPrefix}-return`} style={[styles.figureValue, foreground]}>{rate.text}</Text>
@@ -77,6 +82,11 @@ export default function StandingCard({
           <Text style={label}>{figureLabels.total}</Text>
           <Text testID={`${testIDPrefix}-total`} style={[styles.figureValue, foreground]}>{total}</Text>
         </View>
+        {figuresFootnote ? (
+          <Text testID={`${testIDPrefix}-captured-at`} style={[styles.footnote, foreground && styles.onArtFootnote, foreground]}>
+            {figuresFootnote}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -119,5 +129,16 @@ const styles = StyleSheet.create({
   figureValue: { flexShrink: 1, minWidth: 0, fontSize: 16, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   tierCaption: { fontSize: 15, lineHeight: 22, fontWeight: '800', textAlign: 'center' },
   label: { fontSize: 13, color: semantic.secondary },
+  footnote: {
+    marginTop: 4,
+    minWidth: 0,
+    flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '500',
+    color: semantic.secondary,
+    fontVariant: ['tabular-nums'],
+  },
+  onArtFootnote: { fontWeight: '600', opacity: 0.82 },
   settledText: { color: semantic.error, fontWeight: '700' },
 });

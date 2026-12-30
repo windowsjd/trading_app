@@ -1,5 +1,44 @@
 # 프로젝트 인수인계서
 
+## 2026-12-31 — 일반시즌 홈·랭킹 순위·티어 동기화 및 집계 기준 시각 표시 (`main`, 미커밋, 기준 `952e52a6`, 백엔드·프런트·문서)
+
+**의도:**
+- **순위·티어 동기화 개선:** 동일 일반계정이 홈과 랭킹 탭에서 서로 다른 순위·티어를 표시하는 혼란을 방지한다.
+- **홈 화면 자산 평가 유지:** 홈 화면에서는 사용자가 현재 보유자산의 실시간 평가 결과를 확인할 수 있도록 기존 계정 포트폴리오 기준을 유지한다.
+- **랭킹 화면 자산 평가 유지:** 랭킹에서는 참가자 간 비교 기준의 일관성을 위해 기존 서버 집계 자산을 그대로 유지한다(내 순위 카드만 실시간 평가액으로 바꾸지 않는다).
+- **집계 기준 시각 표시:** 두 화면의 총자산이 서로 다른 평가 시점의 값이라는 사실을 사용자가 이해할 수 있도록 진행 중인 일반시즌의 내 순위 카드에 실제 서버 랭킹 집계 기준 시각을 표시한다.
+- **서버 부하 보호:** 불필요한 서버·외부 시세 API 부하 증가를 막기 위해 기존 서버 랭킹 집계 주기·재계산 정책·폴링 간격은 유지한다.
+
+상세 정책·계약: `backend/docs/general-season-contract.md`(10·11절), `backend/docs/policy-decisions.md`. DB 스키마·마이그레이션, 랭킹 계산·티어·자격·정산·집계 주기, 자산 평가·거래·원장, 특별시즌·초보모드 동작은 변경하지 않았다.
+
+- **확인된 원인:**
+  - DB·랭킹 계산 이상은 없었다(`SeasonRankingService.publish()`가 `general_seasons.ranking_captured_at`·`ranked_count`와 `general_season_entries.current_rank`를 한 트랜잭션에서 갱신하며, `/current`와 `/ranking` 모두 같은 `RepeatableRead` 읽기와 `assignRankingTier` 정책을 사용한다).
+  - 백엔드 `GET /api/v1/general-seasons/current`는 이미 `SEASON_SELECT`로 `rankingCapturedAt`을 읽고 있었으나 응답 `me`에 노출하지 않았다(개별 평가 시각 `valuedAt`만 노출해 `republish`(+1ms)나 개별 평가 실패 후 재집계 시 최신성 기준이 없었다).
+  - 주 원인은 프런트엔드 캐시 분리였다: `/current`와 `/ranking`이 독립 캐시·독립 60초 폴링으로 동작했고, `generalSeasonChange`는 시즌 상태·기준금 변화만 감지해 순위·티어·참가자 수·집계 시각 변화를 무시했으며, 탭이 언마운트되지 않는 `MainTabs` 구조에서 탭 전환 재확인과 응답 순서 역전 방어가 없었다.
+- **백엔드 최소 변경 (`backend/src/general-seasons/general-seasons.service.ts`):**
+  - `GET /api/v1/general-seasons/current`의 `me` 응답에 `rankingCapturedAt: active?.rankingCapturedAt?.toISOString() ?? null`을 추가했다. `GET /api/v1/general-seasons/ranking`의 `capturedAt`과 정확히 같은 서버 집계 기준 시각이며 추가 DB 조회는 0건이다.
+  - 기존 클라이언트는 추가 필드를 무시하므로 하위 호환을 유지한다.
+- **프런트엔드 양방향 동기화 및 최신성 판단:**
+  - `rules.ts`: `me.rankingCapturedAt` ↔ `capturedAt`을 최신성 기준으로 삼는 순수 함수(`pickFresherGeneralSeasonCurrent`, `pickFresherGeneralRanking`, `generalRankingSyncAction`, `mergeGeneralRankingIntoCurrent`, `isGeneralRankingBehindCurrent`, `generalRankingSyncKey`)를 추가하고, `generalSeasonChange`를 `{ assets, season, ranking }`으로 확장해 순위뿐 아니라 참가자 수·수익률·티어·집계 시각·평가액 변화를 모두 감지한다.
+  - **응답 역전 방어:** 같은 시즌 안에서 더 과거의 `rankingCapturedAt`/`capturedAt`, 이전 `baselineAt`, `settling → active`, `available → RANKING_UNAVAILABLE` 역행을 거부한다. 서로 다른 시즌·계정 간에는 비교하지 않는다.
+  - **랭킹 → 홈:** `GeneralRankingScreen`이 비고정 `scope=all` 응답을 받으면 `syncCurrentFromGeneralRanking`이 세션 세대(`sessionGeneration`)·계정·시즌·`entryId === seasonParticipantId` 일치 시 서버 확정 값(`rank`, `tier`, `returnRate`, `totalAssetKrw`, `participantCount`, `rankingCapturedAt`)을 `/current` 캐시에 즉시 반영하고 `/current`를 1회 무효화한다(클라이언트 재계산 없음, 동일·과거 스냅샷이면 무동작).
+  - **홈 → 랭킹:** `GeneralSeasonSync`가 `change.ranking`을 감지했을 때 캐시된 랭킹 집계가 없거나 뒤처진 경우에만 `rankingAll(accountId)`를 `refetchType: 'none'`으로 표시해 비포커스 탭의 백그라운드 호출을 막는다. `RankingScreen`(`RankingView`)은 포커스 시 뒤처짐·무효화·30초 stale 상태를 `(focusSeq, syncSignature)`로 중복 제거해 `topQuery`를 1회 재조회하며, `topQuery`의 새 `capturedAt`이 `rankingQueryKey`를 갱신해 내 순위 카드·시상대·목록·페이지네이션이 하나의 집계 기준으로 함께 이동한다.
+  - `HomeScreen`도 일반계정 포커스 복귀 시 `/current`가 무효화·오류·30초 경과 상태일 때만 1회 재조회한다.
+- **랭킹 화면 집계 기준 시각 표시 (`StandingCard.tsx`, `RankingScreen.tsx`, `rules.ts`):**
+  - `formatRankingCapturedAt(capturedAt, now)`가 기존 `formatKstDateTime`(`Asia/Seoul`, 기기 시간대 무관)을 재사용해 KST 당일은 `HH:mm 집계 기준`(예: `22:40 집계 기준`), 다른 날짜는 `M월 D일 HH:mm 집계 기준`(예: `12월 25일 22:40 집계 기준`)으로 표시한다. 누락·날짜만·시간대 없는 잘못된 값은 표시하지 않는다.
+  - **적용 범위:** 진행 중인 일반시즌(`general && rankType === 'daily' && seasonStatus === 'active'`) 상단 내 순위 카드(`StandingCard`의 `figuresFootnote`, `testID="ranking-my-captured-at"`)의 총자산 아래에만 보조 위계(12pt, `tabular-nums`, 티어 배경 위 `foreground` + `opacity: 0.82` + `fontWeight: '600'`, 줄바꿈 허용)로 표시한다. 특별시즌, 정산 중·확정(`final`)·미집계·자격 미달 상태, 목록 행, 다른 카드에는 표시하지 않는다.
+- **배포 순서:** DB 마이그레이션 및 신규 환경변수 없음. 백엔드(`me.rankingCapturedAt` 추가, 하위 호환) 선배포 → 프런트엔드 앱 업데이트 순서를 권장한다(구버전 서버에서도 프런트는 fallback 비교로 동작하지만 `republish`(+1ms)·개별 평가 실패 시나리오까지 포함한 완전한 최신성 판단에는 백엔드 배포가 필요하다).
+- **검증 (수행 완료):**
+  - 백엔드: `npm run typecheck`, `npm run lint:accounts:check`, 변경 2파일 `eslint --no-fix --max-warnings=0`, `npm run build`, `node scripts/diagnostic-enforcement.cjs backend` PASS.
+  - 백엔드 Jest: `src/general-seasons/|src/ranking/` 22개 실행 스위트 **304건 PASS**(DB opt-in 3스위트 skip, `general-seasons.service.spec.ts` 15/15 포함), `npm run test:e2e` 3/3 스위트 **489건 PASS**.
+  - 프런트 정적·빌드: `npm run lint:accounts:check`, `StandingCard.tsx` `eslint --max-warnings=0`, `npm run typecheck`, `node scripts/diagnostic-enforcement.cjs frontend`, `HOME=/tmp EXPO_NO_TELEMETRY=1 npm run export:web`(1,481 모듈 번들), 수정 테스트 헬퍼 3파일 `node --check` PASS.
+  - 프런트 테스트(최종 코드 기준): 일반시즌·홈·랭킹·네비게이션·배지·포맷 핵심 스위트 **268/268 PASS**(26스위트) + 참여·거래게이트·최종결과·홈 통합 포함 일반시즌 스위트 **129/129 PASS**(22스위트, 시나리오 1–10 전부 검증).
+  - `git diff --check` PASS(0건).
+- **실행하지 않은 것 (통과로 보지 않는다):**
+  - 로컬 PostgreSQL / Docker 개발시즌 실제 기동 통합 검증(현재 환경에 PostgreSQL·Docker 미설치/미기동으로 `pg_isready` 무응답).
+  - 프런트 전체 스위트(4,500+건) 및 백엔드 전체 단위 스위트 일괄 실행(`auth-email.service.spec.ts`는 로컬 `express` 미설치로 전부터 미실행).
+  - 브라우저 Playwright 시각 렌더링(`test/browser/generalSeasonMocks.js`) 및 실기기(iOS·Android) 다크/라이트·시스템 글자 크기 실측, GitHub Actions 원격 CI.
+
 ## 2026-12-30 (3) — 가격 스냅샷 삭제: 실행당 상한 엄수 · 완료 판정 수정 (`main`, 기준 `3aceaa01`, 백엔드·문서)
 
 **의도:**

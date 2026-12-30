@@ -1,8 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { RankingScreenProps } from '../../app/navigation/types';
+import { QUERY_KEYS } from '../../constants/queryKeys';
 import { getGeneralSeasonRankings } from '../../features/generalSeason/api';
-import { standingNote } from '../../features/generalSeason/rules';
-import { useGeneralSeason } from '../../features/generalSeason/useGeneralSeason';
+import { pickFresherGeneralRanking, standingNote } from '../../features/generalSeason/rules';
+import { syncCurrentFromGeneralRanking, useGeneralSeason } from '../../features/generalSeason/useGeneralSeason';
+import type { GetRankingsParams, RankingsResponseDto } from '../../features/ranking/api';
+import { getSessionGeneration } from '../../services/api/sessionOwnership';
 import { RankingView, type RankingSource } from './RankingScreen';
 
 /**
@@ -11,6 +15,7 @@ import { RankingView, type RankingSource } from './RankingScreen';
  * there is no join step; the season's rate is the 시즌 수익률.
  */
 export default function GeneralRankingScreen({ navigation }: Pick<RankingScreenProps, 'navigation'>) {
+  const queryClient = useQueryClient();
   const { accountId, query, current } = useGeneralSeason();
   const season = current?.season ?? null;
   const seasonId = season?.id;
@@ -20,8 +25,19 @@ export default function GeneralRankingScreen({ navigation }: Pick<RankingScreenP
     () => (seasonId && status ? { id: seasonId, status, joined: true } : undefined),
     [seasonId, status],
   );
+  const read = useCallback(async (params: GetRankingsParams): Promise<RankingsResponseDto> => {
+    const requestGeneration = getSessionGeneration();
+    const incoming = await getGeneralSeasonRankings(params);
+    if (!accountId || params.capturedAt || params.scope !== 'all') return incoming;
+    const key = QUERY_KEYS.tradingAccount.generalSeason.ranking(accountId, params);
+    const cached = queryClient.getQueryData<RankingsResponseDto>(key);
+    const fresh = pickFresherGeneralRanking(cached, incoming);
+    syncCurrentFromGeneralRanking(queryClient, accountId, fresh, requestGeneration);
+    return fresh;
+  }, [accountId, queryClient]);
   const source: RankingSource = {
     generalAccountId: accountId ?? '',
+    generalCurrent: current,
     seasonQuery: {
       data,
       isLoading: query.isLoading,
@@ -31,7 +47,7 @@ export default function GeneralRankingScreen({ navigation }: Pick<RankingScreenP
       refetch: () => refetch(),
     },
     seasonNotConfigured: !!current && !season,
-    read: getGeneralSeasonRankings,
+    read,
     myNote: standingNote(current?.me),
   };
   return <RankingView navigation={navigation} source={source} />;

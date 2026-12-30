@@ -762,6 +762,7 @@ function formatMe(
     participantCount: active?.rankedCount ?? null,
     tier: standing?.tier ?? null,
     valuedAt: entry?.valuedAt?.toISOString() ?? null,
+    rankingCapturedAt: active?.rankingCapturedAt?.toISOString() ?? null,
   };
 }
 

@@ -8,6 +8,8 @@ function generalSeasonModule(current = INACTIVE, { accountId = 'general-account'
   return {
     __esModule: true,
     default: 'GeneralSeasonSync',
+    GENERAL_SEASON_STALE_MS: 30_000,
+    syncCurrentFromGeneralRanking: () => undefined,
     useGeneralSeason: () => ({
       accountId, current, league,
       query: { data: current ?? undefined, isLoading: false, isFetching: false, isError: false, error: null, refetch: async () => ({}), ...query },

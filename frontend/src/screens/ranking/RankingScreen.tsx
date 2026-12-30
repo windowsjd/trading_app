@@ -37,7 +37,14 @@ import {
 import { useRankingInsights } from '../../features/ranking/useRankingInsights';
 import type { CurrentSeasonDto } from '../../models/dto/season';
 import { podiumEntries } from '../../features/ranking/podium';
-import { SEASON_FIGURE_LABELS } from '../../features/generalSeason/rules';
+import type { GeneralSeasonCurrentDto } from '../../features/generalSeason/api';
+import {
+  formatRankingCapturedAt,
+  generalRankingSyncKey,
+  isGeneralRankingBehindCurrent,
+  SEASON_FIGURE_LABELS,
+} from '../../features/generalSeason/rules';
+import { GENERAL_SEASON_STALE_MS } from '../../features/generalSeason/useGeneralSeason';
 import { ERROR_CODE } from '../../models/enums/errorCode';
 import { getApiErrorCode } from '../../services/api/errorMapper';
 
@@ -73,6 +80,8 @@ export interface RankingSource {
    * season has no join step or 순위 안내, and its rate is the 시즌 수익률.
    */
   generalAccountId: string | null;
+  /** The cached `/general-seasons/current` answer, used only to keep general-season Home and Ranking on the same snapshot. */
+  generalCurrent?: GeneralSeasonCurrentDto | null;
   seasonQuery: {
     /** `initialCapitalKrw` only feeds 순위 안내, which a general season has none of. */
     data: (Pick<CurrentSeasonDto, 'id' | 'status' | 'joined'> & Partial<Pick<CurrentSeasonDto, 'initialCapitalKrw'>>) | undefined;
@@ -155,12 +164,21 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
   // rows are no longer drawn (the list shows the top rankers); it supplies the
   // publication and my ranking.
   const publicationRankType: RankingRankType = seasonQuery.data?.status === 'settled' ? 'final' : 'daily';
-  const publicationParams = { scope: 'all' as const, seasonId: seasonQuery.data?.id, rankType: publicationRankType, limit: 3, offset: 0 };
-  const topQuery = useQuery({
-    queryKey: generalAccountId === null ? QUERY_KEYS.ranking.list(publicationParams)
+  const publicationSeasonId = seasonQuery.data?.id;
+  const publicationParams = useMemo(
+    () => ({ scope: 'all' as const, seasonId: publicationSeasonId, rankType: publicationRankType, limit: 3, offset: 0 }),
+    [publicationSeasonId, publicationRankType],
+  );
+  const publicationQueryKey = useMemo(
+    () => generalAccountId === null ? QUERY_KEYS.ranking.list(publicationParams)
       : QUERY_KEYS.tradingAccount.generalSeason.ranking(generalAccountId, publicationParams),
+    [generalAccountId, publicationParams],
+  );
+  const topQuery = useQuery({
+    queryKey: publicationQueryKey,
     queryFn: () => read(publicationParams),
     enabled: !!seasonQuery.data,
+    ...(general ? { staleTime: GENERAL_SEASON_STALE_MS } : {}),
     // Only while the ranking is on screen: a mounted tab behind another one polled every minute.
     refetchInterval: (query) =>
       !isFocused || query.state.data?.rankType === 'final' || seasonQuery.data?.status === 'settled'
@@ -350,6 +368,62 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
   ]);
 
   const refetchRankings = topQuery.refetch;
+  const wasFocusedRef = React.useRef(isFocused);
+  const focusSeqRef = React.useRef(0);
+  const lastSyncKeyRef = React.useRef<string | null>(null);
+  const generalCurrent = source.generalCurrent;
+  // General season only: when Home / GeneralSeasonSync observed a newer snapshot
+  // or the tab becomes focused after invalidation / staleness, refresh the
+  // canonical publication once without polling in the background or looping on error.
+  React.useEffect(() => {
+    const focusedJustNow = !wasFocusedRef.current && isFocused;
+    if (focusedJustNow) focusSeqRef.current += 1;
+    wasFocusedRef.current = isFocused;
+    if (!general || !isFocused || !seasonQuery.data || topQuery.isFetching) return;
+    const state = queryClient.getQueryState(publicationQueryKey);
+    const behind = isGeneralRankingBehindCurrent(publication, generalCurrent);
+    const syncSignature = generalRankingSyncKey(generalCurrent);
+    const focusSeq = focusSeqRef.current;
+    if (behind) {
+      const key = `behind:${syncSignature}:${focusSeq}`;
+      if (lastSyncKeyRef.current !== key) {
+        lastSyncKeyRef.current = key;
+        void refetchRankings();
+      }
+      return;
+    }
+    if (focusedJustNow) {
+      const stale = !!state?.isInvalidated || topQuery.isError ||
+        (state !== undefined && state.dataUpdatedAt > 0 && Date.now() - state.dataUpdatedAt >= GENERAL_SEASON_STALE_MS);
+      if (stale) {
+        const key = `focus:${focusSeq}:${state?.dataUpdatedAt ?? 0}`;
+        if (lastSyncKeyRef.current !== key) {
+          lastSyncKeyRef.current = key;
+          void refetchRankings();
+        }
+      }
+      return;
+    }
+    if (state?.isInvalidated && !topQuery.isError) {
+      const key = `inv:${state.dataUpdatedAt}:${state.dataUpdateCount}:${focusSeq}:${syncSignature}`;
+      if (lastSyncKeyRef.current !== key) {
+        lastSyncKeyRef.current = key;
+        void refetchRankings();
+      }
+    }
+  }, [
+    general,
+    isFocused,
+    seasonQuery.data,
+    topQuery.isFetching,
+    topQuery.isError,
+    queryClient,
+    publicationQueryKey,
+    publication,
+    generalCurrent,
+    refetchRankings,
+  ]);
+
   React.useEffect(() => {
     if (rankingErrorCode !== ERROR_CODE.RANKING_SNAPSHOT_CHANGED) return;
     if (snapshotResetAttemptRef.current > 0) return;
@@ -547,6 +621,7 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
               myRanking={myRanking}
               rankType={rankType}
               seasonId={seasonId}
+              seasonStatus={publication?.season?.status ?? seasonQuery.data?.status}
               focused={isFocused}
               viewState={viewState}
               seasonal={general}
@@ -646,6 +721,7 @@ function MyRankingCard({
   myRanking,
   rankType,
   seasonId,
+  seasonStatus,
   focused,
   viewState,
   seasonal,
@@ -656,6 +732,7 @@ function MyRankingCard({
   myRanking: MyRankingDto | null;
   rankType?: RankingRankType;
   seasonId?: string;
+  seasonStatus?: string;
   focused: boolean;
   viewState: string;
   seasonal: boolean;
@@ -689,7 +766,17 @@ function MyRankingCard({
   }
 
   const availableRanking = myRanking?.state === 'available' ? myRanking : null;
-  return <MyStandingCard me={me} ranking={availableRanking} rankType={rankType} seasonId={seasonId} focused={focused} seasonal={seasonal} />;
+  return (
+    <MyStandingCard
+      me={me}
+      ranking={availableRanking}
+      rankType={rankType}
+      seasonId={seasonId}
+      seasonStatus={seasonStatus}
+      focused={focused}
+      seasonal={seasonal}
+    />
+  );
 }
 
 /**
@@ -697,13 +784,17 @@ function MyRankingCard({
  * profile, 내 순위 with the rank, then the return rate and total assets of my
  * ranking row, as the list shows them.
  */
-function MyStandingCard({ me, ranking, rankType, seasonId, focused, seasonal }: {
-  me?: MeDto; ranking: Extract<MyRankingDto, { state: 'available' }> | null; rankType?: RankingRankType; seasonId?: string; focused: boolean;
+function MyStandingCard({ me, ranking, rankType, seasonId, seasonStatus, focused, seasonal }: {
+  me?: MeDto; ranking: Extract<MyRankingDto, { state: 'available' }> | null; rankType?: RankingRankType; seasonId?: string; seasonStatus?: string; focused: boolean;
   seasonal: boolean;
 }) {
+  const capturedAtText = seasonal && rankType === 'daily' && seasonStatus === 'active'
+    ? formatRankingCapturedAt(ranking?.capturedAt)
+    : null;
   return (
     <StandingCard testIDPrefix="ranking-my" tier={getRankingTier(ranking, rankType)} rankLabel="내 순위" rank={ranking?.rank}
       settled={rankType === 'final'} figures={ranking} figureLabels={seasonal ? SEASON_FIGURE_LABELS : undefined}
+      figuresFootnote={capturedAtText}
       header={(foreground) => me ? (
         <View style={styles.profile}>
           <ProfileAvatar profileImageUrl={me.profileImageUrl} size={36} testID="ranking-my-avatar" />

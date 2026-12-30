@@ -1,6 +1,7 @@
 // Runtime imports carry the .ts extension so `node --test` can load this module.
 import { getApiErrorInfo, getErrorMessageFromCode } from '../../services/api/errorMapper.ts';
 import { formatKstDateTime } from '../../utils/format.ts';
+import type { RankingsResponseDto } from '../ranking/api';
 import type {
   GeneralSeasonChoice,
   GeneralSeasonCurrentDto,
@@ -71,6 +72,26 @@ export function seasonStartText(startAt: string): string {
   if (!match) return '';
   const day = `${Number(match[1])}월 ${Number(match[2])}일`;
   return match[3] === '00:00' ? day : `${day} ${match[3]}`;
+}
+
+/**
+ * The active general season's ranking aggregation timestamp in KST:
+ * same KST calendar day → `22:40 집계 기준`, earlier/other KST day →
+ * `12월 25일 22:40 집계 기준`. Missing or malformed instants return null so
+ * the card never invents a fallback time.
+ */
+export function formatRankingCapturedAt(
+  capturedAt: string | null | undefined,
+  now: Date | number = Date.now(),
+): string | null {
+  const formatted = formatKstDateTime(capturedAt);
+  const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/u.exec(formatted);
+  if (!match) return null;
+  const [, capturedDate, time] = match;
+  const nowDate = formatKstDateTime(now instanceof Date ? now : new Date(now)).slice(0, 10);
+  if (capturedDate === nowDate) return `${time} 집계 기준`;
+  const [, month, day] = capturedDate.split('-');
+  return `${Number(month)}월 ${Number(day)}일 ${time} 집계 기준`;
 }
 
 const UNRANKED_TEXT: Record<string, string> = {
@@ -186,27 +207,242 @@ export function generalSeasonPollMs(current: GeneralSeasonCurrentDto | null | un
   return Math.max(FAST_MS, wait);
 }
 
+/** Parses a strict ISO instant (with explicit timezone) to epoch ms, or null. */
+function parseIsoInstantMs(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T/u.test(trimmed) || !/(?:Z|[+-]\d{2}:?\d{2})$/iu.test(trimmed)) return null;
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 /**
  * What a newer answer changed. `assets`: the server reset this account (at the
  * season's entry, or on another device), so every balance, holding and order
  * on screen is from before. `season`: another season or phase, or a season
  * whose settlement finished — which happens while the running season's id and
- * state stay the same — so the leaderboard and the past results are read
- * again. A first answer changes nothing: the screens read everything fresh.
+ * state stay the same — so the leaderboard, eligibility and past results are
+ * read again. `ranking`: the published ranking snapshot or standing figures
+ * moved within the same active season, so the ranking screen must not stay on
+ * an earlier snapshot. A first answer changes nothing: the screens read
+ * everything fresh.
  */
 export function generalSeasonChange(
   before: GeneralSeasonCurrentDto | null,
   after: GeneralSeasonCurrentDto,
-): { assets: boolean; season: boolean } {
-  if (!before) return { assets: false, season: false };
+): { assets: boolean; season: boolean; ranking: boolean } {
+  if (!before) return { assets: false, season: false, ranking: false };
   const baselineMoved = !!after.me?.baselineAt && after.me.baselineAt !== before.me?.baselineAt;
+  const season = before.state !== after.state || before.season?.id !== after.season?.id ||
+    before.season?.status !== after.season?.status || baselineMoved ||
+    before.latestSettled?.seasonId !== after.latestSettled?.seasonId ||
+    before.latestSettled?.settledAt !== after.latestSettled?.settledAt ||
+    before.previous?.state !== after.previous?.state;
+  const ranking = before.me?.rankingCapturedAt !== after.me?.rankingCapturedAt ||
+    before.me?.state !== after.me?.state ||
+    before.me?.reason !== after.me?.reason ||
+    before.me?.rank !== after.me?.rank ||
+    before.me?.tier !== after.me?.tier ||
+    before.me?.participantCount !== after.me?.participantCount ||
+    before.me?.returnRate !== after.me?.returnRate ||
+    before.me?.totalAssetKrw !== after.me?.totalAssetKrw ||
+    before.me?.valuedAt !== after.me?.valuedAt;
   return {
     assets: baselineMoved &&
       (after.me?.baselineReason === 'transition_reset' || after.me?.baselineReason === 'season_reset'),
-    season: before.state !== after.state || before.season?.id !== after.season?.id ||
-      before.season?.status !== after.season?.status || baselineMoved ||
-      before.latestSettled?.seasonId !== after.latestSettled?.seasonId ||
-      before.latestSettled?.settledAt !== after.latestSettled?.settledAt ||
-      before.previous?.state !== after.previous?.state,
+    season,
+    ranking,
   };
+}
+
+/**
+ * Guards `/general-seasons/current` against an out-of-order response from an
+ * earlier server snapshot overwriting a newer one of the same account. Never
+ * compares across different seasons.
+ */
+export function pickFresherGeneralSeasonCurrent(
+  cached: GeneralSeasonCurrentDto | undefined,
+  incoming: GeneralSeasonCurrentDto,
+): GeneralSeasonCurrentDto {
+  if (!cached) return incoming;
+  const sameSeason = !!cached.season?.id && cached.season.id === incoming.season?.id;
+  if (!sameSeason) return incoming;
+  if (cached.state === 'settling' && incoming.state === 'active') return cached;
+  if (cached.state === 'active' && incoming.state === 'active') {
+    const cachedBaseMs = parseIsoInstantMs(cached.me?.baselineAt);
+    const incomingBaseMs = parseIsoInstantMs(incoming.me?.baselineAt);
+    if (cachedBaseMs !== null) {
+      if (incomingBaseMs === null || incomingBaseMs < cachedBaseMs) return cached;
+      if (incomingBaseMs > cachedBaseMs) return incoming;
+    } else if (incomingBaseMs !== null) {
+      return incoming;
+    }
+    const cachedCapMs = parseIsoInstantMs(cached.me?.rankingCapturedAt);
+    if (cachedCapMs !== null) {
+      if (incoming.me?.rankingCapturedAt === null) return cached;
+      const incomingCapMs = parseIsoInstantMs(incoming.me?.rankingCapturedAt);
+      if (incomingCapMs !== null && incomingCapMs < cachedCapMs) return cached;
+    }
+  }
+  return incoming;
+}
+
+/**
+ * Guards an unpinned `/general-seasons/ranking` publication read against an
+ * out-of-order response from an earlier snapshot of the same active season.
+ */
+export function pickFresherGeneralRanking(
+  cached: RankingsResponseDto | undefined,
+  incoming: RankingsResponseDto,
+): RankingsResponseDto {
+  if (!cached) return incoming;
+  const sameDaily = !!cached.season?.id && cached.season.id === incoming.season?.id &&
+    cached.rankType === 'daily' && incoming.rankType === 'daily';
+  if (!sameDaily) return incoming;
+  if (cached.state === 'available' && incoming.state === 'available') {
+    const cachedCapMs = parseIsoInstantMs(cached.capturedAt);
+    const incomingCapMs = parseIsoInstantMs(incoming.capturedAt);
+    if (cachedCapMs !== null && incomingCapMs !== null && incomingCapMs < cachedCapMs) return cached;
+  }
+  if (cached.state === 'available' && incoming.state === 'unavailable' && incoming.reason === 'RANKING_UNAVAILABLE') {
+    return cached;
+  }
+  return incoming;
+}
+
+export type GeneralRankingSyncAction = 'none' | 'sync_and_refresh' | 'refresh_only';
+
+/**
+ * Whether a freshly received `/general-seasons/ranking` publication is ahead
+ * of the cached `/general-seasons/current` answer for the same season.
+ * - `sync_and_refresh`: immediately reflects the confirmed server standing into
+ *   `/current` cache and triggers one authoritative `/current` refresh.
+ * - `refresh_only`: refreshes `/current` without guessing non-ranking fields
+ *   (e.g. phase transition to settling/final, or my row became unranked).
+ * - `none`: `/current` is already on this snapshot or newer (no loop).
+ */
+export function generalRankingSyncAction(
+  current: GeneralSeasonCurrentDto | undefined,
+  ranking: RankingsResponseDto,
+): GeneralRankingSyncAction {
+  if (!current || !ranking.season?.id || current.season?.id !== ranking.season.id) return 'none';
+  if (current.state === 'active' && ranking.state === 'unavailable' && ranking.reason === 'SEASON_SETTLING') {
+    return 'refresh_only';
+  }
+  if (current.state === 'settling' && ranking.rankType === 'final') {
+    return 'refresh_only';
+  }
+  if (current.state !== 'active' || ranking.state !== 'available' || ranking.rankType !== 'daily') {
+    return 'none';
+  }
+  const rankingCap = parseIsoInstantMs(ranking.capturedAt);
+  const currentCap = parseIsoInstantMs(current.me?.rankingCapturedAt);
+  if (rankingCap !== null && currentCap !== null) {
+    if (rankingCap < currentCap) return 'none';
+    if (rankingCap === currentCap) {
+      return ranking.myRanking.state === 'unavailable' && current.me?.state === 'ranked' ? 'refresh_only' : 'none';
+    }
+    return ranking.myRanking.state === 'available' ? 'sync_and_refresh' : 'refresh_only';
+  }
+  if (rankingCap !== null && current.me?.rankingCapturedAt === null) {
+    return ranking.myRanking.state === 'available' ? 'sync_and_refresh' : 'refresh_only';
+  }
+  // Older server fallback (without `me.rankingCapturedAt`): compare standing fields directly.
+  if (ranking.myRanking.state === 'available') {
+    const me = current.me;
+    if (!me) return 'none';
+    const differs = me.state !== 'ranked' ||
+      me.rank !== ranking.myRanking.rank ||
+      me.tier !== ranking.myRanking.provisionalTier ||
+      me.returnRate !== ranking.myRanking.returnRate ||
+      me.totalAssetKrw !== ranking.myRanking.totalAssetKrw ||
+      (me.participantCount !== null && me.participantCount !== ranking.pagination.total);
+    return differs ? 'sync_and_refresh' : 'none';
+  }
+  return current.me?.state === 'ranked' ? 'refresh_only' : 'none';
+}
+
+/**
+ * Applies a strictly newer (or equal-snapshot) server-confirmed ranking row
+ * onto the cached `/current` standing for the exact same active season and
+ * participant entry. Never recalculates rank, tier, or return rate.
+ */
+export function mergeGeneralRankingIntoCurrent(
+  current: GeneralSeasonCurrentDto,
+  ranking: RankingsResponseDto,
+): GeneralSeasonCurrentDto {
+  if (
+    current.state !== 'active' || !current.me || !current.season?.id ||
+    current.season.id !== ranking.season?.id || ranking.state !== 'available' ||
+    ranking.rankType !== 'daily' || !ranking.capturedAt || ranking.myRanking.state !== 'available'
+  ) {
+    return current;
+  }
+  if (!current.me.entryId || current.me.entryId !== ranking.myRanking.seasonParticipantId) {
+    return current;
+  }
+  const rankingCap = parseIsoInstantMs(ranking.capturedAt);
+  const currentCap = parseIsoInstantMs(current.me.rankingCapturedAt);
+  if (rankingCap !== null && currentCap !== null && rankingCap < currentCap) {
+    return current;
+  }
+  return {
+    ...current,
+    me: {
+      ...current.me,
+      state: 'ranked',
+      reason: null,
+      rank: ranking.myRanking.rank,
+      tier: ranking.myRanking.provisionalTier,
+      returnRate: ranking.myRanking.returnRate,
+      totalAssetKrw: ranking.myRanking.totalAssetKrw,
+      participantCount: ranking.pagination.total,
+      rankingCapturedAt: ranking.capturedAt,
+    },
+  };
+}
+
+/**
+ * Whether a cached `/general-seasons/ranking` publication lags behind the
+ * latest `/general-seasons/current` answer for the same active season.
+ */
+export function isGeneralRankingBehindCurrent(
+  ranking: RankingsResponseDto | undefined,
+  current: GeneralSeasonCurrentDto | null | undefined,
+): boolean {
+  if (!current || current.state !== 'active' || !current.season?.id || !ranking) return false;
+  if (ranking.season?.id !== current.season.id || ranking.rankType !== 'daily') return false;
+  const currentCap = parseIsoInstantMs(current.me?.rankingCapturedAt);
+  const rankingCap = ranking.state === 'available' ? parseIsoInstantMs(ranking.capturedAt) : null;
+  if (currentCap !== null) {
+    if (ranking.state === 'unavailable' && ranking.reason === 'RANKING_UNAVAILABLE') return true;
+    return rankingCap !== null && rankingCap < currentCap;
+  }
+  // Older server fallback (without `me.rankingCapturedAt`).
+  if (current.me?.rankingCapturedAt === undefined && current.me?.state === 'ranked') {
+    if (ranking.state === 'unavailable' && ranking.reason === 'RANKING_UNAVAILABLE') return true;
+    if (ranking.state === 'available') {
+      if (ranking.myRanking.state !== 'available') return true;
+      return ranking.myRanking.rank !== current.me.rank ||
+        ranking.myRanking.provisionalTier !== current.me.tier ||
+        ranking.myRanking.returnRate !== current.me.returnRate ||
+        (current.me.participantCount !== null && ranking.pagination.total !== current.me.participantCount);
+    }
+  }
+  return false;
+}
+
+/** Compact snapshot key for deduplicating focus/sync refetches on the ranking screen. */
+export function generalRankingSyncKey(current: GeneralSeasonCurrentDto | null | undefined): string {
+  const me = current?.me;
+  return [
+    current?.season?.id ?? '',
+    current?.state ?? '',
+    me?.rankingCapturedAt ?? '',
+    me?.state ?? '',
+    me?.rank ?? '',
+    me?.tier ?? '',
+    me?.participantCount ?? '',
+    me?.returnRate ?? '',
+  ].join('|');
 }

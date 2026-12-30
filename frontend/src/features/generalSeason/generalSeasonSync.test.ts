@@ -128,6 +128,53 @@ describe('GeneralSeasonSync', () => {
     await h.app('active');
     assert.equal(h.reads(), 2);
   });
+
+  it('invalidates ranking cache when rank, tier, participantCount or rankingCapturedAt changes — and skips when already at that snapshot', async (t) => {
+    const t1 = '2027-01-05T03:00:00.000Z';
+    const t2 = '2027-01-05T03:05:00.000Z';
+    const t3 = '2027-01-05T03:05:00.001Z';
+    const h = await sync(t, { current: active({ me: { ...RANKED, rank: 2, tier: 'diamond', participantCount: 10, rankingCapturedAt: t1 } }) });
+    // Ranking cache holds T1; /current moves to T2 → only rankingAll is invalidated (not results/qualification/wallets).
+    const pubKey = keys.generalSeason.ranking('general-account', { scope: 'all', seasonId: 'gs-1', rankType: 'daily', limit: 3, offset: 0 });
+    h.client.setQueryData(pubKey, { state: 'available', season: SEASON_1, rankType: 'daily', capturedAt: t1, pagination: { limit: 3, offset: 0, total: 10, returned: 3, nextOffset: 3 }, rankings: [], myRanking: { state: 'available', rank: 2, provisionalTier: 'diamond', returnRate: '10.00000000', totalAssetKrw: '16500000.00000000', seasonParticipantId: 'entry-me', capturedAt: t1 } });
+    await h.changed(active({ me: { ...RANKED, rank: 3, tier: 'platinum', participantCount: 10, rankingCapturedAt: t2 } }));
+    assert.equal(h.dropped(keys.generalSeason.rankingAll('general-account')), true);
+    assert.equal(h.dropped(keys.generalSeason.resultsAll), false);
+    assert.equal(h.dropped(keys.generalSeason.qualificationAll('general-account')), false);
+    assert.equal(h.dropped(keys.walletsAll('general-account')), false);
+    // Ranking cache is already at T3 (e.g. Ranking tab synced /current); /current updating to T3 causes zero invalidation loop.
+    h.client.setQueryData(pubKey, { state: 'available', season: SEASON_1, rankType: 'daily', capturedAt: t3, pagination: { limit: 3, offset: 0, total: 11, returned: 3, nextOffset: 3 }, rankings: [], myRanking: { state: 'available', rank: 3, provisionalTier: 'platinum', returnRate: '10.00000000', totalAssetKrw: '16500000.00000000', seasonParticipantId: 'entry-me', capturedAt: t3 } });
+    await h.changed(active({ me: { ...RANKED, rank: 3, tier: 'platinum', participantCount: 11, rankingCapturedAt: t3 } }));
+    assert.equal(h.invalidations.length, 0);
+  });
+
+  it('rejects an out-of-order /current response older than the cached snapshot (Scenario 4)', async (t) => {
+    const t1 = '2027-01-05T03:00:00.000Z';
+    const t2 = '2027-01-05T03:05:00.000Z';
+    const h = await sync(t, { current: active({ me: { ...RANKED, rank: 3, tier: 'platinum', rankingCapturedAt: t2 } }) });
+    await h.changed(active({ me: { ...RANKED, rank: 2, tier: 'diamond', rankingCapturedAt: t1 } }));
+    const stored = h.client.getQueryData(keys.generalSeason.current('general-account'));
+    assert.equal(stored.me.rank, 3);
+    assert.equal(stored.me.tier, 'platinum');
+    assert.equal(stored.me.rankingCapturedAt, t2);
+  });
+
+  it('ignores ranking sync writes after the session generation changes (Scenario 8)', async (t) => {
+    const h = generalSeasonHarness({ current: active() });
+    t.after(h.close);
+    const mod = h.load('src/features/generalSeason/useGeneralSeason.ts', { './api': h.api });
+    const currentKey = keys.generalSeason.current('general-account');
+    h.client.setQueryData(currentKey, active({ me: { ...RANKED, rank: 2, tier: 'diamond', rankingCapturedAt: '2027-01-05T03:00:00.000Z' } }));
+    const oldGeneration = h.generation;
+    h.generation += 1;
+    mod.syncCurrentFromGeneralRanking(h.client, 'general-account', {
+      state: 'available', season: SEASON_1, rankType: 'daily', rankingDate: '2027-01-05', capturedAt: '2027-01-05T03:05:00.000Z',
+      pagination: { limit: 3, offset: 0, total: 10, returned: 3, nextOffset: 3 }, rankings: [],
+      myRanking: { state: 'available', seasonParticipantId: 'entry-me', rank: 3, provisionalTier: 'platinum', finalTier: null, returnRate: '0', totalAssetKrw: '10001751.00000000', capturedAt: '2027-01-05T03:05:00.000Z' },
+    }, oldGeneration);
+    assert.equal(h.client.getQueryData(currentKey).me.rank, 2);
+    assert.equal(h.invalidations.length, 0);
+  });
 });
 
 describe('지난 시즌 결과 cache', () => {

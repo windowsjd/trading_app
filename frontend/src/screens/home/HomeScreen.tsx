@@ -1,11 +1,13 @@
 import { semantic } from '../../theme/tokens';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
+import { useQueryClient } from '@tanstack/react-query';
 import { StyleSheet, SafeAreaView, View } from '../../theme/native';
 
 import type { HomeScreenProps } from '../../app/navigation/types';
 import { useRootNavigation } from '../../app/navigation/navigationHooks';
 import { openInMarketTab } from '../../app/navigation/marketTabEntry';
+import { QUERY_KEYS } from '../../constants/queryKeys';
 
 import { useTradingAccount } from '../../features/tradingAccount/TradingAccountContext';
 import { useHomeAccountContext } from './HomeAccountContext';
@@ -17,6 +19,7 @@ import SeasonAccountHome from './SeasonAccountHome';
 import GeneralRewardSheet from './GeneralRewardSheet';
 import SeasonResetSheet from './SeasonResetSheet';
 import { generalHomeAction, isSeasonEntryRequired } from '../../features/generalSeason/rules';
+import { GENERAL_SEASON_STALE_MS } from '../../features/generalSeason/useGeneralSeason';
 import { useSeasonEntryOffer } from '../../features/generalSeason/useSeasonEntryOffer';
 import { HomeHeaderActions, HomeHeaderTitle } from './HomeHeader';
 import { useHomeCommunityHot } from './HomeCommunityTicker';
@@ -64,11 +67,25 @@ export default function HomeScreen({ navigation }: Props) {
   const accountContext = useHomeAccountContext(selectedAccount);
   const hot = useHomeHotMarket(!!selectedAccount);
   const communityHot = useHomeCommunityHot(!!selectedAccount);
+  const queryClient = useQueryClient();
   const focused = useIsFocused();
+  const wasFocusedRef = useRef(focused);
   // 보상 (2026-10-20): general accounts only — never season or beginner. Once the
   // first general season has started it is 초기화, the season's one free reset.
   const rewardAccount = selectedAccount?.mode === 'general' ? selectedAccount : null;
   const rewardAccountId = rewardAccount?.id ?? null;
+  const generalRefetch = accountContext.general.query.refetch;
+  const generalIsError = accountContext.general.query.isError;
+  useEffect(() => {
+    const entered = !wasFocusedRef.current && focused;
+    wasFocusedRef.current = focused;
+    if (!entered || !rewardAccountId) return;
+    const state = queryClient.getQueryState(QUERY_KEYS.tradingAccount.generalSeason.current(rewardAccountId));
+    if (!state || state.fetchStatus === 'fetching') return;
+    const stale = state.isInvalidated || generalIsError ||
+      (state.dataUpdatedAt > 0 && Date.now() - state.dataUpdatedAt >= GENERAL_SEASON_STALE_MS);
+    if (stale) void generalRefetch({ cancelRefetch: false });
+  }, [focused, rewardAccountId, queryClient, generalIsError, generalRefetch]);
   const [rewardOpen, setRewardOpen] = useState(false);
   const generalSeason = accountContext.general.current;
   const action = generalHomeAction({ current: generalSeason, failed: accountContext.general.query.isError });

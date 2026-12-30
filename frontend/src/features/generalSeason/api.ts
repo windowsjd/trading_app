@@ -52,6 +52,8 @@ export interface GeneralSeasonStandingDto {
   participantCount: number | null;
   tier: string | null;
   valuedAt: IsoDateTimeString | null;
+  /** The active season's published ranking snapshot timestamp (matches `/general-seasons/ranking` `capturedAt`). */
+  rankingCapturedAt?: IsoDateTimeString | null;
 }
 
 export interface GeneralSeasonResetDto {

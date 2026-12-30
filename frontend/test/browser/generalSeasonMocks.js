@@ -21,8 +21,8 @@ const CAPTURED = '2027-01-05T03:00:00.000Z';
 const total = long ? '123456789012.00000000' : '16500000.00000000';
 const rate = long ? '123456.78000000' : '10.25000000';
 const me = { state: 'ranked', reason: null, entryId: 'entry-3', baselineKrw: '15000000.00000000', baselineAt: SEASON.startAt, baselineReason: 'carry_over',
-  totalAssetKrw: total, pnlKrw: '1500000.00000000', returnRate: rate, rank: long ? 12345 : 3, participantCount: long ? 98765 : 1240, tier: 'diamond', valuedAt: CAPTURED };
-const waiting = (reason) => ({ ...me, state: 'preparing', reason, totalAssetKrw: null, pnlKrw: null, returnRate: null, rank: null, participantCount: null, tier: null });
+  totalAssetKrw: total, pnlKrw: '1500000.00000000', returnRate: rate, rank: long ? 12345 : 3, participantCount: long ? 98765 : 1240, tier: 'diamond', valuedAt: CAPTURED, rankingCapturedAt: CAPTURED };
+const waiting = (reason) => ({ ...me, state: 'preparing', reason, totalAssetKrw: null, pnlKrw: null, returnRate: null, rank: null, participantCount: null, tier: null, rankingCapturedAt: null });
 const entryRequired = { ...waiting('ENTRY_REQUIRED'), state: 'entry_required', entryId: null, baselineKrw: null, baselineAt: null, baselineReason: null, valuedAt: null };
 const first = params.get('gs') === 'entry';
 const state = window.generalSeason = { phase: first ? 'active' : params.get('gs') ?? 'inactive', next: params.get('next') === '1', used: 0,

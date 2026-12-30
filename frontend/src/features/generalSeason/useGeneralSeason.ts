@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { AppState } from '../../theme/native';
 import { QUERY_KEYS } from '../../constants/queryKeys';
+import { isCurrentSession } from '../../services/api/sessionOwnership';
 import type { MeDto } from '../me/api';
+import type { RankingsResponseDto } from '../ranking/api';
 import { useTradingAccount } from '../tradingAccount/TradingAccountContext';
 import { invalidateAfterAccountReset } from '../tradingAccount/invalidation';
 import { getGeneralSeasonCurrent, getGeneralSeasonResults, type GeneralSeasonCurrentDto } from './api';
-import { generalSeasonChange, generalSeasonPollMs, isGeneralLeagueOpen, isSeasonEntryRequired } from './rules';
+import {
+  generalRankingSyncAction,
+  generalSeasonChange,
+  generalSeasonPollMs,
+  isGeneralLeagueOpen,
+  isGeneralRankingBehindCurrent,
+  isSeasonEntryRequired,
+  mergeGeneralRankingIntoCurrent,
+  pickFresherGeneralSeasonCurrent,
+} from './rules';
+
+export const GENERAL_SEASON_STALE_MS = 30_000;
 
 /**
  * The selected GENERAL account's season (2026-12-25). A season or beginner
@@ -14,17 +27,50 @@ import { generalSeasonChange, generalSeasonPollMs, isGeneralLeagueOpen, isSeason
  * screen reads this one cache entry; GeneralSeasonSync keeps it current.
  */
 export function useGeneralSeason(pollMs?: (current: GeneralSeasonCurrentDto | undefined) => number | false) {
+  const client = useQueryClient();
   const { selectedAccount } = useTradingAccount();
   const accountId = selectedAccount?.mode === 'general' ? selectedAccount.id : null;
   const query = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.generalSeason.current(accountId ?? ''),
-    queryFn: ({ signal }) => getGeneralSeasonCurrent(signal),
+    queryFn: async ({ signal }) => {
+      const incoming = await getGeneralSeasonCurrent(signal);
+      if (!accountId) return incoming;
+      const cached = client.getQueryData<GeneralSeasonCurrentDto>(
+        QUERY_KEYS.tradingAccount.generalSeason.current(accountId),
+      );
+      return pickFresherGeneralSeasonCurrent(cached, incoming);
+    },
     enabled: !!accountId,
-    staleTime: 30_000,
+    staleTime: GENERAL_SEASON_STALE_MS,
     refetchInterval: pollMs ? (read) => pollMs(read.state.data) : false,
   });
   const current = accountId ? (query.data ?? null) : null;
   return { accountId, query, current, league: isGeneralLeagueOpen(current) };
+}
+
+/**
+ * Reflects a fresher `/general-seasons/ranking` (`scope=all`, unpinned)
+ * publication back into the general account's `/current` cache so Home does
+ * not stay on an earlier rank/tier after visiting the Ranking tab. Only runs
+ * for the same session, account and season; never loops on equal snapshots.
+ */
+export function syncCurrentFromGeneralRanking(
+  client: QueryClient,
+  accountId: string,
+  ranking: RankingsResponseDto,
+  sessionGeneration: number,
+) {
+  if (!accountId || !isCurrentSession(sessionGeneration)) return;
+  const currentKey = QUERY_KEYS.tradingAccount.generalSeason.current(accountId);
+  const cachedCurrent = client.getQueryData<GeneralSeasonCurrentDto>(currentKey);
+  const action = generalRankingSyncAction(cachedCurrent, ranking);
+  if (action === 'none') return;
+  if (action === 'sync_and_refresh') {
+    client.setQueryData<GeneralSeasonCurrentDto>(currentKey, (previous) =>
+      previous ? mergeGeneralRankingIntoCurrent(previous, ranking) : previous,
+    );
+  }
+  void client.invalidateQueries({ queryKey: currentKey, exact: true });
 }
 
 /**
@@ -98,6 +144,26 @@ export default function GeneralSeasonSync() {
       void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.rankingAll(accountId) });
       void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.qualificationAll(accountId) });
       void client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.resultsAll });
+    } else if (change.ranking) {
+      const season = current.season;
+      const publicationKey = season
+        ? QUERY_KEYS.tradingAccount.generalSeason.ranking(accountId, {
+            scope: 'all',
+            seasonId: season.id,
+            rankType: season.status === 'settled' ? 'final' : 'daily',
+            limit: 3,
+            offset: 0,
+          })
+        : null;
+      const cachedPublication = publicationKey
+        ? client.getQueryData<RankingsResponseDto>(publicationKey)
+        : undefined;
+      if (!cachedPublication || isGeneralRankingBehindCurrent(cachedPublication, current)) {
+        void client.invalidateQueries({
+          queryKey: QUERY_KEYS.tradingAccount.generalSeason.rankingAll(accountId),
+          refetchType: 'none',
+        });
+      }
     }
   }, [accountId, client, current, isError]);
 

@@ -130,6 +130,23 @@ describe('general home in a season', () => {
     act(() => h.header().onReward()); await flush();
     assert.equal(h.sheet('SeasonResetSheet').props.current.reset.remaining, 0);
   });
+
+  it('keeps Home portfolio total independent from ranking total and refreshes on focus only when invalidated or failed', async (t) => {
+    const h = await home(t, active({ me: { ...RANKED, rank: 3, participantCount: 10, tier: 'platinum', totalAssetKrw: '10001751.00000000' } }));
+    // Home keeps its own portfolio valuation (never replaced by ranking's totalAssetKrw).
+    assert.equal(h.text('home-general-season-rank'), '3위 / 10명');
+    assert.equal(h.text('home-asset-hero-total') === '10,001,751원', false);
+    const readsFresh = h.count('generalSeason');
+    // Rapid tab return while fresh sends zero extra /current requests.
+    await h.setFocused(false); await h.setFocused(true);
+    assert.equal(h.count('generalSeason'), readsFresh);
+    // Once invalidated (e.g. after a transient sync failure), returning to Home refreshes /current once.
+    h.generalSeason = active({ me: { ...RANKED, rank: 2, participantCount: 10, tier: 'diamond', rankingCapturedAt: '2027-01-05T03:05:00.000Z' } });
+    await h.client.invalidateQueries({ queryKey: QUERY_KEYS.tradingAccount.generalSeason.current(h.account.id), refetchType: 'none' });
+    await h.setFocused(false); await h.setFocused(true);
+    assert.equal(h.count('generalSeason'), readsFresh + 1);
+    assert.equal(h.text('home-general-season-rank'), '2위 / 10명');
+  });
 });
 
 describe('the next season on Home', () => {
