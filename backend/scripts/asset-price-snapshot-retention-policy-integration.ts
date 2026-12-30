@@ -8,6 +8,8 @@
  * - an existing 14-day installation switches over: every asset goes on from
  *   its cursor, nothing is skipped, nothing already examined is read again,
  *   and the end state equals the one a first sweep reaches;
+ * - an asset that failed is not "caught up", neither for the worker nor for
+ *   the operator diagnostic, until it is done;
  * - a general-mode season's end protects its evidence like a Season's end.
  *
  *   ASSET_PRICE_SNAPSHOT_RETENTION_DB_INTEGRATION=1 DATABASE_URL=<local *_test> \
@@ -23,6 +25,10 @@ import {
   SEASON_EVIDENCE_ROWS,
 } from '../src/providers/asset-price-snapshot-retention.service';
 import { AssetPriceSnapshotRetentionWorker } from '../src/providers/asset-price-snapshot-retention.worker';
+import {
+  retentionStatus,
+  type RetentionAsset,
+} from './lib/asset-price-snapshot-retention-status';
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid');
 assert.ok(
@@ -178,13 +184,13 @@ async function switchFrom14Days() {
       new OpsJobRunService(prisma),
     );
   const untilCaughtUp = async () => {
-    const running = worker();
     let scanned = 0;
     for (let run = 0; run < 100; run++) {
-      const result = await running.run();
+      // A restart between any two runs loses and repeats nothing.
+      const result = await worker().run();
       assert.ok(result !== undefined);
       scanned += result.scannedCount;
-      assert.ok(result.scannedCount <= 1_000 + 250, 'the run cap holds');
+      assert.ok(result.scannedCount <= 1_000, 'the run cap holds');
       if (!result.batchLimitReached) return { scanned, runs: run + 1 };
     }
     // @diagnosticSurface internal: Test script failure.
@@ -229,6 +235,65 @@ async function switchFrom14Days() {
   }
   delete process.env.ASSET_PRICE_SNAPSHOT_RETENTION_BATCH_SIZE;
   delete process.env.ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES;
+}
+
+/** The worker and the operator diagnostic say the same about one that failed. */
+async function failedAsset() {
+  const now = Date.now();
+  const id = await asset(series('row', now - 5 * DAY, 10 * MINUTE, 5 * 144));
+  const before = (await kept(id)).length;
+  const worker = () =>
+    new AssetPriceSnapshotRetentionWorker(
+      prisma,
+      new OpsJobLockService(prisma),
+      new OpsJobRunService(prisma),
+    );
+  const states = async (running: AssetPriceSnapshotRetentionWorker) => {
+    await running.run();
+    const runs = await prisma.opsJobRun.findMany({
+      where: { jobName: 'asset_price_snapshot_retention' },
+    });
+    const rows = await prisma.assetPriceSnapshotRetentionState.findMany();
+    return [
+      running.getStatus().progress,
+      retentionStatus(
+        runs.map((run) => ({
+          status: run.status,
+          startedAt: run.startedAt,
+          durationMs: run.durationMs,
+          result: run.resultJson as Record<string, unknown> | null,
+        })),
+        rows.map((row): RetentionAsset => ({ ...row, symbol: row.assetId })),
+        new Date(),
+      ).state,
+    ];
+  };
+  const waiting = ['waiting_for_retry', 'waiting_for_retry'];
+
+  const failing = worker();
+  const inner = (
+    failing as unknown as { retention: AssetPriceSnapshotRetentionService }
+  ).retention;
+  inner.deleteBatch = (input) =>
+    input.assetId === id
+      ? prisma
+          .$transaction([
+            prisma.$executeRaw`SET LOCAL statement_timeout = '20ms'`,
+            prisma.$queryRaw`SELECT 1 AS slept FROM pg_sleep(1)`,
+          ])
+          .then(() => service.deleteBatch(input))
+      : service.deleteBatch(input);
+  assert.deepEqual(await states(failing), waiting);
+  // A new process skips it (cooldown) and still does not call it done.
+  assert.deepEqual(await states(worker()), waiting);
+  assert.equal((await kept(id)).length, before, 'nothing of it was deleted');
+
+  await prisma.assetPriceSnapshotRetentionState.update({
+    where: { assetId: id },
+    data: { cooldownUntil: new Date(now - HOUR) },
+  });
+  assert.deepEqual(await states(worker()), ['caught_up', 'caught_up']);
+  assert.equal((await kept(id)).length < before, true);
 }
 
 async function generalSeason() {
@@ -284,9 +349,10 @@ async function main() {
     await boundary();
     await halted();
     await switchFrom14Days();
+    await failedAsset();
     await generalSeason();
     console.log(
-      'asset price snapshot retention policy ok: 48 h boundary, halted asset, switch from 14 days, general season',
+      'asset price snapshot retention policy ok: 48 h boundary, halted asset, switch from 14 days, failed asset, general season',
     );
   } finally {
     await prisma.assetPriceSnapshot.deleteMany({

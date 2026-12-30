@@ -76,8 +76,13 @@ export function retentionStatus(
   const stalled = assets.filter(
     (asset) => asset.consecutiveFailures >= STALLED_AFTER_FAILURES,
   );
-  const firstSuccess = newest.findIndex((run) => run.status === 'succeeded');
-  const failuresInARow = firstSuccess === -1 ? newest.length : firstSuccess;
+  const failing = assets.filter((asset) => asset.consecutiveFailures > 0);
+  // A run that is still going says nothing yet.
+  const finished = newest.filter((run) =>
+    ['succeeded', 'failed'].includes(run.status),
+  );
+  const firstSuccess = finished.findIndex((run) => run.status === 'succeeded');
+  const failuresInARow = firstSuccess === -1 ? finished.length : firstSuccess;
   const state =
     newest.length === 0 || +now - +newest[0].startedAt > NOT_RUNNING_AFTER_MS
       ? 'not_running'
@@ -85,13 +90,17 @@ export function retentionStatus(
         ? 'failing'
         : stalled.length > 0
           ? 'stalled_assets'
-          : latest?.result?.batchLimitReached === false
-            ? 'caught_up'
-            : perHour === null
-              ? 'unknown'
-              : perHour > 0
-                ? 'shrinking'
-                : 'not_shrinking';
+          : failuresInARow > 0
+            ? 'unknown'
+            : latest?.result?.batchLimitReached === false
+              ? failing.length > 0
+                ? 'waiting_for_retry'
+                : 'caught_up'
+              : perHour === null
+                ? 'unknown'
+                : perHour > 0
+                  ? 'shrinking'
+                  : 'not_shrinking';
 
   const cutoff =
     retentionHours === null ? null : +now - retentionHours * HOUR_MS;
@@ -164,7 +173,7 @@ export function retentionStatus(
     assets: {
       total: assets.length,
       behind: behind.length,
-      failing: assets.filter((asset) => asset.consecutiveFailures > 0).length,
+      failing: failing.length,
       coolingDown: assets.filter(
         (asset) => asset.cooldownUntil !== null && asset.cooldownUntil > now,
       ).length,

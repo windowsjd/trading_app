@@ -1293,7 +1293,7 @@ async function main() {
     );
     const ran = (first ?? second)!;
     assert.equal(ran.batchLimitReached, true);
-    assert.ok(ran.scannedCount >= 1_500 && ran.scannedCount < 2_500);
+    assert.equal(ran.scannedCount, 1_500, 'exactly the cap of 3 × 500');
 
     // Verify durable state rows were persisted in PostgreSQL!
     const persistedCount = await prisma.assetPriceSnapshotRetentionState.count({

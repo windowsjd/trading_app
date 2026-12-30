@@ -48,7 +48,8 @@ export function assetPriceSnapshotRetentionConfig(
     3600,
   );
   /** Per run at most this many rows are examined (and so at most that many
-   * deleted) across all assets. */
+   * deleted) across all assets, kept rows included. A failed batch was rolled
+   * back and does not count; its one retry and the run time bound it. */
   const maxRowsPerRun = maxBatches * batchSize;
   return {
     enabled: enabled === 'true',

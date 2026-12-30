@@ -21,7 +21,7 @@
 | `…DAYS` | 2 | 2–3650 | 2 | 2 | 보존 기간(일). 2 = 정확히 48시간 |
 | `…INTERVAL_SECONDS` **(신규)** | 300 | 120–3600 | 300 | **180** | 실행 간격(초) |
 | `…BATCH_SIZE` | 1000 | 1–10000 | 1000 | 1000 | 삭제 SQL 한 번이 검사하는 행 수 |
-| `…MAX_BATCHES` | 20 | 1–1000 | 20 | **30** | 한 번 실행의 상한 = 이 값 × `BATCH_SIZE` |
+| `…MAX_BATCHES` | 20 | 1–1000 | 20 | **30** | 한 번 실행의 상한 = 이 값 × `BATCH_SIZE`. 마지막 배치를 줄여서라도 넘지 않는다 |
 | `DATABASE_STORAGE_MONITOR_ENABLED` | `false` | `true`/`false` | `true` | `true` | 디스크 사용률 감시 |
 | `DATABASE_STORAGE_CAPACITY_GB` | 없음 | 1–16384 | **130** | **130** | 할당한 디스크(10진 GB) |
 
@@ -91,7 +91,7 @@ ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS=180
 
 ## 6. 평상시로 되돌리기
 
-다음 중 하나면 되돌린다: `progress`가 `caught_up`으로 1시간 이상 유지된다 / `lagHours`가 1 미만이다 / 11절의 완화 기준에 걸렸다.
+다음 중 하나면 되돌린다: `progress`가 `caught_up`으로 1시간 이상 유지된다 / `waiting_for_retry`로 1시간 이상 유지된다(남은 종목은 강화해도 빨라지지 않으므로 10절로 원인을 본다) / 11절의 완화 기준에 걸렸다.
 
 `ASSET_PRICE_SNAPSHOT_RETENTION_INTERVAL_SECONDS`와 `ASSET_PRICE_SNAPSHOT_RETENTION_MAX_BATCHES`를 **삭제**하고 저장한다. 기본값 300초·20배치로 돌아가고 `boosted`가 `false`가 된다.
 
@@ -141,13 +141,16 @@ DATABASE_URL='<운영 DB 주소>' pnpm tsx scripts/asset-price-snapshot-retentio
 
 | 값 | 뜻 |
 |---|---|
-| `caught_up` | 밀린 것이 없다 |
+| `caught_up` | 모든 종목의 정리가 끝났다 |
+| `waiting_for_retry` | 다른 종목은 끝났고, 실패한 종목만 재시도를 기다린다. **완료가 아니다** |
 | `shrinking` | 상한까지 지우고 있고 줄어든다 |
 | `not_shrinking` | 지우고 있지만 줄지 않는다 |
 | `stalled_assets` | 5회 이상 연속 실패한 종목이 있다 |
 | `failing` | 최근 실행이 3회 이상 연속 실패했다 |
 | `not_running` | 1시간 넘게 실행 기록이 없다 |
-| `unknown` | 비교할 기록이 아직 부족하다(새 코드 배포 후 약 1시간) |
+| `unknown` | 비교할 기록이 아직 부족하거나(새 코드 배포 후 약 1시간) 마지막 실행이 실패했다 |
+
+`/readiness`의 `progress`도 같은 이름을 쓴다. 다만 멈춘 종목은 `progress`가 아니라 `stalledAssetCount`로, 실행 실패는 `failing`으로 따로 보여 준다. `lagHours`는 실패한 종목까지 포함한 평균이다.
 
 SQL로 직접 볼 때:
 

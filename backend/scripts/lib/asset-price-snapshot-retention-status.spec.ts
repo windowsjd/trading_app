@@ -111,6 +111,22 @@ describe('retentionStatus', () => {
     expect(old.settings.retentionHours).toBe(48);
   });
 
+  it('is not caught up while an asset failed or the last run did', () => {
+    const done = run(0.1, { batchLimitReached: false });
+    const state = (runs: RetentionRun[], ...assets: RetentionAsset[]) =>
+      retentionStatus(runs, assets, NOW).state;
+    const swept = asset({ sweepCompleted: true });
+    expect(state([done], swept)).toBe('caught_up');
+    // Still so after its cooldown, until it succeeds.
+    for (const cooldownUntil of [ago(-1), ago(0.01)])
+      expect(
+        state([done], swept, asset({ consecutiveFailures: 1, cooldownUntil })),
+      ).toBe('waiting_for_retry');
+    expect(state([run(0.05, {}, 'failed'), done], swept)).toBe('unknown');
+    // A run that is still going does not change what the last one found.
+    expect(state([run(0.01, {}, 'running'), done], swept)).toBe('caught_up');
+  });
+
   it('lists stalled assets with their cause, the worst first', () => {
     const status = retentionStatus(
       [run(0.1, { lagHours: 0, batchLimitReached: false })],

@@ -94,8 +94,10 @@ type AssetSweep = {
 export type RetentionProgress =
   /** Not known yet: too little history in this process. */
   | 'unknown'
-  /** The latest run reached the cutoff on every asset it may touch. */
+  /** The latest run reached the cutoff on every asset. */
   | 'caught_up'
+  /** It did on every asset but those whose last batch failed. */
+  | 'waiting_for_retry'
   /** Rows are left at the end of each run, fewer and fewer of them. */
   | 'shrinking'
   | 'not_shrinking';
@@ -190,7 +192,8 @@ export class AssetPriceSnapshotRetentionWorker
       stalledAssetCount: this.stalledAssetCount,
       repeatedTimeoutAssetCount: this.repeatedTimeoutAssetCount,
       progress: this.progress,
-      /** How far behind the cutoff the assets are on average. */
+      /** How far behind the cutoff the assets are on average, failing ones
+       * included. */
       lagHours: this.lagHistory.at(-1)?.hours ?? null,
       lastRun: this.lastRun,
     };
@@ -289,11 +292,15 @@ export class AssetPriceSnapshotRetentionWorker
         }
 
         const { state } = sweep;
-        const limit = clampBatchSize(
+        const batchSize = clampBatchSize(
           state.adaptiveBatchSize,
           minBatchSize,
           config.batchSize,
         );
+        // The last batch of a run may only examine what is left of its cap,
+        // even below the smallest adaptive size. That says nothing about the
+        // asset, so its own size stays as it is.
+        const limit = Math.min(batchSize, config.maxRowsPerRun - scannedCount);
         const cursor: PriceSnapshotRetentionCursor | null =
           state.cursorEffectiveAt !== null && state.cursorId !== null
             ? { effectiveAt: state.cursorEffectiveAt, id: state.cursorId }
@@ -338,7 +345,9 @@ export class AssetPriceSnapshotRetentionWorker
             batch.skippedLocked > 0 ? now : (batch.minTempUnlockAt ?? now),
           );
           const mayGrow =
-            !sweep.retried && Date.now() - batchStarted < GROW_BATCH_BELOW_MS;
+            !sweep.retried &&
+            limit === batchSize &&
+            Date.now() - batchStarted < GROW_BATCH_BELOW_MS;
 
           await save(sweep, {
             ...state,
@@ -357,7 +366,7 @@ export class AssetPriceSnapshotRetentionWorker
             lastFailureKind: null,
             cooldownUntil: null,
             adaptiveBatchSize: storedBatchSize(
-              mayGrow ? limit * 2 : limit,
+              mayGrow ? batchSize * 2 : batchSize,
               config.batchSize,
             ),
           });
@@ -373,7 +382,7 @@ export class AssetPriceSnapshotRetentionWorker
             kind === 'statement_timeout' || kind === 'lock_timeout';
           const reduced = isTimeout
             ? storedBatchSize(
-                Math.max(minBatchSize, Math.floor(limit / 2)),
+                Math.max(minBatchSize, Math.floor(batchSize / 2)),
                 config.batchSize,
               )
             : state.adaptiveBatchSize;
@@ -475,7 +484,12 @@ export class AssetPriceSnapshotRetentionWorker
       }
 
       const lagHours = averageLagHours(states, cutoff, now);
-      this.progress = this.trackProgress(capped, lagHours, now.getTime());
+      this.progress = this.trackProgress(
+        capped,
+        assetsSwept === assetCount,
+        lagHours,
+        now.getTime(),
+      );
       const result = {
         cutoff: cutoff.toISOString(),
         retentionHours: config.retentionDays * 24,
@@ -513,6 +527,8 @@ export class AssetPriceSnapshotRetentionWorker
       this.health.succeeded(this.progress === 'not_shrinking');
       return result;
     } catch (error) {
+      // Whatever the run before said, this one did not confirm it.
+      this.progress = 'unknown';
       const kind: RetentionFailureKind = leaseLost
         ? 'lease_lost'
         : databaseFailureKind(error);
@@ -548,10 +564,12 @@ export class AssetPriceSnapshotRetentionWorker
     }
   }
 
-  /** Whether the backlog of runs that end at the limit gets smaller: the
-   * average lag now against the oldest one of the last two hours. */
+  /** Whether everything is done, and if a run ended at its limit whether the
+   * backlog gets smaller: the average lag now against the oldest one of the
+   * last two hours. */
   private trackProgress(
     capped: boolean,
+    allSwept: boolean,
     lagHours: number,
     now: number,
   ): RetentionProgress {
@@ -559,7 +577,7 @@ export class AssetPriceSnapshotRetentionWorker
       (sample) => now - sample.at <= LAG_TREND_MS,
     );
     this.lagHistory.push({ at: now, hours: lagHours });
-    if (!capped) return 'caught_up';
+    if (!capped) return allSwept ? 'caught_up' : 'waiting_for_retry';
     const before = this.lagHistory[0];
     if (now - before.at < LAG_TREND_MIN_MS) return 'unknown';
     return lagHours < before.hours ? 'shrinking' : 'not_shrinking';
@@ -675,21 +693,17 @@ function furthestBehind(
 
 /** Hours between the cutoff and an asset's cursor, on average: a few assets
  * that catch up first while all others wait are progress too. An asset this
- * run finished is at 0; one in cooldown is reported as failing, not as lag. */
+ * run finished is at 0; one that fails counts with the cursor it stands at. */
 function averageLagHours(
   states: readonly PersistedAssetState[],
   cutoff: Date,
   now: Date,
 ): number {
-  const lags = states
-    .filter((state) => !isCoolingDown(state, now))
-    .flatMap((state) => {
-      if (state.sweepCompleted && +state.lastSweptAt! === +now) return [0];
-      if (state.cursorEffectiveAt === null) return [];
-      return [
-        Math.max(0, cutoff.getTime() - state.cursorEffectiveAt.getTime()),
-      ];
-    });
+  const lags = states.flatMap((state) => {
+    if (state.sweepCompleted && +state.lastSweptAt! === +now) return [0];
+    if (state.cursorEffectiveAt === null) return [];
+    return [Math.max(0, cutoff.getTime() - state.cursorEffectiveAt.getTime())];
+  });
   if (lags.length === 0) return 0;
   const total = lags.reduce((sum, lag) => sum + lag, 0);
   return +(total / lags.length / 3600_000).toFixed(2);

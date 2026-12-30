@@ -199,6 +199,10 @@ Evidence: [2026-12-30 report](../../docs/investigations/2026-12-30-asset-price-s
   | `BATCH_SIZE` | 1000 | 1–10000 | rows per delete statement |
   | `MAX_BATCHES` | 20 | 1–1000 | `MAX_BATCHES × BATCH_SIZE` = rows examined per run |
 
+  The rows per run are a hard cap: the last batch is cut to what is left of it,
+  without changing the asset's own batch size. Kept rows count. Rows read ahead
+  (`lookaheadCount`) and batches that failed and were rolled back do not; the 60 s,
+  the 1,000 rows per read-ahead statement and one retry per asset bound those.
   Fixed: 60 s per run, 5 s per statement. An interval below 300 s or more than
   20,000 rows per run is reported as `boosted: true`; it only ever comes from an
   explicit setting.
@@ -234,9 +238,12 @@ Evidence: [2026-12-30 report](../../docs/investigations/2026-12-30-asset-price-s
   set a rewind-only bookmark; a caught-up asset is re-read in full every 24 h.
 - **Observe:** `/readiness` `data.assetPriceRetention`:
   - settings in force: `retentionHours`, `intervalSeconds`, `maxRowsPerRun`, `boosted`;
-  - `progress`: `caught_up`, `shrinking`, `not_shrinking`, or `unknown` for the first
-    hour after a restart; `lagHours`: hours between the cutoff and the cursors, on
-    average over the assets that are not cooling down;
+  - `progress`: `caught_up` (the last run finished every asset), `waiting_for_retry`
+    (every asset but those whose last batch failed), `shrinking` / `not_shrinking`
+    (the run ended at its cap), or `unknown` (after a failed run, before the first
+    run of a process, and for its first hour if runs end at the cap). The diagnostic
+    below uses the same names; `lagHours`: hours between the cutoff and the cursors,
+    on average over all assets, failing ones included;
   - `lastRun`: duration, rows examined and deleted, whether it ended at its limit;
   - `stalledAssetCount` (5 failures in a row), `repeatedTimeoutAssetCount`,
     `cooldownAssetCount`, `lastPartialFailureAt`/`Kind`. Counts only: asset names are
