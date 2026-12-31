@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>리그가 없을 때</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#202a35;text-decoration:none}a:hover{color:#326FE5}
+button{font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #202a35; font-family: 'Noto Sans KR', sans-serif; display: flex; flex-direction: column; overflow: hidden; word-break: keep-all">
+<div style="height: 56px; flex-shrink: 0; display: flex; align-items: stretch; gap: 16px; padding: 0 16px; background: #ffffff; border-bottom: 1px solid #e5e8eb">
+<button style="border: 0; background: none; padding: 0; font-size: 17px; font-weight: 700; color: #697583">랭킹</button>
+<button aria-current="page" style="border: 0; background: none; padding: 0; font-size: 17px; font-weight: 700; color: #202a35; box-shadow: inset 0 -2px 0 #202a35">친구 리그</button>
+<button style="border: 0; background: none; padding: 0; font-size: 17px; font-weight: 700; color: #697583">커뮤니티</button>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; padding: 28px 20px 20px">
+<h1 style="margin: 0; font-size: 28px; line-height: 38px; font-weight: 800; letter-spacing: -0.5px">친구랑 2주 동안<br>수익률을 겨뤄봐요</h1>
+<svg role="img" aria-label="두 친구의 수익률이 엎치락뒤치락하는 그래프 예시" width="350" height="150" viewBox="0 0 350 150" style="display: block; margin: 22px 0 14px">
+<path d="M8 104H342" stroke="#b9c2cb" stroke-dasharray="3 4"></path>
+<path d="M8 104L46 88L84 94L122 66L160 72L198 50L236 58L274 34" fill="none" stroke="#326FE5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M8 104L46 112L84 82L122 90L160 56L198 70L236 38L274 54" fill="none" stroke="#202a35" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="274" cy="34" r="7" fill="#326FE5"></circle><circle cx="274" cy="54" r="5" fill="#202a35"></circle>
+<g font-size="14" font-weight="700"><text x="290" y="36" fill="#326FE5">나</text><text x="290" y="62" fill="#202a35">친구</text></g>
+</svg>
+<div style="display: flex; gap: 14px; padding: 9px 0; font-size: 15px; line-height: 23px"><span style="width: 64px; flex-shrink: 0; font-weight: 700">인원</span><span style="color: #536170">최대 50명, 초대 링크로 모여요</span></div>
+<div style="display: flex; gap: 14px; padding: 9px 0; font-size: 15px; line-height: 23px"><span style="width: 64px; flex-shrink: 0; font-weight: 700">자산</span><span style="color: #536170">지금 쓰는 계좌 그대로, 가상 돈으로 해요</span></div>
+<div style="display: flex; gap: 14px; padding: 9px 0; font-size: 15px; line-height: 23px"><span style="width: 64px; flex-shrink: 0; font-weight: 700">공개</span><span style="color: #536170">친구에게는 수익률만 보여요</span></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<a href="04-league-create.html" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: #326FE5; color: #ffffff">리그 만들기</a>
+<a href="05-league-join.html" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid #c9d0d8; background: #ffffff; color: #202a35">초대 코드 입력</a>
+</div>
+</div>
+<div style="height: 64px; flex-shrink: 0; display: flex; background: #ffffff; border-top: 1px solid #e5e8eb">
+<button style="flex: 1; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #111111"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.65 3.55Q12 2.4 13.35 3.55L20.15 9.4Q21 10.15 21 11.3V18.7Q21 21 18.7 21H15.35Q14.8 21 14.8 20.45V16.1C14.8 14.75 13.75 13.7 12.4 13.7H11.6C10.25 13.7 9.2 14.75 9.2 16.1V20.45Q9.2 21 8.65 21H5.3Q3 21 3 18.7V11.3Q3 10.15 3.85 9.4Z"></path></svg>홈</button>
+<button style="flex: 1; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #697583"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4v7H3z M5 3v4m0 7v7 M10 10h4v7h-4z M12 3v7m0 7v4 M17 5h4v6h-4z M19 3v2m0 6v10"></path></svg>마켓</button>
+<button aria-current="page" style="flex: 1; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: #326FE5"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M6 2h12v3h4v3c0 3-2 5-5 5-.6 1.5-2 2.5-4 3v3h4v3H7v-3h4v-3c-2-.5-3.4-1.5-4-3-3 0-5-2-5-5V5h4V2Zm0 5H4v1c0 1.2.6 2 2 2V7Zm12 0v3c1.4 0 2-.8 2-2V7h-2Z"></path></svg>리그</button>
+<button style="flex: 1; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #697583"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7V3H5a2 2 0 0 0 0 4h16v14H5a2 2 0 0 1-2-2V5 M21 12h-6v5h6 M18 14.5h.01"></path></svg>지갑</button>
+<button style="flex: 1; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #697583"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"></path></svg>MY</button>
+</div>
+</div>
+</body>
+</html>
