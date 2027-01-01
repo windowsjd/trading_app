@@ -86,6 +86,11 @@ const EXEMPT: Record<string, string> = {
   // Kept for the cleanup worker: prepareCommunityAccountDeletion links the
   // member's upload leases to the receipt and clears user_id before the purge.
   community_photo_cleanups: 'adopted',
+  // The other members' league: prepareLeagueAccountDeletion hands it over (or
+  // closes it) and clears its creator. Rounds and message numbers name nobody.
+  friend_leagues: 'adopted',
+  friend_league_rounds: 'shared',
+  friend_league_chats: 'shared',
 };
 
 describe('account deletion purge plan', () => {

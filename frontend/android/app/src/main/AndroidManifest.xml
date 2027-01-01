@@ -59,6 +59,15 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="leagueoftrading"/>
       </intent-filter>
+      <!-- 친구 리그 초대 링크: https://…/l/<token> opens the app without the web page once the server's
+           assetlinks.json names this app's signing key (backend APP_LINK_ANDROID_SHA256). The same host
+           is in app.json for iOS. -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="trading-app-qtsw.onrender.com" android:pathPrefix="/l/"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>

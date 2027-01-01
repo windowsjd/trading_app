@@ -627,3 +627,70 @@ describe("RealtimeSocketManager renews a refused token once (2026-11-06)", () =>
     assert.ok(FakeSocket.instances[2].url.includes("token=fresh-2"));
   });
 });
+
+describe("RealtimeSocketManager: friend league rooms", () => {
+  const messages = (events: RealtimeSubscriptionEvent[]) =>
+    events.flatMap((event) => (event.kind === "message" ? [event.payload.type] : []));
+  const turn = () => new Promise((done) => setImmediate(done));
+
+  it("a room hears only its own league, prices hear nothing of it", async () => {
+    const manager = createManager();
+    const first = collect(); const second = collect(); const price = collect();
+    const offFirst = manager.subscribe({ channel: "friend_league", leagueId: "league-1" }, first.listener);
+    const offSecond = manager.subscribe({ channel: "friend_league", leagueId: "league-2" }, second.listener);
+    const offPrice = manager.subscribe({ channel: "asset_ticker", assetId: "a1" }, price.listener);
+    await delay(5); const [socket] = FakeSocket.instances; socket.open();
+    assert.equal(FakeSocket.instances.length, 1, "the app's one socket carries the chat too");
+    assert.deepEqual(
+      sentFrames(socket).filter((frame) => frame.channel === "friend_league"),
+      [{ type: "subscribe", channel: "friend_league", leagueId: "league-1" }, { type: "subscribe", channel: "friend_league", leagueId: "league-2" }],
+    );
+    socket.receive({ type: "subscribed", channel: "friend_league", leagueId: "league-1", lastSeq: 4 });
+    socket.receive({ type: "friend_league_messages", leagueId: "league-1", after: 4, upTo: 5, messages: [] });
+    socket.receive({ type: "friend_league_updated", leagueId: "league-2" });
+    // A frame that names no league, or one nobody listens to, reaches nobody.
+    socket.receive({ type: "friend_league_messages", after: 5, upTo: 6, messages: [] });
+    socket.receive({ type: "friend_league_messages", leagueId: "league-9", after: 0, upTo: 1, messages: [] });
+    assert.deepEqual(messages(first.events), ["subscribed", "friend_league_messages"]);
+    assert.deepEqual(messages(second.events), ["friend_league_updated"]);
+    assert.deepEqual(messages(price.events), []);
+    offFirst();
+    assert.deepEqual(sentFrames(socket).at(-1), { type: "unsubscribe", channel: "friend_league", leagueId: "league-1" });
+    offSecond(); offPrice();
+  });
+
+  it("asks again while the server has not answered, and stops once it has", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const manager = createManager();
+    const off = manager.subscribe({ channel: "friend_league", leagueId: "league-1" }, () => {});
+    const offPrice = manager.subscribe({ channel: "asset_ticker", assetId: "a1" }, () => {});
+    await turn(); const [socket] = FakeSocket.instances; socket.open();
+    const asked = (channel: string) => sentFrames(socket).filter((frame) => frame.type === "subscribe" && frame.channel === channel).length;
+    assert.equal(asked("friend_league"), 1);
+    t.mock.timers.tick(2000); assert.equal(asked("friend_league"), 2);
+    t.mock.timers.tick(5000); assert.equal(asked("friend_league"), 3);
+    socket.receive({ type: "subscribed", channel: "friend_league", leagueId: "league-1", lastSeq: 0 });
+    t.mock.timers.tick(60_000); assert.equal(asked("friend_league"), 3);
+    assert.equal(asked("asset_ticker"), 1, "the price channels are asked once, as before");
+    off(); offPrice();
+  });
+
+  it("a room left or a socket lost asks no more; a new socket asks for every room again", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const manager = createManager();
+    const kept = collect();
+    const offLeft = manager.subscribe({ channel: "friend_league", leagueId: "league-1" }, () => {});
+    const offKept = manager.subscribe({ channel: "friend_league", leagueId: "league-2" }, kept.listener);
+    await turn(); const [first] = FakeSocket.instances; first.open();
+    offLeft();
+    first.receive({ type: "subscribed", channel: "friend_league", leagueId: "league-2", lastSeq: 3 });
+    const before = first.sent.length;
+    t.mock.timers.tick(60_000);
+    assert.equal(first.sent.length, before);
+    first.drop(); t.mock.timers.tick(1); await turn(); await turn();
+    const second = FakeSocket.instances[1]; second.open();
+    assert.deepEqual(sentFrames(second), [{ type: "subscribe", channel: "friend_league", leagueId: "league-2" }]);
+    assert.equal(kept.events.some((event) => event.kind === "status" && event.status === "reconnecting"), true);
+    offKept();
+  });
+});

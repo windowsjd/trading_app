@@ -106,7 +106,9 @@ export default function NotificationSettingsSection({ userId }: { userId: string
   const master = !saved || saved.allEnabled === null ? null : masterSaving ? pending.value : saved.allEnabled;
   const held = master === false;
   const detailsShown = master === null || detailsOpen;
-  const onCount = saved ? NOTIFICATION_PREFERENCE_ITEMS.filter((item) => saved.preferences[item.key]).length : 0;
+  // A server that does not know a switch yet does not send it: the row waits for that server.
+  const items = saved ? NOTIFICATION_PREFERENCE_ITEMS.filter((item) => typeof saved.preferences[item.key] === 'boolean') : [];
+  const onCount = saved ? items.filter((item) => saved.preferences[item.key]).length : 0;
   const switchColors = (value: boolean) => ({
     ...activeThumb,
     trackColor,
@@ -171,7 +173,7 @@ export default function NotificationSettingsSection({ userId }: { userId: string
               style={styles.disclosure} onPress={() => setDetailsOpen((open) => !open)}>
               <Text style={styles.disclosureTitle}>알림 종류별 설정</Text>
               <Text style={styles.disclosureValue}>
-                {`${onCount}/${NOTIFICATION_PREFERENCE_ITEMS.length} 켜짐 · ${detailsOpen ? '접기' : '펼치기'}`}
+                {`${onCount}/${items.length} 켜짐 · ${detailsOpen ? '접기' : '펼치기'}`}
               </Text>
             </ActionPressable>
           ) : null}
@@ -182,7 +184,7 @@ export default function NotificationSettingsSection({ userId }: { userId: string
                   전체 알림이 꺼져 있어 아래 알림을 받지 않아요. 고른 설정은 그대로 남아 있어요.
                 </Text>
               ) : null}
-              {NOTIFICATION_PREFERENCE_ITEMS.map((item) => {
+              {items.map((item) => {
                 const saving = pending?.key === item.key;
                 const value = saving ? pending.value : saved.preferences[item.key];
                 return (

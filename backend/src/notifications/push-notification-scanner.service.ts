@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { importantNoticeCopy, PUSH_TTL_MS } from './push-copy';
 import {
@@ -8,6 +7,7 @@ import {
   type ScanArgs,
   type ScanWindow,
   type SourcePage,
+  insertPushCandidates,
   readConditionalBuyFailures,
   readConditionalSellFailures,
   readEntryPlanFailures,
@@ -22,6 +22,12 @@ import {
   readSpotFills,
   scanSeasonEndingSoon,
 } from './push-sources';
+import {
+  announceLeagueMessages,
+  readLeagueInvites,
+  readLeagueRemovals,
+  readLeagueResults,
+} from './push-league-sources';
 import { noticeSourceKey } from './important-notices.service';
 import type { PushNotificationsConfig } from './push-notifications.config';
 
@@ -81,6 +87,9 @@ export const WINDOWED_SOURCES: ReadonlyArray<{
     catchUpMs: 24 * HOUR,
     read: readSeasonFinalResults,
   },
+  { source: 'league_invites', catchUpMs: 6 * HOUR, read: readLeagueInvites },
+  { source: 'league_results', catchUpMs: 24 * HOUR, read: readLeagueResults },
+  { source: 'league_removals', catchUpMs: 6 * HOUR, read: readLeagueRemovals },
 ];
 
 /** Pages read per source in one tick; a source with more waiting resumes
@@ -92,7 +101,6 @@ export const PAGES_PER_SOURCE = 10;
 export const SEASON_ENDING_SWEEP_MS = 10 * MINUTE;
 const NOTICES_PER_TICK = 5;
 const FANOUT_PAGES_PER_TICK = 4;
-const INSERT_CHUNK = 500;
 
 export type ScanSummary = {
   created: Record<string, number>;
@@ -200,6 +208,14 @@ export class PushNotificationScanner {
       summary.created.important_notice = await this.noticeFanout(now, config);
     } catch {
       summary.failedSources.push('important_notice');
+    }
+    try {
+      summary.created.league_messages = await announceLeagueMessages(
+        this.prisma,
+        now,
+      );
+    } catch {
+      summary.failedSources.push('league_messages');
     }
     return summary;
   }
@@ -316,32 +332,7 @@ export class PushNotificationScanner {
     return created;
   }
 
-  async insert(
-    candidates: readonly PushCandidate[],
-    now: Date,
-  ): Promise<number> {
-    let created = 0;
-    for (let index = 0; index < candidates.length; index += INSERT_CHUNK) {
-      const chunk = candidates.slice(index, index + INSERT_CHUNK);
-      const result = await this.prisma.pushNotification.createMany({
-        data: chunk.map(
-          (candidate): Prisma.PushNotificationCreateManyInput => ({
-            userId: candidate.userId,
-            type: candidate.type,
-            sourceKey: candidate.sourceKey,
-            tradingAccountId: candidate.tradingAccountId,
-            title: candidate.copy.title,
-            body: candidate.copy.body,
-            data: candidate.data as Prisma.InputJsonValue,
-            eventAt: candidate.eventAt,
-            expiresAt: candidate.expiresAt,
-            nextAttemptAt: now,
-          }),
-        ),
-        skipDuplicates: true,
-      });
-      created += result.count;
-    }
-    return created;
+  insert(candidates: readonly PushCandidate[], now: Date): Promise<number> {
+    return insertPushCandidates(this.prisma, candidates, now);
   }
 }

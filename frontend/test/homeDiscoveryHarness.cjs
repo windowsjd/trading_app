@@ -74,6 +74,8 @@ function setup(mode = 'season', count = 7, screen = 'home', options = {}) {
     '../../components/tradingAccount/AccountSwitcher': { __esModule: true, default: ({ children }) => React.createElement('AccountSwitcher', {}, children), HomeAccountNotices: () => null },
     // Home's header controls and the HOT community card have their own tests.
     './HomeHeader': { __esModule: true, HomeHeaderTitle: 'HomeHeaderTitle', HomeHeaderActions: 'HomeHeaderActions' },
+    // 친구 리그's card has its own test.
+    './HomeFriendLeague': { __esModule: true, default: 'HomeFriendLeague', useHomeFriendLeague: () => ({ data: undefined, refreshQuery: { isFetching: false, refetch: async () => {}, enabled: false } }) },
     './HomeCommunityTicker': { __esModule: true, default: 'HomeCommunityTicker', useHomeCommunityHot: () => ({ query: { isLoading: false }, refreshQuery: { isFetching: false, refetch: async () => {}, enabled: false } }) },
     '../../components/tradingAccount/AccountSetupPanel': { __esModule: true, default: 'AccountSetupPanel' },
     '../../components/states/FullPageLoading': { __esModule: true, default: 'FullPageLoading' },

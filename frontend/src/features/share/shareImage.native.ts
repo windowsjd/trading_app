@@ -3,7 +3,7 @@ import { Image, PixelRatio, Platform, type View } from 'react-native';
 import type { ShareOutcome } from './shareTargets';
 
 /**
- * Device side of 수익 공유: capture the card view to a 1080 × 1920 PNG and hand
+ * Device side of 수익 공유 and 결과 공유: capture the card view to a 1080 × 1920 PNG and hand
  * it to the system share sheet or the photo library. Native modules are
  * imported on use, so a build without them fails only the action, never the
  * screen (same idiom as features/ads/adsRuntime.native.ts).
@@ -51,10 +51,10 @@ export async function captureShareCard(view: RefObject<View | null>): Promise<Ca
  * every other app the device offers); dismissing it is a cancel, not an error.
  * The title names Android's chooser; iOS shows none.
  */
-export async function openShareSheet(image: CapturedShareImage): Promise<ShareOutcome> {
+export async function openShareSheet(image: CapturedShareImage, title = '수익 공유'): Promise<ShareOutcome> {
   try {
     const { default: Share } = await import('react-native-share');
-    const result = await Share.open({ url: image.uri, type: 'image/png', title: '수익 공유', failOnCancel: false });
+    const result = await Share.open({ url: image.uri, type: 'image/png', title, failOnCancel: false });
     return result.dismissedAction ? 'cancelled' : 'shared';
   } catch {
     return 'failed';

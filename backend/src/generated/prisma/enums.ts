@@ -389,7 +389,8 @@ export const OpsJobName = {
   account_deletion_cleanup: 'account_deletion_cleanup',
   community_photo_cleanup: 'community_photo_cleanup',
   ad_reward_redemption: 'ad_reward_redemption',
-  general_season_cycle: 'general_season_cycle'
+  general_season_cycle: 'general_season_cycle',
+  friend_league_cycle: 'friend_league_cycle'
 } as const
 
 export type OpsJobName = (typeof OpsJobName)[keyof typeof OpsJobName]
@@ -657,7 +658,12 @@ export const PushNotificationType = {
   friend_request: 'friend_request',
   important_notice: 'important_notice',
   season_final_result: 'season_final_result',
-  season_ending_soon: 'season_ending_soon'
+  season_ending_soon: 'season_ending_soon',
+  friend_league_message: 'friend_league_message',
+  friend_league_rank: 'friend_league_rank',
+  friend_league_invite: 'friend_league_invite',
+  friend_league_result: 'friend_league_result',
+  friend_league_removed: 'friend_league_removed'
 } as const
 
 export type PushNotificationType = (typeof PushNotificationType)[keyof typeof PushNotificationType]
@@ -754,3 +760,90 @@ export const CommunityDeletionKind = {
 } as const
 
 export type CommunityDeletionKind = (typeof CommunityDeletionKind)[keyof typeof CommunityDeletionKind]
+
+
+export const FriendLeagueStatus = {
+  active: 'active',
+  paused: 'paused',
+  closed: 'closed'
+} as const
+
+export type FriendLeagueStatus = (typeof FriendLeagueStatus)[keyof typeof FriendLeagueStatus]
+
+
+export const FriendLeagueMemberStatus = {
+  active: 'active',
+  left: 'left',
+  kicked: 'kicked'
+} as const
+
+export type FriendLeagueMemberStatus = (typeof FriendLeagueMemberStatus)[keyof typeof FriendLeagueMemberStatus]
+
+
+export const FriendLeagueRoundStatus = {
+  running: 'running',
+  closing: 'closing',
+  finalized: 'finalized',
+  canceled: 'canceled'
+} as const
+
+export type FriendLeagueRoundStatus = (typeof FriendLeagueRoundStatus)[keyof typeof FriendLeagueRoundStatus]
+
+
+export const FriendLeagueMessageKind = {
+  text: 'text',
+  photo: 'photo',
+  trade: 'trade',
+  system: 'system'
+} as const
+
+export type FriendLeagueMessageKind = (typeof FriendLeagueMessageKind)[keyof typeof FriendLeagueMessageKind]
+
+
+export const FriendLeagueSystemEvent = {
+  joined: 'joined',
+  left: 'left',
+  removed: 'removed',
+  owner_changed: 'owner_changed',
+  leader_changed: 'leader_changed',
+  round_started: 'round_started',
+  round_ended: 'round_ended',
+  paused: 'paused'
+} as const
+
+export type FriendLeagueSystemEvent = (typeof FriendLeagueSystemEvent)[keyof typeof FriendLeagueSystemEvent]
+
+
+export const FriendLeagueMessageDeletion = {
+  author: 'author',
+  operator: 'operator'
+} as const
+
+export type FriendLeagueMessageDeletion = (typeof FriendLeagueMessageDeletion)[keyof typeof FriendLeagueMessageDeletion]
+
+
+export const FriendLeagueInviteStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  declined: 'declined'
+} as const
+
+export type FriendLeagueInviteStatus = (typeof FriendLeagueInviteStatus)[keyof typeof FriendLeagueInviteStatus]
+
+
+export const FriendLeagueReportTarget = {
+  message: 'message',
+  photo: 'photo',
+  trade: 'trade',
+  member: 'member'
+} as const
+
+export type FriendLeagueReportTarget = (typeof FriendLeagueReportTarget)[keyof typeof FriendLeagueReportTarget]
+
+
+export const UserBlockKind = {
+  member: 'member',
+  anonymous: 'anonymous'
+} as const
+
+export type UserBlockKind = (typeof UserBlockKind)[keyof typeof UserBlockKind]

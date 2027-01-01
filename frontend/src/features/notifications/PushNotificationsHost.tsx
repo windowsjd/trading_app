@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExtern
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { AppState } from '../../theme/native';
 import { QUERY_KEYS } from '../../constants/queryKeys';
+import { friendLeagueTab } from '../../app/navigation/friendLeagueEntry';
 import { rootNavigationRef } from '../../app/navigation/navigationRef';
 import { questNavigationAllowed } from '../quest/questNavigationGuard';
 import { useTradingAccount } from '../tradingAccount/TradingAccountContext';
@@ -21,7 +22,7 @@ import { emitOrderFillEvent } from '../order/fillEvents';
  * leaves it); the entry routes, SeasonJoin, SeasonFinalResult and
  * SeasonAccountHistory (also opened before the mode choice) do not.
  */
-export const MAIN_ROUTES: ReadonlySet<string> = new Set(['MainTabs', 'TradeHistory', 'OrderFailure', 'AssetChart', 'FuturesChart', 'GeneralSeasonEntry']);
+export const MAIN_ROUTES: ReadonlySet<string> = new Set(['MainTabs', 'TradeHistory', 'OrderFailure', 'AssetChart', 'FuturesChart', 'GeneralSeasonEntry', 'FriendLeague']);
 
 /**
  * Push notifications (backend docs/push-notifications-contract.md), mounted
@@ -78,8 +79,9 @@ export function useRootRouteName(): string | null {
 
 /** `pushAt` differs per tap, so an already open screen selects the pushed
  * view again even when the rest of the params are the same. The in-app
- * friend-request banner opens 받은 요청 the same way. */
-export function navigateTo(intent: PushIntent, pushAt: number) {
+ * friend-request banner opens 받은 요청 the same way. `season`: the account in
+ * use is a season one, whose 리그 tab is a stack of its own. */
+export function navigateTo(intent: PushIntent, pushAt: number, season = false) {
   switch (intent.kind) {
     case 'trade_history':
       rootNavigationRef.navigate('TradeHistory', {
@@ -121,6 +123,21 @@ export function navigateTo(intent: PushIntent, pushAt: number) {
         },
       }, { pop: true });
       return;
+    case 'friend_league': {
+      const { leagueId, roundId, inviteId } = intent;
+      if (intent.type === 'friend_league_message') {
+        // `pop`: from the room's own settings back to it, never the same room twice.
+        rootNavigationRef.navigate('FriendLeague', { screen: 'LeagueChat', params: { leagueId }, pop: true });
+      } else if (inviteId) {
+        rootNavigationRef.navigate('FriendLeague', { screen: 'LeagueJoin', params: { inviteId } });
+      } else if (roundId) {
+        // The winner screen the first time, my result after that.
+        rootNavigationRef.navigate('FriendLeague', { screen: 'LeagueWinner', params: { leagueId, roundId } });
+      } else {
+        rootNavigationRef.navigate('MainTabs', friendLeagueTab(season, intent.type === 'friend_league_removed' ? {} : { leagueId }), { pop: true });
+      }
+      return;
+    }
   }
 }
 
@@ -242,7 +259,7 @@ function NativePushHost() {
     // A beginner's active quest holds other screens; its guide shows why.
     if (!rootNavigationRef.isReady() || !questNavigationAllowed(intentGuardName(resolution.intent)))
       return;
-    navigateTo(resolution.intent, entry.receivedAt);
+    navigateTo(resolution.intent, entry.receivedAt, selectedAccount?.mode === 'season');
   }, [wake, userId, rootRoute, selectedAccount, accounts, accountsLoading]);
 
   return null;

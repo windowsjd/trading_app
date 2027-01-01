@@ -52,7 +52,7 @@ export function resetToModeSelection(navigation: RootNavigationProp) {
  * the usual entry (mode selection), never back into the guest tabs.
  */
 export function leaveGuestBrowsing(
-  navigation: RootNavigationProp,
+  navigation: Pick<RootNavigationProp, 'reset'>,
   screen: 'Login' | 'Signup',
 ) {
   setGuestBrowsing(false);

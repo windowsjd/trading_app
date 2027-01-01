@@ -22,7 +22,14 @@ not depend on JWT claims or a server cache.
   written.
 - `POST /friends/requests` with `{ userId }`: create pending request; self and
   either-direction duplicates fail with 400/409. Concurrent insert uniqueness
-  is enforced in PostgreSQL.
+  is enforced in PostgreSQL. Blocks by nickname (2027-01-01,
+  `friend-league-contract.md` §11.2) refuse it as well: 409
+  `FRIEND_REQUEST_TO_BLOCKED_USER` when the caller blocked the target, 409
+  `FRIEND_REQUEST_UNAVAILABLE` when the target blocked the caller; the second
+  never says why, here or in search. A block made on an anonymous post changes
+  nothing here. The request and the block take the same lock on the pair, so
+  they never both succeed. Blocking deletes the pair's friendship row,
+  accepted or pending; unblocking does not restore it.
 - `POST /friends/requests/:requestId/accept` or `/reject`: only the recipient
   may transition/delete a pending request. Accept requires both users active.
 - `DELETE /friends/:friendshipId`: either member may delete an accepted pair.

@@ -8,5 +8,6 @@ import { CompletedTradesService } from './completed-trades.service';
   imports: [TradingAccountsModule, ProvidersModule],
   controllers: [CompletedTradesController],
   providers: [CompletedTradesService],
+  exports: [CompletedTradesService],
 })
 export class CompletedTradesModule {}

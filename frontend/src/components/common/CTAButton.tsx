@@ -76,7 +76,7 @@ export default function CTAButton({
       ) : leadingIcon ? (
         <View style={styles.labelGroup}>
           <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.icon}>{leadingIcon}</View>
-          <Text style={[styles.text, styles.iconLabel, variant === 'secondary' && styles.secondaryText]}>{label}</Text>
+          <Text style={[styles.text, styles.iconLabel, variant === 'secondary' && styles.secondaryText, large && styles.largeText]}>{label}</Text>
         </View>
       ) : (
         <Text style={variant === 'secondary' || large

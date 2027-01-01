@@ -24,7 +24,7 @@ const row = (rank: number) => ({ ...availableRankings.rankings[0], rank, seasonP
   nickname: `trader-${rank}`, profileImageUrl: null, provisionalTier: rank === 1 ? 'master' : 'gold', finalTier: null, returnRate: `${20 - rank}.5`, capturedAt: CAPTURED });
 const ranking = (request: { params: Record<string, string> }, patch: Record<string, unknown> = {}) => {
   const everyone = Array.from({ length: 5 }, (_, index) => row(index + 1));
-  const list = request.params.scope === 'friends' ? everyone.slice(0, 2) : everyone;
+  const list = everyone;
   return { ...structuredClone(availableRankings), rankType: 'daily', capturedAt: CAPTURED, season: { ...availableRankings.season, ...SEASON_1 },
     rankings: list.slice(0, Number(request.params.limit)),
     pagination: { limit: Number(request.params.limit), offset: 0, total: list.length, returned: list.length, nextOffset: null },
@@ -77,11 +77,12 @@ describe('일반모드 시즌 랭킹', () => {
     assert.deepEqual(h.navigated, [['UserSeasonSummary', { userId: 'user-2', general: true }]]);
   });
 
-  it('친구 and TOP10 stay on the same published set', async (t) => {
+  it('TOP10 stays on the same published set; friends are ranked in 친구 리그, not here', async (t) => {
     const h = await screen(t);
-    await h.press('ranking-tab-friends');
-    const friends = h.sent('GET', PATH).at(-1).params;
-    assert.deepEqual([friends.scope, friends.seasonId, friends.capturedAt], ['friends', 'gs-1', CAPTURED]);
+    assert.equal(h.has('ranking-tab-friends'), false);
+    await h.press('ranking-tab-top10');
+    const top = h.sent('GET', PATH).at(-1).params;
+    assert.deepEqual([top.scope, top.seasonId, top.capturedAt], ['top10', 'gs-1', CAPTURED]);
     assert.deepEqual(h.paths(), ['/general-seasons/current', QUALIFICATION, PATH]);
   });
 

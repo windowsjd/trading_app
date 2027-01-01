@@ -359,6 +359,22 @@ export type UserWhereInput = {
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementListRelationFilter
   marketFavorites?: Prisma.MarketFavoriteListRelationFilter
+  friendLeaguesOwned?: Prisma.FriendLeagueListRelationFilter
+  friendLeaguesCreated?: Prisma.FriendLeagueListRelationFilter
+  friendLeagueMembers?: Prisma.FriendLeagueMemberListRelationFilter
+  friendLeagueEntries?: Prisma.FriendLeagueEntryListRelationFilter
+  friendLeagueMessages?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkListRelationFilter
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteListRelationFilter
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteListRelationFilter
+  friendLeagueCodeAttempt?: Prisma.XOR<Prisma.FriendLeagueCodeAttemptNullableScalarRelationFilter, Prisma.FriendLeagueCodeAttemptWhereInput> | null
+  friendLeagueReports?: Prisma.FriendLeagueReportListRelationFilter
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportListRelationFilter
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportListRelationFilter
+  blocksMade?: Prisma.UserBlockListRelationFilter
+  blocksReceived?: Prisma.UserBlockListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -419,6 +435,22 @@ export type UserOrderByWithRelationInput = {
   adRewardSessions?: Prisma.AdRewardSessionOrderByRelationAggregateInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementOrderByRelationAggregateInput
   marketFavorites?: Prisma.MarketFavoriteOrderByRelationAggregateInput
+  friendLeaguesOwned?: Prisma.FriendLeagueOrderByRelationAggregateInput
+  friendLeaguesCreated?: Prisma.FriendLeagueOrderByRelationAggregateInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberOrderByRelationAggregateInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryOrderByRelationAggregateInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageOrderByRelationAggregateInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageOrderByRelationAggregateInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageOrderByRelationAggregateInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkOrderByRelationAggregateInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteOrderByRelationAggregateInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteOrderByRelationAggregateInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptOrderByWithRelationInput
+  friendLeagueReports?: Prisma.FriendLeagueReportOrderByRelationAggregateInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportOrderByRelationAggregateInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportOrderByRelationAggregateInput
+  blocksMade?: Prisma.UserBlockOrderByRelationAggregateInput
+  blocksReceived?: Prisma.UserBlockOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -482,6 +514,22 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementListRelationFilter
   marketFavorites?: Prisma.MarketFavoriteListRelationFilter
+  friendLeaguesOwned?: Prisma.FriendLeagueListRelationFilter
+  friendLeaguesCreated?: Prisma.FriendLeagueListRelationFilter
+  friendLeagueMembers?: Prisma.FriendLeagueMemberListRelationFilter
+  friendLeagueEntries?: Prisma.FriendLeagueEntryListRelationFilter
+  friendLeagueMessages?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageListRelationFilter
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkListRelationFilter
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteListRelationFilter
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteListRelationFilter
+  friendLeagueCodeAttempt?: Prisma.XOR<Prisma.FriendLeagueCodeAttemptNullableScalarRelationFilter, Prisma.FriendLeagueCodeAttemptWhereInput> | null
+  friendLeagueReports?: Prisma.FriendLeagueReportListRelationFilter
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportListRelationFilter
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportListRelationFilter
+  blocksMade?: Prisma.UserBlockListRelationFilter
+  blocksReceived?: Prisma.UserBlockListRelationFilter
 }, "id" | "email" | "nickname">
 
 export type UserOrderByWithAggregationInput = {
@@ -592,6 +640,22 @@ export type UserCreateInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -652,6 +716,22 @@ export type UserUncheckedCreateInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUpdateInput = {
@@ -712,6 +792,22 @@ export type UserUpdateInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -772,6 +868,22 @@ export type UserUncheckedUpdateInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1516,6 +1628,250 @@ export type UserUpdateOneWithoutCommunityPhotoCleanupsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCommunityPhotoCleanupsInput, Prisma.UserUpdateWithoutCommunityPhotoCleanupsInput>, Prisma.UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput>
 }
 
+export type UserCreateNestedOneWithoutFriendLeaguesOwnedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesOwnedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeaguesOwnedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeaguesCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeaguesCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutFriendLeaguesOwnedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesOwnedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeaguesOwnedInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeaguesOwnedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeaguesOwnedInput, Prisma.UserUpdateWithoutFriendLeaguesOwnedInput>, Prisma.UserUncheckedUpdateWithoutFriendLeaguesOwnedInput>
+}
+
+export type UserUpdateOneWithoutFriendLeaguesCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeaguesCreatedInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeaguesCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeaguesCreatedInput, Prisma.UserUpdateWithoutFriendLeaguesCreatedInput>, Prisma.UserUncheckedUpdateWithoutFriendLeaguesCreatedInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueMembersInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMembersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMembersInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFriendLeagueMembersNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMembersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMembersInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueMembersInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueMembersInput, Prisma.UserUpdateWithoutFriendLeagueMembersInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueMembersInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueEntriesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueEntriesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutFriendLeagueEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueEntriesInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueEntriesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueEntriesInput, Prisma.UserUpdateWithoutFriendLeagueEntriesInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueEntriesInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueMessagesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessagesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueMessageSubjectsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageSubjectsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessageSubjectsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueMessageObjectsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageObjectsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessageObjectsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutFriendLeagueMessagesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessagesInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueMessagesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueMessagesInput, Prisma.UserUpdateWithoutFriendLeagueMessagesInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessagesInput>
+}
+
+export type UserUpdateOneWithoutFriendLeagueMessageSubjectsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageSubjectsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessageSubjectsInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueMessageSubjectsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUpdateWithoutFriendLeagueMessageSubjectsInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageSubjectsInput>
+}
+
+export type UserUpdateOneWithoutFriendLeagueMessageObjectsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageObjectsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueMessageObjectsInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueMessageObjectsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueMessageObjectsInput, Prisma.UserUpdateWithoutFriendLeagueMessageObjectsInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageObjectsInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueInviteLinksInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInviteLinksInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInviteLinksInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFriendLeagueInviteLinksNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInviteLinksInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInviteLinksInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueInviteLinksInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueInviteLinksInput, Prisma.UserUpdateWithoutFriendLeagueInviteLinksInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueInviteLinksInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueInvitesSentInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInvitesSentInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueInvitesReceivedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInvitesReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFriendLeagueInvitesSentNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInvitesSentInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueInvitesSentInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueInvitesSentInput, Prisma.UserUpdateWithoutFriendLeagueInvitesSentInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesSentInput>
+}
+
+export type UserUpdateOneRequiredWithoutFriendLeagueInvitesReceivedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueInvitesReceivedInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueInvitesReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUpdateWithoutFriendLeagueInvitesReceivedInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesReceivedInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueCodeAttemptInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedCreateWithoutFriendLeagueCodeAttemptInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueCodeAttemptInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutFriendLeagueCodeAttemptNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedCreateWithoutFriendLeagueCodeAttemptInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueCodeAttemptInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueCodeAttemptInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueCodeAttemptInput, Prisma.UserUpdateWithoutFriendLeagueCodeAttemptInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueCodeAttemptInput>
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueReportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueReportsAgainstInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsAgainstInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsAgainstInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutFriendLeagueReportsResolvedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsResolvedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsResolvedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutFriendLeagueReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueReportsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueReportsInput, Prisma.UserUpdateWithoutFriendLeagueReportsInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsInput>
+}
+
+export type UserUpdateOneWithoutFriendLeagueReportsAgainstNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsAgainstInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsAgainstInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueReportsAgainstInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueReportsAgainstInput, Prisma.UserUpdateWithoutFriendLeagueReportsAgainstInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsAgainstInput>
+}
+
+export type UserUpdateOneWithoutFriendLeagueReportsResolvedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsResolvedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutFriendLeagueReportsResolvedInput
+  upsert?: Prisma.UserUpsertWithoutFriendLeagueReportsResolvedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendLeagueReportsResolvedInput, Prisma.UserUpdateWithoutFriendLeagueReportsResolvedInput>, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsResolvedInput>
+}
+
+export type UserCreateNestedOneWithoutBlocksMadeInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutBlocksMadeInput, Prisma.UserUncheckedCreateWithoutBlocksMadeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBlocksMadeInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutBlocksReceivedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutBlocksReceivedInput, Prisma.UserUncheckedCreateWithoutBlocksReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBlocksReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutBlocksMadeNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutBlocksMadeInput, Prisma.UserUncheckedCreateWithoutBlocksMadeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBlocksMadeInput
+  upsert?: Prisma.UserUpsertWithoutBlocksMadeInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBlocksMadeInput, Prisma.UserUpdateWithoutBlocksMadeInput>, Prisma.UserUncheckedUpdateWithoutBlocksMadeInput>
+}
+
+export type UserUpdateOneWithoutBlocksReceivedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutBlocksReceivedInput, Prisma.UserUncheckedCreateWithoutBlocksReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBlocksReceivedInput
+  upsert?: Prisma.UserUpsertWithoutBlocksReceivedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBlocksReceivedInput, Prisma.UserUpdateWithoutBlocksReceivedInput>, Prisma.UserUncheckedUpdateWithoutBlocksReceivedInput>
+}
+
 export type UserCreateWithoutMarketFavoritesInput = {
   id?: string
   email: string
@@ -1573,6 +1929,22 @@ export type UserCreateWithoutMarketFavoritesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutMarketFavoritesInput = {
@@ -1632,6 +2004,22 @@ export type UserUncheckedCreateWithoutMarketFavoritesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutMarketFavoritesInput = {
@@ -1707,6 +2095,22 @@ export type UserUpdateWithoutMarketFavoritesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMarketFavoritesInput = {
@@ -1766,6 +2170,22 @@ export type UserUncheckedUpdateWithoutMarketFavoritesInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutInquiriesInput = {
@@ -1825,6 +2245,22 @@ export type UserCreateWithoutInquiriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutInquiriesInput = {
@@ -1884,6 +2320,22 @@ export type UserUncheckedCreateWithoutInquiriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutInquiriesInput = {
@@ -1959,6 +2411,22 @@ export type UserUpdateWithoutInquiriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInquiriesInput = {
@@ -2018,6 +2486,22 @@ export type UserUncheckedUpdateWithoutInquiriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutInquiryAnswersInput = {
@@ -2077,6 +2561,22 @@ export type UserCreateWithoutInquiryAnswersInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutInquiryAnswersInput = {
@@ -2136,6 +2636,22 @@ export type UserUncheckedCreateWithoutInquiryAnswersInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutInquiryAnswersInput = {
@@ -2211,6 +2727,22 @@ export type UserUpdateWithoutInquiryAnswersInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInquiryAnswersInput = {
@@ -2270,6 +2802,22 @@ export type UserUncheckedUpdateWithoutInquiryAnswersInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutFriendshipsLowInput = {
@@ -2329,6 +2877,22 @@ export type UserCreateWithoutFriendshipsLowInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsLowInput = {
@@ -2388,6 +2952,22 @@ export type UserUncheckedCreateWithoutFriendshipsLowInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsLowInput = {
@@ -2452,6 +3032,22 @@ export type UserCreateWithoutFriendshipsHighInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsHighInput = {
@@ -2511,6 +3107,22 @@ export type UserUncheckedCreateWithoutFriendshipsHighInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsHighInput = {
@@ -2586,6 +3198,22 @@ export type UserUpdateWithoutFriendshipsLowInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsLowInput = {
@@ -2645,6 +3273,22 @@ export type UserUncheckedUpdateWithoutFriendshipsLowInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutFriendshipsHighInput = {
@@ -2715,6 +3359,22 @@ export type UserUpdateWithoutFriendshipsHighInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsHighInput = {
@@ -2774,6 +3434,22 @@ export type UserUncheckedUpdateWithoutFriendshipsHighInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutOperatorAuditLogsInput = {
@@ -2833,6 +3509,22 @@ export type UserCreateWithoutOperatorAuditLogsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutOperatorAuditLogsInput = {
@@ -2892,6 +3584,22 @@ export type UserUncheckedCreateWithoutOperatorAuditLogsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutOperatorAuditLogsInput = {
@@ -2967,6 +3675,22 @@ export type UserUpdateWithoutOperatorAuditLogsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOperatorAuditLogsInput = {
@@ -3026,6 +3750,22 @@ export type UserUncheckedUpdateWithoutOperatorAuditLogsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutRefreshTokenSessionsInput = {
@@ -3085,6 +3825,22 @@ export type UserCreateWithoutRefreshTokenSessionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokenSessionsInput = {
@@ -3144,6 +3900,22 @@ export type UserUncheckedCreateWithoutRefreshTokenSessionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokenSessionsInput = {
@@ -3219,6 +3991,22 @@ export type UserUpdateWithoutRefreshTokenSessionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokenSessionsInput = {
@@ -3278,6 +4066,22 @@ export type UserUncheckedUpdateWithoutRefreshTokenSessionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutTradingAccountsInput = {
@@ -3337,6 +4141,22 @@ export type UserCreateWithoutTradingAccountsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutTradingAccountsInput = {
@@ -3396,6 +4216,22 @@ export type UserUncheckedCreateWithoutTradingAccountsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutTradingAccountsInput = {
@@ -3471,6 +4307,22 @@ export type UserUpdateWithoutTradingAccountsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTradingAccountsInput = {
@@ -3530,6 +4382,22 @@ export type UserUncheckedUpdateWithoutTradingAccountsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutSeasonParticipantsInput = {
@@ -3589,6 +4457,22 @@ export type UserCreateWithoutSeasonParticipantsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutSeasonParticipantsInput = {
@@ -3648,6 +4532,22 @@ export type UserUncheckedCreateWithoutSeasonParticipantsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutSeasonParticipantsInput = {
@@ -3723,6 +4623,22 @@ export type UserUpdateWithoutSeasonParticipantsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSeasonParticipantsInput = {
@@ -3782,6 +4698,22 @@ export type UserUncheckedUpdateWithoutSeasonParticipantsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutUserBadgesInput = {
@@ -3841,6 +4773,22 @@ export type UserCreateWithoutUserBadgesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutUserBadgesInput = {
@@ -3900,6 +4848,22 @@ export type UserUncheckedCreateWithoutUserBadgesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutUserBadgesInput = {
@@ -3975,6 +4939,22 @@ export type UserUpdateWithoutUserBadgesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserBadgesInput = {
@@ -4034,6 +5014,22 @@ export type UserUncheckedUpdateWithoutUserBadgesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutSeasonRewardsInput = {
@@ -4093,6 +5089,22 @@ export type UserCreateWithoutSeasonRewardsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutSeasonRewardsInput = {
@@ -4152,6 +5164,22 @@ export type UserUncheckedCreateWithoutSeasonRewardsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutSeasonRewardsInput = {
@@ -4227,6 +5255,22 @@ export type UserUpdateWithoutSeasonRewardsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSeasonRewardsInput = {
@@ -4286,6 +5330,22 @@ export type UserUncheckedUpdateWithoutSeasonRewardsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutRewardFulfillmentTargetsInput = {
@@ -4345,6 +5405,22 @@ export type UserCreateWithoutRewardFulfillmentTargetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentTargetsInput = {
@@ -4404,6 +5480,22 @@ export type UserUncheckedCreateWithoutRewardFulfillmentTargetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentTargetsInput = {
@@ -4468,6 +5560,22 @@ export type UserCreateWithoutRewardFulfillmentsRequestedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsRequestedInput = {
@@ -4527,6 +5635,22 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsRequestedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsRequestedInput = {
@@ -4591,6 +5715,22 @@ export type UserCreateWithoutRewardFulfillmentsProcessedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsProcessedInput = {
@@ -4650,6 +5790,22 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsProcessedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsProcessedInput = {
@@ -4714,6 +5870,22 @@ export type UserCreateWithoutRewardFulfillmentsCanceledInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutRewardFulfillmentsCanceledInput = {
@@ -4773,6 +5945,22 @@ export type UserUncheckedCreateWithoutRewardFulfillmentsCanceledInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutRewardFulfillmentsCanceledInput = {
@@ -4848,6 +6036,22 @@ export type UserUpdateWithoutRewardFulfillmentTargetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentTargetsInput = {
@@ -4907,6 +6111,22 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentTargetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsRequestedInput = {
@@ -4977,6 +6197,22 @@ export type UserUpdateWithoutRewardFulfillmentsRequestedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsRequestedInput = {
@@ -5036,6 +6272,22 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsRequestedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsProcessedInput = {
@@ -5106,6 +6358,22 @@ export type UserUpdateWithoutRewardFulfillmentsProcessedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsProcessedInput = {
@@ -5165,6 +6433,22 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsProcessedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutRewardFulfillmentsCanceledInput = {
@@ -5235,6 +6519,22 @@ export type UserUpdateWithoutRewardFulfillmentsCanceledInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRewardFulfillmentsCanceledInput = {
@@ -5294,6 +6594,22 @@ export type UserUncheckedUpdateWithoutRewardFulfillmentsCanceledInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutAdRewardClaimsInput = {
@@ -5353,6 +6669,22 @@ export type UserCreateWithoutAdRewardClaimsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutAdRewardClaimsInput = {
@@ -5412,6 +6744,22 @@ export type UserUncheckedCreateWithoutAdRewardClaimsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutAdRewardClaimsInput = {
@@ -5487,6 +6835,22 @@ export type UserUpdateWithoutAdRewardClaimsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAdRewardClaimsInput = {
@@ -5546,6 +6910,22 @@ export type UserUncheckedUpdateWithoutAdRewardClaimsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutAdRewardSessionsInput = {
@@ -5605,6 +6985,22 @@ export type UserCreateWithoutAdRewardSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutAdRewardSessionsInput = {
@@ -5664,6 +7060,22 @@ export type UserUncheckedCreateWithoutAdRewardSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutAdRewardSessionsInput = {
@@ -5739,6 +7151,22 @@ export type UserUpdateWithoutAdRewardSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAdRewardSessionsInput = {
@@ -5798,6 +7226,22 @@ export type UserUncheckedUpdateWithoutAdRewardSessionsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutGeneralAccountResetsInput = {
@@ -5857,6 +7301,22 @@ export type UserCreateWithoutGeneralAccountResetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutGeneralAccountResetsInput = {
@@ -5916,6 +7376,22 @@ export type UserUncheckedCreateWithoutGeneralAccountResetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutGeneralAccountResetsInput = {
@@ -5991,6 +7467,22 @@ export type UserUpdateWithoutGeneralAccountResetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGeneralAccountResetsInput = {
@@ -6050,6 +7542,22 @@ export type UserUncheckedUpdateWithoutGeneralAccountResetsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutGeneralSeasonEntriesInput = {
@@ -6109,6 +7617,22 @@ export type UserCreateWithoutGeneralSeasonEntriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutGeneralSeasonEntriesInput = {
@@ -6168,6 +7692,22 @@ export type UserUncheckedCreateWithoutGeneralSeasonEntriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutGeneralSeasonEntriesInput = {
@@ -6243,6 +7783,22 @@ export type UserUpdateWithoutGeneralSeasonEntriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
@@ -6302,6 +7858,22 @@ export type UserUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutGeneralSeasonChoicesInput = {
@@ -6361,6 +7933,22 @@ export type UserCreateWithoutGeneralSeasonChoicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutGeneralSeasonChoicesInput = {
@@ -6420,6 +8008,22 @@ export type UserUncheckedCreateWithoutGeneralSeasonChoicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutGeneralSeasonChoicesInput = {
@@ -6495,6 +8099,22 @@ export type UserUpdateWithoutGeneralSeasonChoicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
@@ -6554,6 +8174,22 @@ export type UserUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutQuotesInput = {
@@ -6613,6 +8249,22 @@ export type UserCreateWithoutQuotesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutQuotesInput = {
@@ -6672,6 +8324,22 @@ export type UserUncheckedCreateWithoutQuotesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutQuotesInput = {
@@ -6747,6 +8415,22 @@ export type UserUpdateWithoutQuotesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuotesInput = {
@@ -6806,6 +8490,22 @@ export type UserUncheckedUpdateWithoutQuotesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutFxExecuteRequestsInput = {
@@ -6865,6 +8565,22 @@ export type UserCreateWithoutFxExecuteRequestsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutFxExecuteRequestsInput = {
@@ -6924,6 +8640,22 @@ export type UserUncheckedCreateWithoutFxExecuteRequestsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutFxExecuteRequestsInput = {
@@ -6999,6 +8731,22 @@ export type UserUpdateWithoutFxExecuteRequestsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFxExecuteRequestsInput = {
@@ -7058,6 +8806,22 @@ export type UserUncheckedUpdateWithoutFxExecuteRequestsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutPushDevicesInput = {
@@ -7117,6 +8881,22 @@ export type UserCreateWithoutPushDevicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutPushDevicesInput = {
@@ -7176,6 +8956,22 @@ export type UserUncheckedCreateWithoutPushDevicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutPushDevicesInput = {
@@ -7251,6 +9047,22 @@ export type UserUpdateWithoutPushDevicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushDevicesInput = {
@@ -7310,6 +9122,22 @@ export type UserUncheckedUpdateWithoutPushDevicesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutNotificationPreferenceInput = {
@@ -7369,6 +9197,22 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
@@ -7428,6 +9272,22 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutNotificationPreferenceInput = {
@@ -7503,6 +9363,22 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
@@ -7562,6 +9438,22 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutPushNotificationsInput = {
@@ -7621,6 +9513,22 @@ export type UserCreateWithoutPushNotificationsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutPushNotificationsInput = {
@@ -7680,6 +9588,22 @@ export type UserUncheckedCreateWithoutPushNotificationsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutPushNotificationsInput = {
@@ -7755,6 +9679,22 @@ export type UserUpdateWithoutPushNotificationsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushNotificationsInput = {
@@ -7814,6 +9754,22 @@ export type UserUncheckedUpdateWithoutPushNotificationsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutImportantNoticeAcknowledgementsInput = {
@@ -7873,6 +9829,22 @@ export type UserCreateWithoutImportantNoticeAcknowledgementsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutImportantNoticeAcknowledgementsInput = {
@@ -7932,6 +9904,22 @@ export type UserUncheckedCreateWithoutImportantNoticeAcknowledgementsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutImportantNoticeAcknowledgementsInput = {
@@ -8007,6 +9995,22 @@ export type UserUpdateWithoutImportantNoticeAcknowledgementsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutImportantNoticeAcknowledgementsInput = {
@@ -8066,6 +10070,22 @@ export type UserUncheckedUpdateWithoutImportantNoticeAcknowledgementsInput = {
   communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityPostsInput = {
@@ -8125,6 +10145,22 @@ export type UserCreateWithoutCommunityPostsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostsInput = {
@@ -8184,6 +10220,22 @@ export type UserUncheckedCreateWithoutCommunityPostsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostsInput = {
@@ -8248,6 +10300,22 @@ export type UserCreateWithoutCommunityPostsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostsRemovedInput = {
@@ -8307,6 +10375,22 @@ export type UserUncheckedCreateWithoutCommunityPostsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostsRemovedInput = {
@@ -8382,6 +10466,22 @@ export type UserUpdateWithoutCommunityPostsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostsInput = {
@@ -8441,6 +10541,22 @@ export type UserUncheckedUpdateWithoutCommunityPostsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutCommunityPostsRemovedInput = {
@@ -8511,6 +10627,22 @@ export type UserUpdateWithoutCommunityPostsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostsRemovedInput = {
@@ -8570,6 +10702,22 @@ export type UserUncheckedUpdateWithoutCommunityPostsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityCommentsInput = {
@@ -8629,6 +10777,22 @@ export type UserCreateWithoutCommunityCommentsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentsInput = {
@@ -8688,6 +10852,22 @@ export type UserUncheckedCreateWithoutCommunityCommentsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentsInput = {
@@ -8752,6 +10932,22 @@ export type UserCreateWithoutCommunityCommentsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentsRemovedInput = {
@@ -8811,6 +11007,22 @@ export type UserUncheckedCreateWithoutCommunityCommentsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentsRemovedInput = {
@@ -8886,6 +11098,22 @@ export type UserUpdateWithoutCommunityCommentsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentsInput = {
@@ -8945,6 +11173,22 @@ export type UserUncheckedUpdateWithoutCommunityCommentsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutCommunityCommentsRemovedInput = {
@@ -9015,6 +11259,22 @@ export type UserUpdateWithoutCommunityCommentsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentsRemovedInput = {
@@ -9074,6 +11334,22 @@ export type UserUncheckedUpdateWithoutCommunityCommentsRemovedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityPostLikesInput = {
@@ -9133,6 +11409,22 @@ export type UserCreateWithoutCommunityPostLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostLikesInput = {
@@ -9192,6 +11484,22 @@ export type UserUncheckedCreateWithoutCommunityPostLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostLikesInput = {
@@ -9267,6 +11575,22 @@ export type UserUpdateWithoutCommunityPostLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostLikesInput = {
@@ -9326,6 +11650,22 @@ export type UserUncheckedUpdateWithoutCommunityPostLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityCommentLikesInput = {
@@ -9385,6 +11725,22 @@ export type UserCreateWithoutCommunityCommentLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityCommentLikesInput = {
@@ -9444,6 +11800,22 @@ export type UserUncheckedCreateWithoutCommunityCommentLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityCommentLikesInput = {
@@ -9519,6 +11891,22 @@ export type UserUpdateWithoutCommunityCommentLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityCommentLikesInput = {
@@ -9578,6 +11966,22 @@ export type UserUncheckedUpdateWithoutCommunityCommentLikesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityPostAliasesInput = {
@@ -9637,6 +12041,22 @@ export type UserCreateWithoutCommunityPostAliasesInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPostAliasesInput = {
@@ -9696,6 +12116,22 @@ export type UserUncheckedCreateWithoutCommunityPostAliasesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPostAliasesInput = {
@@ -9771,6 +12207,22 @@ export type UserUpdateWithoutCommunityPostAliasesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPostAliasesInput = {
@@ -9830,6 +12282,22 @@ export type UserUncheckedUpdateWithoutCommunityPostAliasesInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityReportsInput = {
@@ -9889,6 +12357,22 @@ export type UserCreateWithoutCommunityReportsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityReportsInput = {
@@ -9948,6 +12432,22 @@ export type UserUncheckedCreateWithoutCommunityReportsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityReportsInput = {
@@ -10023,6 +12523,22 @@ export type UserUpdateWithoutCommunityReportsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityReportsInput = {
@@ -10082,6 +12598,22 @@ export type UserUncheckedUpdateWithoutCommunityReportsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunitySanctionsInput = {
@@ -10141,6 +12673,22 @@ export type UserCreateWithoutCommunitySanctionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsInput = {
@@ -10200,6 +12748,22 @@ export type UserUncheckedCreateWithoutCommunitySanctionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsInput = {
@@ -10264,6 +12828,22 @@ export type UserCreateWithoutCommunitySanctionsCreatedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsCreatedInput = {
@@ -10323,6 +12903,22 @@ export type UserUncheckedCreateWithoutCommunitySanctionsCreatedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsCreatedInput = {
@@ -10387,6 +12983,22 @@ export type UserCreateWithoutCommunitySanctionsRevokedInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunitySanctionsRevokedInput = {
@@ -10446,6 +13058,22 @@ export type UserUncheckedCreateWithoutCommunitySanctionsRevokedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunitySanctionsRevokedInput = {
@@ -10521,6 +13149,22 @@ export type UserUpdateWithoutCommunitySanctionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsInput = {
@@ -10580,6 +13224,22 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutCommunitySanctionsCreatedInput = {
@@ -10650,6 +13310,22 @@ export type UserUpdateWithoutCommunitySanctionsCreatedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsCreatedInput = {
@@ -10709,6 +13385,22 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsCreatedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUpsertWithoutCommunitySanctionsRevokedInput = {
@@ -10779,6 +13471,22 @@ export type UserUpdateWithoutCommunitySanctionsRevokedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunitySanctionsRevokedInput = {
@@ -10838,6 +13546,22 @@ export type UserUncheckedUpdateWithoutCommunitySanctionsRevokedInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityRuleConsentInput = {
@@ -10897,6 +13621,22 @@ export type UserCreateWithoutCommunityRuleConsentInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityRuleConsentInput = {
@@ -10956,6 +13696,22 @@ export type UserUncheckedCreateWithoutCommunityRuleConsentInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityRuleConsentInput = {
@@ -11031,6 +13787,22 @@ export type UserUpdateWithoutCommunityRuleConsentInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityRuleConsentInput = {
@@ -11090,6 +13862,22 @@ export type UserUncheckedUpdateWithoutCommunityRuleConsentInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserCreateWithoutCommunityPhotoCleanupsInput = {
@@ -11149,6 +13937,22 @@ export type UserCreateWithoutCommunityPhotoCleanupsInput = {
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
 }
 
 export type UserUncheckedCreateWithoutCommunityPhotoCleanupsInput = {
@@ -11208,6 +14012,22 @@ export type UserUncheckedCreateWithoutCommunityPhotoCleanupsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
 }
 
 export type UserCreateOrConnectWithoutCommunityPhotoCleanupsInput = {
@@ -11283,6 +14103,22 @@ export type UserUpdateWithoutCommunityPhotoCleanupsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput = {
@@ -11342,6 +14178,5078 @@ export type UserUncheckedUpdateWithoutCommunityPhotoCleanupsInput = {
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
   importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
   marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeaguesOwnedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeaguesOwnedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeaguesOwnedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesOwnedInput>
+}
+
+export type UserCreateWithoutFriendLeaguesCreatedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeaguesCreatedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeaguesCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesCreatedInput>
+}
+
+export type UserUpsertWithoutFriendLeaguesOwnedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedUpdateWithoutFriendLeaguesOwnedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesOwnedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeaguesOwnedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeaguesOwnedInput, Prisma.UserUncheckedUpdateWithoutFriendLeaguesOwnedInput>
+}
+
+export type UserUpdateWithoutFriendLeaguesOwnedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeaguesOwnedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeaguesCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedUpdateWithoutFriendLeaguesCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedCreateWithoutFriendLeaguesCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeaguesCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeaguesCreatedInput, Prisma.UserUncheckedUpdateWithoutFriendLeaguesCreatedInput>
+}
+
+export type UserUpdateWithoutFriendLeaguesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeaguesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueMembersInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueMembersInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueMembersInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMembersInput>
+}
+
+export type UserUpsertWithoutFriendLeagueMembersInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMembersInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMembersInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueMembersInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMembersInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMembersInput>
+}
+
+export type UserUpdateWithoutFriendLeagueMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueEntriesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueEntriesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueEntriesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueEntriesInput>
+}
+
+export type UserUpsertWithoutFriendLeagueEntriesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueEntriesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueEntriesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueEntriesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueEntriesInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueEntriesInput>
+}
+
+export type UserUpdateWithoutFriendLeagueEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueMessagesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueMessagesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueMessagesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessagesInput>
+}
+
+export type UserCreateWithoutFriendLeagueMessageSubjectsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueMessageSubjectsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueMessageSubjectsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageSubjectsInput>
+}
+
+export type UserCreateWithoutFriendLeagueMessageObjectsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueMessageObjectsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueMessageObjectsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageObjectsInput>
+}
+
+export type UserUpsertWithoutFriendLeagueMessagesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessagesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessagesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueMessagesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessagesInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessagesInput>
+}
+
+export type UserUpdateWithoutFriendLeagueMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeagueMessageSubjectsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageSubjectsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageSubjectsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueMessageSubjectsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessageSubjectsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageSubjectsInput>
+}
+
+export type UserUpdateWithoutFriendLeagueMessageSubjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueMessageSubjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeagueMessageObjectsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageObjectsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueMessageObjectsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueMessageObjectsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueMessageObjectsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueMessageObjectsInput>
+}
+
+export type UserUpdateWithoutFriendLeagueMessageObjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueMessageObjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueInviteLinksInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueInviteLinksInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueInviteLinksInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInviteLinksInput>
+}
+
+export type UserUpsertWithoutFriendLeagueInviteLinksInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInviteLinksInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInviteLinksInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueInviteLinksInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInviteLinksInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInviteLinksInput>
+}
+
+export type UserUpdateWithoutFriendLeagueInviteLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueInviteLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueInvitesSentInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueInvitesSentInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueInvitesSentInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesSentInput>
+}
+
+export type UserCreateWithoutFriendLeagueInvitesReceivedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueInvitesReceivedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueInvitesReceivedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesReceivedInput>
+}
+
+export type UserUpsertWithoutFriendLeagueInvitesSentInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesSentInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesSentInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueInvitesSentInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInvitesSentInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesSentInput>
+}
+
+export type UserUpdateWithoutFriendLeagueInvitesSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueInvitesSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeagueInvitesReceivedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesReceivedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueInvitesReceivedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueInvitesReceivedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueInvitesReceivedInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueInvitesReceivedInput>
+}
+
+export type UserUpdateWithoutFriendLeagueInvitesReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueInvitesReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueCodeAttemptInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueCodeAttemptInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueCodeAttemptInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedCreateWithoutFriendLeagueCodeAttemptInput>
+}
+
+export type UserUpsertWithoutFriendLeagueCodeAttemptInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueCodeAttemptInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedCreateWithoutFriendLeagueCodeAttemptInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueCodeAttemptInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueCodeAttemptInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueCodeAttemptInput>
+}
+
+export type UserUpdateWithoutFriendLeagueCodeAttemptInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueCodeAttemptInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutFriendLeagueReportsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueReportsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueReportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsInput>
+}
+
+export type UserCreateWithoutFriendLeagueReportsAgainstInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueReportsAgainstInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueReportsAgainstInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsAgainstInput>
+}
+
+export type UserCreateWithoutFriendLeagueReportsResolvedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutFriendLeagueReportsResolvedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutFriendLeagueReportsResolvedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsResolvedInput>
+}
+
+export type UserUpsertWithoutFriendLeagueReportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueReportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsInput>
+}
+
+export type UserUpdateWithoutFriendLeagueReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeagueReportsAgainstInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsAgainstInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsAgainstInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueReportsAgainstInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsAgainstInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsAgainstInput>
+}
+
+export type UserUpdateWithoutFriendLeagueReportsAgainstInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueReportsAgainstInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutFriendLeagueReportsResolvedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsResolvedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedCreateWithoutFriendLeagueReportsResolvedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutFriendLeagueReportsResolvedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutFriendLeagueReportsResolvedInput, Prisma.UserUncheckedUpdateWithoutFriendLeagueReportsResolvedInput>
+}
+
+export type UserUpdateWithoutFriendLeagueReportsResolvedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutFriendLeagueReportsResolvedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserCreateWithoutBlocksMadeInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksReceived?: Prisma.UserBlockCreateNestedManyWithoutBlockedInput
+}
+
+export type UserUncheckedCreateWithoutBlocksMadeInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksReceived?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockedInput
+}
+
+export type UserCreateOrConnectWithoutBlocksMadeInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutBlocksMadeInput, Prisma.UserUncheckedCreateWithoutBlocksMadeInput>
+}
+
+export type UserCreateWithoutBlocksReceivedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockCreateNestedManyWithoutBlockerInput
+}
+
+export type UserUncheckedCreateWithoutBlocksReceivedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  emailVerifiedAt?: Date | string | null
+  tokenVersion?: number
+  nickname: string
+  profileImageUrl?: string | null
+  portfolioPublic?: boolean
+  status?: $Enums.UserStatus
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  termsVersion?: string | null
+  termsAcceptedAt?: Date | string | null
+  ageConfirmedAt?: Date | string | null
+  termsAgreedAt?: Date | string | null
+  privacyVersion?: string | null
+  privacyAgreedAt?: Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedCreateNestedManyWithoutLowUserInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedCreateNestedManyWithoutHighUserInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedCreateNestedManyWithoutUserInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedCreateNestedManyWithoutUserInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutUserInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedCreateNestedManyWithoutUserInput
+  userBadges?: Prisma.UserBadgeUncheckedCreateNestedManyWithoutUserInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedCreateNestedManyWithoutUserInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedCreateNestedManyWithoutActorInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutUserInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutUserInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutUserInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutUserInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedCreateNestedManyWithoutCanceledByInput
+  inquiries?: Prisma.InquiryUncheckedCreateNestedManyWithoutUserInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedCreateNestedManyWithoutAnsweredByInput
+  pushDevices?: Prisma.PushDeviceUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+  pushNotifications?: Prisma.PushNotificationUncheckedCreateNestedManyWithoutUserInput
+  communityPosts?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutUserInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedCreateNestedManyWithoutRemovedByInput
+  communityComments?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutUserInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedCreateNestedManyWithoutRemovedByInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedCreateNestedManyWithoutUserInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedCreateNestedManyWithoutUserInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedCreateNestedManyWithoutUserInput
+  communityReports?: Prisma.CommunityReportUncheckedCreateNestedManyWithoutUserInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutUserInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutCreatedByInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedCreateNestedManyWithoutRevokedByInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedCreateNestedOneWithoutUserInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedCreateNestedManyWithoutUserInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutUserInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedCreateNestedManyWithoutUserInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedCreateNestedManyWithoutUserInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutOwnerInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutUserInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSenderInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutSubjectInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedCreateNestedManyWithoutObjectInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedCreateNestedManyWithoutCreatedByInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviterInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedCreateNestedManyWithoutInviteeInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedCreateNestedOneWithoutUserInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReporterInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutReportedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedCreateNestedManyWithoutResolvedByInput
+  blocksMade?: Prisma.UserBlockUncheckedCreateNestedManyWithoutBlockerInput
+}
+
+export type UserCreateOrConnectWithoutBlocksReceivedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutBlocksReceivedInput, Prisma.UserUncheckedCreateWithoutBlocksReceivedInput>
+}
+
+export type UserUpsertWithoutBlocksMadeInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutBlocksMadeInput, Prisma.UserUncheckedUpdateWithoutBlocksMadeInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutBlocksMadeInput, Prisma.UserUncheckedCreateWithoutBlocksMadeInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutBlocksMadeInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutBlocksMadeInput, Prisma.UserUncheckedUpdateWithoutBlocksMadeInput>
+}
+
+export type UserUpdateWithoutBlocksMadeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksReceived?: Prisma.UserBlockUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUncheckedUpdateWithoutBlocksMadeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksReceived?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockedNestedInput
+}
+
+export type UserUpsertWithoutBlocksReceivedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutBlocksReceivedInput, Prisma.UserUncheckedUpdateWithoutBlocksReceivedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutBlocksReceivedInput, Prisma.UserUncheckedCreateWithoutBlocksReceivedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutBlocksReceivedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutBlocksReceivedInput, Prisma.UserUncheckedUpdateWithoutBlocksReceivedInput>
+}
+
+export type UserUpdateWithoutBlocksReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUpdateManyWithoutBlockerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutBlocksReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  nickname?: Prisma.StringFieldUpdateOperationsInput | string
+  profileImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  portfolioPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termsVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  ageConfirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  termsAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  privacyVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  privacyAgreedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  friendshipsLow?: Prisma.FriendshipUncheckedUpdateManyWithoutLowUserNestedInput
+  friendshipsHigh?: Prisma.FriendshipUncheckedUpdateManyWithoutHighUserNestedInput
+  seasonParticipants?: Prisma.SeasonParticipantUncheckedUpdateManyWithoutUserNestedInput
+  tradingAccounts?: Prisma.TradingAccountUncheckedUpdateManyWithoutUserNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokenSessions?: Prisma.RefreshTokenSessionUncheckedUpdateManyWithoutUserNestedInput
+  userBadges?: Prisma.UserBadgeUncheckedUpdateManyWithoutUserNestedInput
+  seasonRewards?: Prisma.SeasonRewardUncheckedUpdateManyWithoutUserNestedInput
+  operatorAuditLogs?: Prisma.OperatorAuditLogUncheckedUpdateManyWithoutActorNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutUserNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutUserNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutUserNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentTargets?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutUserNestedInput
+  rewardFulfillmentsRequested?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  rewardFulfillmentsProcessed?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  rewardFulfillmentsCanceled?: Prisma.RewardFulfillmentRequestUncheckedUpdateManyWithoutCanceledByNestedInput
+  inquiries?: Prisma.InquiryUncheckedUpdateManyWithoutUserNestedInput
+  inquiryAnswers?: Prisma.InquiryAnswerUncheckedUpdateManyWithoutAnsweredByNestedInput
+  pushDevices?: Prisma.PushDeviceUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  pushNotifications?: Prisma.PushNotificationUncheckedUpdateManyWithoutUserNestedInput
+  communityPosts?: Prisma.CommunityPostUncheckedUpdateManyWithoutUserNestedInput
+  communityPostsRemoved?: Prisma.CommunityPostUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityComments?: Prisma.CommunityCommentUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentsRemoved?: Prisma.CommunityCommentUncheckedUpdateManyWithoutRemovedByNestedInput
+  communityPostLikes?: Prisma.CommunityPostLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityCommentLikes?: Prisma.CommunityCommentLikeUncheckedUpdateManyWithoutUserNestedInput
+  communityPostAliases?: Prisma.CommunityPostAliasUncheckedUpdateManyWithoutUserNestedInput
+  communityReports?: Prisma.CommunityReportUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctions?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutUserNestedInput
+  communitySanctionsCreated?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutCreatedByNestedInput
+  communitySanctionsRevoked?: Prisma.CommunitySanctionUncheckedUpdateManyWithoutRevokedByNestedInput
+  communityRuleConsent?: Prisma.CommunityRuleConsentUncheckedUpdateOneWithoutUserNestedInput
+  communityPhotoCleanups?: Prisma.CommunityPhotoCleanupUncheckedUpdateManyWithoutUserNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutUserNestedInput
+  importantNoticeAcknowledgements?: Prisma.ImportantNoticeAcknowledgementUncheckedUpdateManyWithoutUserNestedInput
+  marketFavorites?: Prisma.MarketFavoriteUncheckedUpdateManyWithoutUserNestedInput
+  friendLeaguesOwned?: Prisma.FriendLeagueUncheckedUpdateManyWithoutOwnerNestedInput
+  friendLeaguesCreated?: Prisma.FriendLeagueUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutUserNestedInput
+  friendLeagueMessages?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSenderNestedInput
+  friendLeagueMessageSubjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutSubjectNestedInput
+  friendLeagueMessageObjects?: Prisma.FriendLeagueMessageUncheckedUpdateManyWithoutObjectNestedInput
+  friendLeagueInviteLinks?: Prisma.FriendLeagueInviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput
+  friendLeagueInvitesSent?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviterNestedInput
+  friendLeagueInvitesReceived?: Prisma.FriendLeagueInviteUncheckedUpdateManyWithoutInviteeNestedInput
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptUncheckedUpdateOneWithoutUserNestedInput
+  friendLeagueReports?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReporterNestedInput
+  friendLeagueReportsAgainst?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutReportedNestedInput
+  friendLeagueReportsResolved?: Prisma.FriendLeagueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+  blocksMade?: Prisma.UserBlockUncheckedUpdateManyWithoutBlockerNestedInput
 }
 
 
@@ -11387,6 +19295,21 @@ export type UserCountOutputType = {
   adRewardSessions: number
   importantNoticeAcknowledgements: number
   marketFavorites: number
+  friendLeaguesOwned: number
+  friendLeaguesCreated: number
+  friendLeagueMembers: number
+  friendLeagueEntries: number
+  friendLeagueMessages: number
+  friendLeagueMessageSubjects: number
+  friendLeagueMessageObjects: number
+  friendLeagueInviteLinks: number
+  friendLeagueInvitesSent: number
+  friendLeagueInvitesReceived: number
+  friendLeagueReports: number
+  friendLeagueReportsAgainst: number
+  friendLeagueReportsResolved: number
+  blocksMade: number
+  blocksReceived: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -11427,6 +19350,21 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   adRewardSessions?: boolean | UserCountOutputTypeCountAdRewardSessionsArgs
   importantNoticeAcknowledgements?: boolean | UserCountOutputTypeCountImportantNoticeAcknowledgementsArgs
   marketFavorites?: boolean | UserCountOutputTypeCountMarketFavoritesArgs
+  friendLeaguesOwned?: boolean | UserCountOutputTypeCountFriendLeaguesOwnedArgs
+  friendLeaguesCreated?: boolean | UserCountOutputTypeCountFriendLeaguesCreatedArgs
+  friendLeagueMembers?: boolean | UserCountOutputTypeCountFriendLeagueMembersArgs
+  friendLeagueEntries?: boolean | UserCountOutputTypeCountFriendLeagueEntriesArgs
+  friendLeagueMessages?: boolean | UserCountOutputTypeCountFriendLeagueMessagesArgs
+  friendLeagueMessageSubjects?: boolean | UserCountOutputTypeCountFriendLeagueMessageSubjectsArgs
+  friendLeagueMessageObjects?: boolean | UserCountOutputTypeCountFriendLeagueMessageObjectsArgs
+  friendLeagueInviteLinks?: boolean | UserCountOutputTypeCountFriendLeagueInviteLinksArgs
+  friendLeagueInvitesSent?: boolean | UserCountOutputTypeCountFriendLeagueInvitesSentArgs
+  friendLeagueInvitesReceived?: boolean | UserCountOutputTypeCountFriendLeagueInvitesReceivedArgs
+  friendLeagueReports?: boolean | UserCountOutputTypeCountFriendLeagueReportsArgs
+  friendLeagueReportsAgainst?: boolean | UserCountOutputTypeCountFriendLeagueReportsAgainstArgs
+  friendLeagueReportsResolved?: boolean | UserCountOutputTypeCountFriendLeagueReportsResolvedArgs
+  blocksMade?: boolean | UserCountOutputTypeCountBlocksMadeArgs
+  blocksReceived?: boolean | UserCountOutputTypeCountBlocksReceivedArgs
 }
 
 /**
@@ -11698,6 +19636,111 @@ export type UserCountOutputTypeCountMarketFavoritesArgs<ExtArgs extends runtime.
   where?: Prisma.MarketFavoriteWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeaguesOwnedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeaguesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueMemberWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueEntryWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueMessageWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueMessageSubjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueMessageWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueMessageObjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueMessageWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueInviteLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueInviteLinkWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueInvitesSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueInviteWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueInvitesReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueInviteWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueReportsAgainstArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountFriendLeagueReportsResolvedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountBlocksMadeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserBlockWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountBlocksReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserBlockWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -11757,6 +19800,22 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   adRewardSessions?: boolean | Prisma.User$adRewardSessionsArgs<ExtArgs>
   importantNoticeAcknowledgements?: boolean | Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>
   marketFavorites?: boolean | Prisma.User$marketFavoritesArgs<ExtArgs>
+  friendLeaguesOwned?: boolean | Prisma.User$friendLeaguesOwnedArgs<ExtArgs>
+  friendLeaguesCreated?: boolean | Prisma.User$friendLeaguesCreatedArgs<ExtArgs>
+  friendLeagueMembers?: boolean | Prisma.User$friendLeagueMembersArgs<ExtArgs>
+  friendLeagueEntries?: boolean | Prisma.User$friendLeagueEntriesArgs<ExtArgs>
+  friendLeagueMessages?: boolean | Prisma.User$friendLeagueMessagesArgs<ExtArgs>
+  friendLeagueMessageSubjects?: boolean | Prisma.User$friendLeagueMessageSubjectsArgs<ExtArgs>
+  friendLeagueMessageObjects?: boolean | Prisma.User$friendLeagueMessageObjectsArgs<ExtArgs>
+  friendLeagueInviteLinks?: boolean | Prisma.User$friendLeagueInviteLinksArgs<ExtArgs>
+  friendLeagueInvitesSent?: boolean | Prisma.User$friendLeagueInvitesSentArgs<ExtArgs>
+  friendLeagueInvitesReceived?: boolean | Prisma.User$friendLeagueInvitesReceivedArgs<ExtArgs>
+  friendLeagueCodeAttempt?: boolean | Prisma.User$friendLeagueCodeAttemptArgs<ExtArgs>
+  friendLeagueReports?: boolean | Prisma.User$friendLeagueReportsArgs<ExtArgs>
+  friendLeagueReportsAgainst?: boolean | Prisma.User$friendLeagueReportsAgainstArgs<ExtArgs>
+  friendLeagueReportsResolved?: boolean | Prisma.User$friendLeagueReportsResolvedArgs<ExtArgs>
+  blocksMade?: boolean | Prisma.User$blocksMadeArgs<ExtArgs>
+  blocksReceived?: boolean | Prisma.User$blocksReceivedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -11864,6 +19923,22 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   adRewardSessions?: boolean | Prisma.User$adRewardSessionsArgs<ExtArgs>
   importantNoticeAcknowledgements?: boolean | Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>
   marketFavorites?: boolean | Prisma.User$marketFavoritesArgs<ExtArgs>
+  friendLeaguesOwned?: boolean | Prisma.User$friendLeaguesOwnedArgs<ExtArgs>
+  friendLeaguesCreated?: boolean | Prisma.User$friendLeaguesCreatedArgs<ExtArgs>
+  friendLeagueMembers?: boolean | Prisma.User$friendLeagueMembersArgs<ExtArgs>
+  friendLeagueEntries?: boolean | Prisma.User$friendLeagueEntriesArgs<ExtArgs>
+  friendLeagueMessages?: boolean | Prisma.User$friendLeagueMessagesArgs<ExtArgs>
+  friendLeagueMessageSubjects?: boolean | Prisma.User$friendLeagueMessageSubjectsArgs<ExtArgs>
+  friendLeagueMessageObjects?: boolean | Prisma.User$friendLeagueMessageObjectsArgs<ExtArgs>
+  friendLeagueInviteLinks?: boolean | Prisma.User$friendLeagueInviteLinksArgs<ExtArgs>
+  friendLeagueInvitesSent?: boolean | Prisma.User$friendLeagueInvitesSentArgs<ExtArgs>
+  friendLeagueInvitesReceived?: boolean | Prisma.User$friendLeagueInvitesReceivedArgs<ExtArgs>
+  friendLeagueCodeAttempt?: boolean | Prisma.User$friendLeagueCodeAttemptArgs<ExtArgs>
+  friendLeagueReports?: boolean | Prisma.User$friendLeagueReportsArgs<ExtArgs>
+  friendLeagueReportsAgainst?: boolean | Prisma.User$friendLeagueReportsAgainstArgs<ExtArgs>
+  friendLeagueReportsResolved?: boolean | Prisma.User$friendLeagueReportsResolvedArgs<ExtArgs>
+  blocksMade?: boolean | Prisma.User$blocksMadeArgs<ExtArgs>
+  blocksReceived?: boolean | Prisma.User$blocksReceivedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -11911,6 +19986,22 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     adRewardSessions: Prisma.$AdRewardSessionPayload<ExtArgs>[]
     importantNoticeAcknowledgements: Prisma.$ImportantNoticeAcknowledgementPayload<ExtArgs>[]
     marketFavorites: Prisma.$MarketFavoritePayload<ExtArgs>[]
+    friendLeaguesOwned: Prisma.$FriendLeaguePayload<ExtArgs>[]
+    friendLeaguesCreated: Prisma.$FriendLeaguePayload<ExtArgs>[]
+    friendLeagueMembers: Prisma.$FriendLeagueMemberPayload<ExtArgs>[]
+    friendLeagueEntries: Prisma.$FriendLeagueEntryPayload<ExtArgs>[]
+    friendLeagueMessages: Prisma.$FriendLeagueMessagePayload<ExtArgs>[]
+    friendLeagueMessageSubjects: Prisma.$FriendLeagueMessagePayload<ExtArgs>[]
+    friendLeagueMessageObjects: Prisma.$FriendLeagueMessagePayload<ExtArgs>[]
+    friendLeagueInviteLinks: Prisma.$FriendLeagueInviteLinkPayload<ExtArgs>[]
+    friendLeagueInvitesSent: Prisma.$FriendLeagueInvitePayload<ExtArgs>[]
+    friendLeagueInvitesReceived: Prisma.$FriendLeagueInvitePayload<ExtArgs>[]
+    friendLeagueCodeAttempt: Prisma.$FriendLeagueCodeAttemptPayload<ExtArgs> | null
+    friendLeagueReports: Prisma.$FriendLeagueReportPayload<ExtArgs>[]
+    friendLeagueReportsAgainst: Prisma.$FriendLeagueReportPayload<ExtArgs>[]
+    friendLeagueReportsResolved: Prisma.$FriendLeagueReportPayload<ExtArgs>[]
+    blocksMade: Prisma.$UserBlockPayload<ExtArgs>[]
+    blocksReceived: Prisma.$UserBlockPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -12382,6 +20473,22 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   adRewardSessions<T extends Prisma.User$adRewardSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$adRewardSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdRewardSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   importantNoticeAcknowledgements<T extends Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$importantNoticeAcknowledgementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ImportantNoticeAcknowledgementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   marketFavorites<T extends Prisma.User$marketFavoritesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$marketFavoritesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MarketFavoritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeaguesOwned<T extends Prisma.User$friendLeaguesOwnedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeaguesOwnedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeaguePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeaguesCreated<T extends Prisma.User$friendLeaguesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeaguesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeaguePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueMembers<T extends Prisma.User$friendLeagueMembersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueMembersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueEntries<T extends Prisma.User$friendLeagueEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueMessages<T extends Prisma.User$friendLeagueMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueMessageSubjects<T extends Prisma.User$friendLeagueMessageSubjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueMessageSubjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueMessageObjects<T extends Prisma.User$friendLeagueMessageObjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueMessageObjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueInviteLinks<T extends Prisma.User$friendLeagueInviteLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueInviteLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueInviteLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueInvitesSent<T extends Prisma.User$friendLeagueInvitesSentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueInvitesSentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueInvitesReceived<T extends Prisma.User$friendLeagueInvitesReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueInvitesReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueCodeAttempt<T extends Prisma.User$friendLeagueCodeAttemptArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueCodeAttemptArgs<ExtArgs>>): Prisma.Prisma__FriendLeagueCodeAttemptClient<runtime.Types.Result.GetResult<Prisma.$FriendLeagueCodeAttemptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  friendLeagueReports<T extends Prisma.User$friendLeagueReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueReportsAgainst<T extends Prisma.User$friendLeagueReportsAgainstArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueReportsAgainstArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueReportsResolved<T extends Prisma.User$friendLeagueReportsResolvedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendLeagueReportsResolvedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  blocksMade<T extends Prisma.User$blocksMadeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$blocksMadeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserBlockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  blocksReceived<T extends Prisma.User$blocksReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$blocksReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserBlockPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13745,6 +21852,385 @@ export type User$marketFavoritesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.MarketFavoriteScalarFieldEnum | Prisma.MarketFavoriteScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeaguesOwned
+ */
+export type User$friendLeaguesOwnedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeague
+   */
+  select?: Prisma.FriendLeagueSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeague
+   */
+  omit?: Prisma.FriendLeagueOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueWhereInput
+  orderBy?: Prisma.FriendLeagueOrderByWithRelationInput | Prisma.FriendLeagueOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueScalarFieldEnum | Prisma.FriendLeagueScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeaguesCreated
+ */
+export type User$friendLeaguesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeague
+   */
+  select?: Prisma.FriendLeagueSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeague
+   */
+  omit?: Prisma.FriendLeagueOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueWhereInput
+  orderBy?: Prisma.FriendLeagueOrderByWithRelationInput | Prisma.FriendLeagueOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueScalarFieldEnum | Prisma.FriendLeagueScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueMembers
+ */
+export type User$friendLeagueMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueMember
+   */
+  select?: Prisma.FriendLeagueMemberSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueMember
+   */
+  omit?: Prisma.FriendLeagueMemberOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueMemberInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueMemberWhereInput
+  orderBy?: Prisma.FriendLeagueMemberOrderByWithRelationInput | Prisma.FriendLeagueMemberOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueMemberWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueMemberScalarFieldEnum | Prisma.FriendLeagueMemberScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueEntries
+ */
+export type User$friendLeagueEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueEntry
+   */
+  select?: Prisma.FriendLeagueEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueEntry
+   */
+  omit?: Prisma.FriendLeagueEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueEntryInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueEntryWhereInput
+  orderBy?: Prisma.FriendLeagueEntryOrderByWithRelationInput | Prisma.FriendLeagueEntryOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueEntryScalarFieldEnum | Prisma.FriendLeagueEntryScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueMessages
+ */
+export type User$friendLeagueMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueMessage
+   */
+  select?: Prisma.FriendLeagueMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueMessage
+   */
+  omit?: Prisma.FriendLeagueMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueMessageInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueMessageWhereInput
+  orderBy?: Prisma.FriendLeagueMessageOrderByWithRelationInput | Prisma.FriendLeagueMessageOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueMessageScalarFieldEnum | Prisma.FriendLeagueMessageScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueMessageSubjects
+ */
+export type User$friendLeagueMessageSubjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueMessage
+   */
+  select?: Prisma.FriendLeagueMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueMessage
+   */
+  omit?: Prisma.FriendLeagueMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueMessageInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueMessageWhereInput
+  orderBy?: Prisma.FriendLeagueMessageOrderByWithRelationInput | Prisma.FriendLeagueMessageOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueMessageScalarFieldEnum | Prisma.FriendLeagueMessageScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueMessageObjects
+ */
+export type User$friendLeagueMessageObjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueMessage
+   */
+  select?: Prisma.FriendLeagueMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueMessage
+   */
+  omit?: Prisma.FriendLeagueMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueMessageInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueMessageWhereInput
+  orderBy?: Prisma.FriendLeagueMessageOrderByWithRelationInput | Prisma.FriendLeagueMessageOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueMessageScalarFieldEnum | Prisma.FriendLeagueMessageScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueInviteLinks
+ */
+export type User$friendLeagueInviteLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueInviteLink
+   */
+  select?: Prisma.FriendLeagueInviteLinkSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueInviteLink
+   */
+  omit?: Prisma.FriendLeagueInviteLinkOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueInviteLinkInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueInviteLinkWhereInput
+  orderBy?: Prisma.FriendLeagueInviteLinkOrderByWithRelationInput | Prisma.FriendLeagueInviteLinkOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueInviteLinkWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueInviteLinkScalarFieldEnum | Prisma.FriendLeagueInviteLinkScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueInvitesSent
+ */
+export type User$friendLeagueInvitesSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueInvite
+   */
+  select?: Prisma.FriendLeagueInviteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueInvite
+   */
+  omit?: Prisma.FriendLeagueInviteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueInviteInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueInviteWhereInput
+  orderBy?: Prisma.FriendLeagueInviteOrderByWithRelationInput | Prisma.FriendLeagueInviteOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueInviteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueInviteScalarFieldEnum | Prisma.FriendLeagueInviteScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueInvitesReceived
+ */
+export type User$friendLeagueInvitesReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueInvite
+   */
+  select?: Prisma.FriendLeagueInviteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueInvite
+   */
+  omit?: Prisma.FriendLeagueInviteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueInviteInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueInviteWhereInput
+  orderBy?: Prisma.FriendLeagueInviteOrderByWithRelationInput | Prisma.FriendLeagueInviteOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueInviteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueInviteScalarFieldEnum | Prisma.FriendLeagueInviteScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueCodeAttempt
+ */
+export type User$friendLeagueCodeAttemptArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueCodeAttempt
+   */
+  select?: Prisma.FriendLeagueCodeAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueCodeAttempt
+   */
+  omit?: Prisma.FriendLeagueCodeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueCodeAttemptInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueCodeAttemptWhereInput
+}
+
+/**
+ * User.friendLeagueReports
+ */
+export type User$friendLeagueReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueReport
+   */
+  select?: Prisma.FriendLeagueReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueReport
+   */
+  omit?: Prisma.FriendLeagueReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueReportInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueReportWhereInput
+  orderBy?: Prisma.FriendLeagueReportOrderByWithRelationInput | Prisma.FriendLeagueReportOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueReportScalarFieldEnum | Prisma.FriendLeagueReportScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueReportsAgainst
+ */
+export type User$friendLeagueReportsAgainstArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueReport
+   */
+  select?: Prisma.FriendLeagueReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueReport
+   */
+  omit?: Prisma.FriendLeagueReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueReportInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueReportWhereInput
+  orderBy?: Prisma.FriendLeagueReportOrderByWithRelationInput | Prisma.FriendLeagueReportOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueReportScalarFieldEnum | Prisma.FriendLeagueReportScalarFieldEnum[]
+}
+
+/**
+ * User.friendLeagueReportsResolved
+ */
+export type User$friendLeagueReportsResolvedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueReport
+   */
+  select?: Prisma.FriendLeagueReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueReport
+   */
+  omit?: Prisma.FriendLeagueReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueReportInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueReportWhereInput
+  orderBy?: Prisma.FriendLeagueReportOrderByWithRelationInput | Prisma.FriendLeagueReportOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueReportScalarFieldEnum | Prisma.FriendLeagueReportScalarFieldEnum[]
+}
+
+/**
+ * User.blocksMade
+ */
+export type User$blocksMadeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserBlock
+   */
+  select?: Prisma.UserBlockSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserBlock
+   */
+  omit?: Prisma.UserBlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserBlockInclude<ExtArgs> | null
+  where?: Prisma.UserBlockWhereInput
+  orderBy?: Prisma.UserBlockOrderByWithRelationInput | Prisma.UserBlockOrderByWithRelationInput[]
+  cursor?: Prisma.UserBlockWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserBlockScalarFieldEnum | Prisma.UserBlockScalarFieldEnum[]
+}
+
+/**
+ * User.blocksReceived
+ */
+export type User$blocksReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserBlock
+   */
+  select?: Prisma.UserBlockSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserBlock
+   */
+  omit?: Prisma.UserBlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserBlockInclude<ExtArgs> | null
+  where?: Prisma.UserBlockWhereInput
+  orderBy?: Prisma.UserBlockOrderByWithRelationInput | Prisma.UserBlockOrderByWithRelationInput[]
+  cursor?: Prisma.UserBlockWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserBlockScalarFieldEnum | Prisma.UserBlockScalarFieldEnum[]
 }
 
 /**

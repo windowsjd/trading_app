@@ -14,6 +14,7 @@ import {
   notificationAccountWhere,
   notificationSeasonWhere,
 } from './push-sources';
+import { invalidLeagueSources } from './push-league-sources';
 import type { PushNotificationsConfig } from './push-notifications.config';
 
 /** Android channel the app creates before asking for permission. */
@@ -132,28 +133,26 @@ export class PushDispatcher {
   ) {}
 
   /** Claims due rows under a lease, trading outcomes and social/Season rows
-   * first and important-notice fan-out rows with the remaining capacity, so a
-   * large notice never delays a fill or a liquidation. SKIP LOCKED + the
+   * first, then friend-league rows, then important-notice fan-out rows, each
+   * with the capacity the ones before left: neither a busy chat nor a large
+   * notice ever delays a fill or a liquidation. SKIP LOCKED + the
    * status/lease condition keep two workers off the same row; a crashed send
    * is reclaimed after the lease (at-least-once, as Expo itself is). */
   async claim(now: Date, config: PushNotificationsConfig) {
-    const first = await this.claimRows(
-      now,
-      config,
-      config.dispatchBatchSize,
-      false,
-    );
-    const room = config.dispatchBatchSize - first.length;
-    const notices =
-      room > 0 ? await this.claimRows(now, config, room, true) : [];
-    return [...first, ...notices];
+    const claimed: ClaimedNotification[] = [];
+    for (const group of ['first', 'league', 'notice'] as const) {
+      const room = config.dispatchBatchSize - claimed.length;
+      if (room > 0)
+        claimed.push(...(await this.claimRows(now, config, room, group)));
+    }
+    return claimed;
   }
 
   private async claimRows(
     now: Date,
     config: PushNotificationsConfig,
     limit: number,
-    notices: boolean,
+    group: 'first' | 'league' | 'notice',
   ) {
     const leaseUntil = new Date(now.getTime() + config.claimLeaseMs);
     const rows = await this.prisma.$queryRaw<
@@ -168,7 +167,10 @@ export class PushDispatcher {
         SELECT "id" FROM "push_notifications"
         WHERE (("status" = 'pending' AND "next_attempt_at" <= ${now})
             OR ("status" = 'sending' AND "claimed_until" < ${now}))
-          AND ("type" = 'important_notice') = ${notices}
+          AND CASE
+            WHEN "type" = 'important_notice' THEN 'notice'
+            WHEN "type"::text LIKE 'friend\\_league\\_%' THEN 'league'
+            ELSE 'first' END = ${group}
         ORDER BY "next_attempt_at", "id"
         LIMIT ${limit}
         FOR UPDATE SKIP LOCKED
@@ -457,7 +459,9 @@ export class PushDispatcher {
     claimed: readonly ClaimedNotification[],
     now: Date,
   ): Promise<Set<string>> {
-    const invalid = new Set<string>();
+    const invalid = new Set(
+      await invalidLeagueSources(this.prisma, claimed, now),
+    );
     const scoped = claimed.filter(
       (row) => typeof row.data.accountId === 'string',
     );
@@ -772,22 +776,44 @@ export class PushDispatcher {
    * final-result rows included. A pruned final result is never announced
    * again: only Seasons that ended within FINAL_RESULT_MAX_AGE_MS (14 days)
    * are read, and the row is created after the Season end, so after 30 days
-   * even a re-run settlement (which touches `seasons.updated_at`) is skipped. */
+   * even a re-run settlement (which touches `seasons.updated_at`) is skipped.
+   * Chat rows are many and go after a week; one that this misses (the worker
+   * was stopped for days) goes with the others. */
   async prune(now: Date, config: PushNotificationsConfig): Promise<number> {
     const cutoff = new Date(now.getTime() - config.retentionMs);
-    let deleted = 0;
-    for (let batch = 0; batch < 10; batch++) {
-      const count = await this.prisma.$executeRaw`
+    const chatCutoff = new Date(now.getTime() - config.chatRetentionMs);
+    const chatFrom = new Date(chatCutoff.getTime() - 3 * 24 * 3_600_000);
+    const batchSize = config.retentionBatchSize;
+    const deleteAll = async (deleteBatch: () => Promise<number>) => {
+      let deleted = 0;
+      for (let batch = 0; batch < 10; batch++) {
+        const count = await deleteBatch();
+        deleted += count;
+        if (count < batchSize) break;
+      }
+      return deleted;
+    };
+    const old = await deleteAll(
+      () => this.prisma.$executeRaw`
         DELETE FROM "push_notifications"
         WHERE "id" IN (
           SELECT "id" FROM "push_notifications"
           WHERE "created_at" < ${cutoff}
           ORDER BY "created_at"
-          LIMIT ${config.retentionBatchSize}
-        )`;
-      deleted += count;
-      if (count < config.retentionBatchSize) break;
-    }
-    return deleted;
+          LIMIT ${batchSize}
+        )`,
+    );
+    const chat = await deleteAll(
+      () => this.prisma.$executeRaw`
+        DELETE FROM "push_notifications"
+        WHERE "id" IN (
+          SELECT "id" FROM "push_notifications"
+          WHERE "type" = 'friend_league_message'
+            AND "created_at" >= ${chatFrom} AND "created_at" < ${chatCutoff}
+          ORDER BY "created_at"
+          LIMIT ${batchSize}
+        )`,
+    );
+    return old + chat;
   }
 }

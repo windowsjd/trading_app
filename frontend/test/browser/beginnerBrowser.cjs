@@ -610,7 +610,7 @@ async function run() {
       for (const other of ['자금 내역', '거래 내역']) assert.equal(await headingOnScreen(other), false, `${label}: ${other} did not open`);
       assert.equal(await text('quest-guide-step'), '1/6', `${label}: the guide stays`);
     };
-    for (const label of ['커뮤니티', '홈', 'MY', '마켓']) {
+    for (const label of ['리그', '홈', 'MY', '마켓']) {
       await tab(label).click();
       await id('quest-guide-notice').waitFor();
       await stillOnWallet(label);
@@ -692,7 +692,7 @@ async function run() {
     if (runs('G')) {
     await page.setViewportSize({ width: 390, height: 844 });
     await open();
-    for (const [account, title, third] of [['general-account', '일반모드', '커뮤니티'], ['season-account', 'Season 1', '리그'], ['beginner-account', '초보모드', '커뮤니티']]) {
+    for (const [account, title, third] of [['general-account', '일반모드', '리그'], ['season-account', 'Season 1', '리그'], ['beginner-account', '초보모드', '리그']]) {
       await id('trading-account-switcher-trigger').click();
       await id(`trading-account-switcher-option-${account}`).click();
       await page.waitForFunction(title => document.querySelector('[data-testid="home-account-title"]')?.textContent === title, title);
@@ -754,7 +754,7 @@ async function run() {
     await tab('홈').click(); await switchTo('general');
     await page.evaluate(() => { window.beginnerFixture.questDelay = false; window.beginnerFixture.release(); });
     await page.waitForFunction(() => window.beginnerFixture.responses.includes('/trading-accounts/beginner-account/quests'));
-    await tab('커뮤니티').waitFor();
+    await tab('리그').waitFor();
     assert.equal(await page.locator('[data-testid^="quest-"]').filter({ visible: true }).count(), 0);
     await switchTo('beginner');
     await openQuests();

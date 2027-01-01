@@ -89,13 +89,13 @@ function harness(t: TestContext, options: {
 }
 
 describe('notification settings section', () => {
-  it('shows the seven server switches, all on by default', async (t) => {
+  it('shows the eight server switches, all on by default', async (t) => {
     const x = harness(t);
     await x.mount();
     await x.expand();
     for (const key of NOTIFICATION_PREFERENCE_KEYS)
       assert.equal(x.node(`settings-notification-${key}`).props.value, true, key);
-    for (const label of ['거래 체결', '선물 강제청산', '주문 실패·만료', '친구 요청', '주요 공지사항', '최종 순위·등급 확정', '시즌 종료 임박'])
+    for (const label of ['거래 체결', '선물 강제청산', '주문 실패·만료', '친구 요청', '주요 공지사항', '최종 순위·등급 확정', '시즌 종료 임박', '친구 리그'])
       assert.match(x.text(), new RegExp(label));
   });
 
@@ -189,7 +189,7 @@ describe('notification settings section', () => {
     assert.equal(x.node('settings-notification-tradeFill').props.value, true);
   });
 
-  it('전체 알림 off holds every type without rewriting the seven; on brings them back as they were', async (t) => {
+  it('전체 알림 off holds every type without rewriting the eight; on brings them back as they were', async (t) => {
     const x = harness(t);
     x.h.server = { ...allOn, seasonEndingSoon: false, friendRequest: false };
     await x.mount();
@@ -214,7 +214,7 @@ describe('notification settings section', () => {
     await act(async () => x.node('settings-notification-all').props.onValueChange(true));
     await x.flush(); await x.flush();
     assert.deepEqual(x.h.patches, [{ allEnabled: false }, { allEnabled: true }]);
-    assert.deepEqual(x.h.server, { ...allOn, seasonEndingSoon: false, friendRequest: false }, 'the seven never rewritten');
+    assert.deepEqual(x.h.server, { ...allOn, seasonEndingSoon: false, friendRequest: false }, 'the eight never rewritten');
     assert.equal(x.node('settings-notification-held') === undefined, true);
     assert.equal(x.node('settings-notification-friendRequest').props.value, false);
     assert.equal(x.node('settings-notification-tradeFill').props.disabled, false);
@@ -228,7 +228,7 @@ describe('notification settings section', () => {
     assert.equal(x.node('settings-notification-tradeFill') === undefined, true);
     const toggle = () => x.node('settings-notification-details-toggle');
     assert.equal(toggle().props.accessibilityState.expanded, false);
-    assert.match(x.text(), /6\/7 켜짐 · 펼치기/);
+    assert.match(x.text(), /7\/8 켜짐 · 펼치기/);
     await act(async () => toggle().props.onPress());
     assert.equal(toggle().props.accessibilityState.expanded, true);
     assert.equal(x.node('settings-notification-tradeFill').props.value, false);
@@ -242,7 +242,18 @@ describe('notification settings section', () => {
     assert.equal(x.node('settings-notification-details') === undefined, true);
   });
 
-  it('a server without 전체 알림 shows the seven as before, with no master switch to send', async (t) => {
+  it('a server from before 친구 리그 shows its seven switches, none guessed', async (t) => {
+    const x = harness(t);
+    const { friendLeague: _unknown, ...seven } = allOn;
+    x.h.server = seven as NotificationPreferences;
+    await x.mount();
+    assert.match(x.text(), /7\/7 켜짐 · 펼치기/);
+    await x.expand();
+    assert.equal(x.node('settings-notification-friendLeague') === undefined, true);
+    assert.equal(x.node('settings-notification-seasonEndingSoon').props.value, true);
+  });
+
+  it('a server without 전체 알림 shows its switches as before, with no master switch to send', async (t) => {
     const x = harness(t, { legacyServer: true });
     await x.mount();
     assert.equal(x.node('settings-notification-all') === undefined, true);

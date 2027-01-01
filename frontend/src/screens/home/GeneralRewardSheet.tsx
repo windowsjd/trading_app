@@ -42,8 +42,10 @@ import {
   type RewardAttempt,
 } from '../../features/adRewards/rewardFlow';
 import { ensureAdsReady, showAdsPrivacyOptions } from '../../features/ads/adsRuntime';
+import { useAccountLeagues } from '../../features/friendLeague/useFriendLeague';
 import { getSessionGeneration, isCurrentSession } from '../../services/api/sessionOwnership';
 import { createIdempotencyKey } from '../../utils/idempotency';
+import LeagueResetNotice from '../friendLeague/LeagueResetNotice';
 
 /** The general home's header entry to the 보상 sheet (gift icon + 보상). */
 /** 보상 in Home's header (general accounts): the shared header button look (2026-11-07); the sheet is unchanged. */
@@ -160,6 +162,7 @@ export default function GeneralRewardSheet({
     enabled: visible && !!provider,
     retry: false,
   });
+  const leagues = useAccountLeagues(accountId, visible && !!provider);
   // Google's privacy options entry, when its consent (UMP) asks for one.
   const [privacyRequired, setPrivacyRequired] = useState(false);
   useEffect(() => {
@@ -358,6 +361,7 @@ export default function GeneralRewardSheet({
                   </View>
                 ))}
                 {state.notice ? <Text style={styles.notice}>{state.notice}</Text> : null}
+                <LeagueResetNotice leagues={leagues} />
                 <View style={styles.confirmActions}>
                   <View style={styles.flex}>
                     <CTAButton testID="reward-reset-cancel" label="취소" variant="neutral"

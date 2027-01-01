@@ -284,6 +284,8 @@ export type TradingAccountWhereInput = {
   seasonRankings?: Prisma.SeasonRankingListRelationFilter
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementListRelationFilter
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
+  friendLeagueMembers?: Prisma.FriendLeagueMemberListRelationFilter
+  friendLeagueEntries?: Prisma.FriendLeagueEntryListRelationFilter
 }
 
 export type TradingAccountOrderByWithRelationInput = {
@@ -332,6 +334,8 @@ export type TradingAccountOrderByWithRelationInput = {
   seasonRankings?: Prisma.SeasonRankingOrderByRelationAggregateInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementOrderByRelationAggregateInput
   adRewardSessions?: Prisma.AdRewardSessionOrderByRelationAggregateInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberOrderByRelationAggregateInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryOrderByRelationAggregateInput
 }
 
 export type TradingAccountWhereUniqueInput = Prisma.AtLeast<{
@@ -383,6 +387,8 @@ export type TradingAccountWhereUniqueInput = Prisma.AtLeast<{
   seasonRankings?: Prisma.SeasonRankingListRelationFilter
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementListRelationFilter
   adRewardSessions?: Prisma.AdRewardSessionListRelationFilter
+  friendLeagueMembers?: Prisma.FriendLeagueMemberListRelationFilter
+  friendLeagueEntries?: Prisma.FriendLeagueEntryListRelationFilter
 }, "id">
 
 export type TradingAccountOrderByWithAggregationInput = {
@@ -462,6 +468,8 @@ export type TradingAccountCreateInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateInput = {
@@ -509,6 +517,8 @@ export type TradingAccountUncheckedCreateInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUpdateInput = {
@@ -556,6 +566,8 @@ export type TradingAccountUpdateInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateInput = {
@@ -603,6 +615,8 @@ export type TradingAccountUncheckedUpdateInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateManyInput = {
@@ -697,6 +711,11 @@ export type TradingAccountSumOrderByAggregateInput = {
 export type TradingAccountScalarRelationFilter = {
   is?: Prisma.TradingAccountWhereInput
   isNot?: Prisma.TradingAccountWhereInput
+}
+
+export type TradingAccountNullableScalarRelationFilter = {
+  is?: Prisma.TradingAccountWhereInput | null
+  isNot?: Prisma.TradingAccountWhereInput | null
 }
 
 export type TradingAccountCreateNestedManyWithoutUserInput = {
@@ -1247,6 +1266,36 @@ export type TradingAccountUpdateOneRequiredWithoutFuturesSeasonSettlementNestedI
   update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutFuturesSeasonSettlementInput, Prisma.TradingAccountUpdateWithoutFuturesSeasonSettlementInput>, Prisma.TradingAccountUncheckedUpdateWithoutFuturesSeasonSettlementInput>
 }
 
+export type TradingAccountCreateNestedOneWithoutFriendLeagueMembersInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueMembersInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutFriendLeagueMembersInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+}
+
+export type TradingAccountUpdateOneRequiredWithoutFriendLeagueMembersNestedInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueMembersInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutFriendLeagueMembersInput
+  upsert?: Prisma.TradingAccountUpsertWithoutFriendLeagueMembersInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutFriendLeagueMembersInput, Prisma.TradingAccountUpdateWithoutFriendLeagueMembersInput>, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueMembersInput>
+}
+
+export type TradingAccountCreateNestedOneWithoutFriendLeagueEntriesInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueEntriesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutFriendLeagueEntriesInput
+  connect?: Prisma.TradingAccountWhereUniqueInput
+}
+
+export type TradingAccountUpdateOneWithoutFriendLeagueEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueEntriesInput>
+  connectOrCreate?: Prisma.TradingAccountCreateOrConnectWithoutFriendLeagueEntriesInput
+  upsert?: Prisma.TradingAccountUpsertWithoutFriendLeagueEntriesInput
+  disconnect?: Prisma.TradingAccountWhereInput | boolean
+  delete?: Prisma.TradingAccountWhereInput | boolean
+  connect?: Prisma.TradingAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradingAccountUpdateToOneWithWhereWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUpdateWithoutFriendLeagueEntriesInput>, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueEntriesInput>
+}
+
 export type TradingAccountCreateWithoutUserInput = {
   id?: string
   mode: $Enums.TradingAccountMode
@@ -1291,6 +1340,8 @@ export type TradingAccountCreateWithoutUserInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutUserInput = {
@@ -1337,6 +1388,8 @@ export type TradingAccountUncheckedCreateWithoutUserInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutUserInput = {
@@ -1424,6 +1477,8 @@ export type TradingAccountCreateWithoutSeasonParticipantInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutSeasonParticipantInput = {
@@ -1470,6 +1525,8 @@ export type TradingAccountUncheckedCreateWithoutSeasonParticipantInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutSeasonParticipantInput = {
@@ -1532,6 +1589,8 @@ export type TradingAccountUpdateWithoutSeasonParticipantInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutSeasonParticipantInput = {
@@ -1578,6 +1637,8 @@ export type TradingAccountUncheckedUpdateWithoutSeasonParticipantInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesPositionsInput = {
@@ -1624,6 +1685,8 @@ export type TradingAccountCreateWithoutFuturesPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesPositionsInput = {
@@ -1670,6 +1733,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesPositionsInput = {
@@ -1732,6 +1797,8 @@ export type TradingAccountUpdateWithoutFuturesPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesPositionsInput = {
@@ -1778,6 +1845,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesExecutionsInput = {
@@ -1824,6 +1893,8 @@ export type TradingAccountCreateWithoutFuturesExecutionsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesExecutionsInput = {
@@ -1870,6 +1941,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesExecutionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesExecutionsInput = {
@@ -1932,6 +2005,8 @@ export type TradingAccountUpdateWithoutFuturesExecutionsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesExecutionsInput = {
@@ -1978,6 +2053,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesExecutionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesExecuteRequestsInput = {
@@ -2024,6 +2101,8 @@ export type TradingAccountCreateWithoutFuturesExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesExecuteRequestsInput = {
@@ -2070,6 +2149,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesExecuteRequestsInput = {
@@ -2132,6 +2213,8 @@ export type TradingAccountUpdateWithoutFuturesExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesExecuteRequestsInput = {
@@ -2178,6 +2261,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesLeverageChangesInput = {
@@ -2224,6 +2309,8 @@ export type TradingAccountCreateWithoutFuturesLeverageChangesInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesLeverageChangesInput = {
@@ -2270,6 +2357,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLeverageChangesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesLeverageChangesInput = {
@@ -2332,6 +2421,8 @@ export type TradingAccountUpdateWithoutFuturesLeverageChangesInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesLeverageChangesInput = {
@@ -2378,6 +2469,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLeverageChangesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesLimitOrdersInput = {
@@ -2424,6 +2517,8 @@ export type TradingAccountCreateWithoutFuturesLimitOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesLimitOrdersInput = {
@@ -2470,6 +2565,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLimitOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesLimitOrdersInput = {
@@ -2532,6 +2629,8 @@ export type TradingAccountUpdateWithoutFuturesLimitOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesLimitOrdersInput = {
@@ -2578,6 +2677,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLimitOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutProtectionGroupsInput = {
@@ -2624,6 +2725,8 @@ export type TradingAccountCreateWithoutProtectionGroupsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutProtectionGroupsInput = {
@@ -2670,6 +2773,8 @@ export type TradingAccountUncheckedCreateWithoutProtectionGroupsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutProtectionGroupsInput = {
@@ -2732,6 +2837,8 @@ export type TradingAccountUpdateWithoutProtectionGroupsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutProtectionGroupsInput = {
@@ -2778,6 +2885,8 @@ export type TradingAccountUncheckedUpdateWithoutProtectionGroupsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutProtectionCommandsInput = {
@@ -2824,6 +2933,8 @@ export type TradingAccountCreateWithoutProtectionCommandsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutProtectionCommandsInput = {
@@ -2870,6 +2981,8 @@ export type TradingAccountUncheckedCreateWithoutProtectionCommandsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutProtectionCommandsInput = {
@@ -2932,6 +3045,8 @@ export type TradingAccountUpdateWithoutProtectionCommandsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutProtectionCommandsInput = {
@@ -2978,6 +3093,8 @@ export type TradingAccountUncheckedUpdateWithoutProtectionCommandsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutPositionsInput = {
@@ -3024,6 +3141,8 @@ export type TradingAccountCreateWithoutPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutPositionsInput = {
@@ -3070,6 +3189,8 @@ export type TradingAccountUncheckedCreateWithoutPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutPositionsInput = {
@@ -3132,6 +3253,8 @@ export type TradingAccountUpdateWithoutPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutPositionsInput = {
@@ -3178,6 +3301,8 @@ export type TradingAccountUncheckedUpdateWithoutPositionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutOrdersInput = {
@@ -3224,6 +3349,8 @@ export type TradingAccountCreateWithoutOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutOrdersInput = {
@@ -3270,6 +3397,8 @@ export type TradingAccountUncheckedCreateWithoutOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutOrdersInput = {
@@ -3332,6 +3461,8 @@ export type TradingAccountUpdateWithoutOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutOrdersInput = {
@@ -3378,6 +3509,8 @@ export type TradingAccountUncheckedUpdateWithoutOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutConditionalBuyOrdersInput = {
@@ -3424,6 +3557,8 @@ export type TradingAccountCreateWithoutConditionalBuyOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutConditionalBuyOrdersInput = {
@@ -3470,6 +3605,8 @@ export type TradingAccountUncheckedCreateWithoutConditionalBuyOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutConditionalBuyOrdersInput = {
@@ -3532,6 +3669,8 @@ export type TradingAccountUpdateWithoutConditionalBuyOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutConditionalBuyOrdersInput = {
@@ -3578,6 +3717,8 @@ export type TradingAccountUncheckedUpdateWithoutConditionalBuyOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesConditionalEntriesInput = {
@@ -3624,6 +3765,8 @@ export type TradingAccountCreateWithoutFuturesConditionalEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesConditionalEntriesInput = {
@@ -3670,6 +3813,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesConditionalEntriesInput =
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesConditionalEntriesInput = {
@@ -3732,6 +3877,8 @@ export type TradingAccountUpdateWithoutFuturesConditionalEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesConditionalEntriesInput = {
@@ -3778,6 +3925,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesConditionalEntriesInput =
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutConditionalSellOrdersInput = {
@@ -3824,6 +3973,8 @@ export type TradingAccountCreateWithoutConditionalSellOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutConditionalSellOrdersInput = {
@@ -3870,6 +4021,8 @@ export type TradingAccountUncheckedCreateWithoutConditionalSellOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutConditionalSellOrdersInput = {
@@ -3932,6 +4085,8 @@ export type TradingAccountUpdateWithoutConditionalSellOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutConditionalSellOrdersInput = {
@@ -3978,6 +4133,8 @@ export type TradingAccountUncheckedUpdateWithoutConditionalSellOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesTpSlSettingsInput = {
@@ -4024,6 +4181,8 @@ export type TradingAccountCreateWithoutFuturesTpSlSettingsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesTpSlSettingsInput = {
@@ -4070,6 +4229,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesTpSlSettingsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesTpSlSettingsInput = {
@@ -4132,6 +4293,8 @@ export type TradingAccountUpdateWithoutFuturesTpSlSettingsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesTpSlSettingsInput = {
@@ -4178,6 +4341,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesTpSlSettingsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutEntryTpSlPlansInput = {
@@ -4224,6 +4389,8 @@ export type TradingAccountCreateWithoutEntryTpSlPlansInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutEntryTpSlPlansInput = {
@@ -4270,6 +4437,8 @@ export type TradingAccountUncheckedCreateWithoutEntryTpSlPlansInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutEntryTpSlPlansInput = {
@@ -4332,6 +4501,8 @@ export type TradingAccountUpdateWithoutEntryTpSlPlansInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutEntryTpSlPlansInput = {
@@ -4378,6 +4549,8 @@ export type TradingAccountUncheckedUpdateWithoutEntryTpSlPlansInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutPendingOrderModificationsInput = {
@@ -4424,6 +4597,8 @@ export type TradingAccountCreateWithoutPendingOrderModificationsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutPendingOrderModificationsInput = {
@@ -4470,6 +4645,8 @@ export type TradingAccountUncheckedCreateWithoutPendingOrderModificationsInput =
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutPendingOrderModificationsInput = {
@@ -4532,6 +4709,8 @@ export type TradingAccountUpdateWithoutPendingOrderModificationsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutPendingOrderModificationsInput = {
@@ -4578,6 +4757,8 @@ export type TradingAccountUncheckedUpdateWithoutPendingOrderModificationsInput =
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutLimitOnCloseOrdersInput = {
@@ -4624,6 +4805,8 @@ export type TradingAccountCreateWithoutLimitOnCloseOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutLimitOnCloseOrdersInput = {
@@ -4670,6 +4853,8 @@ export type TradingAccountUncheckedCreateWithoutLimitOnCloseOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutLimitOnCloseOrdersInput = {
@@ -4732,6 +4917,8 @@ export type TradingAccountUpdateWithoutLimitOnCloseOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutLimitOnCloseOrdersInput = {
@@ -4778,6 +4965,8 @@ export type TradingAccountUncheckedUpdateWithoutLimitOnCloseOrdersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutBeginnerQuestAcknowledgementsInput = {
@@ -4824,6 +5013,8 @@ export type TradingAccountCreateWithoutBeginnerQuestAcknowledgementsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutBeginnerQuestAcknowledgementsInput = {
@@ -4870,6 +5061,8 @@ export type TradingAccountUncheckedCreateWithoutBeginnerQuestAcknowledgementsInp
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutBeginnerQuestAcknowledgementsInput = {
@@ -4932,6 +5125,8 @@ export type TradingAccountUpdateWithoutBeginnerQuestAcknowledgementsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutBeginnerQuestAcknowledgementsInput = {
@@ -4978,6 +5173,8 @@ export type TradingAccountUncheckedUpdateWithoutBeginnerQuestAcknowledgementsInp
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutCashWalletsInput = {
@@ -5024,6 +5221,8 @@ export type TradingAccountCreateWithoutCashWalletsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutCashWalletsInput = {
@@ -5070,6 +5269,8 @@ export type TradingAccountUncheckedCreateWithoutCashWalletsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutCashWalletsInput = {
@@ -5132,6 +5333,8 @@ export type TradingAccountUpdateWithoutCashWalletsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutCashWalletsInput = {
@@ -5178,6 +5381,8 @@ export type TradingAccountUncheckedUpdateWithoutCashWalletsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutWalletTransactionsInput = {
@@ -5224,6 +5429,8 @@ export type TradingAccountCreateWithoutWalletTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutWalletTransactionsInput = {
@@ -5270,6 +5477,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutWalletTransactionsInput = {
@@ -5332,6 +5541,8 @@ export type TradingAccountUpdateWithoutWalletTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutWalletTransactionsInput = {
@@ -5378,6 +5589,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutAdRewardClaimsInput = {
@@ -5424,6 +5637,8 @@ export type TradingAccountCreateWithoutAdRewardClaimsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutAdRewardClaimsInput = {
@@ -5470,6 +5685,8 @@ export type TradingAccountUncheckedCreateWithoutAdRewardClaimsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutAdRewardClaimsInput = {
@@ -5532,6 +5749,8 @@ export type TradingAccountUpdateWithoutAdRewardClaimsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutAdRewardClaimsInput = {
@@ -5578,6 +5797,8 @@ export type TradingAccountUncheckedUpdateWithoutAdRewardClaimsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutAdRewardSessionsInput = {
@@ -5624,6 +5845,8 @@ export type TradingAccountCreateWithoutAdRewardSessionsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutAdRewardSessionsInput = {
@@ -5670,6 +5893,8 @@ export type TradingAccountUncheckedCreateWithoutAdRewardSessionsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutAdRewardSessionsInput = {
@@ -5732,6 +5957,8 @@ export type TradingAccountUpdateWithoutAdRewardSessionsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutAdRewardSessionsInput = {
@@ -5778,6 +6005,8 @@ export type TradingAccountUncheckedUpdateWithoutAdRewardSessionsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutGeneralAccountResetsInput = {
@@ -5824,6 +6053,8 @@ export type TradingAccountCreateWithoutGeneralAccountResetsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutGeneralAccountResetsInput = {
@@ -5870,6 +6101,8 @@ export type TradingAccountUncheckedCreateWithoutGeneralAccountResetsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutGeneralAccountResetsInput = {
@@ -5932,6 +6165,8 @@ export type TradingAccountUpdateWithoutGeneralAccountResetsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutGeneralAccountResetsInput = {
@@ -5978,6 +6213,8 @@ export type TradingAccountUncheckedUpdateWithoutGeneralAccountResetsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutGeneralSeasonEntriesInput = {
@@ -6024,6 +6261,8 @@ export type TradingAccountCreateWithoutGeneralSeasonEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput = {
@@ -6070,6 +6309,8 @@ export type TradingAccountUncheckedCreateWithoutGeneralSeasonEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutGeneralSeasonEntriesInput = {
@@ -6132,6 +6373,8 @@ export type TradingAccountUpdateWithoutGeneralSeasonEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
@@ -6178,6 +6421,8 @@ export type TradingAccountUncheckedUpdateWithoutGeneralSeasonEntriesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutGeneralSeasonChoicesInput = {
@@ -6224,6 +6469,8 @@ export type TradingAccountCreateWithoutGeneralSeasonChoicesInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput = {
@@ -6270,6 +6517,8 @@ export type TradingAccountUncheckedCreateWithoutGeneralSeasonChoicesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutGeneralSeasonChoicesInput = {
@@ -6332,6 +6581,8 @@ export type TradingAccountUpdateWithoutGeneralSeasonChoicesInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
@@ -6378,6 +6629,8 @@ export type TradingAccountUncheckedUpdateWithoutGeneralSeasonChoicesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutExchangeTransactionsInput = {
@@ -6424,6 +6677,8 @@ export type TradingAccountCreateWithoutExchangeTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutExchangeTransactionsInput = {
@@ -6470,6 +6725,8 @@ export type TradingAccountUncheckedCreateWithoutExchangeTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutExchangeTransactionsInput = {
@@ -6532,6 +6789,8 @@ export type TradingAccountUpdateWithoutExchangeTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutExchangeTransactionsInput = {
@@ -6578,6 +6837,8 @@ export type TradingAccountUncheckedUpdateWithoutExchangeTransactionsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutQuotesInput = {
@@ -6624,6 +6885,8 @@ export type TradingAccountCreateWithoutQuotesInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutQuotesInput = {
@@ -6670,6 +6933,8 @@ export type TradingAccountUncheckedCreateWithoutQuotesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutQuotesInput = {
@@ -6732,6 +6997,8 @@ export type TradingAccountUpdateWithoutQuotesInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutQuotesInput = {
@@ -6778,6 +7045,8 @@ export type TradingAccountUncheckedUpdateWithoutQuotesInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutWalletTransfersInput = {
@@ -6824,6 +7093,8 @@ export type TradingAccountCreateWithoutWalletTransfersInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutWalletTransfersInput = {
@@ -6870,6 +7141,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransfersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutWalletTransfersInput = {
@@ -6932,6 +7205,8 @@ export type TradingAccountUpdateWithoutWalletTransfersInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutWalletTransfersInput = {
@@ -6978,6 +7253,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransfersInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutWalletTransferExecuteRequestsInput = {
@@ -7024,6 +7301,8 @@ export type TradingAccountCreateWithoutWalletTransferExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutWalletTransferExecuteRequestsInput = {
@@ -7070,6 +7349,8 @@ export type TradingAccountUncheckedCreateWithoutWalletTransferExecuteRequestsInp
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutWalletTransferExecuteRequestsInput = {
@@ -7132,6 +7413,8 @@ export type TradingAccountUpdateWithoutWalletTransferExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutWalletTransferExecuteRequestsInput = {
@@ -7178,6 +7461,8 @@ export type TradingAccountUncheckedUpdateWithoutWalletTransferExecuteRequestsInp
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFxExecuteRequestsInput = {
@@ -7224,6 +7509,8 @@ export type TradingAccountCreateWithoutFxExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFxExecuteRequestsInput = {
@@ -7270,6 +7557,8 @@ export type TradingAccountUncheckedCreateWithoutFxExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFxExecuteRequestsInput = {
@@ -7332,6 +7621,8 @@ export type TradingAccountUpdateWithoutFxExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFxExecuteRequestsInput = {
@@ -7378,6 +7669,8 @@ export type TradingAccountUncheckedUpdateWithoutFxExecuteRequestsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutEquitySnapshotsInput = {
@@ -7424,6 +7717,8 @@ export type TradingAccountCreateWithoutEquitySnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutEquitySnapshotsInput = {
@@ -7470,6 +7765,8 @@ export type TradingAccountUncheckedCreateWithoutEquitySnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutEquitySnapshotsInput = {
@@ -7532,6 +7829,8 @@ export type TradingAccountUpdateWithoutEquitySnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutEquitySnapshotsInput = {
@@ -7578,6 +7877,8 @@ export type TradingAccountUncheckedUpdateWithoutEquitySnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutDailyPortfolioSnapshotsInput = {
@@ -7624,6 +7925,8 @@ export type TradingAccountCreateWithoutDailyPortfolioSnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutDailyPortfolioSnapshotsInput = {
@@ -7670,6 +7973,8 @@ export type TradingAccountUncheckedCreateWithoutDailyPortfolioSnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutDailyPortfolioSnapshotsInput = {
@@ -7732,6 +8037,8 @@ export type TradingAccountUpdateWithoutDailyPortfolioSnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutDailyPortfolioSnapshotsInput = {
@@ -7778,6 +8085,8 @@ export type TradingAccountUncheckedUpdateWithoutDailyPortfolioSnapshotsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutSeasonRankingsInput = {
@@ -7824,6 +8133,8 @@ export type TradingAccountCreateWithoutSeasonRankingsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutSeasonRankingsInput = {
@@ -7870,6 +8181,8 @@ export type TradingAccountUncheckedCreateWithoutSeasonRankingsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutSeasonRankingsInput = {
@@ -7932,6 +8245,8 @@ export type TradingAccountUpdateWithoutSeasonRankingsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutSeasonRankingsInput = {
@@ -7978,6 +8293,8 @@ export type TradingAccountUncheckedUpdateWithoutSeasonRankingsInput = {
   dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesLiquidationsInput = {
@@ -8024,6 +8341,8 @@ export type TradingAccountCreateWithoutFuturesLiquidationsInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesLiquidationsInput = {
@@ -8070,6 +8389,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesLiquidationsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesLiquidationsInput = {
@@ -8132,6 +8453,8 @@ export type TradingAccountUpdateWithoutFuturesLiquidationsInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesLiquidationsInput = {
@@ -8178,6 +8501,8 @@ export type TradingAccountUncheckedUpdateWithoutFuturesLiquidationsInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateWithoutFuturesSeasonSettlementInput = {
@@ -8224,6 +8549,8 @@ export type TradingAccountCreateWithoutFuturesSeasonSettlementInput = {
   seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountUncheckedCreateWithoutFuturesSeasonSettlementInput = {
@@ -8270,6 +8597,8 @@ export type TradingAccountUncheckedCreateWithoutFuturesSeasonSettlementInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
 }
 
 export type TradingAccountCreateOrConnectWithoutFuturesSeasonSettlementInput = {
@@ -8332,6 +8661,8 @@ export type TradingAccountUpdateWithoutFuturesSeasonSettlementInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutFuturesSeasonSettlementInput = {
@@ -8378,6 +8709,424 @@ export type TradingAccountUncheckedUpdateWithoutFuturesSeasonSettlementInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountCreateWithoutFriendLeagueMembersInput = {
+  id?: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTradingAccountsInput
+  seasonParticipant?: Prisma.SeasonParticipantCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountUncheckedCreateWithoutFriendLeagueMembersInput = {
+  id?: string
+  userId: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountCreateOrConnectWithoutFriendLeagueMembersInput = {
+  where: Prisma.TradingAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueMembersInput>
+}
+
+export type TradingAccountUpsertWithoutFriendLeagueMembersInput = {
+  update: Prisma.XOR<Prisma.TradingAccountUpdateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueMembersInput>
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueMembersInput>
+  where?: Prisma.TradingAccountWhereInput
+}
+
+export type TradingAccountUpdateToOneWithWhereWithoutFriendLeagueMembersInput = {
+  where?: Prisma.TradingAccountWhereInput
+  data: Prisma.XOR<Prisma.TradingAccountUpdateWithoutFriendLeagueMembersInput, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueMembersInput>
+}
+
+export type TradingAccountUpdateWithoutFriendLeagueMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTradingAccountsNestedInput
+  seasonParticipant?: Prisma.SeasonParticipantUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountUncheckedUpdateWithoutFriendLeagueMembersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountCreateWithoutFriendLeagueEntriesInput = {
+  id?: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTradingAccountsInput
+  seasonParticipant?: Prisma.SeasonParticipantCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountUncheckedCreateWithoutFriendLeagueEntriesInput = {
+  id?: string
+  userId: string
+  mode: $Enums.TradingAccountMode
+  status?: $Enums.TradingAccountStatus
+  initialCapitalKrw: runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt: Date | string
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedCreateNestedOneWithoutTradingAccountInput
+  cashWallets?: Prisma.CashWalletUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransfers?: Prisma.WalletTransferUncheckedCreateNestedManyWithoutTradingAccountInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedCreateNestedManyWithoutTradingAccountInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  positions?: Prisma.PositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedCreateNestedManyWithoutTradingAccountInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedCreateNestedManyWithoutTradingAccountInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedCreateNestedManyWithoutTradingAccountInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedCreateNestedOneWithoutTradingAccountInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedCreateNestedManyWithoutTradingAccountInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedCreateNestedManyWithoutTradingAccountInput
+  quotes?: Prisma.QuoteUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedCreateNestedManyWithoutTradingAccountInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedCreateNestedManyWithoutTradingAccountInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedCreateNestedManyWithoutTradingAccountInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedCreateNestedManyWithoutTradingAccountInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedCreateNestedManyWithoutTradingAccountInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedCreateNestedManyWithoutTradingAccountInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedCreateNestedManyWithoutTradingAccountInput
+}
+
+export type TradingAccountCreateOrConnectWithoutFriendLeagueEntriesInput = {
+  where: Prisma.TradingAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueEntriesInput>
+}
+
+export type TradingAccountUpsertWithoutFriendLeagueEntriesInput = {
+  update: Prisma.XOR<Prisma.TradingAccountUpdateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueEntriesInput>
+  create: Prisma.XOR<Prisma.TradingAccountCreateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedCreateWithoutFriendLeagueEntriesInput>
+  where?: Prisma.TradingAccountWhereInput
+}
+
+export type TradingAccountUpdateToOneWithWhereWithoutFriendLeagueEntriesInput = {
+  where?: Prisma.TradingAccountWhereInput
+  data: Prisma.XOR<Prisma.TradingAccountUpdateWithoutFriendLeagueEntriesInput, Prisma.TradingAccountUncheckedUpdateWithoutFriendLeagueEntriesInput>
+}
+
+export type TradingAccountUpdateWithoutFriendLeagueEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTradingAccountsNestedInput
+  seasonParticipant?: Prisma.SeasonParticipantUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+}
+
+export type TradingAccountUncheckedUpdateWithoutFriendLeagueEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  mode?: Prisma.EnumTradingAccountModeFieldUpdateOperationsInput | $Enums.TradingAccountMode
+  status?: Prisma.EnumTradingAccountStatusFieldUpdateOperationsInput | $Enums.TradingAccountStatus
+  initialCapitalKrw?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  openedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  seasonParticipant?: Prisma.SeasonParticipantUncheckedUpdateOneWithoutTradingAccountNestedInput
+  cashWallets?: Prisma.CashWalletUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransactions?: Prisma.WalletTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransfers?: Prisma.WalletTransferUncheckedUpdateManyWithoutTradingAccountNestedInput
+  walletTransferExecuteRequests?: Prisma.WalletTransferExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  exchangeTransactions?: Prisma.ExchangeTransactionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  fxExecuteRequests?: Prisma.FxExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  positions?: Prisma.PositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresPositions?: Prisma.FuturesPositionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecutions?: Prisma.FuturesExecutionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresExecuteRequests?: Prisma.FuturesExecuteRequestUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLimitOrders?: Prisma.FuturesLimitOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresConditionalEntries?: Prisma.FuturesConditionalEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresTpSlSettings?: Prisma.FuturesTpSlSettingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLeverageChanges?: Prisma.FuturesLeverageChangeUncheckedUpdateManyWithoutTradingAccountNestedInput
+  entryTpSlPlans?: Prisma.EntryTpSlPlanUncheckedUpdateManyWithoutTradingAccountNestedInput
+  pendingOrderModifications?: Prisma.PendingOrderModificationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresLiquidations?: Prisma.FuturesLiquidationUncheckedUpdateManyWithoutTradingAccountNestedInput
+  futuresSeasonSettlement?: Prisma.FuturesSeasonSettlementUncheckedUpdateOneWithoutTradingAccountNestedInput
+  protectionGroups?: Prisma.ProtectionGroupUncheckedUpdateManyWithoutTradingAccountNestedInput
+  protectionCommands?: Prisma.ProtectionCommandUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalBuyOrders?: Prisma.ConditionalBuyOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  conditionalSellOrders?: Prisma.ConditionalSellOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  limitOnCloseOrders?: Prisma.LimitOnCloseOrderUncheckedUpdateManyWithoutTradingAccountNestedInput
+  quotes?: Prisma.QuoteUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardClaims?: Prisma.AdRewardClaimUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalAccountResets?: Prisma.GeneralAccountResetUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonEntries?: Prisma.GeneralSeasonEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
+  generalSeasonChoices?: Prisma.GeneralSeasonChoiceUncheckedUpdateManyWithoutTradingAccountNestedInput
+  equitySnapshots?: Prisma.EquitySnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  dailyPortfolioSnapshots?: Prisma.DailyPortfolioSnapshotUncheckedUpdateManyWithoutTradingAccountNestedInput
+  seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
+  beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
+  adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountCreateManyUserInput = {
@@ -8435,6 +9184,8 @@ export type TradingAccountUpdateWithoutUserInput = {
   seasonRankings?: Prisma.SeasonRankingUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateWithoutUserInput = {
@@ -8481,6 +9232,8 @@ export type TradingAccountUncheckedUpdateWithoutUserInput = {
   seasonRankings?: Prisma.SeasonRankingUncheckedUpdateManyWithoutTradingAccountNestedInput
   beginnerQuestAcknowledgements?: Prisma.BeginnerQuestAcknowledgementUncheckedUpdateManyWithoutTradingAccountNestedInput
   adRewardSessions?: Prisma.AdRewardSessionUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueMembers?: Prisma.FriendLeagueMemberUncheckedUpdateManyWithoutTradingAccountNestedInput
+  friendLeagueEntries?: Prisma.FriendLeagueEntryUncheckedUpdateManyWithoutTradingAccountNestedInput
 }
 
 export type TradingAccountUncheckedUpdateManyWithoutUserInput = {
@@ -8533,6 +9286,8 @@ export type TradingAccountCountOutputType = {
   seasonRankings: number
   beginnerQuestAcknowledgements: number
   adRewardSessions: number
+  friendLeagueMembers: number
+  friendLeagueEntries: number
 }
 
 export type TradingAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -8569,6 +9324,8 @@ export type TradingAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Ex
   seasonRankings?: boolean | TradingAccountCountOutputTypeCountSeasonRankingsArgs
   beginnerQuestAcknowledgements?: boolean | TradingAccountCountOutputTypeCountBeginnerQuestAcknowledgementsArgs
   adRewardSessions?: boolean | TradingAccountCountOutputTypeCountAdRewardSessionsArgs
+  friendLeagueMembers?: boolean | TradingAccountCountOutputTypeCountFriendLeagueMembersArgs
+  friendLeagueEntries?: boolean | TradingAccountCountOutputTypeCountFriendLeagueEntriesArgs
 }
 
 /**
@@ -8812,6 +9569,20 @@ export type TradingAccountCountOutputTypeCountAdRewardSessionsArgs<ExtArgs exten
   where?: Prisma.AdRewardSessionWhereInput
 }
 
+/**
+ * TradingAccountCountOutputType without action
+ */
+export type TradingAccountCountOutputTypeCountFriendLeagueMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueMemberWhereInput
+}
+
+/**
+ * TradingAccountCountOutputType without action
+ */
+export type TradingAccountCountOutputTypeCountFriendLeagueEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FriendLeagueEntryWhereInput
+}
+
 
 export type TradingAccountSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -8859,6 +9630,8 @@ export type TradingAccountSelect<ExtArgs extends runtime.Types.Extensions.Intern
   seasonRankings?: boolean | Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>
   beginnerQuestAcknowledgements?: boolean | Prisma.TradingAccount$beginnerQuestAcknowledgementsArgs<ExtArgs>
   adRewardSessions?: boolean | Prisma.TradingAccount$adRewardSessionsArgs<ExtArgs>
+  friendLeagueMembers?: boolean | Prisma.TradingAccount$friendLeagueMembersArgs<ExtArgs>
+  friendLeagueEntries?: boolean | Prisma.TradingAccount$friendLeagueEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.TradingAccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tradingAccount"]>
 
@@ -8938,6 +9711,8 @@ export type TradingAccountInclude<ExtArgs extends runtime.Types.Extensions.Inter
   seasonRankings?: boolean | Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>
   beginnerQuestAcknowledgements?: boolean | Prisma.TradingAccount$beginnerQuestAcknowledgementsArgs<ExtArgs>
   adRewardSessions?: boolean | Prisma.TradingAccount$adRewardSessionsArgs<ExtArgs>
+  friendLeagueMembers?: boolean | Prisma.TradingAccount$friendLeagueMembersArgs<ExtArgs>
+  friendLeagueEntries?: boolean | Prisma.TradingAccount$friendLeagueEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.TradingAccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TradingAccountIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -8986,6 +9761,8 @@ export type $TradingAccountPayload<ExtArgs extends runtime.Types.Extensions.Inte
     seasonRankings: Prisma.$SeasonRankingPayload<ExtArgs>[]
     beginnerQuestAcknowledgements: Prisma.$BeginnerQuestAcknowledgementPayload<ExtArgs>[]
     adRewardSessions: Prisma.$AdRewardSessionPayload<ExtArgs>[]
+    friendLeagueMembers: Prisma.$FriendLeagueMemberPayload<ExtArgs>[]
+    friendLeagueEntries: Prisma.$FriendLeagueEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -9427,6 +10204,8 @@ export interface Prisma__TradingAccountClient<T, Null = never, ExtArgs extends r
   seasonRankings<T extends Prisma.TradingAccount$seasonRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$seasonRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SeasonRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   beginnerQuestAcknowledgements<T extends Prisma.TradingAccount$beginnerQuestAcknowledgementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$beginnerQuestAcknowledgementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BeginnerQuestAcknowledgementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   adRewardSessions<T extends Prisma.TradingAccount$adRewardSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$adRewardSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdRewardSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueMembers<T extends Prisma.TradingAccount$friendLeagueMembersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$friendLeagueMembersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  friendLeagueEntries<T extends Prisma.TradingAccount$friendLeagueEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingAccount$friendLeagueEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendLeagueEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -10693,6 +11472,54 @@ export type TradingAccount$adRewardSessionsArgs<ExtArgs extends runtime.Types.Ex
   take?: number
   skip?: number
   distinct?: Prisma.AdRewardSessionScalarFieldEnum | Prisma.AdRewardSessionScalarFieldEnum[]
+}
+
+/**
+ * TradingAccount.friendLeagueMembers
+ */
+export type TradingAccount$friendLeagueMembersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueMember
+   */
+  select?: Prisma.FriendLeagueMemberSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueMember
+   */
+  omit?: Prisma.FriendLeagueMemberOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueMemberInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueMemberWhereInput
+  orderBy?: Prisma.FriendLeagueMemberOrderByWithRelationInput | Prisma.FriendLeagueMemberOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueMemberWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueMemberScalarFieldEnum | Prisma.FriendLeagueMemberScalarFieldEnum[]
+}
+
+/**
+ * TradingAccount.friendLeagueEntries
+ */
+export type TradingAccount$friendLeagueEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FriendLeagueEntry
+   */
+  select?: Prisma.FriendLeagueEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FriendLeagueEntry
+   */
+  omit?: Prisma.FriendLeagueEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FriendLeagueEntryInclude<ExtArgs> | null
+  where?: Prisma.FriendLeagueEntryWhereInput
+  orderBy?: Prisma.FriendLeagueEntryOrderByWithRelationInput | Prisma.FriendLeagueEntryOrderByWithRelationInput[]
+  cursor?: Prisma.FriendLeagueEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FriendLeagueEntryScalarFieldEnum | Prisma.FriendLeagueEntryScalarFieldEnum[]
 }
 
 /**

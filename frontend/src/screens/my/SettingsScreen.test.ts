@@ -427,6 +427,18 @@ describe('Settings financial palette preference', () => {
   });
 });
 
+describe('Settings 차단한 사용자 entry', () => {
+  it('sits right under the portfolio switch and opens the list', async t => {
+    const x = settingsHarness(); t.after(x.close); await x.mount();
+    const tree = x.text();
+    assert.equal(tree.indexOf('친구에게 포트폴리오 공개') < tree.indexOf('settings-blocked-users'), true);
+    assert.equal(tree.indexOf('settings-blocked-users') < tree.indexOf(TEST_IDS.settings.logout), true);
+    await act(async () => x.node('settings-blocked-users').props.onPress()); await x.flush();
+    assert.deepEqual(x.h.navigations, [['BlockedUsers']]);
+    assert.deepEqual(x.h.patches, []);
+  });
+});
+
 describe('Settings 회원탈퇴 entry', () => {
   it('sits below 로그아웃 and only opens the deletion flow', async t => {
     const x = settingsHarness(); t.after(x.close); await x.mount();

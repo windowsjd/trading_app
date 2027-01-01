@@ -62,7 +62,7 @@ it('season not configured creates no diagnostic', async t => {
 it('Ranking season absence stays a policy state without querying a nonexistent publication', async t => {
   const h = harness('ranking'); t.after(h.close);
   h.failures['/seasons/current'] = failure('no-season', 'SEASON_NOT_FOUND');
-  await h.start(); assert.equal(h.panels().length, 0); assert.match(h.text(), /현재 진행 중인 시즌이 없습니다/);
+  await h.start(); assert.equal(h.panels().length, 0); assert.match(h.text(), /지금은 진행 중인 시즌이 없어요\./);
   assert.ok(!h.requests.includes('/ranking')); assert.doesNotMatch(h.text(), /no-season/);
 });
 

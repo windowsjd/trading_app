@@ -6,6 +6,7 @@ import { stackTransition } from './transitionPolicy';
 import { stackScreenLayout } from './stackScreenLayout';
 import { returnToEntryTab } from './marketTabEntry';
 import { postDetailId, postDetailOptions } from './communityPostEntry';
+import { leagueSections, openLeagueSection } from './leagueSections';
 
 import type { RankingStackParamList } from './types';
 import LeagueSectionTabs from '../../components/navigation/LeagueSectionTabs';
@@ -15,10 +16,11 @@ import PostDetailScreen from '../../screens/community/PostDetailScreen';
 import PostComposeScreen from '../../screens/community/PostComposeScreen';
 
 const Stack = createNativeStackNavigator<RankingStackParamList>();
+const OWN = leagueSections('season', false);
 
 /**
- * 리그 (season mode). The root's header shows the 랭킹 | 커뮤니티 text tabs at
- * the left (both platforms) instead of a title; the section is a route param,
+ * 리그 (season mode). The root's header shows the 랭킹 | 친구 리그 | 커뮤니티
+ * text tabs at the left (both platforms) instead of a title; the section is a route param,
  * so a pushed post, composer or 유저 시즌 요약 returns to the same section, and
  * Home's community card opens `section: 'community'` directly — or, for a
  * post it shows, that post (back returns to Home, as in CommunityStack).
@@ -35,7 +37,7 @@ export default function RankingStack() {
           title: '리그',
           headerTitle: () => null,
           headerLeft: () => (
-            <LeagueSectionTabs section={route.params?.section ?? 'ranking'}
+            <LeagueSectionTabs sections={OWN.sections} section={openLeagueSection(route.params?.section, OWN)}
               onChange={(section) => navigation.setParams({ section })} />
           ),
         })}

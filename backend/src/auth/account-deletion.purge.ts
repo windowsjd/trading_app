@@ -66,10 +66,12 @@ function sameIds(left: string[], right: string[]) {
  * Locks in the order every existing writer uses, so the deletion serializes
  * with them instead of deadlocking:
  *   Quote (quote-first trades) → Season FOR SHARE (refresh, settlement and
- *   join hold FOR UPDATE) → TradingAccount → SeasonParticipant → Order (cancel,
- *   LOC release and ended-season cleanup lock Order before Wallet/Position).
+ *   join hold FOR UPDATE) → FriendLeague (a new round holds its league while
+ *   its entries refer to every member's account) → TradingAccount →
+ *   SeasonParticipant → Order (cancel, LOC release and ended-season cleanup
+ *   lock Order before Wallet/Position).
  * Accounts and participants are locked FOR UPDATE because they are deleted;
- * no lock is upgraded later.
+ * no lock is upgraded later. A league stays, so messages may go on in it.
  */
 export async function lockDeletionScope(
   tx: Tx,
@@ -93,6 +95,11 @@ export async function lockDeletionScope(
         SELECT id, status::text AS status FROM seasons
         WHERE id = ANY(${seasonIds}) ORDER BY id FOR SHARE`
     : [];
+
+  await tx.$queryRaw`
+    SELECT id FROM friend_leagues
+    WHERE id IN (SELECT league_id FROM friend_league_members WHERE user_id = ${userId})
+    ORDER BY id FOR NO KEY UPDATE`;
 
   const lockedAccounts = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM trading_accounts WHERE user_id = ${userId}
@@ -164,6 +171,7 @@ export async function hasOperatorFootprint(
       OR EXISTS (
         SELECT 1 FROM community_sanctions
         WHERE created_by_user_id = ${userId} OR revoked_by_user_id = ${userId})
+      OR EXISTS (SELECT 1 FROM friend_league_reports WHERE resolved_by_user_id = ${userId})
     ) AS found`;
   return row?.found === true;
 }
@@ -457,6 +465,50 @@ export async function purgeDeletionScope(
     [
       'daily_portfolio_snapshots',
       Prisma.sql`DELETE FROM daily_portfolio_snapshots WHERE trading_account_id = ANY(${accounts})`,
+    ],
+    // Friend leagues and blocks (docs/friend-league-contract.md §15). Before
+    // this, prepareLeagueAccountDeletion ended the memberships, erased
+    // unfinished rounds, and unlinked finished results and open reports. The
+    // leagues, their rounds and message numbers belong to everyone in them.
+    [
+      'friend_league_reports',
+      Prisma.sql`DELETE FROM friend_league_reports WHERE reporter_user_id = ${user} OR reported_user_id = ${user}`,
+    ],
+    [
+      'friend_league_message_photos',
+      Prisma.sql`DELETE FROM friend_league_message_photos WHERE message_id IN (SELECT id FROM friend_league_messages WHERE sender_user_id = ${user})`,
+    ],
+    [
+      'friend_league_messages',
+      Prisma.sql`DELETE FROM friend_league_messages WHERE sender_user_id = ${user}`,
+    ],
+    [
+      'friend_league_invites',
+      Prisma.sql`DELETE FROM friend_league_invites WHERE inviter_user_id = ${user} OR invitee_user_id = ${user}`,
+    ],
+    [
+      'friend_league_invite_links',
+      Prisma.sql`DELETE FROM friend_league_invite_links WHERE created_by_user_id = ${user}`,
+    ],
+    [
+      'friend_league_code_attempts',
+      Prisma.sql`DELETE FROM friend_league_code_attempts WHERE user_id = ${user}`,
+    ],
+    [
+      'friend_league_daily_records',
+      Prisma.sql`DELETE FROM friend_league_daily_records WHERE entry_id IN (SELECT id FROM friend_league_entries WHERE user_id = ${user})`,
+    ],
+    [
+      'friend_league_entries',
+      Prisma.sql`DELETE FROM friend_league_entries WHERE user_id = ${user}`,
+    ],
+    [
+      'friend_league_members',
+      Prisma.sql`DELETE FROM friend_league_members WHERE user_id = ${user}`,
+    ],
+    [
+      'user_blocks',
+      Prisma.sql`DELETE FROM user_blocks WHERE blocker_user_id = ${user} OR blocked_user_id = ${user}`,
     ],
     // Season state. Preserved final rows already point at a placeholder.
     [

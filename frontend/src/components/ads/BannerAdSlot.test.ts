@@ -127,7 +127,7 @@ describe('banner placement', () => {
     assert.equal(home.match(/<BannerAdSlot /g)?.length, 1);
   });
 
-  it('community feed (커뮤니티 tab and 리그 › 커뮤니티): under the list area, 글쓰기 inside it — above the banner, never over it', () => {
+  it('community feed (리그 › 커뮤니티, in every mode): under the list area, 글쓰기 inside it — above the banner, never over it', () => {
     const feed = readFileSync(resolve('src/screens/community/CommunityFeedView.tsx'), 'utf8');
     const area = feed.indexOf('<View style={{ flex: 1 }}>');
     const list = feed.indexOf('<FlatList', area);
@@ -136,8 +136,8 @@ describe('banner placement', () => {
     const banner = feed.indexOf('<BannerAdSlot testID={`${testID}-banner-ad`} />');
     assert.equal(area > 0 && list > area && compose > list && close > compose && banner > close, true);
     assert.match(feed.slice(compose, close), /position: 'absolute', right: 16, bottom: 24/);
-    // Both community screens render this one view.
-    assert.match(readFileSync(resolve('src/screens/community/CommunityScreen.tsx'), 'utf8'), /<CommunityFeedView request=\{route\.params\} \/>/);
+    // Both hosts of the 리그 tab render this one view.
+    assert.match(readFileSync(resolve('src/screens/community/CommunityScreen.tsx'), 'utf8'), /<CommunityFeedView request=\{route\.params\} testID="league-community" \/>/);
     assert.match(readFileSync(resolve('src/screens/ranking/LeagueScreen.tsx'), 'utf8'), /<CommunityFeedView request=\{params\} testID="league-community" \/>/);
   });
 

@@ -319,16 +319,16 @@ describe('ranking wire response rendering', () => {
 });
 
 describe('ranking API and query contract', () => {
-  for (const scope of ['all', 'friends', 'top10']) {
+  for (const scope of ['all', 'top10']) {
     it(`${scope} keeps the canonical publication independently of the scoped list`, async () => {
       const h = createHarness(scope);
-      const friend = { ...h.page.rankings[0], userId: 'friend-outside-top3', seasonParticipantId: 'friend-sp', rank: 42, nickname: '친구42' };
-      h.ranking.data = { pages: [{ ...h.page, rankings: [friend] }] };
+      const scoped = { ...h.page.rankings[0], userId: 'member-outside-top3', seasonParticipantId: 'scoped-sp', rank: 42, nickname: '참가자42' };
+      h.ranking.data = { pages: [{ ...h.page, rankings: [scoped] }] };
       const html = h.render();
       // The publication read (limit 3) still pins every scope; it is not drawn.
       assert.equal(h.queryOptions.some(q => q.queryKey[0] === 'ranking' && q.queryKey[7] === 3), true);
       assert.equal(/ranking-top-/.test(html), false);
-      assert.match(html, /ranking-item-friend-outside-top3/);
+      assert.match(html, /ranking-item-member-outside-top3/);
       const list = h.queryOptions.find(q => q.getNextPageParam);
       await list.queryFn({ pageParam: list.initialPageParam });
       const params = new URL(h.requests.at(-1)!, 'https://fixture.invalid').searchParams;
@@ -344,7 +344,7 @@ describe('ranking API and query contract', () => {
   }
 
   it('requests the settled season final publication explicitly', async () => {
-    const h = createHarness('friends');
+    const h = createHarness('top10');
     h.season.data.status = 'settled';
     h.page.rankType = 'final';
     h.render();
@@ -649,17 +649,24 @@ describe('friend portfolio access rendering', () => {
 });
 
 
-it('friend ranking empty state keeps the tabs and opens friend discovery', () => {
-  const h = createHarness('friends');
-  h.page.rankings = [];
+it('친구 is no longer a filter of the ranking: 전체 and TOP10 only (friends compete in 친구 리그)', () => {
+  const h = createHarness();
   const html = h.render();
-  assert.match(html, /현재 시즌 랭킹에 표시할 친구가 없습니다/);
-  assert.match(html, /친구 찾기/);
-  assert.doesNotMatch(html, /내 주변/);
   const { TEST_IDS } = h.load(path.join(src, 'constants/testIds'));
-  assert.ok(h.presses.some((press) => press.testID === TEST_IDS.ranking.tabFriends));
-  const cta = h.presses.find((press) => renderToStaticMarkup(press.children).includes('친구 찾기'));
-  cta.onPress();
+  assert.deepEqual(h.presses.filter((press) => /^ranking-tab-/.test(press.testID ?? '')).map((press) => press.testID),
+    [TEST_IDS.ranking.tabAll, TEST_IDS.ranking.tabTop10]);
+  assert.equal(/친구|내 주변/.test(html), false);
+});
+
+it('without a season the ranking says only that, and opens the past seasons in MY › 전적', () => {
+  const h = createHarness();
+  h.season.data = undefined; h.season.isSuccess = false; h.season.isError = true;
+  h.season.error = { response: { status: 404, data: { success: false, error: { code: 'SEASON_NOT_FOUND', message: '-' } } } };
+  const html = h.render();
+  assert.match(html, /지금은 진행 중인 시즌이 없어요\./);
+  assert.equal(/ranking-tab-|ranking-my-card|시즌 참가하기/.test(html), false);
+  const button = h.presses.find((press) => renderToStaticMarkup(press.children).includes('지난 시즌 전적 보기'));
+  button.onPress();
   // Over MY's 전체 even before MY was opened (back returns there).
-  assert.deepEqual(h.navigations.at(-1), ['MyTab', { screen: 'Friends', initial: false }]);
+  assert.deepEqual(h.navigations.at(-1), ['MyTab', { screen: 'Record', initial: false }]);
 });

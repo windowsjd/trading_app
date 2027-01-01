@@ -28,6 +28,7 @@ import {
   type FriendUser,
 } from '../../features/friends/api';
 import { refreshFriendship } from '../../features/friends/cache';
+import { blockedRequestMessage } from '../../features/friends/friendAction';
 import { getApiErrorCode } from '../../services/api/errorMapper';
 import ActionPressable from '../../components/common/ActionPressable';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
@@ -81,11 +82,11 @@ export default function FriendsScreen({ navigation, route }: Props) {
       const code = getApiErrorCode(error);
       Alert.alert(
         '친구 관계 확인',
-        code === 'FRIENDSHIP_EXISTS'
+        blockedRequestMessage(code) ?? (code === 'FRIENDSHIP_EXISTS'
           ? '이미 친구이거나 대기 중인 요청이 있습니다.'
           : code === 'USER_NOT_FOUND'
             ? '현재 요청할 수 없는 사용자입니다.'
-            : '관계가 변경되었거나 요청을 처리하지 못했습니다. 다시 확인해주세요.',
+            : '관계가 변경되었거나 요청을 처리하지 못했습니다. 다시 확인해주세요.'),
       );
     },
   });

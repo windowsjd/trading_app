@@ -60,7 +60,8 @@ export type FriendCompletedTrades = {
 type Decimalish = Prisma.Decimal | string | number;
 const decimal = (value: Decimalish) => new Prisma.Decimal(value.toString());
 
-function returnRate(pnl: Prisma.Decimal, basis: Prisma.Decimal) {
+/** pnl / basis × 100 (8 dp, half up); null when the basis is not above zero. */
+export function returnRate(pnl: Prisma.Decimal, basis: Prisma.Decimal) {
   return basis.gt(0)
     ? pnl
         .div(basis)

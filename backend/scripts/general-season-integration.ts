@@ -220,7 +220,7 @@ async function crypto() {
   return (
     await db.asset.create({
       data: {
-        symbol: `GS${randomUUID().replaceAll('-', '').slice(0, 10)}USDT`,
+        symbol: `GS${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}USDT`,
         name: 'general season fixture',
         market: 'BINANCE',
         assetType: 'crypto',
@@ -268,8 +268,31 @@ async function fill(
   fxRateSnapshotId: string | null = null,
 ) {
   const gross = quantity * price;
+  // Every general order is backed by its own quote; a reset checks it.
+  const { id: quoteId } = await db.quote.create({
+    data: {
+      userId: who.userId,
+      tradingAccountId: who.accountId,
+      quoteType: 'order',
+      status: 'consumed',
+      cashWalletScope: 'crypto_spot',
+      assetId,
+      side,
+      orderType: 'market',
+      quantity,
+      currencyCode: 'USD',
+      quotedPrice: price,
+      maxChangeBps: 100,
+      expiresAt: at,
+      requestHash: randomUUID(),
+      consumedAt: at,
+      createdAt: at,
+    },
+    select: { id: true },
+  });
   await db.order.create({
     data: {
+      quoteId,
       tradingAccountId: who.accountId,
       assetId,
       side,
@@ -1809,9 +1832,9 @@ async function finalRankingRule() {
     /fixed once the season has started/,
   );
 
-  for (const coin of coins) await quoted(coin, '100', ago(1, -1_000));
-  await usdKrw('1300', ago(1, -1_000));
-  await db.generalSeason.update({ where: { id }, data: { endAt: ago(1) } });
+  for (const coin of coins) await quoted(coin, '100', ago(2, -1_000));
+  await usdKrw('1300', ago(2, -1_000));
+  await db.generalSeason.update({ where: { id }, data: { endAt: ago(2) } });
   assert.deepEqual((await cycle.run()).settledSeasons, [id]);
   assert.deepEqual(
     await verdicts(),
@@ -1844,14 +1867,15 @@ async function finalRankingRule() {
   assert.equal('reason' in mine && mine.reason, 'FINAL_RANKING_NOT_QUALIFIED');
 
   // Nobody met it: a normal settlement with an empty final ranking.
-  await season('it_none', ago(1), ago(-60), true);
+  await season('it_none', ago(2), ago(-60), true);
   await cycle.run();
   await now();
-  await enterAt(who.idle, 'it_none', 'carry_over', ago(0.5));
-  await usdKrw('1300', ago(0, -1_000));
+  await enterAt(who.idle, 'it_none', 'carry_over', ago(1.6));
+  // An end is settled a minute after it, at the earliest.
+  await usdKrw('1300', ago(1.2, -1_000));
   await db.generalSeason.update({
     where: { id: 'it_none' },
-    data: { endAt: ago(0) },
+    data: { endAt: ago(1.2) },
   });
   assert.deepEqual((await cycle.run()).settledSeasons, ['it_none']);
   const none = (

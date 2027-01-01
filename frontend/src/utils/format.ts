@@ -468,6 +468,12 @@ export function formatKstDateTime(
   return `${year}-${month}-${day} ${hour}:${minute}`;
 }
 
+/** `1월 5일 21:10` in Asia/Seoul, for something that just happened; '-' for anything but an instant. */
+export function formatKstMonthDayTime(value: string | Date | null | undefined): string {
+  const [, month, day, time] = /^\d+-(\d\d)-(\d\d) (\d\d:\d\d)/u.exec(formatKstDateTime(value)) ?? [];
+  return time ? `${Number(month)}월 ${Number(day)}일 ${time}` : '-';
+}
+
 /**
  * Asset-symbol display policy. Pure numeric symbols are searchable/provider
  * identifiers (for example KRX 000270), but are not user-facing labels.

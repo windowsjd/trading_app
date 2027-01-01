@@ -19,10 +19,10 @@ export type ShareTone = 'profit' | 'loss' | 'neutral';
 export type TradeShareCardModel = {
   /** `BTCUSDT Perpetual` for a futures contract; the asset's display name for Spot. */
   title: string;
-  /** Spot only: the listing's code or symbol under the name. */
+  /** Spot only: the listing's code or symbol under the name, with how much was sold of a holding still kept. */
   subtitle: string | null;
   /** Futures only: the lifetime's side and leverage. */
-  position: { direction: 'long' | 'short'; label: 'Long' | 'Short'; leverage: string } | null;
+  position: { direction: 'long' | 'short'; label: 'Long' | 'Short'; leverage: string; part: string | null } | null;
   headline: { value: string; unit: string | null; tone: ShareTone };
   /** Entry and exit prices with their labels; a price without evidence is left out. */
   prices: Array<{ label: string; value: string }>;
@@ -111,6 +111,20 @@ export function formatSharePrice(
   return formatted.startsWith('$') ? padFraction(formatted.slice(1), Math.min(decimals, 8)) : null;
 }
 
+/**
+ * 일부 매도 30% · 일부 종료 50%; null for a trade that closed everything. A share
+ * that a whole number would show as none or all of it keeps one decimal, and
+ * one that even that cannot tell apart is left out, like one the server could
+ * not prove.
+ */
+export function tradePartLabel(trade: CompletedTrade): string | null {
+  if (!trade.partial) return null;
+  const word = trade.kind === 'futures' ? '일부 종료' : '일부 매도';
+  const percent = Number(trade.partial.percent ?? NaN);
+  const shown = [percent.toFixed(0), percent.toFixed(1)].find((value) => Number(value) > 0 && Number(value) < 100);
+  return shown ? `${word} ${shown}%` : word;
+}
+
 export function getTradeShareCard(trade: CompletedTrade, metric: ShareMetric): TradeShareCardModel {
   const price = (value: string | null) => formatSharePrice(value, trade.currencyCode, trade.displayPriceDecimals);
   const prices = (pairs: Array<[string, string | null]>) =>
@@ -125,6 +139,7 @@ export function getTradeShareCard(trade: CompletedTrade, metric: ShareMetric): T
         direction: trade.direction,
         label: trade.direction === 'long' ? 'Long' : 'Short',
         leverage: `${trade.leverage}x`,
+        part: tradePartLabel(trade),
       },
       headline,
       prices: prices([
@@ -137,7 +152,7 @@ export function getTradeShareCard(trade: CompletedTrade, metric: ShareMetric): T
   const name = getAssetNameDisplay(trade);
   return {
     title: name.primary,
-    subtitle: name.secondary && name.secondary !== name.primary ? name.secondary : null,
+    subtitle: [name.secondary !== name.primary && name.secondary, tradePartLabel(trade)].filter(Boolean).join('  |  ') || null,
     position: null,
     headline,
     prices: prices([
@@ -153,7 +168,7 @@ export function describeShareCard(card: TradeShareCardModel, nickname: string) {
   return [
     `${nickname} 수익 공유 카드`,
     `${card.completedAt} 완료`,
-    [card.title, card.subtitle, card.position && `${card.position.label} ${card.position.leverage}`].filter(Boolean).join(' '),
+    [card.title, card.subtitle?.replace('  |  ', ', '), card.position && [card.position.label, card.position.leverage, card.position.part].filter(Boolean).join(' ')].filter(Boolean).join(' '),
     `${card.headline.value}${card.headline.unit ? ` ${card.headline.unit}` : ''}`,
     ...card.prices.map((item) => `${item.label} ${item.value}`),
     '트레이딩 클래스',

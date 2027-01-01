@@ -1,3 +1,7 @@
+import {
+  type HiddenAuthors,
+  isHiddenWriting,
+} from '../blocks/user-block.reader';
 import type { CommunityCategory } from '../generated/prisma/client';
 import { communityError } from './community-errors';
 import { isCommunityHot } from './community-hot.policy';
@@ -63,6 +67,8 @@ export type CommentView = {
   postId: string;
   parentCommentId: string | null;
   deleted: boolean;
+  /** Only on the place a blocked member's comment keeps for its replies. */
+  blocked?: true;
   body: string | null;
   createdAt: string;
   author:
@@ -191,6 +197,8 @@ export type CommentContext = {
   likes: ReadonlyMap<string, number>;
   liked: ReadonlySet<string>;
   reports: ReadonlyMap<string, number>;
+  /** Whose writing this viewer blocked (contract §3.7). */
+  hidden?: HiddenAuthors;
 };
 
 export function isVisibleComment(
@@ -215,6 +223,23 @@ export function buildCommentView(
   context: CommentContext,
 ): CommentView {
   const visible = isVisibleComment(row);
+  // The same empty place whichever way its author was blocked, and without the
+  // operator fields: it must not tell one kind of block from the other. A
+  // deleted comment stays a deleted comment: who wrote it is nobody's to see.
+  if (visible && context.hidden && isHiddenWriting(row, context.hidden))
+    return {
+      id: row.id,
+      postId: row.postId,
+      parentCommentId: row.parentCommentId,
+      deleted: true,
+      blocked: true,
+      body: null,
+      createdAt: row.createdAt.toISOString(),
+      author: null,
+      likeCount: 0,
+      likedByMe: false,
+      mine: false,
+    };
   let author: CommentView['author'] = null;
   if (visible) {
     if (row.userId === null) {

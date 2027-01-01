@@ -1,5 +1,6 @@
 package com.nanghwa.tradingclass
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -40,6 +41,10 @@ class MainActivity : ReactActivity() {
     // coloring the background, status bar, and navigation bar.
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
+    // Reopened from the recent apps after the system ended the process, the
+    // activity gets the intent of its first start again: the link opened then
+    // (친구 리그 초대, already answered) must not open a second time.
+    if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) intent.data = null
     super.onCreate(null)
     // Added after React Native's own callback, so the dispatcher asks it first.
     onBackPressedDispatcher.addCallback(this, backToJavaScript)

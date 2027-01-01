@@ -27,14 +27,14 @@ test('native push matches the reference push length on iOS, Android direction an
 });
 
 test('all stacks share push policy and chart keeps fullscreen modal presentation', () => {
-  for (const name of ['AuthStack', 'HomeStack', 'MarketStack', 'GuideStack', 'RankingStack', 'RecordStack', 'WalletStack', 'MyStack']) {
+  for (const name of ['AuthStack', 'HomeStack', 'MarketStack', 'GuideStack', 'RankingStack', 'RecordStack', 'WalletStack', 'MyStack', 'FriendLeagueNavigator']) {
     const source = readFileSync(resolve('src/app/navigation', `${name}.tsx`), 'utf8');
     assert.match(source, /stackTransition\(reducedMotion, Platform\.OS\)/);
     // Web has no native stack motion; every stack adds the same directional cue.
     assert.equal(/screenLayout=\{stackScreenLayout\}/.test(source), true, name);
   }
   const root = readFileSync(resolve('src/app/navigation/RootNavigator.tsx'), 'utf8');
-  assert.equal((root.match(/layout=\{pushedRootLayout\}/g) ?? []).length, 5, 'TradeHistory, OrderFailure, SeasonJoin, SeasonFinalResult and GeneralSeasonEntry pushes');
+  assert.equal((root.match(/layout=\{pushedRootLayout\}/g) ?? []).length, 6, 'TradeHistory, OrderFailure, SeasonJoin, SeasonFinalResult, GeneralSeasonEntry and FriendLeague pushes');
   assert.match(root, /chartTransition\(reducedMotion, Platform\.OS\)/);
   assert.match(root, /rootTransition\(reducedMotion, Platform\.OS\)/);
   const tabs = readFileSync(resolve('src/app/navigation/MainTabs.tsx'), 'utf8');

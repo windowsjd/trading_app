@@ -56,7 +56,9 @@ burst larger than a page can never stall a source and a younger row that
 commits late is read again. Only if every row read is younger than 30 s (more
 than 5,000 events of one source within 30 s) does the resume point fall back
 to the last row read. Catch-up after a stop: fills 30 min, liquidations/failures 2 h,
-friend requests 6 h, final results 24 h. Older events are not announced. Each
+friend requests 6 h, final results 24 h, friend-league invites and removals
+6 h, league results 24 h, league messages 30 min. Older events are not
+announced. Each
 failure table is its own source (`failures_loc`, `failures_conditional_buy`,
 …).
 
@@ -204,6 +206,38 @@ participant still active. The copy states the end time in KST, so a delayed
 send stays accurate. Seasons have no cancel state; `end_at` cannot be changed
 through the app — a changed `end_at` would be a new key.
 
+### 2.8 Friend leagues (2027-01-01)
+
+Rules and copy: [friend-league-contract.md](friend-league-contract.md) §10.
+Code: `push-league-sources.ts`. Five types under one switch, `friendLeague`;
+each league has its own message and rank switch besides, applied when the row
+is made.
+
+| Type | Read from | Key | Before sending, still |
+|---|---|---|---|
+| `friend_league_message` | rooms with a message in the last 30 min | `league_message:<leagueId>:<newest seq>` | an active member, that league's message switch on, not read yet |
+| `friend_league_rank` | the five-minute standings, after they are published | `league_rank:<leagueId>:<publish time ms>` | an active member, that league's rank switch on |
+| `friend_league_invite` | `friend_league_invites` that are pending | `league_invite:<inviteId>:<expiresAt ms>` | pending and not expired |
+| `friend_league_result` | `friend_league_rounds.status = 'finalized'` by `finalized_at` | `league_result:<roundId>` | an active member |
+| `friend_league_removed` | the room's own line `removed` | `league_removed:<messageId>` | the member is still removed |
+
+- **Grouped, not one per event.** A room's new messages become one push: 5 s
+  after the message (an open room has read it by then), then at most every
+  3 minutes, sooner only once the last one was read. A rank change makes at
+  most one push per member and league in 3 hours, none from 22:00 to 08:00
+  KST. What was told is stored on the membership row (`message_push_at/seq`,
+  `rank_push_at`) in the statement that picks the members, so two workers
+  never both tell.
+- Only members with a device and both switches on are picked. Someone who turns
+  a switch on later is told about what is still unread then.
+- **Never the message, a trade, an amount or a return** in a title, a body or
+  the payload: they reach a lock screen. Messages and invites of a member the
+  recipient blocked by nickname are not told; a blocked rival is counted but
+  not named.
+- The rank push is written after the standings are committed; a failure there
+  changes nothing in the league and is logged
+  (`friend_league_rank_push_failed`).
+
 ## 3. Devices
 
 | Method | Path | Auth | Body | Answer |
@@ -294,10 +328,11 @@ Every `PUSH_NOTIFICATIONS_INTERVAL_MS` (default 10 s, 2–300 s) under the lease
 1. **Scan** (§2) → outbox rows (`pending`), copy and payload fixed.
 2. **Dispatch**: claim ≤1,000 due rows (`pending` with `next_attempt_at ≤
    now`, or `sending` whose 2-minute lease expired) with `FOR UPDATE SKIP
-   LOCKED` — every other type first, important-notice fan-out rows only with
-   the remaining room, so a large notice never delays a fill — then per row,
-   in this order:
-   `expired` (now ≥ `expires_at`), `source_invalid` (§2.4/2.5/2.6/2.7
+   LOCKED` — every other type first, then friend-league rows (2027-01-01),
+   then important-notice fan-out rows, each only with the room the ones before
+   left, so neither a busy chat nor a large notice ever delays a fill — then
+   per row, in this order:
+   `expired` (now ≥ `expires_at`), `source_invalid` (§2.4/2.5/2.6/2.7/2.8
    re-checks), `user_inactive`, `preference_disabled`, `no_device`, `dry_run`
    → `skipped` with that reason. Otherwise one message per device, ≤100 per
    Expo request, a notification's devices always in the same request.
@@ -320,14 +355,17 @@ Every `PUSH_NOTIFICATIONS_INTERVAL_MS` (default 10 s, 2–300 s) under the lease
    receipt after 24 h is `receipt_missing`.
 5. **Retention** (hourly): outbox rows older than 30 days are deleted in
    batches of 1000, final-result rows included (§2.6); deliveries cascade.
+   `friend_league_message` rows go after 7 days: they are by far the most.
 
 Expiry after the event: fills 2 h, liquidations/failures 6 h, friend requests
-3 days, notices 24 h, final results 3 days, ending-soon at `end_at`.
+3 days, notices 24 h, final results 3 days, ending-soon at `end_at`; league
+messages and rank changes 1 h, removals 24 h, league invites and results 3 days.
 
 Message: `{ to, title, body, data, sound: 'default', channelId: 'default',
-priority: high (trading outcomes) | default, ttl: seconds to expiry }`.
+priority: high (trading outcomes and league messages) | default, ttl: seconds to expiry }`.
 `data` = `{ v: 1, type, uid, accountId?, market?, futuresView?, seasonId?,
-noticeId?, failureKind?, failureId?, liquidationId? }` — ids only. `uid` is
+noticeId?, failureKind?, failureId?, liquidationId?, leagueId?, roundId?,
+inviteId? }` — ids only. `uid` is
 the recipient; the app ignores a tap for another signed-in user. The payload
 is fixed when the outbox row is created, so rows created before 2026-10-17's
 follow-up lack `failureKind`/`failureId`; the app opens nothing for such a
@@ -345,16 +383,19 @@ is in `push_notifications.status/skip_reason/last_error_code` and
 
 `GET /api/v1/notifications/preferences` and `PATCH` with any subset of
 `allEnabled, tradeFill, futuresLiquidation, orderFailure, friendRequest,
-importantNotice, seasonFinalResult, seasonEndingSoon` (booleans only; unknown
-keys or an empty body → 400 `INVALID_NOTIFICATION_PREFERENCES`). Both answer
-`{ allEnabled, preferences }` with the stored values (`preferences` = the
-seven, unchanged in shape for apps from before 2026-10-20). No row = all on.
+importantNotice, seasonFinalResult, seasonEndingSoon, friendLeague` (booleans
+only; unknown keys or an empty body → 400 `INVALID_NOTIFICATION_PREFERENCES`).
+Both answer `{ allEnabled, preferences }` with the stored values
+(`preferences` = the switches; the eighth, `friendLeague`, came 2027-01-01 with
+the column `notification_preferences.friend_league`, default `true`: an older
+app ignores it, and the app shows no switch a server does not send). No row =
+all on.
 The OS permission is separate device state.
 
 **전체 알림 (`allEnabled`, 2026-10-20, column `notification_preferences.all_enabled`,
 default `true`):** off holds every type — the dispatcher checks it with the
 type's own switch at send time (`preference_disabled`), and an important notice
-is not fanned out to that user at all — while the seven columns are never
+is not fanned out to that user at all — while the switches' columns are never
 rewritten, so turning it back on restores exactly what the user chose. One
 value per user (every device). An app from before 2026-10-20 ignores the field
 and cannot turn it back on; only a newer app can turn it off. The app shows no
@@ -396,11 +437,14 @@ and cannot turn it back on; only a newer app can turn it off. The app shows no
   포지션 종료 (강제청산 기록 before 2026-11-06; a futures fill opens 포지션 진입
   or 포지션 종료 by its `futuresView`), friend request → 친구 > 받은 요청, notice → 공지사항
   (opened), final result / ending soon → 시즌 전적 상세
-  (`RecordSeasonDetail`). A beginner's active quest holds the move like any
-  other navigation.
-- **Settings:** 전체 알림 and the seven server switches under 알림 종류별 설정
+  (`RecordSeasonDetail`), league message → its room (never the same room
+  twice), league invite → 초대 확인, league result → the winner screen (my result
+  once it was seen), rank change or removal → 리그 > 친구 리그. A type the app
+  does not know opens nothing. A beginner's active quest holds the move like
+  any other navigation.
+- **Settings:** 전체 알림 and the server's switches under 알림 종류별 설정
   (folded by default; folding is screen state, never stored). While 전체 알림 is
-  off the seven show their kept values and wait. Saving state is shown, a failed
+  off they show their kept values and wait. Saving state is shown, a failed
   save reverts with an error and 다시 시도 (the same change again), and the OS
   permission state stays separate with 알림 허용하기 / 기기 설정 열기.
 

@@ -127,6 +127,26 @@ function load(file, mocks) {
         : async () => { throw new Error(`general season api ${String(prop)} not mocked`); } });
     }
     if (key.endsWith('/generalSeason/useSeasonEntryOffer')) return load(resolve(dirname(file), name + '.ts'), mocks);
+    // 친구 리그: its hooks run over the test's own query client; without its
+    // transport nothing may reach the network.
+    if (/\/friendLeague\/use[A-Z]\w*$/.test(key) || (file.includes('/friendLeague/') && /^\.\/use[A-Z]\w*$/.test(name))) {
+      const hook = resolve(dirname(file), name);
+      return mocks[key] ?? load(existsSync(hook + '.ts') ? hook + '.ts' : hook + '.tsx', mocks);
+    }
+    // 차단 and the chat reports: over the test's own transport; without one nothing may reach the network.
+    if (/\/features\/(?:blocks\/api|admin\/(?:chatReportAdminApi|reportAdminApi))$/.test(key)) {
+      return mocks[key] ?? (mocks['../../services/api/client'] ? load(resolve(dirname(file), name + '.ts'), mocks)
+        : new Proxy({}, { get: (_, prop) => prop === '__esModule' ? true : async () => { throw new Error(`${key} ${String(prop)} not mocked`); } }));
+    }
+    if (key.endsWith('/friendLeague/api') || (file.includes('/features/friendLeague/') && name === './api')) {
+      return mocks['../../features/friendLeague/api'] ?? new Proxy({}, { get: (_, prop) => prop === '__esModule' ? true
+        : async () => { throw new Error(`friend league api ${String(prop)} not mocked`); } });
+    }
+    if (file.includes('/features/friendLeague/') && name === '../me/api') return mocks['../../features/me/api'] ?? { getMe: async () => ({ id: 'user-1' }) };
+    // Sheets that end on another screen (수익 공유 opens a league's chat): React
+    // Navigation is a native boundary, inert unless a test passes its own.
+    if (key.endsWith('/app/navigation/navigationHooks')) return new Proxy({}, { get: (_, prop) => prop === '__esModule' ? true
+      : () => ({ navigate: () => { throw new Error(`${String(prop)} not mocked`); } }) });
     // The ratio slider's native build needs gesture-handler; screen tests pass
     // its browser input. Shared sheets outside the order screen get the same,
     // and so does the order folder's own OrderRatioControls when a sheet
@@ -154,6 +174,7 @@ function load(file, mocks) {
     if (name.endsWith('/hooks/useFocusedInputScroll')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (name.endsWith('/usePortfolioFocusRecovery')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (name.endsWith('/useFuturesHoldings')) return load(resolve(dirname(file), name + '.ts'), mocks);
+    if (name.endsWith('/useLeagueSections') || name.endsWith('/hooks/useAppActive')) return load(resolve(dirname(file), name + '.ts'), mocks);
     // 새 시즌 참여's account check reads every source through the test's own transports.
     if (name.endsWith('/untouchedAccount')) return load(resolve(dirname(file), name + '.ts'), mocks);
     if (key === '../../features/futures/api' || (file.includes('/features/futures/') && name === './api')) {

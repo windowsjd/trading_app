@@ -169,16 +169,21 @@ function SheetFrame({ visible, hidden, onClose, dismissible = true, title, testI
   const start = travel ?? height + below + keyboard;
   const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [start, 0] }), [progress, start]);
 
+  // A screen under a native header hosts its sheets below that header: a tall
+  // sheet stops at its layer's top, never behind the header.
+  const [layer, setLayer] = useState<number | null>(null);
+
   const close = () => { if (dismissible) { Keyboard.dismiss(); onClose(); } };
   return (
-    <View testID={testID} style={[StyleSheet.absoluteFill, hidden && styles.hidden]} pointerEvents={shown ? 'auto' : 'none'}>
+    <View testID={testID} style={[StyleSheet.absoluteFill, hidden && styles.hidden]} pointerEvents={shown ? 'auto' : 'none'}
+      onLayout={(event) => { const { height: own } = event.nativeEvent.layout; if (own > 0) setLayer(own); }}>
       <Animated.View pointerEvents="none" style={[styles.dim, dim !== undefined && { backgroundColor: dim }, { opacity: progress }]} />
       <Pressable testID={testID ? `${testID}-backdrop` : undefined} accessible={false} importantForAccessibility="no"
         style={StyleSheet.absoluteFill} onPress={close} />
       <Animated.View accessibilityViewIsModal onLayout={measure} style={[styles.anchor, floating && {
         left: FLOAT_GAP, right: FLOAT_GAP, bottom: below,
       }, {
-        maxHeight: Math.min(height * 0.92, height - topInset) - keyboard - (floating ? insets.top + FLOAT_GAP : 0),
+        maxHeight: Math.min(height * 0.92, (layer ?? height) - topInset) - keyboard - (floating ? insets.top + FLOAT_GAP : 0),
         marginBottom: keyboard,
         transform: [{ translateY }],
       }]}>

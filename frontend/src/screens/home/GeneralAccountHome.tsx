@@ -30,6 +30,7 @@ import HomeHotMarket, { type HomeHotMarketData } from './HomeHotMarket';
 import HomeCommunityTicker, { type HomeCommunityHotData } from './HomeCommunityTicker';
 import HomeAccountContext, { HomeTierBadge, HomeTierName, type HomeAccountContextData } from './HomeAccountContext';
 import HomeGeneralSeason from './HomeGeneralSeason';
+import HomeFriendLeague, { useHomeFriendLeague } from './HomeFriendLeague';
 import type { AssetType } from '../../features/market/api';
 
 /**
@@ -86,6 +87,8 @@ export default function GeneralAccountHome({
   const holdings = useHomeHoldings(accountId);
   const positionsQuery = holdings.previewQuery;
 
+  const friendLeague = useHomeFriendLeague();
+
   const equityQuery = useQuery({
     queryKey: QUERY_KEYS.tradingAccount.portfolioEquity(accountId, equityRange, 'daily'),
     queryFn: () => getTradingAccountEquity(accountId, equityRange, 'daily'),
@@ -99,6 +102,7 @@ export default function GeneralAccountHome({
     ...accountContext.refreshQueries,
     hot.refreshQuery,
     communityHot.refreshQuery,
+    friendLeague.refreshQuery,
     { ...equityQuery, enabled: trendExpanded },
   ]);
 
@@ -211,6 +215,7 @@ export default function GeneralAccountHome({
         />
       </View>
       <HomeGeneralSeason current={accountContext.general.current} onOpenRanking={onOpenRanking} onOpenEntry={onOpenEntry} />
+      <HomeFriendLeague data={friendLeague.data} />
       <HomeCommunityTicker hot={communityHot} season={false} />
       <HomeHoldings holdings={holdings} onOpenAsset={onOpenAsset} />
       <HomeHotMarket hot={hot} onOpenAsset={onOpenAsset} onOpenMarket={onOpenMarket} />

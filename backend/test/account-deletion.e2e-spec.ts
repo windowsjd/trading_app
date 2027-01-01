@@ -1,5 +1,6 @@
 jest.mock('../src/generated/prisma/client', () => ({
   PrismaClient: class {},
+  Prisma: jest.requireActual<object>('@prisma/client/runtime/client'),
   UserRole: { user: 'user' },
   UserStatus: { active: 'active', suspended: 'suspended', deleted: 'deleted' },
 }));

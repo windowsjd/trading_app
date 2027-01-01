@@ -164,10 +164,10 @@ async function run() {
     await check(page, `${tag}-home-season`, 'home-general-season', ['home-general-season-current']);
     await page.evaluate(() => window.fixture.navigationRef.navigate('MainTabs', { screen: 'CommunityTab', params: { screen: 'Community', params: { section: 'ranking' } } }));
     await id('ranking-item-gs-user-4').waitFor();
-    await check(page, `${tag}-league`, null, ['league-section-ranking', 'league-section-community', 'league-past-seasons']);
-    const [community, past] = await Promise.all(['league-section-community', 'league-past-seasons'].map((value) => id(value).boundingBox()));
-    if (community.x + community.width > past.x) failures.push(`${tag}-league: 커뮤니티 meets 지난 시즌 (${community.x + community.width} > ${past.x})`);
-    await id('league-past-seasons').click(); await id('general-season-result-old-2').waitFor();
+    await check(page, `${tag}-league`, null, ['league-section-ranking', 'league-section-friendLeague', 'league-section-community']);
+    // Past seasons are read from MY › 전적 (the header has no button for them).
+    await page.evaluate(() => window.fixture.navigationRef.navigate('MainTabs', { screen: 'MyTab', params: { screen: 'Record' } }));
+    await id('general-season-result-old-2').waitFor();
     await check(page, `${tag}-results`, 'general-season-results');
     await top(page, 'general-season-result-old-1-unranked');
     await check(page, `${tag}-results-unranked`, 'general-season-results');
@@ -189,13 +189,13 @@ async function run() {
       assert.equal((await page.evaluate(inspect, null)).length > 0, true, 'the detector must see a forced overflow');
       await page.close();
     },
-    // Without a season: 보상, 커뮤니티, no season row, no general-season ranking or results on screen.
+    // Without a season: 보상, 리그, no season row, no general-season ranking or results on screen.
     inactive: async () => {
       const { page, id } = await open({ width: 390, query: 'gs=inactive' });
       await id('home-reward-button').waitFor();
       assert.equal(await page.getByTestId('home-general-season').count(), 0);
       assert.equal(await page.getByTestId('home-reset-button').count(), 0);
-      assert.equal(await page.locator('a[role="tab"]').filter({ has: page.getByText('커뮤니티', { exact: true }) }).count(), 1);
+      assert.equal(await page.locator('a[role="tab"]').filter({ has: page.getByText('리그', { exact: true }) }).count(), 1);
       await page.screenshot({ path: path.join(out, 'inactive-home.png') });
       await page.close();
     },
@@ -317,7 +317,10 @@ async function run() {
       await page.getByText(/결과를 집계하고 있/u).filter({ visible: true }).first().waitFor();
       await check(page, 'flow-settling', null);
       await phase('inactive');
-      await page.locator('a[role="tab"]').filter({ has: page.getByText('커뮤니티', { exact: true }) }).waitFor();
+      // Nothing was chosen in the header, so 리그 opens on 친구 리그 now; 랭킹 says why it is empty.
+      await page.locator('[data-testid="league-section-friendLeague"][aria-selected="true"]').waitFor();
+      await id('league-section-ranking').click();
+      await page.getByText('지금은 진행 중인 시즌이 없어요.').filter({ visible: true }).waitFor();
       await page.close();
     },
     // 전적: the switch, and season mode's account without any general season row.

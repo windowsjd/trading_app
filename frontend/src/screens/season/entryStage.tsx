@@ -143,17 +143,17 @@ export function useArrivalGuard(shown = true) {
   return useCallback(() => performance.now() - since.current >= ARRIVAL_MS, []);
 }
 
-/** 0→1 once, when what it moves appears; already 1 with Reduced Motion. */
-function useAppear(duration: number, curve: readonly [number, number, number, number]) {
+/** 0→1 once, `delay` after what it moves appears; already 1 with Reduced Motion. */
+export function useAppear(duration: number, curve: readonly [number, number, number, number], delay = 0) {
   const reduced = useReducedMotion();
   const progress = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   const [x1, y1, x2, y2] = curve;
   useEffect(() => {
     if (reduced) { progress.setValue(1); return undefined; }
-    const run = Animated.timing(progress, { toValue: 1, duration, easing: Easing.bezier(x1, y1, x2, y2), useNativeDriver: NATIVE_DRIVER, isInteraction: false });
+    const run = Animated.timing(progress, { toValue: 1, delay, duration, easing: Easing.bezier(x1, y1, x2, y2), useNativeDriver: NATIVE_DRIVER, isInteraction: false });
     run.start();
     return () => run.stop();
-  }, [duration, progress, reduced, x1, y1, x2, y2]);
+  }, [delay, duration, progress, reduced, x1, y1, x2, y2]);
   return progress;
 }
 

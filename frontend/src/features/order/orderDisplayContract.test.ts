@@ -60,10 +60,11 @@ describe('order completion display contract', () => {
       '../../features/tradingAccount/api': {},
     }).OrderSuccessSheet;
     const { ORDER_SHARE_NOTE } = require('../share/orderShare.ts');
+    // Since 일부 매도 공유 (2027-01-01) a holding that is left is no reason to refuse.
+    assert.deepEqual(Object.keys(ORDER_SHARE_NOTE), ['unverified', 'failed']);
     for (const [state, button, note] of [
       ['checking', 'loading', null],
       ['ready', 'enabled', null],
-      ['holding', 'disabled', ORDER_SHARE_NOTE.holding],
       ['unverified', 'disabled', ORDER_SHARE_NOTE.unverified],
       ['failed', 'enabled', ORDER_SHARE_NOTE.failed],
     ] as const) {

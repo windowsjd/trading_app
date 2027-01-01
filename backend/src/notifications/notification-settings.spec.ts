@@ -54,7 +54,7 @@ describe('NotificationPreferencesService', () => {
     ).toBe(true);
   });
 
-  it('returns only the seven switches of a stored row, with 전체 알림 beside them', async () => {
+  it('returns only the eight switches of a stored row, with 전체 알림 beside them', async () => {
     const result = await service({
       userId: 'u1',
       allEnabled: false,
@@ -62,7 +62,8 @@ describe('NotificationPreferencesService', () => {
       tradeFill: false,
       updatedAt: new Date(),
     }).preferences.get('u1');
-    expect(Object.keys(result.data.preferences)).toHaveLength(7);
+    expect(Object.keys(result.data.preferences)).toHaveLength(8);
+    expect(result.data.preferences.friendLeague).toBe(true);
     expect(result.data.preferences.tradeFill).toBe(false);
     expect(Object.keys(result.data)).toEqual(['allEnabled', 'preferences']);
     expect(result.data.allEnabled).toBe(false);

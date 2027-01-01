@@ -228,6 +228,32 @@ describe('push notifications host', () => {
     assert.equal(stamps.every((stamp) => typeof stamp === 'number'), true);
   });
 
+  it('친구 리그: a message opens its room, a rank the league, an invitation its question', async (t) => {
+    const x = harness(t);
+    await x.mount();
+    await x.go('MainTabs');
+    await x.signIn('user-a');
+    const tap = async (type: string, ids: object) => {
+      await act(async () => x.h.tapped!({ identifier: type, data: { v: 1, type, uid: 'user-a', leagueId: 'league-1', ...ids } }));
+      await x.settle();
+      return x.h.navigations.at(-1) as { name: string; params: any };
+    };
+    assert.deepEqual(await tap('friend_league_message', {}), { name: 'FriendLeague', params: { screen: 'LeagueChat', params: { leagueId: 'league-1' }, pop: true } });
+    assert.deepEqual(await tap('friend_league_invite', { inviteId: 'invite-1' }), { name: 'FriendLeague', params: { screen: 'LeagueJoin', params: { inviteId: 'invite-1' } } });
+    assert.deepEqual(await tap('friend_league_result', { roundId: 'round-1' }), { name: 'FriendLeague', params: { screen: 'LeagueWinner', params: { leagueId: 'league-1', roundId: 'round-1' } } });
+    const rank = await tap('friend_league_rank', {});
+    assert.deepEqual([rank.name, rank.params.screen, rank.params.params.params.section, rank.params.params.params.leagueId], ['MainTabs', 'CommunityTab', 'friendLeague', 'league-1']);
+    const removed = await tap('friend_league_removed', {});
+    assert.deepEqual([removed.params.params.params.section, removed.params.params.params.leagueId], ['friendLeague', undefined], 'the league is not mine any more');
+    // With a season account the same league is in that tab's own stack.
+    x.h.account = { ...x.h.account, accounts: [{ id: 'acct-a', mode: 'season' }], selectedAccount: { id: 'acct-a', mode: 'season' } };
+    x.h.navigations.length = 0;
+    await x.go('MainTabs');
+    await act(async () => x.h.tapped!({ identifier: 'again', data: { v: 1, type: 'friend_league_rank', uid: 'user-a', leagueId: 'league-1' } }));
+    await x.settle();
+    assert.equal((x.h.navigations[0] as any).params.screen, 'RankingTab');
+  });
+
   it('refreshes the event account in the foreground without opening anything', async (t) => {
     const x = harness(t);
     await x.mount();

@@ -4,13 +4,15 @@
 // sheets' animation hosts and native hosts are stand-ins. The server follows
 // backend/docs/community-api-contract.md for what the app reads: visible
 // posts only, HOT = 24 h + score ≥ 3 (others' likes + 2 × others' comments),
-// rules/restriction 403s, idempotent writes and the like PUT/DELETE answers.
+// rules/restriction 403s, idempotent writes, the like PUT/DELETE answers and
+// a member's blocks (by nickname or anonymous, never both).
 const { resolve } = require('node:path');
 const query = require('@tanstack/react-query');
 const { interactionHarness, React, act, flatten } = require('./interactionTestHarness.cjs');
 const { load } = require('./ledgerTestHarness.cjs');
 
 const errorMapper = require(resolve(__dirname, '../src/services/api/errorMapper.ts'));
+const readers = require(resolve(__dirname, '../src/services/api/responseReaders.ts'));
 const { getFinancialColors } = require(resolve(__dirname, '../src/theme/financialColors.ts'));
 const { PALETTES } = load(resolve(__dirname, '../src/theme/appearance.tsx'), {
   'react-native': { Appearance: {}, Platform: { OS: 'android' }, StatusBar: 'StatusBar', useColorScheme: () => 'light', View: 'View' },
@@ -51,11 +53,14 @@ function communityServer() {
     // [{ method, path (prefix) }] — the first match is processed, then its answer is lost (no response).
     lostAnswers: [],
     receipts: new Map(),
+    // [{ blockId, kind, userId }] of the viewer; the app is never told whose an anonymous one is.
+    blocks: [],
     seq: 0,
     meFailures: [],
   };
   const iso = (time) => new Date(time).toISOString();
-  const visible = (item) => !item.deleted;
+  const blocked = (item) => server.blocks.some((block) => block.userId === item.userId && block.kind === (item.anonymous ? 'anonymous' : 'member'));
+  const visible = (item) => !item.deleted && !blocked(item);
   const others = (post, ids) => [...ids].filter((id) => id !== post.userId);
   const visibleComments = (post) => server.comments.filter((comment) => comment.postId === post.id && visible(comment));
   const score = (post) => others(post, post.likes).length + 2 * visibleComments(post).filter((comment) => comment.userId !== post.userId).length;
@@ -75,6 +80,7 @@ function communityServer() {
     const base = { id: comment.id, postId: comment.postId, parentCommentId: comment.parentCommentId, createdAt: iso(comment.createdAt),
       likeCount: comment.likes.size, likedByMe: comment.likes.has(server.viewer), mine: comment.userId === server.viewer };
     if (comment.deleted) return { ...base, deleted: true, body: null, author: null };
+    if (blocked(comment)) return { ...base, deleted: true, blocked: true, body: null, author: null };
     const postAuthor = post.anonymous && comment.userId === post.userId;
     const author = comment.anonymous
       ? { kind: 'anonymous', label: postAuthor ? '익명' : '익명1', isPostAuthor: postAuthor }
@@ -143,12 +149,23 @@ function communityServer() {
     match = route.match(/^\/community\/posts\/([^/]+)\/comments$/);
     if (method === 'get' && match) {
       const post = findPost(match[1]);
-      const all = server.comments.filter((comment) => comment.postId === post.id);
+      const listed = server.comments.filter((comment) => comment.postId === post.id && !blocked(comment));
+      // A blocked comment keeps its place only while someone else's reply is listed under it.
+      const all = [...listed, ...server.comments.filter((comment) => comment.postId === post.id && blocked(comment)
+        && listed.some((reply) => reply.parentCommentId === comment.id))];
       const top = all.filter((comment) => !comment.parentCommentId).sort(byNewest);
       const thread = top.flatMap((comment) => [comment, ...all.filter((reply) => reply.parentCommentId === comment.id)
         .sort((a, b) => a.createdAt - b.createdAt)]);
       const { items, pagination } = paged(thread, path);
       return ok({ comments: items.map(commentView), pagination });
+    }
+    if (method === 'post' && route === '/blocks') {
+      const written = body.postId ? findPost(body.postId) : server.comments.find((comment) => comment.id === body.commentId && visible(comment));
+      if (!written) throw httpError(404, 'COMMUNITY_COMMENT_NOT_FOUND');
+      const block = { blockId: `b${++server.seq}`, kind: written.anonymous ? 'anonymous' : 'member', userId: written.userId };
+      server.blocks.push(block);
+      return ok({ block: { blockId: block.blockId, kind: block.kind, nickname: written.anonymous ? null : server.users[written.userId].nickname,
+        profileImageUrl: null, blockedOn: '2026-11-07' } });
     }
     if (method === 'post' && route === '/community/rules/consent') {
       server.rulesAccepted = true;
@@ -283,6 +300,8 @@ function communityHarness({ platform = 'android', mode = 'light', financialPrefe
     '../../theme/appearance': { useAppearance: () => ({ mode: h.appearance.mode, colors: PALETTES[h.appearance.mode], financialPreference: h.appearance.financialPreference,
       financialColors: getFinancialColors(h.appearance.mode, h.appearance.financialPreference) }) },
     '../../features/community/api': h.api,
+    '../../features/blocks/api': load(resolve(__dirname, '../src/features/blocks/api.ts'), {
+      '../../services/api/client': { apiClient: server.client }, '../../services/api/responseReaders': readers }),
     '../../features/me/api': { getMe: server.getMe },
     '../../features/asset/api': { getAssetDetail: async () => { throw new Error('asset detail not mocked'); } },
     '../../features/community/photoPicker': { pickCommunityPhotos: async (remaining) => {
@@ -300,7 +319,7 @@ function communityHarness({ platform = 'android', mode = 'light', financialPrefe
     '../../components/states/InlineEmptyState': { __esModule: true, default: (props) => createElement('InlineEmptyState', props) },
     '../order/OrderAssetSheet': { __esModule: true, default: () => null },
     './CommunitySheets': {
-      CommunitySheet: ({ visible, testID, children }) => (visible ? createElement('Sheet', { testID }, children) : null),
+      CommunitySheet: ({ visible, testID, title, children }) => (visible ? createElement('Sheet', { testID, title }, children) : null),
       ActionList: (props) => createElement('ActionList', props), ReportSheet: () => null, ModerationSheet: () => null, AccountManageSheet: () => null,
     },
   };

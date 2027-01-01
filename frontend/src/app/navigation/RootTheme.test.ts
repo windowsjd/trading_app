@@ -25,10 +25,11 @@ for (const mode of ['light', 'dark'] as const) {
       '../../features/order/OrderFillNotifier': { default: 'OrderFillNotifier', __esModule: true },
       '../../features/notifications/PushNotificationsHost': { default: 'PushNotificationsHost', __esModule: true },
       '../../features/friends/FriendRequestNotifier': { default: 'FriendRequestNotifier', __esModule: true },
+      '../../features/friendLeague/InviteLinkHost': { default: 'InviteLinkHost', __esModule: true },
       '../../features/adMeasurement/AdMeasurementHost': { default: 'AdMeasurementHost', __esModule: true },
       './AndroidExitConfirm': { default: 'AndroidExitConfirm', __esModule: true },
     };
-    for (const name of ['./AuthStack', './MainTabs', '../../screens/auth/SplashScreen',
+    for (const name of ['./AuthStack', './MainTabs', './FriendLeagueNavigator', '../../screens/auth/SplashScreen',
       '../../screens/history/TradeHistoryScreen', '../../screens/history/OrderFailureScreen', '../../screens/asset/AssetChartScreen', '../../screens/futures/FuturesChartScreen', '../../screens/entry/ModeSelectionScreen', '../../screens/season/SeasonJoinScreen', '../../screens/season/SeasonFinalResultScreen', '../../screens/season/GeneralSeasonEntryScreen', '../../screens/record/SeasonAccountHistoryScreen']) {
       mocks[name] = { default: name, __esModule: true };
     }
@@ -42,7 +43,7 @@ for (const mode of ['light', 'dark'] as const) {
     const stack = elements(tree, 'Navigator')[0];
     assert.equal(stack.props.screenOptions.contentStyle.backgroundColor, colors.screen);
     const screens = elements(tree, 'Screen');
-    for (const name of ['TradeHistory', 'SeasonJoin']) {
+    for (const name of ['TradeHistory', 'SeasonJoin', 'FriendLeague']) {
       assert.equal(screens.find((s: any) => s.props.name === name).props.options.animation, 'simple_push');
     }
     // The fill banner sits beside the root stack, inside navigation, so it

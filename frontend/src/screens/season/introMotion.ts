@@ -1,3 +1,5 @@
+import { motionTrack } from '../../theme/motionTrack.ts';
+
 /**
  * The motion of the first-season intro (screen 11), as one clock: every part
  * reads its own keyframes off a single 0→1 run, so nothing can drift apart and
@@ -7,43 +9,8 @@
 /** The last part to finish: a drop that leaves at 580ms and flies for 900ms. */
 export const INTRO_MS = 1480;
 
-type Ease = (progress: number) => number;
-type Frame = readonly [at: number, value: number];
-const STEPS = 10;
-
-/**
- * One keyframe track on the clock. As in CSS, each stretch between two frames
- * has the easing of its own; before `delay` the first frame holds, after the
- * end the last one. The easing is sampled because the native driver's
- * interpolation is linear between points.
- */
-export function introTrack({ delay = 0, duration, frames, ease }: {
-  delay?: number;
-  duration: number;
-  frames: readonly Frame[];
-  ease: Ease;
-}): { inputRange: number[]; outputRange: number[] } {
-  const inputRange: number[] = [];
-  const outputRange: number[] = [];
-  const point = (ms: number, value: number) => {
-    const at = Math.min(ms / INTRO_MS, 1);
-    // Points stay strictly in order: a repeated one adds nothing.
-    if (inputRange.length && at <= inputRange[inputRange.length - 1]) return;
-    inputRange.push(at);
-    outputRange.push(value);
-  };
-  point(0, frames[0][1]);
-  point(delay, frames[0][1]);
-  frames.slice(1).forEach(([to, value], index) => {
-    const [from, before] = frames[index];
-    for (let step = 1; step <= STEPS; step += 1) {
-      const progress = step / STEPS;
-      point(delay + duration * (from + (to - from) * progress), before + (value - before) * (step === STEPS ? 1 : ease(progress)));
-    }
-  });
-  point(INTRO_MS, frames[frames.length - 1][1]);
-  return { inputRange, outputRange };
-}
+/** One keyframe track on the intro's clock. */
+export const introTrack = (options: Omit<Parameters<typeof motionTrack>[0], 'total'>) => motionTrack({ total: INTRO_MS, ...options });
 
 /** The whale's own size; every other measure below is relative to its top-left corner. */
 export const INTRO_WHALE = { width: 380, height: 322 } as const;

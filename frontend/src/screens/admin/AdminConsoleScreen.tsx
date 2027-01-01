@@ -42,7 +42,7 @@ export default function AdminConsoleScreen({ navigation }: Props) {
       <ActionPressable testID="admin-console-reports" accessibilityRole="button" accessibilityLabel="신고내역 관리"
         onPress={() => navigation.navigate('AdminReports')} style={styles.menu}>
         <Text style={styles.menuTitle}>신고내역 관리</Text>
-        <Text style={styles.caption}>커뮤니티 게시글·댓글의 신고 사유와 내용 조회</Text>
+        <Text style={styles.caption}>커뮤니티와 리그 채팅의 신고 조회, 채팅 신고 처리</Text>
       </ActionPressable>
     </ScrollView>
   );

@@ -40,6 +40,9 @@ export const SCENARIOS = {
     averageSellPrice: '9876543.21' }), metric: 'amount', nickname: 'abcdefghijklmnopqrstuvwxyz0123' },
   'no-prices': { trade: futures({ averageEntryPrice: null, averageExitPrice: null, returnRate: null }), metric: 'rate', nickname: 'User-923a3' },
   photo: { trade: futures(), metric: 'amount', nickname: 'User-923a3', photo: true },
+  // A part of a holding (friend-league 15) and of a position, with their longest lines.
+  'part-spot': { trade: spot({ realizedPnl: '20180.00000000', returnRate: '2.40000000', partial: { percent: '30.00000000' } }), metric: 'rate', nickname: 'mic' },
+  'part-futures': { trade: futures({ symbol: '1000PEPEUSDT', direction: 'short', leverage: 125, partial: { percent: '99.70000000' } }), metric: 'rate', nickname: 'mic' },
 };
 
 const params = new URLSearchParams(location.search);

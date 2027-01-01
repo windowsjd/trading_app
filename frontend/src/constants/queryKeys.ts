@@ -40,6 +40,35 @@ export const QUERY_KEYS = {
     /** Operator account management (계정 관리) of one member. */
     operatorUser: (userId: string, targetUserId: string) => ['community', 'operator-user', userId, targetUserId] as const,
   },
+  /** 차단한 사용자: whom the member blocked, in the community and in league chats. */
+  blocks: {
+    all: ['blocks'] as const,
+    list: (userId: string) => ['blocks', userId] as const,
+  },
+  /** 친구 리그: the member's leagues, whichever account is selected. */
+  friendLeague: {
+    all: ['friendLeague'] as const,
+    list: (userId: string) => ['friendLeague', userId, 'list'] as const,
+    home: (userId: string) => ['friendLeague', userId, 'home'] as const,
+    accounts: (userId: string) => ['friendLeague', userId, 'accounts'] as const,
+    /** My own link and code of a league, while 친구 초대 is open. */
+    inviteLink: (userId: string, leagueId: string) => ['friendLeague', userId, 'inviteLink', leagueId] as const,
+    /** One invitation as looked up before joining (a code, a link's token or a direct invitation's id). */
+    invitation: (userId: string, invitation: string) => ['friendLeague', userId, 'invitation', invitation] as const,
+    /** Everything read of one league. */
+    league: (userId: string, leagueId: string) => ['friendLeague', userId, 'league', leagueId] as const,
+    overview: (userId: string, leagueId: string) => ['friendLeague', userId, 'league', leagueId, 'overview'] as const,
+    rounds: (userId: string, leagueId: string) => ['friendLeague', userId, 'league', leagueId, 'rounds'] as const,
+    result: (userId: string, leagueId: string, roundId: string) => ['friendLeague', userId, 'league', leagueId, 'rounds', roundId] as const,
+    members: (userId: string, leagueId: string) => ['friendLeague', userId, 'league', leagueId, 'members'] as const,
+    /** App friends who can be invited. */
+    friends: (userId: string, leagueId: string) => ['friendLeague', userId, 'league', leagueId, 'friends'] as const,
+    /** The room, kept current by the socket: outside `league`, so refreshing the standings does not read it again. */
+    chat: (userId: string, leagueId: string) => ['friendLeague', userId, 'chat', leagueId] as const,
+    /** My messages on their way or failed (this phone only). */
+    outgoing: (userId: string, leagueId: string) => ['friendLeague', userId, 'outgoing', leagueId] as const,
+    media: (userId: string, leagueId: string) => ['friendLeague', userId, 'media', leagueId] as const,
+  },
   /** Operator-published important notices (공지사항, alongside the app's own). */
   notices: {
     important: ['notices', 'important'] as const,
@@ -121,6 +150,9 @@ export const QUERY_KEYS = {
     all: ['admin', 'reports'] as const,
     list: (userId: string) => ['admin', 'reports', userId, 'list'] as const,
     detail: (userId: string, reportId: string) => ['admin', 'reports', userId, 'detail', reportId] as const,
+    /** Reports from the league chats. */
+    chatList: (userId: string) => ['admin', 'reports', userId, 'chat-list'] as const,
+    chatDetail: (userId: string, reportId: string) => ['admin', 'reports', userId, 'chat-detail', reportId] as const,
   },
 
   market: {
@@ -440,8 +472,8 @@ export const QUERY_KEYS = {
     pendingOrderEvents: (id: string) => ['tradingAccount', 'pendingOrderEvents', id] as const,
     /** 거래 완료: the account's confirmed completed trades (수익 공유). */
     completedTrades: (id: string) => ['tradingAccount', 'completedTrades', id] as const,
-    /** One executed SELL's 공유하기 check, read after its success (never an earlier list). */
-    orderShare: (id: string, orderId: string) => ['tradingAccount', 'completedTrades', id, 'order', orderId] as const,
+    /** One sale's or close's own result, read after it executed (never an earlier list). */
+    tradeResult: (id: string, tradeKey: string) => ['tradingAccount', 'completedTrades', id, 'result', tradeKey] as const,
     conditionalBuy: {
       all: (id: string) => ['tradingAccount', 'conditionalBuyOrders', id] as const,
       list: (id: string, filters: { history: boolean; limit: number; assetId?: string }) =>

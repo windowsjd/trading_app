@@ -7,15 +7,16 @@ import { test } from 'node:test';
 const require = createRequire(import.meta.url);
 const { elements, load } = require('../../../test/ledgerTestHarness.cjs');
 const { generalSeasonModule, INACTIVE } = require('../../../test/generalSeasonMock.cjs');
+const selected = (mode: string) => ({ useTradingAccount: () => ({ selectedAccount: { id: `${mode}-account`, mode }, selectedAccountId: `${mode}-account` }) });
 const native = { View: 'View', Platform: { OS: 'ios' }, StyleSheet: { create: styles => styles } };
 const navigationTheme = { useTheme: () => ({ fonts: { heavy: { fontFamily: 'System', fontWeight: '700' } } }) };
 
 for (const [stack, root, label, icon] of [
   ['Home', 'Home', '홈', 'home'], ['Market', 'Market', '마켓', 'market'],
-  ['Guide', 'Guide', '가이드', 'guide'], ['Community', 'Community', '커뮤니티', 'community'],
+  ['Guide', 'Guide', '가이드', 'guide'], ['Community', 'Community', '리그', null],
   ['Wallet', 'Wallet', '지갑', 'wallet'], ['My', 'Overall', 'MY', 'profile'],
 ]) {
-  test(`${stack}: only the root title reuses its tab icon; detail headers and transitions stay native`, () => {
+  test(`${stack}: only the root ${icon ? 'title reuses its tab icon' : 'has the section tabs'}; detail headers and transitions stay native`, () => {
     const file = resolve(`src/app/navigation/${stack}Stack.tsx`);
     const mocks = {
       'react-native': native,
@@ -27,6 +28,8 @@ for (const [stack, root, label, icon] of [
       './RecordStack': { default: 'RecordStack', __esModule: true },
       // Each stack screen renders inside its own error boundary (stackScreenLayout); headers are the subject here.
       '../../components/states/ScreenErrorBoundary': { default: ({ children }: { children: unknown }) => children, __esModule: true },
+      '../../features/tradingAccount/TradingAccountContext': selected('general'),
+      '../../components/navigation/LeagueSectionTabs': { default: 'LeagueSectionTabs', __esModule: true },
       ...Object.fromEntries([...readFileSync(file, 'utf8').matchAll(/import (\w+) from '(\.\.\/\.\.\/screens\/[^']+)'/g)]
         .map(match => [match[2], { default: match[1], __esModule: true }])),
     };
@@ -38,11 +41,17 @@ for (const [stack, root, label, icon] of [
       ? { animation: 'none', headerTitleStyle: { fontFamily: 'System', fontWeight: '700' } } : { animation: 'none' });
     const screens = elements(tree, 'Screen');
     const first = screens.find(screen => screen.props.name === root);
-    assert.equal(first.props.options.title, label);
-    const title = first.props.options.headerTitle({ children: label, tintColor: '#f2f5f7' });
-    assert.equal(title.props.icon, icon);
-    assert.equal(title.props.children, label);
-    assert.equal(title.props.tintColor, '#f2f5f7');
+    const rootOptions = typeof first.props.options === 'function' ? first.props.options({ route: { name: root }, navigation: {} }) : first.props.options;
+    assert.equal(rootOptions.title, label);
+    const title = rootOptions.headerTitle({ children: label, tintColor: '#f2f5f7' });
+    if (icon) {
+      assert.equal(title.props.icon, icon);
+      assert.equal(title.props.children, label);
+      assert.equal(title.props.tintColor, '#f2f5f7');
+    } else {
+      assert.equal(title, null, 'the tabs take the title place');
+      assert.equal(rootOptions.headerLeft().type, 'LeagueSectionTabs');
+    }
     // 종목 상세 (stocks/crypto and futures contracts), 주문 and 글쓰기
     // (2026-11-07 (3)) alone take the heavy theme font (bolder, same size).
     const bold = stack === 'Market' ? ['AssetDetail', 'FuturesDetail', 'Order'] : stack === 'Community' ? ['PostCompose'] : [];
@@ -51,7 +60,8 @@ for (const [stack, root, label, icon] of [
       const resolved = typeof screen.props.options === 'function'
         ? screen.props.options({ theme: navigationTheme.useTheme(), route: route(screen.props.name) }) : screen.props.options;
       assert.equal(resolved.header, undefined);
-      assert.equal(resolved.headerLeft, undefined);
+      if (screen !== first || icon) assert.equal(resolved.headerLeft, undefined);
+      assert.equal(resolved.headerRight, undefined, screen.props.name);
       assert.equal(resolved.headerBackVisible, undefined);
       if (screen !== first) {
         assert.equal(resolved.headerTitle, undefined, screen.props.name);
@@ -150,7 +160,7 @@ test('Quest and member Guide roots go back to Home; the guest Guide tab root has
   assert.equal(guest.props.options.headerLeft, undefined);
 });
 
-test('리그: the root header shows 랭킹 | 커뮤니티 at the left from the section param; pushed screens stay native', () => {
+test('리그: the root header shows 랭킹 | 친구 리그 | 커뮤니티 at the left from the section param; pushed screens stay native', () => {
   const file = resolve('src/app/navigation/RankingStack.tsx');
   const stack = load(file, {
     'react-native': native,
@@ -170,16 +180,16 @@ test('리그: the root header shows 랭킹 | 커뮤니티 at the left from the s
   ]);
   const params: unknown[] = [];
   const navigation = { setParams: (value: unknown) => params.push(value) };
-  for (const [section, expected] of [[undefined, 'ranking'], ['ranking', 'ranking'], ['community', 'community']]) {
+  for (const [section, expected] of [[undefined, 'ranking'], ['ranking', 'ranking'], ['friendLeague', 'friendLeague'], ['community', 'community']]) {
     const options = screens[0].props.options({ route: { name: 'Ranking', params: section ? { section } : undefined }, navigation });
     assert.equal(options.title, '리그');
     assert.equal(options.headerTitle(), null, 'the tabs take the title place at the left (both platforms)');
     const tabs = options.headerLeft();
     assert.equal(tabs.type, 'LeagueSectionTabs');
-    assert.equal(tabs.props.section, expected);
+    assert.deepEqual([tabs.props.sections.join(), tabs.props.section], ['ranking,friendLeague,community', expected]);
     tabs.props.onChange('community');
   }
-  assert.deepEqual(params, [{ section: 'community' }, { section: 'community' }, { section: 'community' }]);
+  assert.deepEqual(params, Array(4).fill({ section: 'community' }));
   const resolved = (screen: any, routeParams: object = {}) => typeof screen.props.options === 'function'
     ? screen.props.options({ theme: navigationTheme.useTheme(), route: { key: screen.props.name, name: screen.props.name, params: routeParams } })
     : screen.props.options;
@@ -195,9 +205,9 @@ test('리그: the root header shows 랭킹 | 커뮤니티 at the left from the s
   assert.equal(screens[2].props.getId({ params: { postId: 'q' } }), 'q', 'one screen per post');
 });
 
-test('일반모드 시즌: the community root takes the 리그 header with 지난 시즌 beside the ranking, only while a season runs', () => {
+test('초보·일반 리그: the same header for every season state; a season decides only which section opens first', () => {
   const file = resolve('src/app/navigation/CommunityStack.tsx');
-  const stackFor = (state: string) => load(file, {
+  const rootFor = (mode: string, state: string) => elements(load(file, {
     'react-native': native,
     '@react-navigation/native-stack': { createNativeStackNavigator: () => ({ Navigator: 'Navigator', Screen: 'Screen' }) },
     '@react-navigation/elements': { HeaderTitle: 'HeaderTitle' },
@@ -205,30 +215,32 @@ test('일반모드 시즌: the community root takes the 리그 header with 지�
     'react-native-svg': { default: 'Svg', Circle: 'Circle', Path: 'Path', __esModule: true },
     '../../theme/useReducedMotion': { useReducedMotion: () => true },
     '../../features/generalSeason/useGeneralSeason': generalSeasonModule({ ...INACTIVE, state }),
+    '../../features/tradingAccount/TradingAccountContext': selected(mode),
     '../../components/navigation/LeagueSectionTabs': { default: 'LeagueSectionTabs', __esModule: true },
-    '../../components/navigation/PastSeasonsButton': { default: 'PastSeasonsButton', __esModule: true },
     '../../components/states/ScreenErrorBoundary': { default: ({ children }: { children: unknown }) => children, __esModule: true },
     ...Object.fromEntries([...readFileSync(file, 'utf8').matchAll(/import (\w+) from '(\.\.\/\.\.\/screens\/[^']+)'/g)]
       .map(match => [match[2], { default: match[1], __esModule: true }])),
-  });
-  for (const state of ['inactive', 'upcoming']) {
-    const root = elements(stackFor(state).default(), 'Screen')[0];
-    assert.deepEqual([root.props.name, root.props.options.title, root.props.options.headerLeft, root.props.options.headerRight],
-      ['Community', '커뮤니티', undefined, undefined], state);
-  }
-  for (const state of ['active', 'settling']) {
-    const root = elements(stackFor(state).default(), 'Screen')[0];
+  }).default(), 'Screen')[0];
+  const ranked = 'ranking,friendLeague,community';
+  for (const [mode, state, sections, first] of [
+    ['general', 'inactive', ranked, 'friendLeague'], ['general', 'upcoming', ranked, 'friendLeague'],
+    ['general', 'active', ranked, 'ranking'], ['general', 'settling', ranked, 'ranking'],
+    ['beginner', 'inactive', 'friendLeague,community', 'friendLeague'],
+  ]) {
+    const root = rootFor(mode, state);
     const params: unknown[] = [];
-    const opened: unknown[] = [];
-    const navigation = { setParams: (value: unknown) => params.push(value), navigate: (name: string) => opened.push(name) };
+    const navigation = { setParams: (value: unknown) => params.push(value) };
     const options = (section?: string) => root.props.options({ route: { name: 'Community', params: section ? { section } : undefined }, navigation });
-    assert.deepEqual([options().title, options().headerTitle()], ['리그', null]);
-    assert.equal(options().headerLeft().props.section, 'ranking', 'a season opens on its ranking');
-    options().headerLeft().props.onChange('community');
+    const tabs = (section?: string) => options(section).headerLeft().props;
+    assert.deepEqual([root.props.name, options().title, options().headerTitle()], ['Community', '리그', null]);
+    assert.deepEqual([tabs().sections.join(), tabs().section], [sections, first], `${mode} ${state}`);
+    // A link to a section opens it; one this account does not have opens the first.
+    assert.equal(tabs('community').section, 'community');
+    assert.equal(tabs('ranking').section, mode === 'beginner' ? 'friendLeague' : 'ranking');
+    tabs().onChange('community');
     assert.deepEqual(params, [{ section: 'community' }]);
-    options('ranking').headerRight().props.onPress();
-    assert.deepEqual(opened, ['GeneralSeasonResults']);
-    assert.equal(options('community').headerRight, undefined);
+    // Past seasons are read in MY › 전적: no 지난 시즌 button in this header.
+    for (const section of sections.split(',')) assert.equal(options(section).headerRight, undefined, section);
   }
 });
 

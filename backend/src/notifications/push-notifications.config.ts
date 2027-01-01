@@ -67,6 +67,8 @@ export function pushNotificationsConfig(env: NodeJS.ProcessEnv = process.env) {
     receiptMaxAgeMs: 24 * 3_600_000,
     /** Outbox rows (and their deliveries) are kept this long. */
     retentionMs: 30 * 24 * 3_600_000,
+    /** Chat notifications are many: a week. */
+    chatRetentionMs: 7 * 24 * 3_600_000,
     retentionBatchSize: 1_000,
     /** Registered devices kept per user; the oldest beyond this are released. */
     maxDevicesPerUser: 10,

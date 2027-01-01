@@ -24,16 +24,32 @@ const ENTRY_ROUTES = new Set(['Splash', 'AuthStack', 'Login', 'Signup', 'ModeSel
 
 type Guard = { quest: BeginnerQuestKey; onBlocked: () => void };
 let guard: Guard | null = null;
+const releases = new Set<() => void>();
 
 /** The active guide's quest, or null to lift its guard; another guide's guard is never lifted. */
 export function setQuestNavigationGuard(onBlocked: () => void, quest: BeginnerQuestKey | null) {
   if (quest) guard = { quest, onBlocked };
   else if (guard?.onBlocked === onBlocked) guard = null;
+  if (!guard) releases.forEach(listener => listener());
+}
+
+/** Tells a screen that waited (an opened invitation link) that no guide holds it any more. */
+export function onQuestReleased(listener: () => void): () => void {
+  releases.add(listener);
+  return () => { releases.delete(listener); };
+}
+
+const heldBy = (active: Guard | null, names: readonly string[]) =>
+  !!active && !names.every(name => ENTRY_ROUTES.has(name) || guideAllowsRoute(active.quest, name));
+
+/** Whether the active guide would hold this screen, without its notice. */
+export function questHolds(name: string): boolean {
+  return heldBy(guard, [name]);
 }
 
 function holds(names: readonly string[]): boolean {
   const active = guard;
-  if (!active || names.every(name => ENTRY_ROUTES.has(name) || guideAllowsRoute(active.quest, name))) return false;
+  if (!active || !heldBy(active, names)) return false;
   // Routers may run during a navigator's render: tell the guide afterwards.
   void Promise.resolve().then(active.onBlocked);
   return true;

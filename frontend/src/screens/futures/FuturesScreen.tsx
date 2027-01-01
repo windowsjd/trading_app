@@ -13,6 +13,7 @@ import FuturesConditionalEntryForm, {
   type FuturesConditionalDraft,
 } from './FuturesConditionalEntryForm';
 import FuturesInstrumentSheet from './FuturesInstrumentSheet';
+import FuturesCloseResultSheet, { type FuturesClosed } from './FuturesCloseResultSheet';
 import FuturesCloseSheet, { type FuturesCloseRequest } from './FuturesCloseSheet';
 import FuturesAmountField from './FuturesAmountField';
 import FuturesLeverageSelect, { type FuturesLeverageSheet } from './FuturesLeverageSelect';
@@ -288,10 +289,10 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   // The one position card whose TP/SL panel is open.
   const [tpSlTarget, setTpSlTarget] = useState<TpSlTarget | null>(null);
   // The position whose 포지션 종료 sheet is open, that sheet's last refusal,
-  // and the result of its last command (shown over the positions).
+  // and the confirmed fill whose result shows in its place (16).
   const [closeTarget, setCloseTarget] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<{ cause: unknown; message: string } | null>(null);
-  const [closeNotice, setCloseNotice] = useState<string | null>(null);
+  const [closed, setClosed] = useState<FuturesClosed | null>(null);
   // Last refusal or lost-answer error of a direct leverage change from the sheet.
   const [leverageError, setLeverageError] = useState<{ cause: unknown; message: string } | null>(null);
   const [uncertainLeverage, setUncertainLeverage] = useState<number | null>(null);
@@ -314,6 +315,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
   const action = useRef<{
     /** The trade form or a position's 포지션 종료 sheet: where its result is shown. */
     origin: 'form' | 'close';
+    /** A close's contract, for its result. */
+    symbol?: string;
     reportQuestCommand: ReturnType<typeof captureQuestGuideCommand>;
     signature: string;
     command: FuturesCommand;
@@ -434,13 +437,15 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         void queryClient.invalidateQueries({ queryKey });
       if (!current(request)) return;
       const execution = result.execution;
-      request.reportQuestCommand({ kind: 'futures', accountId, positionId: execution.positionId, direction: execution.direction, operation: execution.operation, leverage: execution.leverage, quantityAfter: execution.positionAfter.quantity, summary: '선물 실행 기록이 확인됐어요.' });
+      const practiced = request.reportQuestCommand({ kind: 'futures', accountId, positionId: execution.positionId, direction: execution.direction, operation: execution.operation, leverage: execution.leverage, quantityAfter: execution.positionAfter.quantity, summary: '선물 실행 기록이 확인됐어요.' });
       action.current = null;
       if (request.origin === 'close') {
         // The sheet closes on its fill; the trade form's draft is left as it was.
         setCloseTarget(null);
         setCloseError(null);
-        setCloseNotice(`${execution.operation === 'close' ? '포지션 종료' : '포지션 감소'} 체결 완료 · 수수료 $${formatUsd(execution.feeAmount)}`);
+        // A beginner quest's own close is reviewed by its guide, as its orders are.
+        if (!practiced) setClosed({ accountId, executionId: execution.id, whole: execution.operation === 'close', symbol: request.symbol ?? '',
+          direction: execution.direction, leverage: execution.leverage });
         return;
       }
       setFailure(null);
@@ -588,7 +593,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId && p.direction === direction)
     ?? positions.data?.positions.find(p => p.instrumentId === selectedId);
   useTradingGuideFacts({ screen: 'futures', accountId, tab, direction, leverage: Number(guideTerms.leverage), marginMode: guideTerms.marginMode,
-    leverageSheet: leverageSheet ?? undefined, positionSheetOpen: !!closeTarget || !!tpSlTarget, confirmOpen: confirm.asked !== null,
+    leverageSheet: leverageSheet ?? undefined, positionSheetOpen: !!closeTarget || !!tpSlTarget || !!closed, confirmOpen: confirm.asked !== null,
     positionId: practicePosition?.id, positionDirection: practicePosition?.direction, pending: mutation.isPending,
     blocked: (guide?.active?.step === 5 ? positions.data?.capabilities.canClose : positions.data?.capabilities.canOpen) !== true }, focused && bound);
   // The stack header and the tab bar are hidden here: every state keeps a way back.
@@ -947,6 +952,7 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     if (action.current?.signature !== signature) {
       action.current = {
         origin: 'close',
+        symbol: target.instrument.underlying.symbol,
         reportQuestCommand: captureQuestGuideCommand(),
         signature,
         epoch: scope.current.epoch,
@@ -956,7 +962,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     }
     submitLock.current = true;
     setCloseError(null);
-    setCloseNotice(null);
     mutation.mutate(action.current);
   };
   // The position sheets open over the screen without the form's keyboard; a
@@ -969,7 +974,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
     if (submitLock.current || pendingResult) return;
     Keyboard.dismiss();
     setCloseError(null);
-    setCloseNotice(null);
     setCloseTarget(positionId);
   };
   // A position card's top (name and side, PnL, 수익률): trade that contract
@@ -1500,10 +1504,6 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
               <ScrollView ref={tab === 'positions' ? listScroll.scrollRef : undefined} style={styles.scroll} onScroll={listScroll.onScroll}
                 scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, listPadding]}
                 testID="futures-lists">
-                {/* A 포지션 종료 sheet's fill reads here, also after the last position closed. */}
-                {closeNotice ? (
-                  <Text accessibilityRole="alert" style={styles.notice} testID="futures-close-notice">{closeNotice}</Text>
-                ) : null}
                 {!data.positions.length ? (
                   <Text style={styles.empty} testID="futures-positions-empty">포지션이 없습니다.</Text>
                 ) : (
@@ -1601,6 +1601,8 @@ export function BoundFuturesScreen({ route, navigation }: FuturesScreenProps) {
         onRetry={retryResult}
         onClose={() => setCloseTarget(null)}
       />
+      <FuturesCloseResultSheet closed={closed?.accountId === accountId ? closed : null} onClose={() => setClosed(null)}
+        onHistory={(historyAccountId) => navigation.navigate('TradeHistory', { accountId: historyAccountId, market: 'futures' })} />
       {/* 이체 over this screen: closes on success; the next reads carry the new balance and margin. */}
       <WalletFundingSheet testID="futures" request={funding} visible={focused && bound} closeOnSuccess onClose={() => setFunding(null)} />
       <FuturesInstrumentSheet

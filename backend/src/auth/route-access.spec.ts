@@ -94,6 +94,16 @@ describe('routes reachable without an access token', () => {
     // account-scoped futures, FX quote/execute, record, ranking and operator
     // route keeps requiring a token: adding one here is a review.
     expect(tokenlessRoutes()).toEqual([
+      // Friend-league invite links (2026-12-31), opened from a messenger by
+      // people without the app: the page names a league only to a holder of
+      // its running 24-hour link (256 random bits), and joining still needs a
+      // token. The two files are Apple's and Google's: which app may open the
+      // links, from the operator's own values.
+      {
+        access: 'public',
+        route: 'GET /.well-known/apple-app-site-association',
+      },
+      { access: 'public', route: 'GET /.well-known/assetlinks.json' },
       // AdMob's server-side verification callback (2026-11-07): called by
       // Google, not a member. Google's ECDSA signature over the query is its
       // authentication; it only records a reward event on a server-issued
@@ -118,6 +128,8 @@ describe('routes reachable without an access token', () => {
       // releasing a device's push registration at logout.
       { access: 'public', route: 'GET /health' },
       { access: 'public', route: 'GET /health/db' },
+      { access: 'public', route: 'GET /l/:token' },
+      { access: 'public', route: 'GET /l/logo.jpg' },
       { access: 'public', route: 'GET /readiness' },
       { access: 'public', route: 'GET /readiness/alerts' },
       { access: 'public', route: 'POST /api/v1/auth/account-deletion' },

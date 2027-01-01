@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppState, StyleSheet, Text, View } from '../../theme/native';
+import { AppState, Platform, StyleSheet, Text, View } from '../../theme/native';
+import { getHeaderScreenContentStyle } from '../../theme/screenLayout';
 import { semantic } from '../../theme/tokens';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { getApiErrorInfo } from '../../services/api/errorMapper';
 import type { MeDto } from '../../features/me/api';
 import { isAdminRole } from '../../features/admin/adminRole';
 import { REPORT_STATE_LABEL, REPORT_TARGET_LABEL, type AdminReportTargetState, type AdminReportTargetType } from '../../features/admin/reportAdminApi';
+import { CHAT_REPORT_TARGET, type ChatReport } from '../../features/admin/chatReportAdminApi';
 
 /** What a report screen reads with: its cache belongs to `userId`; a refused read goes to `onReadError`. */
 export type ReportAccess = { userId: string; onReadError: (error: unknown) => void };
 
 /**
- * Both report screens show their content through this: only to a confirmed
+ * Every report screen shows its content through this: only to a confirmed
  * administrator, and only until the server refuses a read (403: the role was
  * taken away). Then every report on the device goes — the screen under this
  * one too, whose own next read is refused the same way.
@@ -88,6 +90,47 @@ export function ReportChips({ type, state, testID }: { type?: AdminReportTargetT
     </View>
   );
 }
+
+/** A chat report: what was reported, and whether it still waits for someone. */
+export function ChatReportChips({ report, testID }: { report: ChatReport; testID?: string }) {
+  const settled = report.resolvedAt !== null;
+  return (
+    <View style={styles.chips}>
+      <Text style={[styles.chip, styles.chipType]}>{CHAT_REPORT_TARGET[report.target]}</Text>
+      <Text testID={testID} style={[styles.chip, settled ? styles.chipIdle : styles.chipGone]}>{settled ? '처리 완료' : '처리 전'}</Text>
+    </View>
+  );
+}
+
+/** One line of what a report says: its label and value. */
+export function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={reportStyles.fact}>
+      <Text style={reportStyles.factLabel}>{label}</Text>
+      <Text style={reportStyles.factValue}>{value}</Text>
+    </View>
+  );
+}
+
+/** A report's detail, from the community or from a chat. */
+export const reportStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: semantic.screen },
+  content: { ...getHeaderScreenContentStyle(Platform.OS), gap: 24 },
+  center: { paddingVertical: 24, alignItems: 'center' },
+  section: { gap: 8 },
+  title: { fontSize: 17, lineHeight: 25, fontWeight: '700', color: semantic.text },
+  // Label over value only when large text leaves no room beside it.
+  fact: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
+  factLabel: { flexBasis: 72, flexShrink: 0, fontSize: 14, lineHeight: 21, color: semantic.secondary },
+  factValue: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0, fontSize: 14, lineHeight: 21, color: semantic.text },
+  body: { fontSize: 15, lineHeight: 23, color: semantic.text },
+  erased: { fontSize: 15, lineHeight: 23, color: semantic.muted },
+  reason: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: semantic.text },
+  caption: { fontSize: 13, lineHeight: 19, color: semantic.secondary },
+  other: { gap: 2, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
+  photo: { width: '100%', maxHeight: 420, borderRadius: 10, backgroundColor: semantic.raised },
+  error: { fontSize: 14, lineHeight: 20, color: semantic.error },
+});
 
 const styles = StyleSheet.create({
   blocked: { padding: 24, fontSize: 15, lineHeight: 22, color: semantic.secondary },

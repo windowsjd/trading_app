@@ -189,7 +189,7 @@ test('a contract change starts at 시장가 with the entry draft cleared', async
   assert.equal(h.requests.length, 0);
 });
 
-test('포지션 종료 sends the existing close of the whole captured quantity from its sheet, then shows the fill over the refreshed positions', async t => {
+test('포지션 종료 sends the existing close of the whole captured quantity from its sheet, then shows its result over the refreshed positions', async t => {
   const h = futuresHarness({ position: true });
   await h.start(); t.after(h.close);
   await h.amount('51');
@@ -202,7 +202,8 @@ test('포지션 종료 sends the existing close of the whole captured quantity f
   assert.equal(h.requests[0].path, '/trading-accounts/A/futures/execute');
   assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.quantity, h.requests[0].body.positionId], ['close', '2', 'A:position']);
   assert.equal(sheetOpen(h), false, 'the sheet closes on its fill');
-  assert.match(words(h.node('futures-close-notice')), /^포지션 종료 체결 완료 · 수수료 \$0\.1/);
+  assert.equal(words(h.node('futures-closed-title')), '포지션을 종료했어요');
+  assert.deepEqual(h.resultReads, ['A:execution:execution-1'], 'the server reads that very fill back');
   assert.equal(h.node('futures-order-notice') === undefined, true, 'the trade form says nothing');
   assert.equal(h.node('futures-amount').props.value, '51', 'the trade form keeps its draft');
   assert.equal(h.node('futures-position-A:position') === undefined, true);

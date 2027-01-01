@@ -1,7 +1,9 @@
 import { PendingOrderEventsModule } from './pending-order-events/pending-order-events.module';
 import { CompletedTradesModule } from './completed-trades/completed-trades.module';
 import { AppReleaseModule } from './app-release/app-release.module';
+import { BlocksModule } from './blocks/blocks.module';
 import { FriendsModule } from './friends/friends.module';
+import { FriendLeaguesModule } from './friend-leagues/league.module';
 import { ConditionalModule } from './conditional/conditional.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -53,6 +55,8 @@ import { WalletsModule } from './wallets/wallets.module';
     BatchModule,
     CommunityModule,
     FriendsModule,
+    BlocksModule,
+    FriendLeaguesModule,
     FxModule,
     FuturesModule,
     ConditionalModule,

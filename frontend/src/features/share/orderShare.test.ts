@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getOrderShareTarget, resolveOrderShare } from './orderShare.ts';
+import { getOrderShareTarget, orderTradeKey, resolveOrderShare } from './orderShare.ts';
 
 const sell = (overrides: { order?: Record<string, unknown>; execution?: Record<string, unknown> } = {}) => ({
   order: { id: 'sell-1', assetId: 'asset-1', side: 'sell', orderType: 'market', status: 'executed', quantity: '10', ...overrides.order },
@@ -11,8 +11,7 @@ const trade = (overrides: Record<string, unknown> = {}) => ({
   assetType: 'domestic_stock', currencyCode: 'KRW', buyAmount: '700700.00000000', realizedPnl: '49300.00000000',
   returnRate: '7.03582132', completedAt: '2026-11-06T01:00:00.000Z', lastSellOrderId: 'sell-1',
   averageBuyPrice: '70000.00000000', averageSellPrice: '75000.00000000', displayPriceDecimals: null, ...overrides,
-});
-const trades = (items: unknown[], tradingAccountId = 'account-1') => ({ tradingAccountId, items, hasMore: false }) as any;
+}) as any;
 const target = { accountId: 'account-1', orderId: 'sell-1', assetId: 'asset-1' };
 
 describe('order success 공유하기 (orderShare)', () => {
@@ -42,26 +41,26 @@ describe('order success 공유하기 (orderShare)', () => {
     assert.equal(getOrderShareTarget('', sell()) === null, true, 'no account');
   });
 
-  it('is ready only with the completed trade this very SELL closed on this account and asset', () => {
-    const ready = resolveOrderShare(target, trades([trade()]), '0');
-    assert.equal(ready.state, 'ready');
-    assert.equal(ready.state === 'ready' && ready.trade.key, 'spot:asset-1');
-    for (const [why, list] of [
-      ['an earlier round closed by another SELL', trades([trade({ lastSellOrderId: 'sell-0' })])],
-      ['two SELLs at the closing instant (null)', trades([trade({ lastSellOrderId: null })])],
-      ['an older server without the field', trades([trade({ lastSellOrderId: undefined })])],
-      ['another asset', trades([trade({ assetId: 'asset-2', key: 'spot:asset-2' })])],
-      ['another account’s answer', trades([trade()], 'account-2')],
-      ['a futures lifetime', trades([{ kind: 'futures', key: 'futures:p', assetId: 'asset-1' }])],
-      ['nothing completed', trades([])],
-    ] as const)
-      assert.equal(resolveOrderShare(target, list, '0').state, 'unverified', why);
+  it('is ready with the result the server read for this very SELL: the completed trade it closed, or the part it sold', () => {
+    assert.equal(orderTradeKey('sell-1'), 'order:sell-1');
+    const whole = resolveOrderShare(target, trade());
+    assert.equal(whole.state === 'ready' && whole.trade.key, 'spot:asset-1');
+    // 일부 매도 (2027-01-01): this order's own result, whatever of the holding is left.
+    const part = resolveOrderShare(target, trade({ key: 'order:sell-1', partial: { percent: '30.00000000' } }));
+    assert.equal(part.state === 'ready' && part.trade.key, 'order:sell-1');
+    const unproven = resolveOrderShare(target, trade({ key: 'order:sell-1', partial: { percent: null } }));
+    assert.equal(unproven.state, 'ready', 'a part whose share of the holding is unknown still has its result');
   });
 
-  it('a holding left after the SELL says so; an unknown holding never claims it', () => {
-    assert.equal(resolveOrderShare(target, trades([]), '3.5').state, 'holding');
-    assert.equal(resolveOrderShare(target, trades([trade({ lastSellOrderId: 'sell-0' })]), '0.00000001').state, 'holding');
-    assert.equal(resolveOrderShare(target, trades([]), null).state, 'unverified');
-    assert.equal(resolveOrderShare(target, trades([]), '0').state, 'unverified');
+  it('is never another trade: no result, another SELL, another asset or a futures lifetime', () => {
+    for (const [why, answer] of [
+      ['an old order without its stored result', null],
+      ['another SELL’s', trade({ lastSellOrderId: 'sell-0' })],
+      ['a trade without its SELL', trade({ lastSellOrderId: null })],
+      ['a server without the field', trade({ lastSellOrderId: undefined })],
+      ['another asset', trade({ assetId: 'asset-2', key: 'spot:asset-2' })],
+      ['a futures lifetime', trade({ kind: 'futures', key: 'futures:p' })],
+    ] as const)
+      assert.equal(resolveOrderShare(target, answer).state, 'unverified', why);
   });
 });

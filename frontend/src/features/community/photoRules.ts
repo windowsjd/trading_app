@@ -24,6 +24,15 @@ export class CommunityPhotoSelectionError extends Error {
   }
 }
 
+/** What went wrong while choosing photos, for the member. */
+export const PHOTO_PROBLEMS = {
+  permission: '사진을 선택하려면 사진 접근을 허용해주세요.',
+  too_large: '너무 큰 사진은 올릴 수 없어요. 다른 사진을 선택해주세요.',
+  processing: '사진을 준비하지 못했어요. 다른 사진을 선택해주세요.',
+} as const;
+export const photoProblemText = (error: unknown): string =>
+  PHOTO_PROBLEMS[error instanceof CommunityPhotoSelectionError ? error.reason : 'processing'];
+
 /** A decodable source size, or the reason it is refused. */
 export function sourcePhotoProblem(width: number, height: number, bytes: number | null | undefined): 'too_large' | 'processing' | null {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) return 'processing';

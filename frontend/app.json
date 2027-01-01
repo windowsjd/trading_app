@@ -6,6 +6,9 @@
   "ios": {
     "version": "1.0.5",
     "bundleIdentifier": "com.leagueoftrading",
+    "associatedDomains": [
+      "applinks:trading-app-qtsw.onrender.com"
+    ],
     "infoPlist": {
       "ITSAppUsesNonExemptEncryption": false,
       "LSApplicationQueriesSchemes": [
@@ -17,6 +20,23 @@
   },
   "android": {
     "package": "com.nanghwa.tradingclass",
+    "intentFilters": [
+      {
+        "action": "VIEW",
+        "autoVerify": true,
+        "data": [
+          {
+            "scheme": "https",
+            "host": "trading-app-qtsw.onrender.com",
+            "pathPrefix": "/l/"
+          }
+        ],
+        "category": [
+          "BROWSABLE",
+          "DEFAULT"
+        ]
+      }
+    ],
     "blockedPermissions": [
       "android.permission.ACCESS_ADSERVICES_AD_ID",
       "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
@@ -69,7 +89,7 @@
     [
       "expo-image-picker",
       {
-        "photosPermission": "프로필 사진을 선택하려면 사진 접근 권한이 필요합니다.",
+        "photosPermission": "프로필, 커뮤니티, 친구 리그 채팅에 올릴 사진을 선택하려면 사진 접근 권한이 필요합니다.",
         "cameraPermission": false,
         "microphonePermission": false
       }
@@ -83,7 +103,7 @@
     [
       "expo-media-library",
       {
-        "photosPermission": "프로필 사진을 선택하려면 사진 접근 권한이 필요합니다.",
+        "photosPermission": "프로필, 커뮤니티, 친구 리그 채팅에 올릴 사진을 선택하려면 사진 접근 권한이 필요합니다.",
         "savePhotosPermission": "수익 카드 이미지를 사진 앱에 저장하려면 사진 추가 권한이 필요합니다.",
         "isAccessMediaLocationEnabled": false,
         "granularPermissions": []

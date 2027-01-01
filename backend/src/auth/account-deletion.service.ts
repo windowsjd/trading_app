@@ -7,6 +7,11 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { prepareCommunityAccountDeletion } from '../community/community-account-deletion';
 import { CommunityPhotoCleanupService } from '../community/community-photo-cleanup.service';
+import { prepareLeagueAccountDeletion } from '../friend-leagues/league-account-deletion';
+import {
+  type LeagueEvent,
+  LeagueEventsService,
+} from '../friend-leagues/league-events.service';
 import {
   AccountDeletionScopeChanged,
   hasOperatorFootprint,
@@ -164,6 +169,7 @@ export class AccountDeletionService {
     private readonly emailVerification: EmailVerificationService,
     private readonly storage: ProfileImageStorageService,
     private readonly cleanups: ProfileImageCleanupService,
+    private readonly leagueEvents: LeagueEventsService,
   ) {}
 
   /** Step "본인 확인" of the app flow. Writes nothing (except the shared
@@ -298,6 +304,7 @@ export class AccountDeletionService {
           waiting: number;
           preserved: number;
           rows: Record<string, number>;
+          leagueEvents: LeagueEvent[];
         }
       | { replay: AccountDeletionReceipt }
       | undefined;
@@ -338,6 +345,9 @@ export class AccountDeletionService {
         rows: committed.rows,
       }),
     );
+
+    // Open rooms of their leagues; never throws.
+    this.leagueEvents.publish(...committed.leagueEvents);
 
     if (committed.waiting > 0) {
       try {
@@ -424,6 +434,13 @@ export class AccountDeletionService {
       select: { id: true },
     });
     const preserved = await preserveSettledFinalResults(tx, scope);
+    // Friend leagues: memberships end, finished results lose the member, and
+    // photo objects are linked to this receipt (counted with the community's).
+    const leagueEvents = await prepareLeagueAccountDeletion(tx, {
+      userId: member.id,
+      accountDeletionId: receipt.id,
+      now,
+    });
     // Community: sanction carryovers, comments kept as 탈퇴계정, photo
     // objects linked to this receipt — before the rows are purged.
     const communityPhotos = await prepareCommunityAccountDeletion(tx, {
@@ -450,7 +467,7 @@ export class AccountDeletionService {
         where: { id: receipt.id },
         data: { status: 'completed', completedAt: now },
       });
-    return { id: receipt.id, waiting, preserved, rows };
+    return { id: receipt.id, waiting, preserved, rows, leagueEvents };
   }
 
   private lockMember(tx: Prisma.TransactionClient, userId: string) {

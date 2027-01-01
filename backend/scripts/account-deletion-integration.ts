@@ -61,6 +61,7 @@ import { FinalTierAssignmentJobService } from '../src/batch/final-tier-assignmen
 import { SeasonSettlementJobService } from '../src/batch/season-settlement-job.service';
 import { ConditionalBuyService } from '../src/conditional/conditional-buy.service';
 import { ConditionalSellService } from '../src/conditional/conditional-sell.service';
+import type { LeagueEventsService } from '../src/friend-leagues/league-events.service';
 import { FuturesConditionalEntryService } from '../src/futures/futures-conditional-entry.service';
 import { FuturesLimitService } from '../src/futures/futures-limit.service';
 import { FuturesTpSlService } from '../src/futures/futures-tp-sl.service';
@@ -167,12 +168,17 @@ storage.delete = (key: string) => {
 };
 const cleanups = new ProfileImageCleanupService(db, storage);
 const profile = new ProfileImageService(db, auth, storage, cleanups);
+/** Friend leagues have their own runner (friend-league-deletion). */
+const leagueEvents = {
+  publish: () => {},
+} as unknown as LeagueEventsService;
 const deletion = new AccountDeletionService(
   db,
   auth,
   mail.verification,
   storage,
   cleanups,
+  leagueEvents,
 );
 const operatorStatus = new OperatorUserStatusService(
   db,
@@ -385,6 +391,7 @@ function deletionWith(client: PrismaService) {
     mail.verification,
     storage,
     new ProfileImageCleanupService(client, storage),
+    leagueEvents,
   );
 }
 

@@ -73,6 +73,8 @@ describe('touch coverage and exclusions', () => {
     assert.deepEqual(excluded.sort(), [
       'components/common/BottomSheetBackdrop.tsx',
       'components/common/InlineBottomSheet.tsx',
+      // A chat message is held for its menu, never pressed.
+      'screens/friendLeague/ChatRows.tsx',
       'screens/history/TradeHistoryScreen.tsx',
     ]);
     for (const file of [

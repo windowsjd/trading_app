@@ -2,9 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyStackParamList } from '../../app/navigation/types';
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from '../../theme/native';
-import { semantic } from '../../theme/tokens';
-import { getHeaderScreenContentStyle } from '../../theme/screenLayout';
+import { Image, ScrollView, Text, View } from '../../theme/native';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { formatKstDateTime } from '../../utils/format';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
@@ -14,7 +12,7 @@ import { getAdminReport, REPORT_STATE_LABEL, REPORT_TARGET_LABEL, REPORT_TEXT_ER
 import CTAButton from '../../components/common/CTAButton';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import WhaleLoader from '../../components/states/WhaleLoader';
-import { AdminReportGate, REPORT_READ_OPTIONS, ReportChips, useReportRevalidation, type ReportAccess } from './AdminReportParts';
+import { AdminReportGate, Fact, REPORT_READ_OPTIONS, ReportChips, reportStyles as styles, useReportRevalidation, type ReportAccess } from './AdminReportParts';
 
 type Props = NativeStackScreenProps<MyStackParamList, 'AdminReport'>;
 
@@ -89,15 +87,6 @@ function ReportBody({ detail: { report, post, comment, otherReports } }: { detai
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
-    </View>
-  );
-}
-
 function Content({ testID, title, state, createdAt, body, category, children }: {
   testID: string; title: string; state: AdminReportDetail['post']['state']; createdAt: string; body: string | null; category?: string; children?: React.ReactNode;
 }) {
@@ -111,22 +100,3 @@ function Content({ testID, title, state, createdAt, body, category, children }: 
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: semantic.screen },
-  content: { ...getHeaderScreenContentStyle(Platform.OS), gap: 24 },
-  center: { paddingVertical: 24, alignItems: 'center' },
-  section: { gap: 8 },
-  title: { fontSize: 17, lineHeight: 25, fontWeight: '700', color: semantic.text },
-  // Label over value only when large text leaves no room beside it.
-  fact: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
-  factLabel: { flexBasis: 72, flexShrink: 0, fontSize: 14, lineHeight: 21, color: semantic.secondary },
-  factValue: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0, fontSize: 14, lineHeight: 21, color: semantic.text },
-  body: { fontSize: 15, lineHeight: 23, color: semantic.text },
-  erased: { fontSize: 15, lineHeight: 23, color: semantic.muted },
-  reason: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: semantic.text },
-  caption: { fontSize: 13, lineHeight: 19, color: semantic.secondary },
-  other: { gap: 2, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: semantic.border },
-  photo: { width: '100%', maxHeight: 420, borderRadius: 10, backgroundColor: semantic.raised },
-  error: { fontSize: 14, lineHeight: 20, color: semantic.error },
-});

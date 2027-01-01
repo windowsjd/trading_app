@@ -3,7 +3,7 @@ import { createApiError } from '../common/api-error';
 import type { PushNotificationType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** The seven user-facing switches, in settings order. */
+/** The user-facing switches, in settings order. */
 export const PREFERENCE_KEYS = [
   'tradeFill',
   'futuresLiquidation',
@@ -12,6 +12,7 @@ export const PREFERENCE_KEYS = [
   'importantNotice',
   'seasonFinalResult',
   'seasonEndingSoon',
+  'friendLeague',
 ] as const;
 
 export type PreferenceKey = (typeof PREFERENCE_KEYS)[number];
@@ -34,6 +35,13 @@ export const PREFERENCE_KEY_BY_TYPE: Record<
   important_notice: 'importantNotice',
   season_final_result: 'seasonFinalResult',
   season_ending_soon: 'seasonEndingSoon',
+  // One switch for everything a friend league sends (2026-12-31); each
+  // league's own message/rank switches are applied when the row is made.
+  friend_league_message: 'friendLeague',
+  friend_league_rank: 'friendLeague',
+  friend_league_invite: 'friendLeague',
+  friend_league_result: 'friendLeague',
+  friend_league_removed: 'friendLeague',
 };
 
 /** Every type is on until the user turns it off. */
@@ -45,6 +53,7 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = Object.freeze({
   importantNotice: true,
   seasonFinalResult: true,
   seasonEndingSoon: true,
+  friendLeague: true,
 });
 
 export function preferenceEnabled(

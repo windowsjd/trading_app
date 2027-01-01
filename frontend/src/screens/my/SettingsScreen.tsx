@@ -13,6 +13,7 @@ import {
 } from '../../theme/native';
 import ActionPressable from '../../components/common/ActionPressable';
 import LogoutButton from '../../components/common/LogoutButton';
+import RowChevron from '../../components/common/RowChevron';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -200,6 +201,11 @@ export default function SettingsScreen({ navigation }: Props) {
                 : '비공개'}
           </Text>
           {privacyMutation.isError && privacyMutation.context?.userId === meQuery.data.id && isCurrentSession(privacyMutation.context.generation) ? <AdminDiagnosticPanel error={privacyMutation.error} /> : null}
+          <ActionPressable testID="settings-blocked-users" accessibilityRole="button" accessibilityLabel="차단한 사용자"
+            onPress={() => navigation.navigate('BlockedUsers')} style={styles.blockedLink}>
+            <Text style={[styles.legalLinkText, styles.switchLabel]}>차단한 사용자</Text>
+            <RowChevron />
+          </ActionPressable>
         </View>
 
         <NotificationSettingsSection userId={meQuery.data.id} />
@@ -273,6 +279,7 @@ const styles = StyleSheet.create({
   attribution: { minHeight: 44, justifyContent: 'center' },
   legalLink: { minHeight: 48, justifyContent: 'center', paddingVertical: 8 },
   legalLinkText: { fontSize: 16, lineHeight: 24, color: semantic.text },
+  blockedLink: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: semantic.border },
   membershipDeletion: { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
   membershipDeletionText: { fontSize: 14, color: semantic.secondary, textDecorationLine: 'underline', textAlign: 'center' },
 });

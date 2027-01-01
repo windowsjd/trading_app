@@ -1,5 +1,14 @@
 # Trading UI browser regression
 
+2027-01-01 친구 리그: `friendLeagueBrowser.cjs` (출력 `FRIEND_LEAGUE_OUTPUT`, 전송은 `friendLeagueMocks.js`)가 전체 앱 픽스처로 리그 탭과 01~23(16 제외),
+시안에 없는 화면(리그 목록, 지난 리그 결과, 채팅 메뉴·사진·확인 창, 관리자 신고)을 시안과 같은 이름·숫자로 검사한다. 화면마다 여섯 조합(320·390px, 글꼴 1·1.3·2배, Light/Dark, 긴 이름·큰 수)이다.
+글자가 화면이나 자기 상자를 벗어나지 않는지, 가로로 밀리지 않는지, 버튼이 온전하고 44 이상인지 본다. 우승자 화면의 네 순간(`19-moments`)은 시계를 멈춰 놓고 찍는다.
+- `FRIEND_LEAGUE_ONLY=01,05`는 이름이 그렇게 시작하는 화면만, `FRIEND_LEAGUE_WIDTHS=390`은 폭만, `FRIEND_LEAGUE_LANES=8`은 동시에 여는 페이지 수,
+  `FRIEND_LEAGUE_SHOTS=0`은 스크린샷 없이 돌린다.
+- 11(내보내기 확인)은 `10`이 함께 찍는다. 초대 링크 페이지(`/l/:token`)는 서버가 그려서 여기서 보지 않는다. 16(선물 종료 완료)은 `futuresCloseSheetBrowser.cjs`, 수익 공유 시트의 긴 값은 `tradeShareBrowser.cjs`,
+  주문 완료 시트는 `marketExecutionBrowser.cjs`가 본다.
+- 움직임의 부드러움, 키보드, 시스템 공유 창, 사진 고르기는 웹에서 확인할 수 없다.
+
 2026-12-25 일반모드 시즌: `generalSeasonBrowser.cjs` (출력 `GENERAL_SEASON_OUTPUT`, 전송은 `generalSeasonMocks.js`)가 전체 앱 픽스처로 홈 시즌 줄·
 다음 시즌 안내·초기화 시트, **새 시즌 참여**(위에서 아래까지 한 화면씩, 이어가기 선택, 취소될 주문, 초기화 확인 시트), 리그(진행 중·집계 중), 지난 시즌 결과,
 전적의 모드 전환을 320/360/390/430px × 글꼴 1/1.3/2배 × Light/Dark에서 검사한다(강제 넘침 음성 대조 포함, 전체 348화면). 이어지는 흐름: 무료 초기화 1회,

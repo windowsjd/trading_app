@@ -35,6 +35,7 @@ export type NotificationPreferenceMinAggregateOutputType = {
   importantNotice: boolean | null
   seasonFinalResult: boolean | null
   seasonEndingSoon: boolean | null
+  friendLeague: boolean | null
   updatedAt: Date | null
 }
 
@@ -48,6 +49,7 @@ export type NotificationPreferenceMaxAggregateOutputType = {
   importantNotice: boolean | null
   seasonFinalResult: boolean | null
   seasonEndingSoon: boolean | null
+  friendLeague: boolean | null
   updatedAt: Date | null
 }
 
@@ -61,6 +63,7 @@ export type NotificationPreferenceCountAggregateOutputType = {
   importantNotice: number
   seasonFinalResult: number
   seasonEndingSoon: number
+  friendLeague: number
   updatedAt: number
   _all: number
 }
@@ -76,6 +79,7 @@ export type NotificationPreferenceMinAggregateInputType = {
   importantNotice?: true
   seasonFinalResult?: true
   seasonEndingSoon?: true
+  friendLeague?: true
   updatedAt?: true
 }
 
@@ -89,6 +93,7 @@ export type NotificationPreferenceMaxAggregateInputType = {
   importantNotice?: true
   seasonFinalResult?: true
   seasonEndingSoon?: true
+  friendLeague?: true
   updatedAt?: true
 }
 
@@ -102,6 +107,7 @@ export type NotificationPreferenceCountAggregateInputType = {
   importantNotice?: true
   seasonFinalResult?: true
   seasonEndingSoon?: true
+  friendLeague?: true
   updatedAt?: true
   _all?: true
 }
@@ -188,6 +194,7 @@ export type NotificationPreferenceGroupByOutputType = {
   importantNotice: boolean
   seasonFinalResult: boolean
   seasonEndingSoon: boolean
+  friendLeague: boolean
   updatedAt: Date
   _count: NotificationPreferenceCountAggregateOutputType | null
   _min: NotificationPreferenceMinAggregateOutputType | null
@@ -222,6 +229,7 @@ export type NotificationPreferenceWhereInput = {
   importantNotice?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   seasonFinalResult?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   seasonEndingSoon?: Prisma.BoolFilter<"NotificationPreference"> | boolean
+  friendLeague?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   updatedAt?: Prisma.DateTimeFilter<"NotificationPreference"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
@@ -236,6 +244,7 @@ export type NotificationPreferenceOrderByWithRelationInput = {
   importantNotice?: Prisma.SortOrder
   seasonFinalResult?: Prisma.SortOrder
   seasonEndingSoon?: Prisma.SortOrder
+  friendLeague?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
 }
@@ -253,6 +262,7 @@ export type NotificationPreferenceWhereUniqueInput = Prisma.AtLeast<{
   importantNotice?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   seasonFinalResult?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   seasonEndingSoon?: Prisma.BoolFilter<"NotificationPreference"> | boolean
+  friendLeague?: Prisma.BoolFilter<"NotificationPreference"> | boolean
   updatedAt?: Prisma.DateTimeFilter<"NotificationPreference"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "userId">
@@ -267,6 +277,7 @@ export type NotificationPreferenceOrderByWithAggregationInput = {
   importantNotice?: Prisma.SortOrder
   seasonFinalResult?: Prisma.SortOrder
   seasonEndingSoon?: Prisma.SortOrder
+  friendLeague?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.NotificationPreferenceCountOrderByAggregateInput
   _max?: Prisma.NotificationPreferenceMaxOrderByAggregateInput
@@ -286,6 +297,7 @@ export type NotificationPreferenceScalarWhereWithAggregatesInput = {
   importantNotice?: Prisma.BoolWithAggregatesFilter<"NotificationPreference"> | boolean
   seasonFinalResult?: Prisma.BoolWithAggregatesFilter<"NotificationPreference"> | boolean
   seasonEndingSoon?: Prisma.BoolWithAggregatesFilter<"NotificationPreference"> | boolean
+  friendLeague?: Prisma.BoolWithAggregatesFilter<"NotificationPreference"> | boolean
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"NotificationPreference"> | Date | string
 }
 
@@ -298,6 +310,7 @@ export type NotificationPreferenceCreateInput = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutNotificationPreferenceInput
 }
@@ -312,6 +325,7 @@ export type NotificationPreferenceUncheckedCreateInput = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: Date | string
 }
 
@@ -324,6 +338,7 @@ export type NotificationPreferenceUpdateInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutNotificationPreferenceNestedInput
 }
@@ -338,6 +353,7 @@ export type NotificationPreferenceUncheckedUpdateInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -351,6 +367,7 @@ export type NotificationPreferenceCreateManyInput = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: Date | string
 }
 
@@ -363,6 +380,7 @@ export type NotificationPreferenceUpdateManyMutationInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -376,6 +394,7 @@ export type NotificationPreferenceUncheckedUpdateManyInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -394,6 +413,7 @@ export type NotificationPreferenceCountOrderByAggregateInput = {
   importantNotice?: Prisma.SortOrder
   seasonFinalResult?: Prisma.SortOrder
   seasonEndingSoon?: Prisma.SortOrder
+  friendLeague?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -407,6 +427,7 @@ export type NotificationPreferenceMaxOrderByAggregateInput = {
   importantNotice?: Prisma.SortOrder
   seasonFinalResult?: Prisma.SortOrder
   seasonEndingSoon?: Prisma.SortOrder
+  friendLeague?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -420,6 +441,7 @@ export type NotificationPreferenceMinOrderByAggregateInput = {
   importantNotice?: Prisma.SortOrder
   seasonFinalResult?: Prisma.SortOrder
   seasonEndingSoon?: Prisma.SortOrder
+  friendLeague?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -464,6 +486,7 @@ export type NotificationPreferenceCreateWithoutUserInput = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: Date | string
 }
 
@@ -476,6 +499,7 @@ export type NotificationPreferenceUncheckedCreateWithoutUserInput = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: Date | string
 }
 
@@ -504,6 +528,7 @@ export type NotificationPreferenceUpdateWithoutUserInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -516,6 +541,7 @@ export type NotificationPreferenceUncheckedUpdateWithoutUserInput = {
   importantNotice?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonFinalResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   seasonEndingSoon?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  friendLeague?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -531,6 +557,7 @@ export type NotificationPreferenceSelect<ExtArgs extends runtime.Types.Extension
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["notificationPreference"]>
@@ -545,6 +572,7 @@ export type NotificationPreferenceSelectCreateManyAndReturn<ExtArgs extends runt
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["notificationPreference"]>
@@ -559,6 +587,7 @@ export type NotificationPreferenceSelectUpdateManyAndReturn<ExtArgs extends runt
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["notificationPreference"]>
@@ -573,10 +602,11 @@ export type NotificationPreferenceSelectScalar = {
   importantNotice?: boolean
   seasonFinalResult?: boolean
   seasonEndingSoon?: boolean
+  friendLeague?: boolean
   updatedAt?: boolean
 }
 
-export type NotificationPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "allEnabled" | "tradeFill" | "futuresLiquidation" | "orderFailure" | "friendRequest" | "importantNotice" | "seasonFinalResult" | "seasonEndingSoon" | "updatedAt", ExtArgs["result"]["notificationPreference"]>
+export type NotificationPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "allEnabled" | "tradeFill" | "futuresLiquidation" | "orderFailure" | "friendRequest" | "importantNotice" | "seasonFinalResult" | "seasonEndingSoon" | "friendLeague" | "updatedAt", ExtArgs["result"]["notificationPreference"]>
 export type NotificationPreferenceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -605,6 +635,10 @@ export type $NotificationPreferencePayload<ExtArgs extends runtime.Types.Extensi
     importantNotice: boolean
     seasonFinalResult: boolean
     seasonEndingSoon: boolean
+    /**
+     * Every friend-league push (new message, rank change, invite, result, removal).
+     */
+    friendLeague: boolean
     updatedAt: Date
   }, ExtArgs["result"]["notificationPreference"]>
   composites: {}
@@ -1039,6 +1073,7 @@ export interface NotificationPreferenceFieldRefs {
   readonly importantNotice: Prisma.FieldRef<"NotificationPreference", 'Boolean'>
   readonly seasonFinalResult: Prisma.FieldRef<"NotificationPreference", 'Boolean'>
   readonly seasonEndingSoon: Prisma.FieldRef<"NotificationPreference", 'Boolean'>
+  readonly friendLeague: Prisma.FieldRef<"NotificationPreference", 'Boolean'>
   readonly updatedAt: Prisma.FieldRef<"NotificationPreference", 'DateTime'>
 }
     

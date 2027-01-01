@@ -5,6 +5,7 @@ import { EmailVerificationService } from './email-verification.service';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { FriendLeaguesModule } from '../friend-leagues/league.module';
 import { OpsJobLockService } from '../ops/ops-job-lock.service';
 import { OpsJobRunService } from '../ops/ops-job-run.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -20,7 +21,8 @@ import { ProfileImageService } from './profile-image.service';
 import { ProfileImageStorageService } from './profile-image-storage.service';
 
 @Module({
-  imports: [JwtModule.register({}), PrismaModule],
+  // Friend leagues: rooms hear at once that a deleted member is gone.
+  imports: [JwtModule.register({}), PrismaModule, FriendLeaguesModule],
   controllers: [
     AuthController,
     ProfileImageController,

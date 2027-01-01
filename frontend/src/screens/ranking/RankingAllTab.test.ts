@@ -50,7 +50,7 @@ async function harness(t: TestContext, { total, mine = null, hidden = [] }: {
     const myIndex = mine === null ? -1 : rows.findIndex((row) => row.rank === mine);
     let offset = Number(params.get('offset'));
     if (params.get('anchor') === 'me' && myIndex >= 0) offset = myIndex;
-    const list = scope === 'friends' ? rows.slice(0, 2) : scope === 'top10' ? rows.slice(0, 10) : rows;
+    const list = scope === 'top10' ? rows.slice(0, 10) : rows;
     const page = list.slice(offset, offset + limit);
     const next = offset + page.length;
     return {
@@ -115,7 +115,7 @@ async function harness(t: TestContext, { total, mine = null, hidden = [] }: {
   };
   h.jump = (direction: 'top' | 'bottom') => h.renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === `ranking-jump-${direction}`)[0];
   h.press = async (direction: 'top' | 'bottom') => { await act(async () => h.jump(direction).props.onPress?.()); await h.flush(); };
-  h.tab = async (key: 'all' | 'friends' | 'top10') => { await act(async () => h.node(`ranking-tab-${key}`).props.onPress()); await h.flush(); };
+  h.tab = async (key: 'all' | 'top10') => { await act(async () => h.node(`ranking-tab-${key}`).props.onPress()); await h.flush(); };
   await h.flush();
   return h;
 }
@@ -285,10 +285,13 @@ describe('전체 탭: 맨위로·맨아래로', () => {
   });
 });
 
-describe('친구·TOP10 탭은 그대로', () => {
-  it('keep their lists, without an anchor, jumps or a kept position; 전체 reopens at my row', async (t) => {
+describe('TOP10 탭은 그대로', () => {
+  it('keeps its list, without an anchor, jumps or a kept position; 전체 reopens at my row; 친구 is no longer a tab', async (t) => {
     const h = await harness(t, { total: 300, mine: 120 });
-    for (const tab of ['friends', 'top10'] as const) {
+    // Friends are ranked in 친구 리그 (2026-12-31): no filter for them here.
+    assert.deepEqual(h.renderer.root.findAll((node: any) => typeof node.type === 'string' && /^ranking-tab-/.test(node.props.testID ?? ''))
+      .map((node: any) => [node.props.testID, strings(node).join('')]), [['ranking-tab-all', '전체'], ['ranking-tab-top10', 'TOP10']]);
+    for (const tab of ['top10'] as const) {
       await h.tab(tab);
       const read = h.listReads().at(-1);
       assert.deepEqual([read.get('scope'), read.has('anchor'), read.get('offset')], [tab, false, '0']);
@@ -330,7 +333,7 @@ describe('TOP 3 시상대', () => {
   it('shows ranks 1·2·3 of the whole ranking as 2 · 1 · 3, from the publication, on every tab', async (t) => {
     const h = await harness(t, { total: 300, mine: 2 });
     const publicationReads = h.publicationReads();
-    for (const tab of ['all', 'friends', 'top10'] as const) {
+    for (const tab of ['all', 'top10'] as const) {
       if (tab !== 'all') await h.tab(tab);
       const ids = h.renderer.root.findAll((node: any) => typeof node.type === 'string' && /^ranking-podium-\d$/.test(node.props.testID ?? ''))
         .map((node: any) => node.props.testID);

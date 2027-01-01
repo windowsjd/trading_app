@@ -13,9 +13,9 @@ const esbuild = require('esbuild'), { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const out = process.env.TRADE_SHARE_OUTPUT ?? '/tmp/trading-trade-share';
 const quick = process.env.TRADE_SHARE_QUICK === '1';
-const CARD_SCENARIOS = ['design', 'rate', 'loss-big', 'loss-rate-big', 'spot-krw', 'spot-usd', 'krw-huge', 'no-prices', 'photo'];
-const TONE = { design: '#14FA2A', rate: '#14FA2A', 'loss-big': '#FF3B4A', 'loss-rate-big': '#FF3B4A', 'spot-krw': '#FF3B4A', 'spot-usd': '#E8EDF7', 'krw-huge': '#14FA2A', 'no-prices': '#14FA2A', photo: '#14FA2A' };
-const KEY_PARTS = ['nickname', 'time', 'title', 'direction', 'leverage', 'subtitle', 'headline', 'unit', 'price-0-label', 'price-0', 'price-1-label', 'price-1', 'brand', 'invite'];
+const CARD_SCENARIOS = ['design', 'rate', 'loss-big', 'loss-rate-big', 'spot-krw', 'spot-usd', 'krw-huge', 'no-prices', 'photo', 'part-spot', 'part-futures'];
+const TONE = { design: '#14FA2A', rate: '#14FA2A', 'loss-big': '#FF3B4A', 'loss-rate-big': '#FF3B4A', 'spot-krw': '#FF3B4A', 'spot-usd': '#E8EDF7', 'krw-huge': '#14FA2A', 'no-prices': '#14FA2A', photo: '#14FA2A', 'part-spot': '#14FA2A', 'part-futures': '#14FA2A' };
+const KEY_PARTS = ['nickname', 'time', 'title', 'direction', 'leverage', 'part', 'subtitle', 'headline', 'unit', 'price-0-label', 'price-0', 'price-1-label', 'price-1', 'brand', 'invite'];
 const hex = (rgb) => '#' + rgb.match(/\d+/g).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join('').toUpperCase();
 
 (async () => {
@@ -26,7 +26,7 @@ const hex = (rgb) => '#' + rgb.match(/\d+/g).slice(0, 3).map((v) => Number(v).to
     define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"', __DEV__: 'false' }, loader: { '.png': 'dataurl' },
     plugins: [{ name: 'trade-share-fixtures', setup(b) {
       b.onResolve({ filter: /^react-native$/ }, () => ({ path: path.join(__dirname, 'nativeWeb.jsx') }));
-      b.onResolve({ filter: /services\/api\/client$/ }, () => ({ path: path.join(__dirname, 'tradeShareMocks.js') }));
+      b.onResolve({ filter: /(services\/api\/client|navigationHooks)$/ }, () => ({ path: path.join(__dirname, 'tradeShareMocks.js') }));
     } }], logLevel: 'warning' });
   const avatar = fs.readFileSync(path.join(root, 'assets/icon/trading-class-ios-icon-1024.png'));
   const server = http.createServer((req, res) => {
@@ -72,7 +72,7 @@ const hex = (rgb) => '#' + rgb.match(/\d+/g).slice(0, 3).map((v) => Number(v).to
         }
       }
       // Stacked blocks, top to bottom, never overlap.
-      const order = [['nickname', 'time'], ['title'], ['direction', 'leverage', 'subtitle'], ['headline', 'unit'], ['price-0-label', 'price-1-label'], ['price-0', 'price-1'], ['brand'], ['invite']]
+      const order = [['nickname', 'time'], ['title'], ['direction', 'leverage', 'part', 'subtitle'], ['headline', 'unit'], ['price-0-label', 'price-1-label'], ['price-0', 'price-1'], ['brand'], ['invite']]
         .map((group) => group.map((id) => byId[id]).filter(Boolean)).filter((group) => group.length);
       for (let i = 1; i < order.length; i++) {
         const above = Math.max(...order[i - 1].map((p) => p.bottom)), below = Math.min(...order[i].map((p) => p.top));

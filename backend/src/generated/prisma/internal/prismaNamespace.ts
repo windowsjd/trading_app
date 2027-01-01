@@ -481,7 +481,20 @@ export const ModelName = {
   CommunitySanction: 'CommunitySanction',
   CommunitySanctionCarryover: 'CommunitySanctionCarryover',
   CommunityRuleConsent: 'CommunityRuleConsent',
-  CommunityPhotoCleanup: 'CommunityPhotoCleanup'
+  CommunityPhotoCleanup: 'CommunityPhotoCleanup',
+  FriendLeague: 'FriendLeague',
+  FriendLeagueMember: 'FriendLeagueMember',
+  FriendLeagueRound: 'FriendLeagueRound',
+  FriendLeagueEntry: 'FriendLeagueEntry',
+  FriendLeagueDailyRecord: 'FriendLeagueDailyRecord',
+  FriendLeagueChat: 'FriendLeagueChat',
+  FriendLeagueMessage: 'FriendLeagueMessage',
+  FriendLeagueMessagePhoto: 'FriendLeagueMessagePhoto',
+  FriendLeagueInviteLink: 'FriendLeagueInviteLink',
+  FriendLeagueInvite: 'FriendLeagueInvite',
+  FriendLeagueCodeAttempt: 'FriendLeagueCodeAttempt',
+  FriendLeagueReport: 'FriendLeagueReport',
+  UserBlock: 'UserBlock'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -497,7 +510,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "generalSeason" | "generalSeasonEntry" | "generalSeasonChoice" | "generalSeasonBoundaryPrice" | "exchangeTransaction" | "fxRateSnapshot" | "fxProviderModeHistory" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup"
+    modelProps: "user" | "marketFavorite" | "inquiry" | "inquiryAnswer" | "friendship" | "operatorAuditLog" | "refreshTokenSession" | "tradingAccount" | "season" | "seasonParticipant" | "badge" | "userBadge" | "seasonReward" | "rewardFulfillmentRequest" | "asset" | "assetPriceSnapshot" | "assetPriceSnapshotRetentionState" | "assetOrderbookSnapshot" | "cryptoSpotOrderBookSnapshot" | "marketCandle" | "marketCandleSyncState" | "marketSessionOverride" | "futuresInstrument" | "futuresMarketCandle" | "futuresPosition" | "futuresExecution" | "futuresExecuteRequest" | "futuresLeverageChange" | "futuresLimitOrder" | "protectionGroup" | "protectionLeg" | "protectionChild" | "protectionCommand" | "position" | "order" | "conditionalBuyOrder" | "futuresConditionalEntry" | "conditionalSellOrder" | "futuresTpSlSetting" | "entryTpSlPlan" | "pendingOrderModification" | "limitOnCloseOrder" | "sessionClosePriceEvidence" | "beginnerQuestAcknowledgement" | "cashWallet" | "walletTransaction" | "adRewardClaim" | "adRewardSession" | "generalAccountReset" | "generalSeason" | "generalSeasonEntry" | "generalSeasonChoice" | "generalSeasonBoundaryPrice" | "exchangeTransaction" | "fxRateSnapshot" | "fxProviderModeHistory" | "quote" | "walletTransfer" | "walletTransferQuote" | "walletTransferExecuteRequest" | "fxExecuteRequest" | "equitySnapshot" | "dailyPortfolioSnapshot" | "seasonRanking" | "batchJobRun" | "opsJobRun" | "opsJobLock" | "limitOrderCandleEvidence" | "futuresLastPriceSnapshot" | "futuresMarkSnapshot" | "futuresOrderBookSnapshot" | "futuresLiquidation" | "futuresLiquidationClose" | "futuresSeasonPrice" | "futuresSeasonSettlement" | "futuresSeasonClose" | "pushDevice" | "notificationPreference" | "pushNotification" | "pushDelivery" | "pushScanCursor" | "importantNotice" | "importantNoticeAcknowledgement" | "emailAuthChallenge" | "emailAuthRateBucket" | "accountDeletion" | "profileImageCleanup" | "communityPost" | "communityPostPhoto" | "communityComment" | "communityPostLike" | "communityCommentLike" | "communityPostAlias" | "communityReport" | "communitySanction" | "communitySanctionCarryover" | "communityRuleConsent" | "communityPhotoCleanup" | "friendLeague" | "friendLeagueMember" | "friendLeagueRound" | "friendLeagueEntry" | "friendLeagueDailyRecord" | "friendLeagueChat" | "friendLeagueMessage" | "friendLeagueMessagePhoto" | "friendLeagueInviteLink" | "friendLeagueInvite" | "friendLeagueCodeAttempt" | "friendLeagueReport" | "userBlock"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -7753,6 +7766,968 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FriendLeague: {
+      payload: Prisma.$FriendLeaguePayload<ExtArgs>
+      fields: Prisma.FriendLeagueFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeaguePayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeague>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueMember: {
+      payload: Prisma.$FriendLeagueMemberPayload<ExtArgs>
+      fields: Prisma.FriendLeagueMemberFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueMemberFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueMemberFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueMemberFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueMemberFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueMemberFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueMemberCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueMemberCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueMemberCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueMemberDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueMemberUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueMemberDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueMemberUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueMemberUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueMemberUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMemberPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueMemberAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueMember>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueMemberGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMemberGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueMemberCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMemberCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueRound: {
+      payload: Prisma.$FriendLeagueRoundPayload<ExtArgs>
+      fields: Prisma.FriendLeagueRoundFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueRoundFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueRoundFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueRoundFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueRoundFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueRoundFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueRoundCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueRoundCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueRoundCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueRoundDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueRoundUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueRoundDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueRoundUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueRoundUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueRoundUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueRoundPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueRoundAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueRound>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueRoundGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueRoundGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueRoundCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueRoundCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueEntry: {
+      payload: Prisma.$FriendLeagueEntryPayload<ExtArgs>
+      fields: Prisma.FriendLeagueEntryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueEntryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueEntryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueEntryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueEntryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueEntryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueEntryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueEntryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueEntryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueEntryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueEntryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueEntryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueEntryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueEntryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueEntryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueEntryPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueEntryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueEntry>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueEntryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueEntryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueEntryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueDailyRecord: {
+      payload: Prisma.$FriendLeagueDailyRecordPayload<ExtArgs>
+      fields: Prisma.FriendLeagueDailyRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueDailyRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueDailyRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueDailyRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueDailyRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueDailyRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueDailyRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueDailyRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueDailyRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueDailyRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueDailyRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueDailyRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueDailyRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueDailyRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueDailyRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueDailyRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueDailyRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueDailyRecord>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueDailyRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueDailyRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueDailyRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueDailyRecordCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueChat: {
+      payload: Prisma.$FriendLeagueChatPayload<ExtArgs>
+      fields: Prisma.FriendLeagueChatFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueChatFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueChatFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueChatFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueChatFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueChatFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueChatCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueChatCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueChatCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueChatDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueChatUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueChatDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueChatUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueChatUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueChatUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueChatPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueChatAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueChat>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueChatGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueChatGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueChatCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueChatCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueMessage: {
+      payload: Prisma.$FriendLeagueMessagePayload<ExtArgs>
+      fields: Prisma.FriendLeagueMessageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueMessageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueMessageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueMessageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueMessageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueMessageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueMessageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueMessageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueMessageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueMessageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueMessageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueMessageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueMessageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueMessageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueMessageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueMessageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueMessage>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueMessageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMessageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueMessageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMessageCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueMessagePhoto: {
+      payload: Prisma.$FriendLeagueMessagePhotoPayload<ExtArgs>
+      fields: Prisma.FriendLeagueMessagePhotoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueMessagePhotoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueMessagePhotoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueMessagePhotoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueMessagePhotoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueMessagePhotoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueMessagePhotoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueMessagePhotoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueMessagePhotoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueMessagePhotoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueMessagePhotoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueMessagePhotoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueMessagePhotoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueMessagePhotoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueMessagePhotoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueMessagePhotoPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueMessagePhotoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueMessagePhoto>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueMessagePhotoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMessagePhotoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueMessagePhotoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueMessagePhotoCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueInviteLink: {
+      payload: Prisma.$FriendLeagueInviteLinkPayload<ExtArgs>
+      fields: Prisma.FriendLeagueInviteLinkFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueInviteLinkFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueInviteLinkFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueInviteLinkFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueInviteLinkFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueInviteLinkFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueInviteLinkCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueInviteLinkCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueInviteLinkCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueInviteLinkDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueInviteLinkUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueInviteLinkDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueInviteLinkUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueInviteLinkUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueInviteLinkUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInviteLinkPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueInviteLinkAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueInviteLink>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueInviteLinkGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueInviteLinkGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueInviteLinkCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueInviteLinkCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueInvite: {
+      payload: Prisma.$FriendLeagueInvitePayload<ExtArgs>
+      fields: Prisma.FriendLeagueInviteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueInviteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueInviteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueInviteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueInviteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueInviteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueInviteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueInviteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueInviteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueInviteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueInviteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueInviteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueInviteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueInviteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueInviteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueInvitePayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueInviteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueInvite>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueInviteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueInviteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueInviteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueInviteCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueCodeAttempt: {
+      payload: Prisma.$FriendLeagueCodeAttemptPayload<ExtArgs>
+      fields: Prisma.FriendLeagueCodeAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueCodeAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueCodeAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueCodeAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueCodeAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueCodeAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueCodeAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueCodeAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueCodeAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueCodeAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueCodeAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueCodeAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueCodeAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueCodeAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueCodeAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueCodeAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueCodeAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueCodeAttempt>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueCodeAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueCodeAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueCodeAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueCodeAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
+    FriendLeagueReport: {
+      payload: Prisma.$FriendLeagueReportPayload<ExtArgs>
+      fields: Prisma.FriendLeagueReportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FriendLeagueReportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FriendLeagueReportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        findFirst: {
+          args: Prisma.FriendLeagueReportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FriendLeagueReportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        findMany: {
+          args: Prisma.FriendLeagueReportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>[]
+        }
+        create: {
+          args: Prisma.FriendLeagueReportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        createMany: {
+          args: Prisma.FriendLeagueReportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FriendLeagueReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>[]
+        }
+        delete: {
+          args: Prisma.FriendLeagueReportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        update: {
+          args: Prisma.FriendLeagueReportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        deleteMany: {
+          args: Prisma.FriendLeagueReportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FriendLeagueReportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FriendLeagueReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>[]
+        }
+        upsert: {
+          args: Prisma.FriendLeagueReportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FriendLeagueReportPayload>
+        }
+        aggregate: {
+          args: Prisma.FriendLeagueReportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFriendLeagueReport>
+        }
+        groupBy: {
+          args: Prisma.FriendLeagueReportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueReportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FriendLeagueReportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FriendLeagueReportCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserBlock: {
+      payload: Prisma.$UserBlockPayload<ExtArgs>
+      fields: Prisma.UserBlockFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserBlockFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserBlockFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        findFirst: {
+          args: Prisma.UserBlockFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserBlockFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        findMany: {
+          args: Prisma.UserBlockFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>[]
+        }
+        create: {
+          args: Prisma.UserBlockCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        createMany: {
+          args: Prisma.UserBlockCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserBlockCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>[]
+        }
+        delete: {
+          args: Prisma.UserBlockDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        update: {
+          args: Prisma.UserBlockUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserBlockDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserBlockUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserBlockUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserBlockUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserBlockPayload>
+        }
+        aggregate: {
+          args: Prisma.UserBlockAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserBlock>
+        }
+        groupBy: {
+          args: Prisma.UserBlockGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserBlockGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserBlockCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserBlockCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -9418,6 +10393,7 @@ export const NotificationPreferenceScalarFieldEnum = {
   importantNotice: 'importantNotice',
   seasonFinalResult: 'seasonFinalResult',
   seasonEndingSoon: 'seasonEndingSoon',
+  friendLeague: 'friendLeague',
   updatedAt: 'updatedAt'
 } as const
 
@@ -9710,6 +10686,224 @@ export const CommunityPhotoCleanupScalarFieldEnum = {
 } as const
 
 export type CommunityPhotoCleanupScalarFieldEnum = (typeof CommunityPhotoCleanupScalarFieldEnum)[keyof typeof CommunityPhotoCleanupScalarFieldEnum]
+
+
+export const FriendLeagueScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  ownerUserId: 'ownerUserId',
+  createdByUserId: 'createdByUserId',
+  createRequestId: 'createRequestId',
+  currentRoundNo: 'currentRoundNo',
+  idleRoundCount: 'idleRoundCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  pausedAt: 'pausedAt',
+  closedAt: 'closedAt'
+} as const
+
+export type FriendLeagueScalarFieldEnum = (typeof FriendLeagueScalarFieldEnum)[keyof typeof FriendLeagueScalarFieldEnum]
+
+
+export const FriendLeagueMemberScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  userId: 'userId',
+  tradingAccountId: 'tradingAccountId',
+  status: 'status',
+  joinedAt: 'joinedAt',
+  leftAt: 'leftAt',
+  visibleAfterSeq: 'visibleAfterSeq',
+  lastReadSeq: 'lastReadSeq',
+  notifyMessages: 'notifyMessages',
+  notifyRank: 'notifyRank',
+  messagePushAt: 'messagePushAt',
+  messagePushSeq: 'messagePushSeq',
+  rankPushAt: 'rankPushAt',
+  lastViewedAt: 'lastViewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueMemberScalarFieldEnum = (typeof FriendLeagueMemberScalarFieldEnum)[keyof typeof FriendLeagueMemberScalarFieldEnum]
+
+
+export const FriendLeagueRoundScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  roundNo: 'roundNo',
+  status: 'status',
+  startAt: 'startAt',
+  endAt: 'endAt',
+  rankingCapturedAt: 'rankingCapturedAt',
+  dailyRecordedOn: 'dailyRecordedOn',
+  announcedLeaderEntryId: 'announcedLeaderEntryId',
+  candidateLeaderEntryId: 'candidateLeaderEntryId',
+  candidateLeaderCount: 'candidateLeaderCount',
+  finalizedAt: 'finalizedAt',
+  rankedCount: 'rankedCount',
+  winnerText: 'winnerText',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueRoundScalarFieldEnum = (typeof FriendLeagueRoundScalarFieldEnum)[keyof typeof FriendLeagueRoundScalarFieldEnum]
+
+
+export const FriendLeagueEntryScalarFieldEnum = {
+  id: 'id',
+  roundId: 'roundId',
+  userId: 'userId',
+  tradingAccountId: 'tradingAccountId',
+  accountMode: 'accountMode',
+  continued: 'continued',
+  startedAt: 'startedAt',
+  baseIndex: 'baseIndex',
+  carryIndex: 'carryIndex',
+  lastIndex: 'lastIndex',
+  epochSequence: 'epochSequence',
+  valuedAt: 'valuedAt',
+  firstTradedAt: 'firstTradedAt',
+  returnRate: 'returnRate',
+  currentRank: 'currentRank',
+  previousDayRank: 'previousDayRank',
+  leftAt: 'leftAt',
+  closingIndex: 'closingIndex',
+  closingAt: 'closingAt',
+  finalRank: 'finalRank',
+  finalReturnRate: 'finalReturnRate',
+  finalizedAt: 'finalizedAt',
+  resultSeenAt: 'resultSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueEntryScalarFieldEnum = (typeof FriendLeagueEntryScalarFieldEnum)[keyof typeof FriendLeagueEntryScalarFieldEnum]
+
+
+export const FriendLeagueDailyRecordScalarFieldEnum = {
+  entryId: 'entryId',
+  recordDate: 'recordDate',
+  roundId: 'roundId',
+  rank: 'rank',
+  rankedCount: 'rankedCount',
+  returnRate: 'returnRate',
+  capturedAt: 'capturedAt'
+} as const
+
+export type FriendLeagueDailyRecordScalarFieldEnum = (typeof FriendLeagueDailyRecordScalarFieldEnum)[keyof typeof FriendLeagueDailyRecordScalarFieldEnum]
+
+
+export const FriendLeagueChatScalarFieldEnum = {
+  leagueId: 'leagueId',
+  lastSeq: 'lastSeq',
+  lastMessageAt: 'lastMessageAt'
+} as const
+
+export type FriendLeagueChatScalarFieldEnum = (typeof FriendLeagueChatScalarFieldEnum)[keyof typeof FriendLeagueChatScalarFieldEnum]
+
+
+export const FriendLeagueMessageScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  seq: 'seq',
+  kind: 'kind',
+  senderUserId: 'senderUserId',
+  clientRequestId: 'clientRequestId',
+  body: 'body',
+  systemEvent: 'systemEvent',
+  subjectUserId: 'subjectUserId',
+  objectUserId: 'objectUserId',
+  systemData: 'systemData',
+  tradeKey: 'tradeKey',
+  tradeData: 'tradeData',
+  createdAt: 'createdAt',
+  deletedAt: 'deletedAt',
+  deletionKind: 'deletionKind'
+} as const
+
+export type FriendLeagueMessageScalarFieldEnum = (typeof FriendLeagueMessageScalarFieldEnum)[keyof typeof FriendLeagueMessageScalarFieldEnum]
+
+
+export const FriendLeagueMessagePhotoScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  position: 'position',
+  objectKey: 'objectKey',
+  width: 'width',
+  height: 'height',
+  byteSize: 'byteSize',
+  sha256: 'sha256',
+  createdAt: 'createdAt'
+} as const
+
+export type FriendLeagueMessagePhotoScalarFieldEnum = (typeof FriendLeagueMessagePhotoScalarFieldEnum)[keyof typeof FriendLeagueMessagePhotoScalarFieldEnum]
+
+
+export const FriendLeagueInviteLinkScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  createdByUserId: 'createdByUserId',
+  token: 'token',
+  code: 'code',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type FriendLeagueInviteLinkScalarFieldEnum = (typeof FriendLeagueInviteLinkScalarFieldEnum)[keyof typeof FriendLeagueInviteLinkScalarFieldEnum]
+
+
+export const FriendLeagueInviteScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  inviterUserId: 'inviterUserId',
+  inviteeUserId: 'inviteeUserId',
+  status: 'status',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  respondedAt: 'respondedAt'
+} as const
+
+export type FriendLeagueInviteScalarFieldEnum = (typeof FriendLeagueInviteScalarFieldEnum)[keyof typeof FriendLeagueInviteScalarFieldEnum]
+
+
+export const FriendLeagueCodeAttemptScalarFieldEnum = {
+  userId: 'userId',
+  windowStartedAt: 'windowStartedAt',
+  failures: 'failures'
+} as const
+
+export type FriendLeagueCodeAttemptScalarFieldEnum = (typeof FriendLeagueCodeAttemptScalarFieldEnum)[keyof typeof FriendLeagueCodeAttemptScalarFieldEnum]
+
+
+export const FriendLeagueReportScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  reporterUserId: 'reporterUserId',
+  reportedUserId: 'reportedUserId',
+  target: 'target',
+  messageId: 'messageId',
+  reason: 'reason',
+  note: 'note',
+  evidence: 'evidence',
+  createdAt: 'createdAt',
+  resolvedAt: 'resolvedAt',
+  resolvedByUserId: 'resolvedByUserId'
+} as const
+
+export type FriendLeagueReportScalarFieldEnum = (typeof FriendLeagueReportScalarFieldEnum)[keyof typeof FriendLeagueReportScalarFieldEnum]
+
+
+export const UserBlockScalarFieldEnum = {
+  id: 'id',
+  blockerUserId: 'blockerUserId',
+  blockedUserId: 'blockedUserId',
+  kind: 'kind',
+  createdAt: 'createdAt'
+} as const
+
+export type UserBlockScalarFieldEnum = (typeof UserBlockScalarFieldEnum)[keyof typeof UserBlockScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -10908,6 +12102,132 @@ export type ListEnumCommunityModerationReasonFieldRefInput<$PrismaModel> = Field
 
 
 /**
+ * Reference to a field of type 'FriendLeagueStatus'
+ */
+export type EnumFriendLeagueStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueStatus[]'
+ */
+export type ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMemberStatus'
+ */
+export type EnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMemberStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMemberStatus[]'
+ */
+export type ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMemberStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueRoundStatus'
+ */
+export type EnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueRoundStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueRoundStatus[]'
+ */
+export type ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueRoundStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMessageKind'
+ */
+export type EnumFriendLeagueMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMessageKind'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMessageKind[]'
+ */
+export type ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMessageKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueSystemEvent'
+ */
+export type EnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueSystemEvent'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueSystemEvent[]'
+ */
+export type ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueSystemEvent[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMessageDeletion'
+ */
+export type EnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMessageDeletion'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueMessageDeletion[]'
+ */
+export type ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueMessageDeletion[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueInviteStatus'
+ */
+export type EnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueInviteStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueInviteStatus[]'
+ */
+export type ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueInviteStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueReportTarget'
+ */
+export type EnumFriendLeagueReportTargetFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueReportTarget'>
+    
+
+
+/**
+ * Reference to a field of type 'FriendLeagueReportTarget[]'
+ */
+export type ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FriendLeagueReportTarget[]'>
+    
+
+
+/**
+ * Reference to a field of type 'UserBlockKind'
+ */
+export type EnumUserBlockKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserBlockKind'>
+    
+
+
+/**
+ * Reference to a field of type 'UserBlockKind[]'
+ */
+export type ListEnumUserBlockKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserBlockKind[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -11113,6 +12433,19 @@ export type GlobalOmitConfig = {
   communitySanctionCarryover?: Prisma.CommunitySanctionCarryoverOmit
   communityRuleConsent?: Prisma.CommunityRuleConsentOmit
   communityPhotoCleanup?: Prisma.CommunityPhotoCleanupOmit
+  friendLeague?: Prisma.FriendLeagueOmit
+  friendLeagueMember?: Prisma.FriendLeagueMemberOmit
+  friendLeagueRound?: Prisma.FriendLeagueRoundOmit
+  friendLeagueEntry?: Prisma.FriendLeagueEntryOmit
+  friendLeagueDailyRecord?: Prisma.FriendLeagueDailyRecordOmit
+  friendLeagueChat?: Prisma.FriendLeagueChatOmit
+  friendLeagueMessage?: Prisma.FriendLeagueMessageOmit
+  friendLeagueMessagePhoto?: Prisma.FriendLeagueMessagePhotoOmit
+  friendLeagueInviteLink?: Prisma.FriendLeagueInviteLinkOmit
+  friendLeagueInvite?: Prisma.FriendLeagueInviteOmit
+  friendLeagueCodeAttempt?: Prisma.FriendLeagueCodeAttemptOmit
+  friendLeagueReport?: Prisma.FriendLeagueReportOmit
+  userBlock?: Prisma.UserBlockOmit
 }
 
 /* Types for Logging */

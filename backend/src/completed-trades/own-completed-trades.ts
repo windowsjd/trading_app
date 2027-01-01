@@ -62,6 +62,31 @@ export type OwnCompletedTrades = {
   hasMore: boolean;
 };
 
+/** What the closes of a futures lifetime add up to (its own result screen
+ * only, trade-result.ts; the list never carries it). */
+export type FuturesClosing = {
+  closedQuantity: string;
+  /** Every fee counted in the result: entries and closes. */
+  feeAmount: string;
+  /** How many closes the average exit price is made of. */
+  closeCount: number;
+};
+export type CompletedTradeRecord = {
+  item: OwnCompletedTrade;
+  closing: FuturesClosing | null;
+};
+export type CompletedTradeOptions = {
+  /** The account's latest general reset: Spot orders before it are the ended epoch's. */
+  spotSince: Date | null;
+  spotDisplayDecimals: (asset: {
+    market: string;
+    symbol: string;
+  }) => number | null;
+  limit?: number;
+  /** One asset's holding or one futures lifetime instead of all of them. */
+  only?: { assetId: string } | { positionId: string };
+};
+
 type Decimalish = Prisma.Decimal | string | number;
 const decimal = (value: Decimalish) => new Prisma.Decimal(value.toString());
 
@@ -141,47 +166,68 @@ function spotSidePrice(row: SpotTotalsRow | undefined) {
 export async function readOwnCompletedTrades(
   tx: Prisma.TransactionClient,
   tradingAccountId: string,
-  options: {
-    /** The account's latest general reset: Spot orders before it are the ended epoch's. */
-    spotSince: Date | null;
-    spotDisplayDecimals: (asset: {
-      market: string;
-      symbol: string;
-    }) => number | null;
-    limit?: number;
-  },
+  options: CompletedTradeOptions,
 ): Promise<OwnCompletedTrades> {
+  const { records, hasMore } = await readCompletedTradeRecords(
+    tx,
+    tradingAccountId,
+    options,
+  );
+  return { items: records.map((record) => record.item), hasMore };
+}
+
+export async function readCompletedTradeRecords(
+  tx: Prisma.TransactionClient,
+  tradingAccountId: string,
+  options: CompletedTradeOptions,
+): Promise<{ records: CompletedTradeRecord[]; hasMore: boolean }> {
+  const { only } = options;
   const limit = options.limit ?? OWN_COMPLETED_TRADES_LIMIT;
-  const [spotPositions, futuresPositions] = await Promise.all([
-    tx.position.findMany({
-      where: { tradingAccountId, quantity: { equals: '0' } },
-      select: {
-        assetId: true,
-        currencyCode: true,
-        quantity: true,
-        realizedPnl: true,
-        asset: {
-          select: { symbol: true, name: true, market: true, assetType: true },
-        },
-      },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-      take: SPOT_POSITION_CAP,
-    }),
-    tx.futuresPosition.findMany({
-      where: { tradingAccountId, status: 'closed' },
-      select: {
-        id: true,
-        direction: true,
-        marginMode: true,
-        leverage: true,
-        realizedPnl: true,
-        closedAt: true,
-        instrument: { include: { underlyingAsset: true } },
-      },
-      orderBy: [{ closedAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-    }),
+  const [holdings, lifetimes] = await Promise.all([
+    only && !('assetId' in only)
+      ? null
+      : tx.position.findMany({
+          where: { tradingAccountId, quantity: { equals: '0' }, ...only },
+          select: {
+            assetId: true,
+            currencyCode: true,
+            quantity: true,
+            realizedPnl: true,
+            asset: {
+              select: {
+                symbol: true,
+                name: true,
+                market: true,
+                assetType: true,
+              },
+            },
+          },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+          take: SPOT_POSITION_CAP,
+        }),
+    only && !('positionId' in only)
+      ? null
+      : tx.futuresPosition.findMany({
+          where: {
+            tradingAccountId,
+            status: 'closed',
+            ...(only ? { id: only.positionId } : {}),
+          },
+          select: {
+            id: true,
+            direction: true,
+            marginMode: true,
+            leverage: true,
+            realizedPnl: true,
+            closedAt: true,
+            instrument: { include: { underlyingAsset: true } },
+          },
+          orderBy: [{ closedAt: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+        }),
   ]);
+  const spotPositions = holdings ?? [];
+  const futuresPositions = lifetimes ?? [];
   const assetIds = spotPositions.map((position) => position.assetId);
   const listedFutures = futuresPositions.slice(0, limit);
   const positionIds = listedFutures.map((position) => position.id);
@@ -237,7 +283,7 @@ export async function readOwnCompletedTrades(
         : Promise.resolve([] as FuturesCloseRow[]),
     ]);
 
-  const completed: Array<{ at: number; item: OwnCompletedTrade }> = [];
+  const completed: Array<{ at: number } & CompletedTradeRecord> = [];
   for (const position of spotPositions) {
     const rows = spotTotals.filter((row) => row.assetId === position.assetId);
     const summary = summarizeSpotCompletedTrade(position, rows);
@@ -256,6 +302,7 @@ export async function readOwnCompletedTrades(
         averageSellPrice: spotSidePrice(sell),
         displayPriceDecimals: options.spotDisplayDecimals(position.asset),
       },
+      closing: null,
     });
   }
   for (const position of listedFutures) {
@@ -294,6 +341,10 @@ export async function readOwnCompletedTrades(
     const exits = rows.filter(
       (row) => row.operation === 'reduce' || row.operation === 'close',
     );
+    const closedQuantity = sum([
+      ...exits.map((row) => row.quantity),
+      ...closes.map((row) => row.quantity),
+    ]);
     completed.push({
       at: position.closedAt.getTime(),
       item: {
@@ -315,13 +366,21 @@ export async function readOwnCompletedTrades(
               decimal(row.executionPrice).mul(row.quantity),
             ),
           ]),
-          sum([
-            ...exits.map((row) => row.quantity),
-            ...closes.map((row) => row.quantity),
-          ]),
+          closedQuantity,
         ),
         displayPriceDecimals: presentFuturesInstrument(position.instrument)
           .underlying.displayPriceDecimals,
+      },
+      closing: {
+        closedQuantity: closedQuantity.toFixed(8),
+        feeAmount: sum([
+          ...rows.map((row) => row.feeAmount),
+          ...closes.map((row) => row.feeAmount),
+        ]).toFixed(8),
+        closeCount: exits.reduce(
+          (count, row) => count + row.count,
+          closes.length,
+        ),
       },
     });
   }
@@ -330,7 +389,7 @@ export async function readOwnCompletedTrades(
       right.at - left.at || left.item.key.localeCompare(right.item.key),
   );
   return {
-    items: completed.slice(0, limit).map((entry) => entry.item),
+    records: completed.slice(0, limit),
     hasMore:
       completed.length > limit ||
       futuresPositions.length > limit ||

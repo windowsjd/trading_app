@@ -81,6 +81,7 @@ function rewardSheetHarness(options = {}) {
       getSessionGeneration: () => h.generation,
       isCurrentSession: (owner) => owner === h.generation,
     },
+    ...options.mocks,
   });
   const provider = options.provider === null ? null : {
     key: 'admob',

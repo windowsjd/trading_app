@@ -227,6 +227,58 @@ describe('community author display', () => {
     expect(forOperator.adminAuthor?.userId).toBe(commenter.id);
   });
 
+  it('leaves the same empty place for a blocked author, whichever way it was', () => {
+    const blocked = (hidden: CommentContext['hidden'], anonymous: boolean) =>
+      buildCommentView(commentRow({ anonymous }), {
+        ...commentContext(operator),
+        hidden,
+      });
+    const byName = blocked({ members: [commenter.id], anonymous: [] }, false);
+    const byWriting = blocked({ members: [], anonymous: [commenter.id] }, true);
+    expect(byName).toEqual(byWriting);
+    expect(byName).toEqual({
+      id: 'comment-1',
+      postId: 'post-1',
+      parentCommentId: null,
+      deleted: true,
+      blocked: true,
+      body: null,
+      createdAt: '2026-11-07T11:30:00.000Z',
+      author: null,
+      likeCount: 0,
+      likedByMe: false,
+      mine: false,
+    });
+  });
+
+  it('never applies one kind of block to the other kind of writing', () => {
+    const shown = (hidden: CommentContext['hidden'], anonymous: boolean) =>
+      buildCommentView(commentRow({ anonymous }), {
+        ...commentContext(member),
+        hidden,
+      });
+    // A nickname block says nothing about the anonymous comment, or its
+    // author would be known by its disappearance.
+    const quiet = shown({ members: [commenter.id], anonymous: [] }, true);
+    expect(quiet.body).toBe('저도 그래요');
+    expect('blocked' in quiet).toBe(false);
+    expect(leaks(quiet, commenter)).toEqual([]);
+    expect(
+      shown({ members: [], anonymous: [commenter.id] }, false).author?.kind,
+    ).toBe('public');
+  });
+
+  it('keeps a deleted comment of a blocked author an ordinary deleted one', () => {
+    for (const anonymous of [true, false]) {
+      const view = buildCommentView(commentRow({ deletedAt: now, anonymous }), {
+        ...commentContext(member),
+        hidden: { members: [commenter.id], anonymous: [commenter.id] },
+      });
+      expect(view.deleted).toBe(true);
+      expect('blocked' in view).toBe(false);
+    }
+  });
+
   it('refuses to invent a number when the alias row is missing', () => {
     expect(() =>
       buildCommentView(commentRow({}), commentContext(member, new Map())),

@@ -53,6 +53,11 @@ import {
   LiveCandlePubSubService,
   type LiveCandlePubSubStatus,
 } from './live-candle-pubsub.service';
+import {
+  FRIEND_LEAGUE_CHANNEL,
+  FRIEND_LEAGUE_CHANNEL_HANDLER,
+  type FriendLeagueChannelHandler,
+} from './friend-league-channel';
 import { ProviderPricePubSubService } from './provider-price-pubsub.service';
 import type {
   TickerFanoutMetrics,
@@ -122,6 +127,7 @@ type SubscriptionMessage = {
   instrumentId?: unknown;
   interval?: unknown;
   pair?: unknown;
+  leagueId?: unknown;
 };
 
 type RealtimePriceEvent = MarketPriceEvent;
@@ -209,6 +215,9 @@ export class AssetTickerGateway
     @Optional() private readonly displayPrices?: MarketDisplayPriceService,
     @Optional()
     private readonly estimatedQuotes?: MarketEstimatedQuoteService,
+    @Optional()
+    @Inject(FRIEND_LEAGUE_CHANNEL_HANDLER)
+    private readonly friendLeagues?: FriendLeagueChannelHandler,
   ) {}
 
   onModuleInit() {
@@ -342,6 +351,7 @@ export class AssetTickerGateway
     state?.pendingEstimatedQuotes.clear();
     if (state) this.pendingSubscriptions.delete(state);
     this.clients.delete(client);
+    this.friendLeagues?.drop(client);
   }
 
   private beginSubscription(
@@ -400,6 +410,12 @@ export class AssetTickerGateway
 
     if (message.channel === 'futures_order_book') {
       await this.handleFuturesOrderBookSubscription(client, state, message);
+      return;
+    }
+
+    // Rooms, membership and delivery are the league channel's own business.
+    if (message.channel === FRIEND_LEAGUE_CHANNEL && this.friendLeagues) {
+      await this.friendLeagues.handle(client, state.userId, message);
       return;
     }
 

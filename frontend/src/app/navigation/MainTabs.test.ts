@@ -129,12 +129,12 @@ function tabContract(tree: unknown, which: 'visible' | 'hidden' = 'visible') {
 }
 
 describe('mode-aware bottom tabs', () => {
-  it('shows 커뮤니티 as the third of exactly five tabs for a general account, 가이드 kept as a hidden route', () => {
+  it('shows 리그 as the third of exactly five tabs for a general account, 가이드 kept as a hidden route', () => {
     const tree = renderTabs('general');
     assert.deepEqual(tabContract(tree), [
       ['HomeTab', 'HomeStack', '홈', 'home'],
       ['MarketTab', 'MarketStack', '마켓', 'market'],
-      ['CommunityTab', 'CommunityStack', '커뮤니티', 'community'],
+      ['CommunityTab', 'CommunityStack', '리그', 'ranking'],
       ['WalletTab', 'WalletStack', '지갑', 'wallet'],
       ['MyTab', 'MyStack', 'MY', 'profile'],
     ]);
@@ -142,14 +142,13 @@ describe('mode-aware bottom tabs', () => {
     assert.deepEqual(tabContract(tree, 'hidden'), [['GuideTab', 'MemberGuideStack', '가이드', 'guide']]);
   });
 
-  it('while a general season runs or settles the same third tab is 리그; before and after it is 커뮤니티 again', () => {
+  it('the third tab is 리그 before, during and after a general season (the friend leagues are always there)', () => {
     try {
-      for (const [state, title, icon] of [['inactive', '커뮤니티', 'community'], ['upcoming', '커뮤니티', 'community'],
-        ['active', '리그', 'ranking'], ['settling', '리그', 'ranking']]) {
+      for (const state of ['inactive', 'upcoming', 'active', 'settling']) {
         generalSeason = { ...INACTIVE, state };
         const tree = renderTabs('general');
         assert.deepEqual(tabContract(tree).map((tab: any) => tab[0]), ['HomeTab', 'MarketTab', 'CommunityTab', 'WalletTab', 'MyTab'], state);
-        assert.deepEqual(tabContract(tree)[2], ['CommunityTab', 'CommunityStack', title, icon], state);
+        assert.deepEqual(tabContract(tree)[2], ['CommunityTab', 'CommunityStack', '리그', 'ranking'], state);
         // One background reader of the season beside the tabs, in every mode (it reads only for a general account).
         const host: any = renderHostedTabs('general');
         assert.equal([host.props.children].flat().filter((child: any) => child?.type === 'GeneralSeasonSync').length, 1);
@@ -369,11 +368,11 @@ describe('bottom tab visual states', () => {
 });
 
 
-it('beginner has exactly five tabs with 커뮤니티 third and MY last; 퀘스트 stays a hidden route', () => {
+it('beginner has exactly five tabs with 리그 third and MY last; 퀘스트 stays a hidden route', () => {
   const tree = renderTabs('beginner');
   assert.deepEqual(tabContract(tree), [
     ['HomeTab', 'HomeStack', '홈', 'home'], ['MarketTab', 'MarketStack', '마켓', 'market'],
-    ['CommunityTab', 'CommunityStack', '커뮤니티', 'community'], ['WalletTab', 'WalletStack', '지갑', 'wallet'],
+    ['CommunityTab', 'CommunityStack', '리그', 'ranking'], ['WalletTab', 'WalletStack', '지갑', 'wallet'],
     ['MyTab', 'MyStack', 'MY', 'profile'],
   ]);
   // The quest guide is bound to the QuestTab name: kept under it, opened from Home's 퀘스트.
@@ -387,8 +386,12 @@ it('every mode shows exactly five tabs; hidden routes come after them', () => {
     assert.equal(visible.length, 5, String(mode));
     assert.equal(screens.findIndex((screen: any) => hidden(screen)) === -1 || screens.findIndex((screen: any) => hidden(screen)) >= 5, true, String(mode));
   }
-  // The four-character 커뮤니티 gets 투자모드's allowance at larger text sizes.
-  assert.match(tabs, /title: league \? '리그' : '커뮤니티',[\s\S]*?tabBarItemStyle: !league && fontScale > 1 \? \{ flex: 1\.8 \} : undefined/);
+  // 리그 is as short as the other labels: every tab keeps an equal share at larger text sizes.
+  for (const mode of ['beginner', 'general', 'season'] as const) {
+    for (const screen of elements(renderTabs(mode), 'Screen').filter((item: any) => !hidden(item))) {
+      assert.equal(screenOptions(screen, { name: screen.props.name }).tabBarItemStyle?.flex === undefined, true, `${mode} ${screen.props.name}`);
+    }
+  }
 });
 it('beginner tabs run inside one quest guide keyed by the account, unlike other modes', () => {
   const beginner = renderTabs('beginner', false, 'light', false, 'beginner-one');

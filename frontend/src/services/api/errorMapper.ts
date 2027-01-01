@@ -730,6 +730,77 @@ export function getErrorMessageFromCode(
       return '지금은 사진을 올릴 수 없어요. 사진 없이 올리거나 잠시 후 다시 시도해주세요.';
     case ERROR_CODE.COMMUNITY_PHOTO_UPLOAD_FAILED:
       return '사진을 올리지 못했어요. 잠시 후 다시 등록해주세요.';
+    // 친구 리그.
+    case ERROR_CODE.INVALID_FRIEND_LEAGUE_NAME:
+      return '리그 이름은 1~20자로 입력해주세요.';
+    case ERROR_CODE.INVALID_FRIEND_LEAGUE_REQUEST:
+      return '요청을 처리하지 못했어요. 다시 시도해주세요.';
+    case ERROR_CODE.INVALID_FRIEND_LEAGUE_MESSAGE:
+      return '보낼 수 없는 내용이에요. 글은 500자, 사진은 4장까지 보낼 수 있어요.';
+    case ERROR_CODE.INVALID_FRIEND_LEAGUE_REPORT:
+      return '신고하는 이유를 다시 선택해주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ACCOUNT_NOT_ALLOWED:
+      return '일반모드 계좌나 초보모드 계좌를 골라주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ACCOUNT_EMPTY:
+      return '총자산이 0원인 계좌로는 참가할 수 없어요. 다른 계좌를 골라주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ACCOUNT_NOT_VALUED:
+      return '지금은 계좌의 자산을 계산할 수 없어요. 잠시 후 다시 시도해주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ACCOUNT_FIXED:
+      return '이번 리그가 끝날 때까지 계좌를 바꿀 수 없어요.';
+    case ERROR_CODE.FRIEND_LEAGUE_OWNER_ONLY:
+      return '방장만 할 수 있어요.';
+    case ERROR_CODE.FRIEND_LEAGUE_REMOVED:
+      return '방장이 다시 허용해야 참가할 수 있는 리그예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_NOT_FOUND:
+      return '참가 중인 리그가 아니에요.';
+    case ERROR_CODE.FRIEND_LEAGUE_MEMBER_NOT_FOUND:
+      return '이미 리그에 없는 멤버예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ROUND_NOT_FOUND:
+      return '리그 결과를 찾을 수 없어요.';
+    case ERROR_CODE.FRIEND_LEAGUE_MESSAGE_NOT_FOUND:
+      return '이미 삭제된 메시지예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_REPORT_NOT_FOUND:
+      return '신고 내역을 찾을 수 없습니다.';
+    case ERROR_CODE.FRIEND_LEAGUE_CODE_NOT_FOUND:
+      return '없는 코드예요. 친구에게 받은 코드를 다시 확인해주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_FULL:
+      return '정원이 다 찬 리그예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_LIMIT_REACHED:
+      return '리그는 한 번에 3개까지 참가할 수 있어요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ALREADY_MEMBER:
+      return '이미 참가 중인 리그예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_ROUND_CHANGING:
+      return '새 리그를 준비하고 있어요. 잠시 후 다시 시도해주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_NOT_PAUSED:
+      return '이미 진행 중인 리그예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_IDEMPOTENCY_CONFLICT:
+      return '이전 요청과 내용이 달라 처리하지 못했어요. 다시 시도해주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_NOT_FRIEND:
+      return '지금은 초대할 수 없는 친구예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_TRADE_NOT_SHAREABLE:
+      return '이 채팅방에는 공유할 수 없는 거래예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_TRADE_ALREADY_SHARED:
+      return '이 채팅방에 이미 공유한 매매예요.';
+    case ERROR_CODE.FRIEND_LEAGUE_SELF_REPORT:
+      return '나와 내 메시지는 신고할 수 없어요.';
+    case ERROR_CODE.FRIEND_LEAGUE_INVITE_EXPIRED:
+      return '끝난 초대예요. 친구에게 새 초대를 받아주세요.';
+    case ERROR_CODE.FRIEND_LEAGUE_TOO_MANY_CODES:
+      return '코드를 여러 번 잘못 입력했어요. 10분 뒤에 다시 시도해주세요.';
+    // 차단.
+    case ERROR_CODE.INVALID_USER_BLOCK:
+      return '차단하지 못했어요. 다시 시도해주세요.';
+    case ERROR_CODE.USER_BLOCK_NOT_FOUND:
+      return '이미 차단을 푼 사용자예요.';
+    case ERROR_CODE.USER_BLOCK_TARGET_NOT_FOUND:
+      return '지금은 차단할 수 없는 사용자예요.';
+    case ERROR_CODE.USER_BLOCK_SELF:
+      return '나는 차단할 수 없어요.';
+    case ERROR_CODE.FRIEND_REQUEST_TO_BLOCKED_USER:
+      return '내가 차단한 사용자예요. MY › 설정 › 차단한 사용자에서 차단을 풀고 다시 요청해주세요.';
+    // Also when they blocked me: never said.
+    case ERROR_CODE.FRIEND_REQUEST_UNAVAILABLE:
+      return '지금은 친구 요청을 보낼 수 없어요.';
     default:
       return options?.fallbackToGeneric === false
         ? null

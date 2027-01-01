@@ -115,7 +115,6 @@ export default function RankingScreen({ navigation }: Props) {
 
 const TABS: Array<{ key: RankingScope; label: string }> = [
   { key: 'all', label: '전체' },
-  { key: 'friends', label: '친구' },
   { key: 'top10', label: 'TOP10' },
 ];
 
@@ -197,7 +196,7 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
   const podium = podiumEntries(publication, myRanking);
 
   // 전체 opens at my row when I have one; otherwise (not joined, hidden, not
-  // qualified, no row yet) at the top as before. Friends and TOP10 never move.
+  // qualified, no row yet) at the top as before. TOP10 never moves.
   const isAll = selectedTab === 'all';
   const [allWindow, setAllWindow] = React.useState<{ start: AllWindow; nonce: number }>({ start: 'me', nonce: 0 });
   const windowStart: AllWindow = !isAll ? 'top'
@@ -570,15 +569,17 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
     return (
       <ScrollView refreshControl={refresh.refreshControl} style={styles.container} contentContainerStyle={styles.content}>
         <EmptyState
-          title={seasonNotConfigured ? '현재 진행 중인 시즌이 없습니다.'
+          title={seasonNotConfigured ? '지금은 진행 중인 시즌이 없어요.'
             : noneQualified ? '최종 랭킹 참가 기준을 충족한 참가자가 없습니다.'
               : settling ? '시즌 결과를 집계하고 있습니다.' : '랭킹 생성 대기 중입니다.'}
-          message={seasonNotConfigured ? '시즌이 열리고 랭킹이 생성되면 이곳에 표시됩니다.'
+          message={seasonNotConfigured ? undefined
             : noneQualified ? '이번 시즌은 최종 순위와 티어가 확정된 참가자가 없습니다.'
               : settling ? '집계가 끝나면 최종 순위와 티어가 확정됩니다.'
                 : general ? '시즌 순위가 집계되면 이곳에 표시됩니다.' : '랭킹 스냅샷이 생성되면 이곳에 표시됩니다.'}
-          actionLabel={hasNotJoined && !seasonNotConfigured ? '시즌 참가하기' : undefined}
-          onAction={hasNotJoined && !seasonNotConfigured ? () => rootNavigation.navigate('SeasonJoin') : undefined}
+          actionLabel={seasonNotConfigured ? '지난 시즌 전적 보기' : hasNotJoined ? '시즌 참가하기' : undefined}
+          // `initial: false`: MY's own screen stays under 전적 when MY was never opened (back returns there).
+          onAction={seasonNotConfigured ? () => navigation.navigate('MyTab', { screen: 'Record', initial: false })
+            : hasNotJoined ? () => rootNavigation.navigate('SeasonJoin') : undefined}
         />
         {seasonNotConfigured ? null : (
           <RankingQualificationNotice generalAccountId={generalAccountId} seasonId={seasonQuery.data?.id} enabled={seasonQuery.data?.joined === true}
@@ -639,8 +640,7 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
 
             <SegmentedControl testID="ranking-tabs" accessibilityLabel="랭킹 범위" value={selectedTab} onChange={selectTab}
               style={styles.tabs}
-              options={TABS.map(tab => ({ key: tab.key, label: tab.label, testID: tab.key === 'all' ? TEST_IDS.ranking.tabAll
-                : tab.key === 'friends' ? TEST_IDS.ranking.tabFriends : TEST_IDS.ranking.tabTop10 }))} />
+              options={TABS.map(tab => ({ key: tab.key, label: tab.label, testID: tab.key === 'all' ? TEST_IDS.ranking.tabAll : TEST_IDS.ranking.tabTop10 }))} />
           </View>
         }
         ListEmptyComponent={
@@ -648,15 +648,7 @@ export function RankingView({ navigation, source }: Pick<Props, 'navigation'> & 
           rankingQuery.isError ? <ErrorState error={rankingQuery.error} title="목록을 불러오지 못했습니다."
             onRetry={() => {
               void topQuery.refetch().then(() => queryClient.resetQueries({ queryKey: rankingQueryKey, exact: true }));
-            }} /> : selectedTab === 'friends' ? (
-            <EmptyState
-              title="현재 시즌 랭킹에 표시할 친구가 없습니다."
-              message={general ? '일반모드를 이용하는 친구를 추가하면 여기에 표시됩니다.' : '친구를 추가하거나 친구의 시즌 참가를 기다려주세요.'}
-              actionLabel="친구 찾기"
-              // `initial: false`: MY's 전체 stays under 친구 when MY was never opened (back returns there).
-              onAction={() => navigation.navigate('MyTab', { screen: 'Friends', initial: false })}
-            />
-          ) : (
+            }} /> : (
             <EmptyState
               title="아직 랭킹 데이터가 없습니다."
               message="참가자가 쌓이면 랭킹이 표시됩니다."

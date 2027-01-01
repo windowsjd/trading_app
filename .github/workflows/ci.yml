@@ -621,6 +621,23 @@ jobs:
             pnpm exec prisma migrate deploy
             pnpm run "integration:${suite//_/-}"
           done
+      # Friend leagues (docs/friend-league-contract.md): returns over the three
+      # resets, round ends, chat and its sockets across two servers, reports
+      # and blocks, invitations, shared trades, account deletion. Rounds are
+      # global to a database, so each suite has its own.
+      - name: Friend league PostgreSQL integration
+        if: ${{ !cancelled() }}
+        env:
+          NODE_ENV: test
+          FRIEND_LEAGUE_DB_INTEGRATION: "1"
+          FUTURES_DB_INTEGRATION: "1"
+        run: |
+          for suite in friend_league friend_league_chat friend_league_safety friend_league_invite friend_league_trade friend_league_deletion; do
+            export DATABASE_URL="postgresql://trading_app:trading_app_pw@localhost:5432/${suite}_test?schema=public"
+            PGPASSWORD=trading_app_pw psql -h localhost -U trading_app -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE ${suite}_test"
+            pnpm exec prisma migrate deploy
+            pnpm run "integration:${suite//_/-}"
+          done
       - name: Active administrator concurrency PostgreSQL integration
         if: ${{ !cancelled() }}
         env:

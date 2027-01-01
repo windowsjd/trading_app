@@ -34,6 +34,12 @@ export type PushData = {
   failureId?: string;
   /** futures_liquidation: the event, so the app announces it once. */
   liquidationId?: string;
+  /** friend_league_*: the league; its reads check membership again on tap. */
+  leagueId?: string;
+  /** friend_league_result: the finished round. */
+  roundId?: string;
+  /** friend_league_invite: the direct invite to answer. */
+  inviteId?: string;
 };
 
 /** The failure tables of §2.3, named like their source-key prefixes. */
@@ -71,13 +77,19 @@ export const PUSH_TTL_MS: Record<PushNotificationType, number> = {
   season_final_result: 3 * DAY,
   // Bounded by the Season end instead (see the ending-soon source).
   season_ending_soon: DAY,
+  friend_league_message: HOUR,
+  friend_league_rank: HOUR,
+  friend_league_invite: 3 * DAY,
+  friend_league_result: 3 * DAY,
+  friend_league_removed: DAY,
 };
 
-/** Android delivery priority: trading outcomes wake the device. */
+/** Android delivery priority: trading outcomes and chat wake the device. */
 export function pushPriority(type: PushNotificationType): 'high' | 'default' {
   return type === 'trade_fill' ||
     type === 'futures_liquidation' ||
-    type === 'order_failure'
+    type === 'order_failure' ||
+    type === 'friend_league_message'
     ? 'high'
     : 'default';
 }
@@ -411,5 +423,65 @@ export function seasonEndingSoonCopy(facts: {
   return copy('시즌 종료 예정', [
     facts.seasonName,
     `${formatKstMinute(facts.endAt)}에 종료돼요. 남은 시간 동안 포트폴리오를 점검해 보세요.`,
+  ]);
+}
+
+/** Never the message itself: a chat line can hold an amount. `sender` is null
+ * when the one new message has no nameable sender. */
+export function friendLeagueMessageCopy(facts: {
+  leagueName: string;
+  count: number;
+  /** The count stopped at `count`; there are more. */
+  more: boolean;
+  sender: string | null;
+}): PushCopy {
+  return copy(facts.leagueName, [
+    facts.count === 1 && facts.sender
+      ? `${facts.sender}님의 새 메시지`
+      : `새 메시지 ${facts.count}개${facts.more ? ' 이상' : ''}`,
+  ]);
+}
+
+/** `overtakenBy`: nicknames of members now above the recipient who were not
+ * before; members the recipient blocked are counted, never named. */
+export function friendLeagueRankCopy(facts: {
+  leagueName: string;
+  rank: number;
+  overtakenBy: readonly string[];
+  unnamed: number;
+}): PushCopy {
+  const [first] = facts.overtakenBy;
+  const others = facts.overtakenBy.length - 1 + facts.unnamed;
+  return copy(facts.leagueName, [
+    `${
+      !first
+        ? '순위가 바뀌었어요.'
+        : others > 0
+          ? `${first}님 외 ${others}명이 나를 제쳤어요.`
+          : `${first}님이 나를 제쳤어요.`
+    } 지금 ${facts.rank}위예요.`,
+  ]);
+}
+
+export function friendLeagueInviteCopy(facts: {
+  leagueName: string;
+  inviter: string;
+}): PushCopy {
+  return copy('친구 리그 초대', [
+    `${facts.inviter}님이 '${facts.leagueName}'에 초대했어요.`,
+  ]);
+}
+
+export function friendLeagueResultCopy(facts: {
+  leagueName: string;
+}): PushCopy {
+  return copy(facts.leagueName, ['2주 리그 결과가 나왔어요.']);
+}
+
+export function friendLeagueRemovedCopy(facts: {
+  leagueName: string;
+}): PushCopy {
+  return copy('친구 리그', [
+    `방장이 '${facts.leagueName}'에서 나를 내보냈어요.`,
   ]);
 }

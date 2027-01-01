@@ -5,7 +5,8 @@ import ActionPressable from '../common/ActionPressable';
 
 interface EmptyStateProps {
   title?: string;
-  message: string;
+  /** Omitted when the title says it all. */
+  message?: string;
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -20,7 +21,7 @@ export default function EmptyState({
     <SafeAreaView style={styles.container}>
       <View style={styles.center}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
+        {message !== undefined ? <Text style={styles.message}>{message}</Text> : null}
 
         {actionLabel && onAction ? (
           <ActionPressable style={styles.button} onPress={onAction}>

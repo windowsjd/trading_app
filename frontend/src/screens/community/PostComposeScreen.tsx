@@ -23,7 +23,7 @@ import { communityTextLength } from '../../features/community/format';
 import { showAnonymousPhotoNotice } from '../../features/community/gates';
 import { containsBlockedLink } from '../../features/community/linkCheck';
 import { pickCommunityPhotos } from '../../features/community/photoPicker';
-import { CommunityPhotoSelectionError, remainingPhotoSlots, type CommunityPhotoUpload } from '../../features/community/photoRules';
+import { photoProblemText, remainingPhotoSlots, type CommunityPhotoUpload } from '../../features/community/photoRules';
 import { createIdempotencyKey } from '../../utils/idempotency';
 import { getApiErrorInfo } from '../../services/api/errorMapper';
 import ActionPressable from '../../components/common/ActionPressable';
@@ -33,12 +33,6 @@ import OrderAssetSheet from '../order/OrderAssetSheet';
 import { AssetTagChip, CategoryChip, CommunityAvatar, TierMark } from './CommunityParts';
 import { CommunityNoticeText, type CommunityNotice } from './CommunityNotice';
 import { useCommunityViewer, useCommunityWrite } from './useCommunityWrite';
-
-const PHOTO_ERRORS = {
-  permission: '사진을 선택하려면 사진 접근을 허용해주세요.',
-  too_large: '너무 큰 사진은 올릴 수 없어요. 다른 사진을 선택해주세요.',
-  processing: '사진을 준비하지 못했어요. 다른 사진을 선택해주세요.',
-} as const;
 
 /**
  * 글쓰기 (contract §5.4): 자유 | 이론, the text (1–500), up to four photos
@@ -136,7 +130,7 @@ export default function PostComposeScreen({ route }: { route: { params?: { categ
       const picked = await pickCommunityPhotos(remaining);
       if (picked.length) setPhotos((current) => [...current, ...picked].slice(0, maxPhotos));
     } catch (error) {
-      setNotice({ message: error instanceof CommunityPhotoSelectionError ? PHOTO_ERRORS[error.reason] : PHOTO_ERRORS.processing });
+      setNotice({ message: photoProblemText(error) });
     } finally {
       setPicking(false);
     }

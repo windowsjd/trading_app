@@ -1,4 +1,5 @@
 import { isOrderFailureKind, type OrderFailureKind } from './orderFailure.ts';
+import type { FriendLeaguePushType } from './types.ts';
 
 /**
  * Where a tapped push leads (pure; node --test loads it).
@@ -40,6 +41,16 @@ export type PushIntent =
       type: 'season_final_result' | 'season_ending_soon';
       uid: string;
       seasonId: string;
+    }
+  | {
+      /** 친구 리그: the league, its chat, a finished round or an invitation. The
+       * server checks the membership again when the screen reads it. */
+      kind: 'friend_league';
+      type: FriendLeaguePushType;
+      uid: string;
+      leagueId: string;
+      roundId?: string;
+      inviteId?: string;
     };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -104,6 +115,20 @@ export function parsePushData(data: unknown): PushIntent | null {
       const seasonId = id(value.seasonId);
       return seasonId ? { kind: 'season_record', type: value.type, uid, seasonId } : null;
     }
+    case 'friend_league_message':
+    case 'friend_league_rank':
+    case 'friend_league_removed': {
+      const leagueId = id(value.leagueId);
+      return leagueId ? { kind: 'friend_league', type: value.type, uid, leagueId } : null;
+    }
+    case 'friend_league_result': {
+      const [leagueId, roundId] = [id(value.leagueId), id(value.roundId)];
+      return leagueId && roundId ? { kind: 'friend_league', type: value.type, uid, leagueId, roundId } : null;
+    }
+    case 'friend_league_invite': {
+      const [leagueId, inviteId] = [id(value.leagueId), id(value.inviteId)];
+      return leagueId && inviteId ? { kind: 'friend_league', type: value.type, uid, leagueId, inviteId } : null;
+    }
     default:
       return null;
   }
@@ -142,8 +167,9 @@ export function resolvePushIntent(intent: PushIntent, context: IntentContext): I
 }
 
 /** The screen the beginner-quest guard checks: the pushed history or
- * failure, or the 전체(MyTab) stack every other target opens in. */
-export function intentGuardName(intent: PushIntent): 'TradeHistory' | 'OrderFailure' | 'MyTab' {
+ * failure, 친구 리그, or the 전체(MyTab) stack every other target opens in. */
+export function intentGuardName(intent: PushIntent): 'TradeHistory' | 'OrderFailure' | 'FriendLeague' | 'MyTab' {
   if (intent.kind === 'trade_history') return 'TradeHistory';
+  if (intent.kind === 'friend_league') return 'FriendLeague';
   return intent.kind === 'order_failure' ? 'OrderFailure' : 'MyTab';
 }

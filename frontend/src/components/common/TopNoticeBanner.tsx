@@ -52,7 +52,8 @@ const setHolder = (next: string | null) => {
  * Non-blocking top banner (reference video 2): it drops in, stays a few
  * seconds and leaves; nothing behind it is covered except its own card.
  * Reduced Motion shows and hides it without movement. Ids are `${testID}`,
- * `-title`, `-detail`, `-not-opened` and `actionTestID`.
+ * `-title`, `-detail`, `-not-opened` and `actionTestID`. Without an
+ * `actionLabel` it only tells (로그인하면 …), and needs none of the action's props.
  */
 export default function TopNoticeBanner({ channel, notice, visibleMs, heldMs, icon, actionLabel, actionTestID, notOpened, testID, onAction, onDone }: {
   /** Who shows it (one place, several notifiers). */
@@ -61,13 +62,13 @@ export default function TopNoticeBanner({ channel, notice, visibleMs, heldMs, ic
   /** Visible time after the entrance; long enough to read the title and act. */
   visibleMs: number;
   /** After a held action: time to read why, end the guide and press again. */
-  heldMs: number;
+  heldMs?: number;
   icon: { glyph: string; tone: 'success' | 'info' };
-  actionLabel: string;
-  actionTestID: string;
-  notOpened: Record<Exclude<BannerActionOutcome, 'opened'>, string>;
+  actionLabel?: string;
+  actionTestID?: string;
+  notOpened?: Record<Exclude<BannerActionOutcome, 'opened'>, string>;
   testID: string;
-  onAction: () => BannerActionOutcome;
+  onAction?: () => BannerActionOutcome;
   onDone: () => void;
 }) {
   // Resolved once here, not per banner: the hook starts reduced until known.
@@ -87,13 +88,13 @@ function BannerFrame({ slot, notice, reduced, visibleMs, heldMs, icon, actionLab
   notice: TopNotice;
   reduced: boolean;
   visibleMs: number;
-  heldMs: number;
+  heldMs?: number;
   icon: { glyph: string; tone: 'success' | 'info' };
-  actionLabel: string;
-  actionTestID: string;
-  notOpened: Record<Exclude<BannerActionOutcome, 'opened'>, string>;
+  actionLabel?: string;
+  actionTestID?: string;
+  notOpened?: Record<Exclude<BannerActionOutcome, 'opened'>, string>;
   testID: string;
-  onAction: () => BannerActionOutcome;
+  onAction?: () => BannerActionOutcome;
   onDone: () => void;
 }) {
   // Before paint: two banners mounting together never both show.
@@ -184,16 +185,18 @@ function BannerFrame({ slot, notice, reduced, visibleMs, heldMs, icon, actionLab
               {held ? <Text testID={`${testID}-not-opened`} style={styles.notOpened}>{notOpened[held]}</Text> : null}
             </View>
           </View>
-          <ActionPressable
-            testID={actionTestID}
-            accessibilityRole="button"
-            accessibilityLabel={`${actionLabel}, ${notice.title}`}
-            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-            style={styles.action}
-            onPress={act}
-          >
-            <Text style={styles.actionText}>{actionLabel}</Text>
-          </ActionPressable>
+          {actionLabel ? (
+            <ActionPressable
+              testID={actionTestID}
+              accessibilityRole="button"
+              accessibilityLabel={`${actionLabel}, ${notice.title}`}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              style={styles.action}
+              onPress={act}
+            >
+              <Text style={styles.actionText}>{actionLabel}</Text>
+            </ActionPressable>
+          ) : null}
         </View>
       </Animated.View>
     </View>

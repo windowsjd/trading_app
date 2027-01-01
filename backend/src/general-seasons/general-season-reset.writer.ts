@@ -72,7 +72,7 @@ export class GeneralSeasonResetWriter {
     },
   ): Promise<SeasonResetResult> {
     const { account } = input;
-    const { snapshot, funding } =
+    const { snapshot, state, funding } =
       await this.performanceService.requireContinuousPerformanceState({
         account,
         client: tx,
@@ -119,6 +119,7 @@ export class GeneralSeasonResetWriter {
       resetId: reset.id,
       resetAt,
       plan,
+      endedEpoch: { state, closingTotalKrw: closing },
       performanceService: this.performanceService,
     });
     await verifyGeneralAccountReset(tx, {

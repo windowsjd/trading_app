@@ -19,6 +19,13 @@
 | 커뮤니티 신고 | `community_reports` | `created_at` | 1년 | 〃 | 〃 |
 | 커뮤니티 제재 승계 기록(이메일 해시) | `community_sanction_carryovers` | `expires_at` | 기간제 = 제재 종료 시각, 영구 = 탈퇴 후 3년 | 〃 | 〃 |
 | 커뮤니티 사진 객체(지운 글·탈퇴) | 저장소 `community-images/` | 삭제 시각 | 즉시 삭제 요청 | — | `CommunityPhotoCleanupWorker` |
+| 친구 리그 채팅(글·사진·공유한 매매) | `friend_league_messages`, `friend_league_message_photos` + 저장소 `league-images/` | `created_at` | 60일. 처리 전인 신고가 있으면 처리될 때까지 | `chat.policy.ts` 상수 | `LeagueRetentionService` (2027-01-01) |
+| 친구 리그 신고에 저장한 내용 | `friend_league_reports.evidence`의 메시지 | 그 메시지가 쓰인 시각 | 처리된 뒤 60일이 지난 메시지부터 지움 | 〃 | 〃 |
+| 친구 리그 신고(처리된 것) | `friend_league_reports` | `created_at` | 1년. 처리 전이면 처리될 때까지 | 〃 | 〃 |
+| 친구 리그 초대 | `friend_league_invite_links`, `friend_league_invites` | `expires_at` | 30일 | 〃 | 〃 |
+| 틀린 초대 코드 기록 | `friend_league_code_attempts` | `window_started_at` | 1일 | 〃 | 〃 |
+| 친구 리그 새 메시지 푸시 기록 | `push_notifications` (`friend_league_message`) | `created_at` | 7일 | — | `PushDispatcher.prune` |
+| 끝난 회차의 순위·수익률 | `friend_league_rounds`와 그 아래 | — | 리그가 있는 동안. 참가했던 사람이 모두 탈퇴하면 통째로 삭제 | — | `LeagueRetentionService` |
 | 서버 오류 로그 | 호스팅(Render) | — | 30일 이내 | 호스팅 설정 | 코드 아님 |
 
 - 아직 유효한 세션(만료 전·미폐기)은 종료 시각이 미래이므로 절대 삭제되지 않는다.
@@ -37,6 +44,8 @@
 - 문의: 같은 트랜잭션에서 배치의 문의 id를 잡고(문의 행 잠금) **답변을 먼저, 그다음 문의를** 지운다(두 FK 모두 RESTRICT).
 - 커뮤니티(같은 트랜잭션·잠금·시계): 만료 승계 기록 삭제 → 기간이 지난 지운 글의 하위 전부와 글 삭제(좋아요·신고·번호·사진 행·댓글 → 글) → 기간이 지난 지운 댓글의 좋아요·신고 삭제 후 본문·메모·작성자 연결 파기 → 1년 지난 신고 삭제. 단계마다 최대 500 후보, `FOR UPDATE SKIP LOCKED`.
 - 진단 로그는 고정 이벤트와 건수만: `data_retention_completed {sessions, auditLogs, inquiries, communityPosts, communityComments, communityReports, sanctionCarryovers}`, 실패는 `data_retention_failed`. ID·IP·내용은 남기지 않는다. 실패한 배치는 롤백되고(앞서 커밋된 배치는 삭제된 상태로 남음) 다음 1분 tick이 다시 시도한다.
+
+- **친구 리그는 다른 시계로 돈다**: 리그 작업(`LeagueWorker`, Ops lease)이 한 시간에 한 번 `LeagueRetentionService.run()`을 부른다. 단계마다 한 번에 500행, 최대 20번, 각 배치가 자기 트랜잭션(`lock_timeout 100ms`, `statement_timeout 5s`)이다. 위의 정지 스위치(`DATA_RETENTION_CLEANUP_ENABLED=false`)로 함께 멈춘다. 사진 파일은 `community_photo_cleanups`에 넣어 기존 워커가 지운다. 60일이 지난 메시지는 지우기 전이라도 읽을 때 나오지 않는다. 자세한 것은 [친구 리그 계약](friend-league-contract.md) §14.
 
 ## 3. 참조·업무 로직 확인 (2026-10-21)
 

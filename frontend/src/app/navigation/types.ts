@@ -1,6 +1,8 @@
 import type { GuideChapter } from '../../screens/guide/guideTopics';
 import type { RecordOrderAccountScope } from '../../features/record/seasonAccountLookup';
 import type { OrderFailureKind } from '../../features/notifications/orderFailure';
+import type { ChatPhoto, OutgoingPhoto } from '../../features/friendLeague/chat';
+import type { LeagueReportTarget } from '../../features/friendLeague/report';
 import type {
   CompositeScreenProps,
   NavigatorScreenParams,
@@ -79,22 +81,47 @@ export type CommunityPostRoutes = {
   UserSeasonSummary: { userId: string; general?: boolean };
 };
 
-/** 리그's root: `section` switches 랭킹 | 커뮤니티 on the same screen. */
-export type LeagueSection = 'ranking' | 'community';
+/** 리그's root: `section` switches 랭킹 | 친구 리그 | 커뮤니티 on the same screen. */
+export type LeagueSection = 'ranking' | 'friendLeague' | 'community';
 
-/**
- * 커뮤니티 tab (초보·일반 모드). While a general season runs it is the
- * general account's 리그 and its root takes `section` (unset: 랭킹).
- */
+/** `section` unset: the first one of the selected account (leagueSections). `leagueId`: the friend league shown, `invite`: with 친구 초대 open. */
+export type LeagueRootParams = (CommunityFeedRouteParams & { section?: LeagueSection; leagueId?: string; invite?: boolean }) | undefined;
+
+/** 리그 tab (초보·일반 모드). The route keeps its first name: links and restored states still open it. */
 export type CommunityStackParamList = CommunityPostRoutes & {
-  Community: (CommunityFeedRouteParams & { section?: LeagueSection }) | undefined;
+  Community: LeagueRootParams;
   /** 지난 시즌 결과: my settled general seasons. */
   GeneralSeasonResults: undefined;
 };
 
 /** 리그 tab (시즌 모드). */
 export type RankingStackParamList = CommunityPostRoutes & {
-  Ranking: (CommunityFeedRouteParams & { section?: LeagueSection }) | undefined;
+  Ranking: LeagueRootParams;
+};
+
+/** 친구 리그: every screen that opens over 리그 (one root route, its own stack). */
+export type FriendLeagueStackParamList = {
+  LeagueCreate: undefined;
+  /** 참가: a code typed by hand, or an opened link or direct invite (no code box). */
+  LeagueJoin: { token?: string; inviteId?: string } | undefined;
+  /** 지난 리그 결과: one league's finished rounds; unset: those of every league I took part in. */
+  LeagueRounds: { leagueId?: string };
+  /** 우승자 화면 of a finished round; seen before, or without a winner to celebrate, it is LeagueResult. */
+  LeagueWinner: { leagueId: string; roundId: string };
+  /** 내 결과와 전체 순위. */
+  LeagueResult: { leagueId: string; roundId: string };
+  /** The league's chat room. `draft`: words already in the input. */
+  LeagueChat: { leagueId: string; draft?: string };
+  LeagueChatMenu: { leagueId: string };
+  LeagueMembers: { leagueId: string };
+  /** 사진과 공유한 매매 of the last 60 days. */
+  LeagueMedia: { leagueId: string };
+  /** The photos just picked, before they are sent. */
+  LeaguePhotoSend: { leagueId: string; photos: OutgoingPhoto[] };
+  /** One message's photos, full screen. */
+  LeaguePhotos: { photos: ChatPhoto[]; index: number };
+  /** 신고하기: a message or a member. */
+  LeagueReport: { leagueId: string; target: LeagueReportTarget };
 };
 
 export type GuideStackParamList = {
@@ -132,6 +159,8 @@ export type MyStackParamList = {
   Badges: undefined;
   Reward: undefined;
   Settings: undefined;
+  /** 차단한 사용자: whom I blocked, and 차단 해제. */
+  BlockedUsers: undefined;
   /** Read-only documents, pushed over Settings without changing the account. */
   LegalDocument: AuthStackParamList['LegalDocument'];
   /** 회원탈퇴 (안내 → 본인 확인 → 최종 확인). */
@@ -142,9 +171,11 @@ export type MyStackParamList = {
   AdminNotices: undefined;
   /** 관리자 전용 콘솔 › 공지 작성 (미리보기, 초안 저장, 게시하기). */
   AdminNoticeEditor: undefined;
-  /** 관리자 전용 콘솔 › 신고내역 관리: filed community reports, read only. */
+  /** 관리자 전용 콘솔 › 신고내역 관리: community reports (read only) and league chat reports. */
   AdminReports: undefined;
   AdminReport: { reportId: string };
+  /** One report from a league chat: 메시지 삭제, 처리 완료. */
+  AdminChatReport: { reportId: string };
 };
 
 /** 투자모드: guest browsing's introduction of the three investment modes. */
@@ -161,9 +192,9 @@ export type MainTabParamList = {
   MarketTab: NavigatorScreenParams<MarketStackParamList> | undefined;
   /** Guests see it in the tab bar; general mode hides it there and opens it from Home's 가이드. */
   GuideTab: NavigatorScreenParams<GuideStackParamList> | undefined;
-  /** Season mode's 리그 (랭킹 | 커뮤니티). */
+  /** Season mode's 리그. */
   RankingTab: NavigatorScreenParams<RankingStackParamList> | undefined;
-  /** 커뮤니티 (beginner and general modes); 리그 while a general season runs. */
+  /** 리그 of the beginner and general modes. */
   CommunityTab: NavigatorScreenParams<CommunityStackParamList> | undefined;
   WalletTab: NavigatorScreenParams<WalletStackParamList> | undefined;
   MyTab: NavigatorScreenParams<MyStackParamList> | undefined;
@@ -224,6 +255,8 @@ export type RootStackParamList = {
   /** 새 시즌 참여: the selected general account's 이어가기 / 초기화 for the running general season. */
   GeneralSeasonEntry: undefined;
   SeasonAccountHistory: { accountId: string };
+  /** 친구 리그's own screens over the tabs (its list and standings are the 리그 tab's 친구 리그 section). */
+  FriendLeague: NavigatorScreenParams<FriendLeagueStackParamList>;
 };
 
 type RootScreenProps<RouteName extends keyof RootStackParamList> =

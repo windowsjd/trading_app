@@ -1775,6 +1775,159 @@ export type EnumCommunityModerationReasonWithAggregatesFilter<$PrismaModel = nev
   _max?: Prisma.NestedEnumCommunityModerationReasonFilter<$PrismaModel>
 }
 
+export type EnumFriendLeagueStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueStatus | Prisma.EnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel> | $Enums.FriendLeagueStatus
+}
+
+export type EnumFriendLeagueStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueStatus | Prisma.EnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueMemberStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMemberStatus | Prisma.EnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel> | $Enums.FriendLeagueMemberStatus
+}
+
+export type EnumFriendLeagueMemberStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMemberStatus | Prisma.EnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMemberStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMemberStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueRoundStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueRoundStatus | Prisma.EnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel> | $Enums.FriendLeagueRoundStatus
+}
+
+export type EnumFriendLeagueRoundStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueRoundStatus | Prisma.EnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueRoundStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueRoundStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueMessageKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageKind | Prisma.EnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel> | $Enums.FriendLeagueMessageKind
+}
+
+export type EnumFriendLeagueSystemEventNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueSystemEvent | Prisma.EnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel> | $Enums.FriendLeagueSystemEvent | null
+}
+
+export type EnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageDeletion | Prisma.EnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel> | $Enums.FriendLeagueMessageDeletion | null
+}
+
+export type EnumFriendLeagueMessageKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageKind | Prisma.EnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMessageKindWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMessageKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueSystemEventNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueSystemEvent | Prisma.EnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueSystemEventNullableWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueSystemEvent | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueMessageDeletionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageDeletion | Prisma.EnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMessageDeletion | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueInviteStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueInviteStatus | Prisma.EnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel> | $Enums.FriendLeagueInviteStatus
+}
+
+export type EnumFriendLeagueInviteStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueInviteStatus | Prisma.EnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueInviteStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueInviteStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel>
+}
+
+export type EnumFriendLeagueReportTargetFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueReportTarget | Prisma.EnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel> | $Enums.FriendLeagueReportTarget
+}
+
+export type EnumFriendLeagueReportTargetWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueReportTarget | Prisma.EnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueReportTargetWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueReportTarget
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel>
+}
+
+export type EnumUserBlockKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserBlockKind | Prisma.EnumUserBlockKindFieldRefInput<$PrismaModel>
+  in?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel> | $Enums.UserBlockKind
+}
+
+export type EnumUserBlockKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserBlockKind | Prisma.EnumUserBlockKindFieldRefInput<$PrismaModel>
+  in?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserBlockKindWithAggregatesFilter<$PrismaModel> | $Enums.UserBlockKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -3493,6 +3646,159 @@ export type NestedEnumCommunityModerationReasonWithAggregatesFilter<$PrismaModel
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCommunityModerationReasonFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCommunityModerationReasonFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueStatus | Prisma.EnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel> | $Enums.FriendLeagueStatus
+}
+
+export type NestedEnumFriendLeagueStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueStatus | Prisma.EnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueStatus[] | Prisma.ListEnumFriendLeagueStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMemberStatus | Prisma.EnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel> | $Enums.FriendLeagueMemberStatus
+}
+
+export type NestedEnumFriendLeagueMemberStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMemberStatus | Prisma.EnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMemberStatus[] | Prisma.ListEnumFriendLeagueMemberStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMemberStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMemberStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMemberStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueRoundStatus | Prisma.EnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel> | $Enums.FriendLeagueRoundStatus
+}
+
+export type NestedEnumFriendLeagueRoundStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueRoundStatus | Prisma.EnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueRoundStatus[] | Prisma.ListEnumFriendLeagueRoundStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueRoundStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueRoundStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueRoundStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueMessageKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageKind | Prisma.EnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel> | $Enums.FriendLeagueMessageKind
+}
+
+export type NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueSystemEvent | Prisma.EnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel> | $Enums.FriendLeagueSystemEvent | null
+}
+
+export type NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageDeletion | Prisma.EnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel> | $Enums.FriendLeagueMessageDeletion | null
+}
+
+export type NestedEnumFriendLeagueMessageKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageKind | Prisma.EnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueMessageKind[] | Prisma.ListEnumFriendLeagueMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueMessageKindWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMessageKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMessageKindFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueSystemEventNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueSystemEvent | Prisma.EnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueSystemEvent[] | Prisma.ListEnumFriendLeagueSystemEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueSystemEventNullableWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueSystemEvent | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueSystemEventNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueMessageDeletionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueMessageDeletion | Prisma.EnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.FriendLeagueMessageDeletion[] | Prisma.ListEnumFriendLeagueMessageDeletionFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueMessageDeletion | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueMessageDeletionNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueInviteStatus | Prisma.EnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel> | $Enums.FriendLeagueInviteStatus
+}
+
+export type NestedEnumFriendLeagueInviteStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueInviteStatus | Prisma.EnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueInviteStatus[] | Prisma.ListEnumFriendLeagueInviteStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueInviteStatusWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueInviteStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueInviteStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFriendLeagueReportTargetFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueReportTarget | Prisma.EnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel> | $Enums.FriendLeagueReportTarget
+}
+
+export type NestedEnumFriendLeagueReportTargetWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FriendLeagueReportTarget | Prisma.EnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  in?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FriendLeagueReportTarget[] | Prisma.ListEnumFriendLeagueReportTargetFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFriendLeagueReportTargetWithAggregatesFilter<$PrismaModel> | $Enums.FriendLeagueReportTarget
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFriendLeagueReportTargetFilter<$PrismaModel>
+}
+
+export type NestedEnumUserBlockKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserBlockKind | Prisma.EnumUserBlockKindFieldRefInput<$PrismaModel>
+  in?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel> | $Enums.UserBlockKind
+}
+
+export type NestedEnumUserBlockKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserBlockKind | Prisma.EnumUserBlockKindFieldRefInput<$PrismaModel>
+  in?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserBlockKind[] | Prisma.ListEnumUserBlockKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserBlockKindWithAggregatesFilter<$PrismaModel> | $Enums.UserBlockKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUserBlockKindFilter<$PrismaModel>
 }
 
 

@@ -1,25 +1,24 @@
 import type { CreateOrderDto } from '../order/api';
-import type { CompletedTrade, CompletedTradesDto } from '../tradingAccount/api';
+import type { CompletedTrade } from '../tradingAccount/api';
 
 /**
  * 공유하기 on an order's success screen (2026-11-06; pure, node --test loads it).
  *
- * Only a SELL that really executed may offer it, and only with the completed
- * trade that SELL closed: the 거래 완료 policy's own card (backend
- * docs/completed-trades-share-contract.md), on the same account and asset,
- * whose last SELL is this very order (`lastSellOrderId`). Nothing is computed
- * here — no figure exists for a SELL that has not completed a trade, so a
- * partial sell, an open limit/LOC registration, a BUY, another account's or an
- * earlier round's trade can never become this order's card.
+ * Only a SELL that really executed may offer it, with the result the server
+ * reads for this very order (backend docs/completed-trades-share-contract.md):
+ * the completed trade when it sold everything that was held, otherwise this
+ * sale alone (일부 매도, 2027-01-01). Nothing is computed here, so an open
+ * limit/LOC registration, a BUY, another account's or an earlier round's trade
+ * can never become this order's card.
  */
 export type OrderShareTarget = { accountId: string; orderId: string; assetId: string };
 
 export type OrderShareCheck =
   | { state: 'ready'; trade: Extract<CompletedTrade, { kind: 'spot' }> }
-  /** The holding is still open after this SELL: nothing is complete to share yet. */
-  | { state: 'holding' }
-  /** No completed trade can be proven to be the one this SELL closed. */
+  /** The server cannot prove this SELL's result (an old order without its stored PnL). */
   | { state: 'unverified' };
+/** The server's key of one order's result. */
+export const orderTradeKey = (orderId: string) => `order:${orderId}`;
 
 /** The executed SELL a success shows, or null when it may not offer 공유하기. */
 export function getOrderShareTarget(accountId: string, payload: CreateOrderDto | null): OrderShareTarget | null {
@@ -34,27 +33,14 @@ export function getOrderShareTarget(accountId: string, payload: CreateOrderDto |
   return { accountId, orderId, assetId };
 }
 
-/**
- * Decides from the account's completed trades read after the order; the
- * holding still left (from the positions read, null when unknown) only names
- * why a SELL cannot share yet.
- */
-export function resolveOrderShare(
-  target: OrderShareTarget,
-  trades: CompletedTradesDto,
-  heldQuantity: string | null,
-): OrderShareCheck {
-  const trade = trades.tradingAccountId === target.accountId
-    ? trades.items.find((item) => item.kind === 'spot' && item.assetId === target.assetId)
-    : undefined;
-  if (trade?.kind === 'spot' && trade.lastSellOrderId === target.orderId) return { state: 'ready', trade };
-  if (heldQuantity !== null && Number(heldQuantity) > 0) return { state: 'holding' };
-  return { state: 'unverified' };
+/** Decides from the result read for this order: it must name this very SELL. */
+export function resolveOrderShare(target: OrderShareTarget, trade: CompletedTrade | null): OrderShareCheck {
+  return trade?.kind === 'spot' && trade.assetId === target.assetId && trade.lastSellOrderId === target.orderId
+    ? { state: 'ready', trade } : { state: 'unverified' };
 }
 
 /** Why 공유하기 is not available (none while it is, or while the check runs). */
 export const ORDER_SHARE_NOTE = {
-  holding: '보유 수량을 모두 매도해 거래가 완료되면 공유할 수 있어요.',
-  unverified: '이 매도로 완료된 거래를 확인하지 못했어요. 거래 내역의 거래 완료에서 확인해 주세요.',
+  unverified: '이 매도의 결과를 확인하지 못해 공유할 수 없어요. 거래 내역에서 확인해 주세요.',
   failed: '공유할 수 있는지 확인하지 못했어요. 다시 눌러 주세요.',
 } as const;

@@ -326,6 +326,7 @@ enum OpsJobName {
   community_photo_cleanup
   ad_reward_redemption
   general_season_cycle
+  friend_league_cycle
 }
 
 enum MarketCandleSyncMode {
@@ -434,6 +435,22 @@ model User {
   adRewardSessions            AdRewardSession[]
   importantNoticeAcknowledgements ImportantNoticeAcknowledgement[]
   marketFavorites             MarketFavorite[]
+  friendLeaguesOwned              FriendLeague[]                   @relation("FriendLeagueOwner")
+  friendLeaguesCreated            FriendLeague[]                   @relation("FriendLeagueCreatedBy")
+  friendLeagueMembers             FriendLeagueMember[]
+  friendLeagueEntries             FriendLeagueEntry[]
+  friendLeagueMessages            FriendLeagueMessage[]            @relation("FriendLeagueMessageSender")
+  friendLeagueMessageSubjects     FriendLeagueMessage[]            @relation("FriendLeagueMessageSubject")
+  friendLeagueMessageObjects      FriendLeagueMessage[]            @relation("FriendLeagueMessageObject")
+  friendLeagueInviteLinks         FriendLeagueInviteLink[]
+  friendLeagueInvitesSent         FriendLeagueInvite[]             @relation("FriendLeagueInviteInviter")
+  friendLeagueInvitesReceived     FriendLeagueInvite[]             @relation("FriendLeagueInviteInvitee")
+  friendLeagueCodeAttempt         FriendLeagueCodeAttempt?
+  friendLeagueReports             FriendLeagueReport[]             @relation("FriendLeagueReportReporter")
+  friendLeagueReportsAgainst      FriendLeagueReport[]             @relation("FriendLeagueReportTarget")
+  friendLeagueReportsResolved     FriendLeagueReport[]             @relation("FriendLeagueReportResolvedBy")
+  blocksMade                      UserBlock[]                      @relation("UserBlockBlocker")
+  blocksReceived                  UserBlock[]                      @relation("UserBlockBlocked")
 
   @@map("users")
 }
@@ -635,6 +652,8 @@ model TradingAccount {
   seasonRankings                SeasonRanking[]
   beginnerQuestAcknowledgements BeginnerQuestAcknowledgement[]
   adRewardSessions              AdRewardSession[]
+  friendLeagueMembers           FriendLeagueMember[]
+  friendLeagueEntries           FriendLeagueEntry[]
 
   @@index([userId, mode])
   @@index([mode, status])
@@ -1991,6 +2010,7 @@ model EntryTpSlPlan {
   @@index([fillExecutionId])
   @@map("entry_tp_sl_plans")
 }
+
 /// 대기주문·설정 변경의 append-only 기록 (docs/pending-order-modification-contract.md):
 /// the change's idempotency key and the terms before and after it.
 model PendingOrderModification {
@@ -3247,6 +3267,12 @@ enum PushNotificationType {
   important_notice
   season_final_result
   season_ending_soon
+  // Friend leagues (docs/friend-league-contract.md): one preference switch.
+  friend_league_message
+  friend_league_rank
+  friend_league_invite
+  friend_league_result
+  friend_league_removed
 }
 
 enum PushNotificationStatus {
@@ -3307,6 +3333,8 @@ model NotificationPreference {
   importantNotice    Boolean  @default(true) @map("important_notice")
   seasonFinalResult  Boolean  @default(true) @map("season_final_result")
   seasonEndingSoon   Boolean  @default(true) @map("season_ending_soon")
+  /// Every friend-league push (new message, rank change, invite, result, removal).
+  friendLeague       Boolean  @default(true) @map("friend_league")
   updatedAt          DateTime @updatedAt @map("updated_at")
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -3830,4 +3858,466 @@ model CommunityPhotoCleanup {
   @@index([accountDeletionId])
   @@index([userId])
   @@map("community_photo_cleanups")
+}
+
+// ---------------------------------------------------------------------------
+// Friend leagues (docs/friend-league-contract.md): up to 50 members compare
+// the time-weighted return of one of their own general or beginner accounts
+// over two-week rounds and share one members-only chat. Not financial: no
+// wallet, order, position or ledger row is written. The one write made inside
+// a financial transaction is the index carry-over of a general-account reset
+// (src/friend-leagues/league-reset-carry.ts), in a savepoint that can never
+// fail the reset. SQL CHECKs, partial indexes and the guards of a finalized
+// result are migration only.
+// Lock order: users -> trading_accounts -> friend_leagues -> rounds ->
+// members -> entries -> chats. Nothing locks an account after a league row.
+// ---------------------------------------------------------------------------
+
+enum FriendLeagueStatus {
+  active
+  /// Two rounds in a row without a single trade: no round runs, the chat stays.
+  paused
+  /// Every member left. Past results stay readable by their participants.
+  closed
+}
+
+enum FriendLeagueMemberStatus {
+  active
+  left
+  /// Removed by the owner: no link, code or invite lets them back in until the
+  /// owner allows it (then `left`).
+  kicked
+}
+
+enum FriendLeagueRoundStatus {
+  running
+  /// Past endAt: closing values are being taken, the result is not final.
+  closing
+  finalized
+  /// The league closed before the round ended: it has no result.
+  canceled
+}
+
+/// A friend league. `ownerUserId` is null only once closed.
+model FriendLeague {
+  id              String             @id @default(uuid(7))
+  /// Trimmed, 1-20 code points (SQL CHECK).
+  name            String             @db.VarChar(20)
+  status          FriendLeagueStatus @default(active)
+  ownerUserId     String?            @map("owner_user_id")
+  /// (createdByUserId, createRequestId) makes a retried creation return the
+  /// same league. Cleared when that member deletes their account.
+  createdByUserId String?            @map("created_by_user_id")
+  createRequestId String             @map("create_request_id") @db.VarChar(100)
+  /// The latest round, running or (while paused) finished.
+  currentRoundNo  Int                @map("current_round_no")
+  /// Finished rounds in a row in which nobody traded.
+  idleRoundCount  Int                @default(0) @map("idle_round_count")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  pausedAt        DateTime?          @map("paused_at")
+  closedAt        DateTime?          @map("closed_at")
+
+  owner       User?                    @relation("FriendLeagueOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  createdBy   User?                    @relation("FriendLeagueCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  members     FriendLeagueMember[]
+  rounds      FriendLeagueRound[]
+  chat        FriendLeagueChat?
+  messages    FriendLeagueMessage[]
+  inviteLinks FriendLeagueInviteLink[]
+  invites     FriendLeagueInvite[]
+  reports     FriendLeagueReport[]
+
+  @@unique([createdByUserId, createRequestId])
+  @@index([ownerUserId])
+  @@map("friend_leagues")
+}
+
+/// One member of one league across all of its rounds, with the member's own
+/// chat position and notification choices. At most 50 active rows per league
+/// and 3 per member (checked under the league and user row locks).
+model FriendLeagueMember {
+  id               String                   @id @default(uuid(7))
+  leagueId         String                   @map("league_id")
+  userId           String                   @map("user_id")
+  /// The account the member competes with; the next round continues with it.
+  tradingAccountId String                   @map("trading_account_id")
+  status           FriendLeagueMemberStatus @default(active)
+  /// The latest join: the earliest joined active member succeeds an owner.
+  joinedAt         DateTime                 @map("joined_at")
+  leftAt           DateTime?                @map("left_at")
+  /// Messages up to this one were sent before the latest join: never shown.
+  visibleAfterSeq  Int                      @default(0) @map("visible_after_seq")
+  lastReadSeq      Int                      @default(0) @map("last_read_seq")
+  /// null = the default for the league's size (on up to 10 members).
+  notifyMessages   Boolean?                 @map("notify_messages")
+  notifyRank       Boolean                  @default(true) @map("notify_rank")
+  /// Message pushes are grouped: when the last one was made and up to which
+  /// message it counted.
+  messagePushAt    DateTime?                @map("message_push_at")
+  messagePushSeq   Int                      @default(0) @map("message_push_seq")
+  rankPushAt       DateTime?                @map("rank_push_at")
+  /// The league the member looked at last is the one the home card shows.
+  lastViewedAt     DateTime?                @map("last_viewed_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+
+  league         FriendLeague   @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tradingAccount TradingAccount @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([leagueId, userId])
+  @@index([leagueId, status, joinedAt])
+  @@index([userId, status])
+  @@index([tradingAccountId])
+  @@map("friend_league_members")
+}
+
+/// One two-week round: [startAt, endAt), endAt at 00:00 KST after 14 calendar
+/// days including the first. A finalized round never changes (trigger).
+model FriendLeagueRound {
+  id                     String                  @id @default(uuid(7))
+  leagueId               String                  @map("league_id")
+  roundNo                Int                     @map("round_no")
+  status                 FriendLeagueRoundStatus @default(running)
+  startAt                DateTime                @map("start_at")
+  endAt                  DateTime                @map("end_at")
+  /// The instant of the values the stored ranks were made from.
+  rankingCapturedAt      DateTime?               @map("ranking_captured_at")
+  /// Latest KST day whose standings were stored in friend_league_daily_records.
+  dailyRecordedOn        DateTime?               @map("daily_recorded_on") @db.Date
+  /// First-place changes are announced only after the same new leader held for
+  /// two refreshes in a row. Entry ids; a missing entry means "none".
+  announcedLeaderEntryId String?                 @map("announced_leader_entry_id")
+  candidateLeaderEntryId String?                 @map("candidate_leader_entry_id")
+  candidateLeaderCount   Int                     @default(0) @map("candidate_leader_count")
+  finalizedAt            DateTime?               @map("finalized_at")
+  rankedCount            Int                     @default(0) @map("ranked_count")
+  /// The one sentence about how the winner won, chosen when finalized.
+  winnerText             String?                 @map("winner_text") @db.VarChar(100)
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+
+  league       FriendLeague              @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  entries      FriendLeagueEntry[]
+  dailyRecords FriendLeagueDailyRecord[]
+
+  @@unique([leagueId, roundNo])
+  @@index([status, endAt])
+  @@map("friend_league_rounds")
+}
+
+/// One member's performance in one round:
+///   return = carryIndex x (current index / baseIndex) - 1
+/// where the index is the account's time-weighted return factor inside the
+/// performance epoch `epochSequence` (0 = never reset, n = after its n-th
+/// reset). A reset multiplies carryIndex by closing / base and restarts the
+/// base at 1, so a loss survives the reset. `lastIndex` is the newest index
+/// seen in that epoch. userId/tradingAccountId are null only on a finished
+/// round whose member deleted their account ("탈퇴한 회원").
+model FriendLeagueEntry {
+  id               String             @id @default(uuid(7))
+  roundId          String             @map("round_id")
+  userId           String?            @map("user_id")
+  tradingAccountId String?            @map("trading_account_id")
+  accountMode      TradingAccountMode @map("account_mode")
+  /// Taken along from the previous round on the same account (also when the
+  /// owner started the league again): the member may still switch accounts
+  /// until the first trade.
+  continued        Boolean            @default(false)
+  /// The member's trades count from here.
+  startedAt        DateTime           @map("started_at")
+  /// null = not valued yet (the start of a continued or restarted round).
+  baseIndex        Decimal?           @map("base_index") @db.Decimal(38, 18)
+  carryIndex       Decimal            @default(1) @map("carry_index") @db.Decimal(38, 18)
+  lastIndex        Decimal?           @map("last_index") @db.Decimal(38, 18)
+  epochSequence    Int                @default(0) @map("epoch_sequence")
+  valuedAt         DateTime?          @map("valued_at")
+  /// First fill in the round: only members who traded are ranked.
+  firstTradedAt    DateTime?          @map("first_traded_at")
+  /// Percent, 8 places. Ranks compare it rounded to 2.
+  returnRate       Decimal?           @map("return_rate") @db.Decimal(38, 8)
+  currentRank      Int?               @map("current_rank")
+  /// Rank in the latest daily record, for "한 계단 상승".
+  previousDayRank  Int?               @map("previous_day_rank")
+  /// The member left during the round: the return stays as it was then.
+  leftAt           DateTime?          @map("left_at")
+  /// The value taken once after the end (also the next round's base). Closed
+  /// without a value only when the account could never be valued.
+  closingIndex     Decimal?           @map("closing_index") @db.Decimal(38, 18)
+  closingAt        DateTime?          @map("closing_at")
+  finalRank        Int?               @map("final_rank")
+  finalReturnRate  Decimal?           @map("final_return_rate") @db.Decimal(38, 8)
+  finalizedAt      DateTime?          @map("finalized_at")
+  /// When this member saw the result of the round.
+  resultSeenAt     DateTime?          @map("result_seen_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  round          FriendLeagueRound         @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  user           User?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tradingAccount TradingAccount?           @relation(fields: [tradingAccountId], references: [id], onDelete: Restrict)
+  dailyRecords   FriendLeagueDailyRecord[]
+
+  @@unique([roundId, userId])
+  @@index([userId, finalizedAt])
+  @@index([tradingAccountId])
+  @@map("friend_league_entries")
+}
+
+/// Standings of one KST day, stored just after its midnight; the last day is
+/// stored with the final result. Only ranked members have rows. Drives the
+/// graph, "한 계단 상승" and the winner sentence.
+model FriendLeagueDailyRecord {
+  entryId     String   @map("entry_id")
+  recordDate  DateTime @map("record_date") @db.Date
+  roundId     String   @map("round_id")
+  rank        Int
+  /// How many members were ranked that day.
+  rankedCount Int      @map("ranked_count")
+  returnRate  Decimal  @map("return_rate") @db.Decimal(38, 8)
+  capturedAt  DateTime @map("captured_at")
+
+  entry FriendLeagueEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  round FriendLeagueRound @relation(fields: [roundId], references: [id], onDelete: Restrict)
+
+  @@id([entryId, recordDate])
+  @@index([roundId, recordDate])
+  @@map("friend_league_daily_records")
+}
+
+enum FriendLeagueMessageKind {
+  text
+  photo
+  trade
+  system
+}
+
+enum FriendLeagueSystemEvent {
+  joined
+  left
+  removed
+  owner_changed
+  leader_changed
+  round_started
+  round_ended
+  paused
+}
+
+enum FriendLeagueMessageDeletion {
+  author
+  operator
+}
+
+/// Message numbering of one league: lastSeq is raised in the transaction that
+/// inserts the message, so numbers have no gaps and commit in order (a reader
+/// that has seq n has every message up to n).
+model FriendLeagueChat {
+  leagueId      String    @id @map("league_id")
+  lastSeq       Int       @default(0) @map("last_seq")
+  lastMessageAt DateTime? @map("last_message_at")
+
+  league FriendLeague @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+
+  @@index([lastMessageAt])
+  @@map("friend_league_chats")
+}
+
+/// One chat message. Kept 60 days (longer only as evidence of an open report,
+/// and then not shown to members). Deleting erases the body and photos and
+/// leaves the placeholder. A trade share stores what the SERVER read from the
+/// member's own fill: product, direction and return, never an amount.
+model FriendLeagueMessage {
+  id              String                       @id @default(uuid(7))
+  leagueId        String                       @map("league_id")
+  seq             Int
+  kind            FriendLeagueMessageKind
+  /// null: a system line, or evidence whose sender deleted their account.
+  senderUserId    String?                      @map("sender_user_id")
+  /// (senderUserId, clientRequestId) makes a resent message one message.
+  clientRequestId String?                      @map("client_request_id") @db.VarChar(100)
+  body            String?                      @db.VarChar(500)
+  systemEvent     FriendLeagueSystemEvent?     @map("system_event")
+  /// Who a system line is about (joined, left, new owner, new leader).
+  subjectUserId   String?                      @map("subject_user_id")
+  /// The displaced leader of a leader_changed line.
+  objectUserId    String?                      @map("object_user_id")
+  /// Fixed facts of a system line (round dates).
+  systemData      Json?                        @map("system_data")
+  /// `<kind>:<source id>` of a shared trade: once per member and room.
+  tradeKey        String?                      @map("trade_key") @db.VarChar(120)
+  tradeData       Json?                        @map("trade_data")
+  createdAt       DateTime                     @default(now()) @map("created_at")
+  deletedAt       DateTime?                    @map("deleted_at")
+  deletionKind    FriendLeagueMessageDeletion? @map("deletion_kind")
+
+  league  FriendLeague               @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  sender  User?                      @relation("FriendLeagueMessageSender", fields: [senderUserId], references: [id], onDelete: Restrict)
+  subject User?                      @relation("FriendLeagueMessageSubject", fields: [subjectUserId], references: [id], onDelete: Restrict)
+  object  User?                      @relation("FriendLeagueMessageObject", fields: [objectUserId], references: [id], onDelete: Restrict)
+  photos  FriendLeagueMessagePhoto[]
+  reports FriendLeagueReport[]
+
+  @@unique([leagueId, seq])
+  @@unique([senderUserId, clientRequestId])
+  @@index([subjectUserId])
+  @@index([objectUserId])
+  @@index([createdAt])
+  @@map("friend_league_messages")
+}
+
+/// One photo of a message, positions 0-3: league-images/{random uuid v4}.jpg,
+/// validated and stripped like community photos; removal goes through
+/// community_photo_cleanups.
+model FriendLeagueMessagePhoto {
+  id        String              @id @default(uuid(7))
+  messageId String              @map("message_id")
+  position  Int
+  objectKey String              @unique @map("object_key")
+  width     Int
+  height    Int
+  byteSize  Int                 @map("byte_size")
+  sha256    String              @db.Char(64)
+  createdAt DateTime            @default(now()) @map("created_at")
+  message   FriendLeagueMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+
+  @@unique([messageId, position])
+  @@map("friend_league_message_photos")
+}
+
+/// A 24-hour invite link and its short code, one live pair per member and
+/// league (reused while it has time left). Dead once its creator is no longer
+/// an active member.
+model FriendLeagueInviteLink {
+  id              String   @id @default(uuid(7))
+  leagueId        String   @map("league_id")
+  createdByUserId String   @map("created_by_user_id")
+  /// 32 random bytes, base64url.
+  token           String   @unique @db.VarChar(64)
+  /// 6 characters without 0, O, 1, I and L.
+  code            String   @unique @db.Char(6)
+  createdAt       DateTime @default(now()) @map("created_at")
+  expiresAt       DateTime @map("expires_at")
+
+  league    FriendLeague @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  createdBy User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([leagueId, createdByUserId, expiresAt])
+  @@index([createdByUserId])
+  @@index([expiresAt])
+  @@map("friend_league_invite_links")
+}
+
+enum FriendLeagueInviteStatus {
+  pending
+  accepted
+  /// The inviter is never told: they keep seeing it as sent.
+  declined
+}
+
+/// A direct invite to an app friend, valid 7 days; joining still needs the
+/// invitee's own choice of account. One row per league, inviter and invitee (a
+/// later invite renews it), so an invite of a blocked member can be hidden
+/// without hiding another member's.
+model FriendLeagueInvite {
+  id            String                   @id @default(uuid(7))
+  leagueId      String                   @map("league_id")
+  inviterUserId String                   @map("inviter_user_id")
+  inviteeUserId String                   @map("invitee_user_id")
+  status        FriendLeagueInviteStatus @default(pending)
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  expiresAt     DateTime                 @map("expires_at")
+  respondedAt   DateTime?                @map("responded_at")
+
+  league  FriendLeague @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  inviter User         @relation("FriendLeagueInviteInviter", fields: [inviterUserId], references: [id], onDelete: Restrict)
+  invitee User         @relation("FriendLeagueInviteInvitee", fields: [inviteeUserId], references: [id], onDelete: Restrict)
+
+  @@unique([leagueId, inviterUserId, inviteeUserId])
+  @@index([inviteeUserId, status, expiresAt])
+  @@index([inviterUserId])
+  @@index([expiresAt])
+  @@map("friend_league_invites")
+}
+
+/// Wrong invite codes of one member in the current 10-minute window.
+model FriendLeagueCodeAttempt {
+  userId          String   @id @map("user_id")
+  windowStartedAt DateTime @map("window_started_at")
+  failures        Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([windowStartedAt])
+  @@map("friend_league_code_attempts")
+}
+
+enum FriendLeagueReportTarget {
+  message
+  photo
+  trade
+  member
+}
+
+/// A report from a league chat or member list. `evidence` is what the target
+/// showed at that moment; an open report also keeps its message (and photo
+/// files) past the 60 days. Resolved by an administrator.
+model FriendLeagueReport {
+  id               String                    @id @default(uuid(7))
+  leagueId         String                    @map("league_id")
+  /// Null after that member deleted their account.
+  reporterUserId   String?                   @map("reporter_user_id")
+  reportedUserId   String?                   @map("reported_user_id")
+  target           FriendLeagueReportTarget
+  /// Null for a member report, and once the message itself is purged.
+  messageId        String?                   @map("message_id")
+  reason           CommunityModerationReason
+  note             String?                   @db.VarChar(200)
+  evidence         Json
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  resolvedAt       DateTime?                 @map("resolved_at")
+  resolvedByUserId String?                   @map("resolved_by_user_id")
+
+  league     FriendLeague         @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  reporter   User?                @relation("FriendLeagueReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  reported   User?                @relation("FriendLeagueReportTarget", fields: [reportedUserId], references: [id], onDelete: Restrict)
+  message    FriendLeagueMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  resolvedBy User?                @relation("FriendLeagueReportResolvedBy", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt, id])
+  @@index([messageId])
+  @@index([reporterUserId, createdAt])
+  @@index([reportedUserId])
+  @@index([resolvedByUserId])
+  @@index([leagueId])
+  @@map("friend_league_reports")
+}
+
+enum UserBlockKind {
+  /// Blocked by nickname: league chat, that member's signed posts and
+  /// comments, their notifications, friendship and invites.
+  member
+  /// Blocked from an anonymous post or comment: only that author's anonymous
+  /// posts and comments. The two kinds are never shown as the same person.
+  anonymous
+}
+
+/// One member's block of another (docs/friend-league-contract.md §11). The
+/// other side is never told, and rankings are unaffected.
+model UserBlock {
+  id            String        @id @default(uuid(7))
+  blockerUserId String        @map("blocker_user_id")
+  /// Null once that account is deleted, and only for an anonymous block: its
+  /// row stays in the list, or two rows leaving it together would tell that
+  /// the anonymous author and the nickname were one person (SQL CHECK).
+  blockedUserId String?       @map("blocked_user_id")
+  kind          UserBlockKind
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  blocker User  @relation("UserBlockBlocker", fields: [blockerUserId], references: [id], onDelete: Restrict)
+  blocked User? @relation("UserBlockBlocked", fields: [blockedUserId], references: [id], onDelete: Restrict)
+
+  @@unique([blockerUserId, blockedUserId, kind])
+  @@index([blockedUserId, kind])
+  @@map("user_blocks")
 }

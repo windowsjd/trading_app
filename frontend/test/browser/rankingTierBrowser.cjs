@@ -264,11 +264,12 @@ const CARD = { light: ['rgb(255, 255, 255)', 'rgb(229, 232, 235)'], dark: ['rgb(
     }
     if (!baseline) {
       await visit('dark', 'green_red', 'tier=master&final=1', 390);
-      await id('home-tier-background-whale-dark').waitFor(); await id('ranking-my-settled').waitFor(); await id('ranking-tab-friends').click();
-      await page.waitForFunction(() => document.querySelectorAll('[data-testid^="ranking-item-row-"]').length === 1);
+      await id('home-tier-background-whale-dark').waitFor(); await id('ranking-my-settled').waitFor();
+      // Friends compete in 친구 리그 now (2027-01-01): no friends filter, and nothing asks the server for one.
+      assert.equal(await id('ranking-tab-friends').count(), 0);
       await id('ranking-tab-top10').click(); await id('ranking-return-row-3').waitFor();
       const requests = await page.evaluate(() => window.fixture.transport.requests);
-      assert.ok(requests.some(r => r.includes('scope=friends') && r.includes('rankType=final')));
+      assert.equal(requests.some(r => r.includes('scope=friends')), false);
       assert.ok(requests.some(r => r.includes('scope=top10') && r.includes('limit=10') && r.includes('rankType=final')));
       const row = id('ranking-item-row-0');
       for (const reducedMotion of ['no-preference', 'reduce']) {

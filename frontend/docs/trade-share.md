@@ -23,6 +23,12 @@ Android `<queries>` (3 packages) and iOS `LSApplicationQueriesSchemes` — were 
 (harmless; remove them with a later native build if wanted). `react-native-share`,
 `react-native-view-shot` and `expo-media-library` stay (share sheet, capture, save).
 
+**2027-01-01 (친구 리그): a third action, partial sales, and the futures close.**
+친구 리그 채팅방에 공유 stands above 공유하기 and 이미지 저장 for a member of a league; a
+part that was sold or closed can be shared; a position the member closes opens its own
+result with 공유하기. The card's frame and the sheet's actions are shared with 결과 공유 of
+a finished league. The image's size, art, colors and capture are unchanged. Details below.
+
 ## Where it is
 
 거래 내역 (Wallet › 거래 내역, or a season record › 거래 내역 보기) › `현물 | 선물 | 거래 완료`.
@@ -36,6 +42,10 @@ has 공유, which opens the 수익 공유 sheet: card preview, 수익금액 | �
 | list | `src/screens/history/CompletedTrades.tsx` |
 | sheet + action flow | `src/screens/history/TradeShareSheet.tsx` |
 | card (1080 × 1920 design grid) | `src/components/share/TradeShareCard.tsx` |
+| the frame every card has: night sea, whale, wave, brand, invitation line | `src/components/share/ShareCardFrame.tsx` |
+| preview, 공유하기, 이미지 저장, one action at a time | `src/components/share/ShareCardSheet.tsx` (`useShareCard`) |
+| 친구 리그 채팅방에 공유 (18) | `src/screens/friendLeague/LeagueTradeSheet.tsx`, `src/features/friendLeague/sharedTrade.ts` |
+| 선물 종료 완료 (16) | `src/screens/futures/FuturesCloseResultSheet.tsx` |
 | action icons (공유하기 · 이미지 저장) | `src/components/share/ShareActionIcon.tsx` |
 | display rules | `src/features/share/tradeShareDisplay.ts` |
 | outcome messages | `src/features/share/shareTargets.ts` |
@@ -53,23 +63,52 @@ limit or LOC registration, or a result without an account never shows it.
 | who may offer it, the check, the notes | `src/features/share/orderShare.ts` |
 | sheet + check + share hand-off | `src/screens/order/OrderSuccessBottomSheet.tsx` |
 
-- When the result shows, the app reads the account's completed trades and the asset's
-  position once (`QUERY_KEYS.tradingAccount.orderShare(account, order)`). 공유하기 is
-  enabled only when the completed trade of that asset on that account names **this order**
-  as its `lastSellOrderId` (the SELL that closed the holding; backend contract above). It
-  then opens this same 수익 공유 sheet with that trade — the 거래 완료 card, nothing new.
-- Otherwise the button is disabled with the reason: holding left (`보유 수량을 모두
-  매도해 …`), or no completed trade provably closed by this SELL (an earlier/later round,
-  two SELLs at one instant, an older server: `… 거래 완료에서 확인해 주세요`). A failed
-  read keeps it enabled; pressing asks again.
+- When the result shows, the app reads **this order's own result** once
+  (`GET …/completed-trades/order:<orderId>`, 2027-01-01; before that the whole list and the
+  asset's position). A SELL of everything answers with the completed trade; a SELL of a
+  part with that sale alone, and the card says `일부 매도 30%` beside the name. 공유하기
+  opens the same 수익 공유 sheet with it.
+- The button is disabled with a reason only when the server has no provable result for this
+  order (`이 매도의 결과를 확인하지 못해 …`: an order from before orders kept their own
+  realized PnL). A failed read keeps it enabled; pressing asks again.
 - The success sheet (an RN `Modal`) steps aside while the share sheet is open and comes
   back when it closes. Sharing never re-sends, repeats or changes the order; 주문으로
   돌아가기 only closes the sheet (the order screen stays).
-- The card shows the completed trade's own figures: the holding's realized PnL since the
-  account's epoch (re-entries included, the 거래 완료 policy), not only this order's part.
+- After a SELL of everything the card shows the completed trade's own figures: the
+  holding's realized PnL since the account's epoch (re-entries included, the 거래 완료
+  policy), not only this order's part. After a partial SELL it shows that sale alone. Both
+  parts of a holding sold in two are therefore two different cards, and 거래 완료 still
+  lists the holding once, when nothing is left.
+
+## From closing a futures position (16, 2027-01-01)
+
+A 포지션 종료 the member confirms on the futures screen (all or a part) opens 선물 종료
+완료 once its fill is confirmed: the direction and leverage, realized PnL, return, average
+entry and exit price, how much was closed, fees and time, all read back for that very
+execution (`…/completed-trades/execution:<id>`). 공유하기 is the same 수익 공유 sheet in this
+one's place, 거래 내역 opens that account's records. Never for a liquidation, a 손절가/익절가
+or a conditional order: those are not something the member just did. A result that cannot be
+read says so with 다시 시도; the close itself is done either way.
+
+## To a league chat (18, 2027-01-01)
+
+Shown only to a member of a league. 친구 리그 채팅방에 공유 takes the 수익 공유 sheet's place:
+the preview of what the room will see (asset, 매도 · 일부 매도 · 롱 종료 …, return), the rooms
+of the leagues played **with this very account**, and an optional line of text. The app sends
+the trade's key only; the server reads the trade again and writes the asset, what was done and
+the return — never an amount, a price or a quantity. Without such a league the sheet says why.
+The same trade is one message per room; the server's answer to a second one is shown as it is.
+After sending, that room opens and Back returns to where the trade was shared from.
+
+## 결과 공유 (21, 2027-01-01)
+
+A finished league as a picture in the same frame (`LeagueResultCard.tsx`): 전체 순위 up to ten
+rows with 나 among them, or 내 순위만 without any other name. No amounts. Same two actions.
 
 ## Figures (never computed on the device)
 
+- 일부 매도/일부 종료 with its percent stands beside the name; the percent is left out when the
+  server could not prove it, or when it would read 0% or 100%.
 - 수익금액 = the server's realized PnL in the trade's currency (`USD` to the cent, `원` to the
   won); 수익률 = the server's return rate (2 dp). Exactly one is on the card. A trade without a
   rate (basis not above zero) cannot select 수익률 and says so.

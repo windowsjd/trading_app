@@ -148,7 +148,20 @@ export const ModelName = {
   CommunitySanction: 'CommunitySanction',
   CommunitySanctionCarryover: 'CommunitySanctionCarryover',
   CommunityRuleConsent: 'CommunityRuleConsent',
-  CommunityPhotoCleanup: 'CommunityPhotoCleanup'
+  CommunityPhotoCleanup: 'CommunityPhotoCleanup',
+  FriendLeague: 'FriendLeague',
+  FriendLeagueMember: 'FriendLeagueMember',
+  FriendLeagueRound: 'FriendLeagueRound',
+  FriendLeagueEntry: 'FriendLeagueEntry',
+  FriendLeagueDailyRecord: 'FriendLeagueDailyRecord',
+  FriendLeagueChat: 'FriendLeagueChat',
+  FriendLeagueMessage: 'FriendLeagueMessage',
+  FriendLeagueMessagePhoto: 'FriendLeagueMessagePhoto',
+  FriendLeagueInviteLink: 'FriendLeagueInviteLink',
+  FriendLeagueInvite: 'FriendLeagueInvite',
+  FriendLeagueCodeAttempt: 'FriendLeagueCodeAttempt',
+  FriendLeagueReport: 'FriendLeagueReport',
+  UserBlock: 'UserBlock'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1793,6 +1806,7 @@ export const NotificationPreferenceScalarFieldEnum = {
   importantNotice: 'importantNotice',
   seasonFinalResult: 'seasonFinalResult',
   seasonEndingSoon: 'seasonEndingSoon',
+  friendLeague: 'friendLeague',
   updatedAt: 'updatedAt'
 } as const
 
@@ -2085,6 +2099,224 @@ export const CommunityPhotoCleanupScalarFieldEnum = {
 } as const
 
 export type CommunityPhotoCleanupScalarFieldEnum = (typeof CommunityPhotoCleanupScalarFieldEnum)[keyof typeof CommunityPhotoCleanupScalarFieldEnum]
+
+
+export const FriendLeagueScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  ownerUserId: 'ownerUserId',
+  createdByUserId: 'createdByUserId',
+  createRequestId: 'createRequestId',
+  currentRoundNo: 'currentRoundNo',
+  idleRoundCount: 'idleRoundCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  pausedAt: 'pausedAt',
+  closedAt: 'closedAt'
+} as const
+
+export type FriendLeagueScalarFieldEnum = (typeof FriendLeagueScalarFieldEnum)[keyof typeof FriendLeagueScalarFieldEnum]
+
+
+export const FriendLeagueMemberScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  userId: 'userId',
+  tradingAccountId: 'tradingAccountId',
+  status: 'status',
+  joinedAt: 'joinedAt',
+  leftAt: 'leftAt',
+  visibleAfterSeq: 'visibleAfterSeq',
+  lastReadSeq: 'lastReadSeq',
+  notifyMessages: 'notifyMessages',
+  notifyRank: 'notifyRank',
+  messagePushAt: 'messagePushAt',
+  messagePushSeq: 'messagePushSeq',
+  rankPushAt: 'rankPushAt',
+  lastViewedAt: 'lastViewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueMemberScalarFieldEnum = (typeof FriendLeagueMemberScalarFieldEnum)[keyof typeof FriendLeagueMemberScalarFieldEnum]
+
+
+export const FriendLeagueRoundScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  roundNo: 'roundNo',
+  status: 'status',
+  startAt: 'startAt',
+  endAt: 'endAt',
+  rankingCapturedAt: 'rankingCapturedAt',
+  dailyRecordedOn: 'dailyRecordedOn',
+  announcedLeaderEntryId: 'announcedLeaderEntryId',
+  candidateLeaderEntryId: 'candidateLeaderEntryId',
+  candidateLeaderCount: 'candidateLeaderCount',
+  finalizedAt: 'finalizedAt',
+  rankedCount: 'rankedCount',
+  winnerText: 'winnerText',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueRoundScalarFieldEnum = (typeof FriendLeagueRoundScalarFieldEnum)[keyof typeof FriendLeagueRoundScalarFieldEnum]
+
+
+export const FriendLeagueEntryScalarFieldEnum = {
+  id: 'id',
+  roundId: 'roundId',
+  userId: 'userId',
+  tradingAccountId: 'tradingAccountId',
+  accountMode: 'accountMode',
+  continued: 'continued',
+  startedAt: 'startedAt',
+  baseIndex: 'baseIndex',
+  carryIndex: 'carryIndex',
+  lastIndex: 'lastIndex',
+  epochSequence: 'epochSequence',
+  valuedAt: 'valuedAt',
+  firstTradedAt: 'firstTradedAt',
+  returnRate: 'returnRate',
+  currentRank: 'currentRank',
+  previousDayRank: 'previousDayRank',
+  leftAt: 'leftAt',
+  closingIndex: 'closingIndex',
+  closingAt: 'closingAt',
+  finalRank: 'finalRank',
+  finalReturnRate: 'finalReturnRate',
+  finalizedAt: 'finalizedAt',
+  resultSeenAt: 'resultSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FriendLeagueEntryScalarFieldEnum = (typeof FriendLeagueEntryScalarFieldEnum)[keyof typeof FriendLeagueEntryScalarFieldEnum]
+
+
+export const FriendLeagueDailyRecordScalarFieldEnum = {
+  entryId: 'entryId',
+  recordDate: 'recordDate',
+  roundId: 'roundId',
+  rank: 'rank',
+  rankedCount: 'rankedCount',
+  returnRate: 'returnRate',
+  capturedAt: 'capturedAt'
+} as const
+
+export type FriendLeagueDailyRecordScalarFieldEnum = (typeof FriendLeagueDailyRecordScalarFieldEnum)[keyof typeof FriendLeagueDailyRecordScalarFieldEnum]
+
+
+export const FriendLeagueChatScalarFieldEnum = {
+  leagueId: 'leagueId',
+  lastSeq: 'lastSeq',
+  lastMessageAt: 'lastMessageAt'
+} as const
+
+export type FriendLeagueChatScalarFieldEnum = (typeof FriendLeagueChatScalarFieldEnum)[keyof typeof FriendLeagueChatScalarFieldEnum]
+
+
+export const FriendLeagueMessageScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  seq: 'seq',
+  kind: 'kind',
+  senderUserId: 'senderUserId',
+  clientRequestId: 'clientRequestId',
+  body: 'body',
+  systemEvent: 'systemEvent',
+  subjectUserId: 'subjectUserId',
+  objectUserId: 'objectUserId',
+  systemData: 'systemData',
+  tradeKey: 'tradeKey',
+  tradeData: 'tradeData',
+  createdAt: 'createdAt',
+  deletedAt: 'deletedAt',
+  deletionKind: 'deletionKind'
+} as const
+
+export type FriendLeagueMessageScalarFieldEnum = (typeof FriendLeagueMessageScalarFieldEnum)[keyof typeof FriendLeagueMessageScalarFieldEnum]
+
+
+export const FriendLeagueMessagePhotoScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  position: 'position',
+  objectKey: 'objectKey',
+  width: 'width',
+  height: 'height',
+  byteSize: 'byteSize',
+  sha256: 'sha256',
+  createdAt: 'createdAt'
+} as const
+
+export type FriendLeagueMessagePhotoScalarFieldEnum = (typeof FriendLeagueMessagePhotoScalarFieldEnum)[keyof typeof FriendLeagueMessagePhotoScalarFieldEnum]
+
+
+export const FriendLeagueInviteLinkScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  createdByUserId: 'createdByUserId',
+  token: 'token',
+  code: 'code',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type FriendLeagueInviteLinkScalarFieldEnum = (typeof FriendLeagueInviteLinkScalarFieldEnum)[keyof typeof FriendLeagueInviteLinkScalarFieldEnum]
+
+
+export const FriendLeagueInviteScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  inviterUserId: 'inviterUserId',
+  inviteeUserId: 'inviteeUserId',
+  status: 'status',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  respondedAt: 'respondedAt'
+} as const
+
+export type FriendLeagueInviteScalarFieldEnum = (typeof FriendLeagueInviteScalarFieldEnum)[keyof typeof FriendLeagueInviteScalarFieldEnum]
+
+
+export const FriendLeagueCodeAttemptScalarFieldEnum = {
+  userId: 'userId',
+  windowStartedAt: 'windowStartedAt',
+  failures: 'failures'
+} as const
+
+export type FriendLeagueCodeAttemptScalarFieldEnum = (typeof FriendLeagueCodeAttemptScalarFieldEnum)[keyof typeof FriendLeagueCodeAttemptScalarFieldEnum]
+
+
+export const FriendLeagueReportScalarFieldEnum = {
+  id: 'id',
+  leagueId: 'leagueId',
+  reporterUserId: 'reporterUserId',
+  reportedUserId: 'reportedUserId',
+  target: 'target',
+  messageId: 'messageId',
+  reason: 'reason',
+  note: 'note',
+  evidence: 'evidence',
+  createdAt: 'createdAt',
+  resolvedAt: 'resolvedAt',
+  resolvedByUserId: 'resolvedByUserId'
+} as const
+
+export type FriendLeagueReportScalarFieldEnum = (typeof FriendLeagueReportScalarFieldEnum)[keyof typeof FriendLeagueReportScalarFieldEnum]
+
+
+export const UserBlockScalarFieldEnum = {
+  id: 'id',
+  blockerUserId: 'blockerUserId',
+  blockedUserId: 'blockedUserId',
+  kind: 'kind',
+  createdAt: 'createdAt'
+} as const
+
+export type UserBlockScalarFieldEnum = (typeof UserBlockScalarFieldEnum)[keyof typeof UserBlockScalarFieldEnum]
 
 
 export const SortOrder = {

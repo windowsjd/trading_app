@@ -24,22 +24,16 @@ const completed = (overrides: Record<string, unknown> = {}) => ({
   averageBuyPrice: '90.00000000', averageSellPrice: '100.00000000', displayPriceDecimals: null, ...overrides,
 });
 
-function sheet(options: { trades?: () => Promise<unknown>; held?: string | null } = {}) {
+/** `result`: what the server reads for the sold order (null: it has no provable result). */
+function sheet(options: { result?: () => Promise<unknown> } = {}) {
   const h = interactionHarness();
   const reads: string[] = [];
   const calls: string[] = [];
   const api = {
-    getCompletedTrades: async (accountId: string) => {
-      reads.push(`completed-trades:${accountId}`);
-      return options.trades ? options.trades() : { tradingAccountId: accountId, items: [], hasMore: false };
+    getTradeResult: async (accountId: string, tradeKey: string) => {
+      reads.push(`${accountId}:${tradeKey}`);
+      return options.result ? options.result() : null;
     },
-    getTradingAccountPositions: async (accountId: string, params: { assetId: string }) => {
-      reads.push(`positions:${accountId}:${params.assetId}`);
-      if (options.held === null) throw new Error('positions unavailable');
-      return { tradingAccountId: accountId, positions: options.held ? [{ assetId: params.assetId, quantity: options.held }] : [] };
-    },
-    getAccountPositionQuantity: (positions: any, assetId: string) =>
-      positions?.positions.find((position: any) => position.assetId === assetId)?.quantity ?? '0',
   };
   const Sheet = h.load('src/screens/order/OrderSuccessBottomSheet.tsx', {
     '../../components/common/CTAButton': { default: 'CTAButton', __esModule: true },
@@ -99,10 +93,10 @@ describe('order success 공유하기 and 주문으로 돌아가기', () => {
 
   it('the SELL that completed its trade opens that trade’s 수익 공유 sheet in place of the result; closing it brings the result back', async (t) => {
     const trade = completed();
-    const h = sheet({ trades: async () => ({ tradingAccountId: ACCOUNT, items: [trade], hasMore: false }), held: '0' });
+    const h = sheet({ result: async () => trade });
     t.after(h.close);
     await h.show(sell());
-    assert.deepEqual(h.reads, [`completed-trades:${ACCOUNT}`, `positions:${ACCOUNT}:asset`]);
+    assert.deepEqual(h.reads, [`${ACCOUNT}:order:sell-1`], 'this order alone is read');
     assert.equal(h.share().props.state, 'enabled');
     assert.equal(h.note(), null);
     act(() => h.share().props.onPress());
@@ -117,26 +111,33 @@ describe('order success 공유하기 and 주문으로 돌아가기', () => {
     assert.equal(h.backdrop().visible, true, 'closing the share sheet returns to the result');
     assert.deepEqual(h.calls, [], 'sharing never closes the result or navigates');
     await h.flush();
-    assert.equal(h.reads.length, 2, 'one check per executed order');
+    assert.equal(h.reads.length, 1, 'one check per executed order');
   });
 
-  it('a SELL that left part of the holding cannot share yet and says why', async (t) => {
-    const h = sheet({ held: '3' });
+  it('sent to a league chat, the share sheet and this result both close', async (t) => {
+    const h = sheet({ result: async () => completed() });
+    t.after(h.close);
+    await h.show(sell());
+    act(() => h.share().props.onPress());
+    act(() => h.shareSheet()[0].onSent());
+    assert.equal(h.shareSheet()[0].trade, null);
+    assert.deepEqual(h.calls, ['close'], 'the order screen lies open under the room');
+  });
+
+  it('a SELL that left part of the holding shares its own result', async (t) => {
+    const part = completed({ key: 'order:sell-1', partial: { percent: '70.00000000' } });
+    const h = sheet({ result: async () => part });
     t.after(h.close);
     await h.show(sell({ marketExecution: { status: 'partial', executedQuantity: '7', canceledQuantity: '3', requestedQuantity: '10' } }));
-    assert.equal(h.share().props.state, 'disabled');
-    assert.equal(h.note(), ORDER_SHARE_NOTE.holding);
+    assert.equal(h.share().props.state, 'enabled');
+    assert.equal(h.note(), null);
     act(() => h.share().props.onPress());
-    assert.equal(h.shareSheet()[0].trade, null);
+    assert.equal(h.shareSheet()[0].trade === part, true);
   });
 
-  it('a trade closed by another SELL, an older server or another account’s answer is never this order’s card', async (t) => {
-    for (const answer of [
-      { tradingAccountId: ACCOUNT, items: [completed({ lastSellOrderId: 'sell-0' })], hasMore: false },
-      { tradingAccountId: ACCOUNT, items: [completed({ lastSellOrderId: undefined })], hasMore: false },
-      { tradingAccountId: 'account-2', items: [completed()], hasMore: false },
-    ]) {
-      const h = sheet({ trades: async () => answer, held: '0' });
+  it('a SELL whose result the server cannot prove, or another trade’s answer, is never this order’s card', async (t) => {
+    for (const answer of [null, completed({ lastSellOrderId: 'sell-0' }), completed({ lastSellOrderId: undefined }), completed({ assetId: 'another' })]) {
+      const h = sheet({ result: async () => answer });
       await h.show(sell());
       assert.equal(h.share().props.state, 'disabled');
       assert.equal(h.note(), ORDER_SHARE_NOTE.unverified);
@@ -146,14 +147,13 @@ describe('order success 공유하기 and 주문으로 돌아가기', () => {
     }
   });
 
-  it('a failed check is asked again on press; an unknown holding never claims one', async (t) => {
+  it('a failed check is asked again on press', async (t) => {
     let fail = true;
     const h = sheet({
-      trades: async () => {
+      result: async () => {
         if (fail) throw new Error('offline');
-        return { tradingAccountId: ACCOUNT, items: [completed()], hasMore: false };
+        return completed();
       },
-      held: null,
     });
     t.after(h.close);
     await h.show(sell());
@@ -162,7 +162,7 @@ describe('order success 공유하기 and 주문으로 돌아가기', () => {
     fail = false;
     act(() => h.share().props.onPress());
     await h.flush();
-    assert.equal(h.reads.filter((read) => read.startsWith('completed-trades')).length, 2);
+    assert.equal(h.reads.length, 2);
     assert.equal(h.note(), null);
     act(() => h.share().props.onPress());
     assert.equal(h.shareSheet()[0].trade.key, 'spot:asset');

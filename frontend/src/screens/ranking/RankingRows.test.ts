@@ -41,13 +41,13 @@ function person(index: number, tier: string | null, patch: Partial<RankingItemDt
 /**
  * The real RankingScreen and ranking API module over a fixture transport. The
  * publication (limit 3) names my participant with my row's figures (`myFigures`
- * overrides them, `myState` replaces my ranking); `friends` answers its own rows.
+ * overrides them, `myState` replaces my ranking); `top10` answers its own rows.
  */
 async function rowsHarness(t: TestContext, {
-  rows, friends = rows, mine = null, mode = 'light', settled = false, palette = 'red_blue', fontScale = 1, myFigures, myState,
+  rows, top10 = rows, mine = null, mode = 'light', settled = false, palette = 'red_blue', fontScale = 1, myFigures, myState,
 }: {
   rows: RankingItemDto[];
-  friends?: RankingItemDto[];
+  top10?: RankingItemDto[];
   /** My seasonParticipantId, or null when I have not joined. */
   mine?: string | null;
   mode?: Mode;
@@ -66,7 +66,7 @@ async function rowsHarness(t: TestContext, {
   const shape = (item: RankingItemDto) => ({ ...item, ...tiers(item.provisionalTier ?? item.finalTier) });
   const myRow = rows.find((item) => item.seasonParticipantId === mine);
   const answer = (params: URLSearchParams) => {
-    const list = (params.get('scope') === 'friends' ? friends : rows).map(shape);
+    const list = (params.get('scope') === 'top10' ? top10 : rows).map(shape);
     const limit = Number(params.get('limit'));
     return {
       ...structuredClone(availableRankings), rankType,
@@ -291,10 +291,10 @@ describe('랭킹 목록 행: 내 행', () => {
     assert.deepEqual([brandAccent.light.wash, brandAccent.dark.wash], ['rgba(50, 111, 229, 0.10)', 'rgba(112, 175, 255, 0.14)']);
   });
 
-  it('a list without my row (friends) shows no chip or wash; the final ranking still finds my row', async (t) => {
-    const h = await rowsHarness(t, { rows, friends: [rows[0], rows[4]], mine: 'sp-2' });
+  it('a list without my row (TOP10) shows no chip or wash; the final ranking still finds my row', async (t) => {
+    const h = await rowsHarness(t, { rows, top10: [rows[0], rows[4]], mine: 'sp-2' });
     assert.equal(h.has('ranking-me-chip'), true);
-    await act(async () => h.node('ranking-tab-friends').props.onPress());
+    await act(async () => h.node('ranking-tab-top10').props.onPress());
     await h.flush();
     assert.equal(h.has('ranking-item-user-4'), true);
     assert.equal(h.has('ranking-item-user-2') || h.has('ranking-me-chip') || h.has('ranking-me-ring'), false);

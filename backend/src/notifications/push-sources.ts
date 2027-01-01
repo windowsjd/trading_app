@@ -105,7 +105,7 @@ export function keysetWhere(time: string, id: string, args: ScanArgs) {
   ];
 }
 
-function page<T>(
+export function page<T>(
   rows: readonly T[],
   take: number,
   key: (row: T) => Keyset,
@@ -123,6 +123,39 @@ function page<T>(
     lastSafe,
     full: rows.length >= take,
   };
+}
+
+const INSERT_CHUNK = 500;
+
+/** Outbox rows, `ON CONFLICT DO NOTHING` on (user, type, source key). */
+export async function insertPushCandidates(
+  db: Pick<Prisma.TransactionClient, 'pushNotification'>,
+  candidates: readonly PushCandidate[],
+  now: Date,
+): Promise<number> {
+  let created = 0;
+  for (let index = 0; index < candidates.length; index += INSERT_CHUNK) {
+    const chunk = candidates.slice(index, index + INSERT_CHUNK);
+    const result = await db.pushNotification.createMany({
+      data: chunk.map(
+        (candidate): Prisma.PushNotificationCreateManyInput => ({
+          userId: candidate.userId,
+          type: candidate.type,
+          sourceKey: candidate.sourceKey,
+          tradingAccountId: candidate.tradingAccountId,
+          title: candidate.copy.title,
+          body: candidate.copy.body,
+          data: candidate.data as Prisma.InputJsonValue,
+          eventAt: candidate.eventAt,
+          expiresAt: candidate.expiresAt,
+          nextAttemptAt: now,
+        }),
+      ),
+      skipDuplicates: true,
+    });
+    created += result.count;
+  }
+  return created;
 }
 
 const accountSelect = {
@@ -152,7 +185,7 @@ export function isSeasonEndCleanup(account: AccountRow, at: Date): boolean {
   return account.mode === 'season' && !!season && at >= season.endAt;
 }
 
-function expiry(type: PushNotificationType, eventAt: Date): Date {
+export function expiry(type: PushNotificationType, eventAt: Date): Date {
   return new Date(eventAt.getTime() + PUSH_TTL_MS[type]);
 }
 

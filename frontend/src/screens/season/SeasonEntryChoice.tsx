@@ -14,6 +14,8 @@ import { ScreenSheetHost, SheetPortal } from '../../components/common/ScreenShee
 import ErrorNotice from '../../components/states/ErrorNotice';
 import { QUERY_KEYS } from '../../constants/queryKeys';
 import { formatManwon } from '../../features/adRewards/rewardFlow';
+import type { LeagueListItem } from '../../features/friendLeague/dto';
+import { useAccountLeagues } from '../../features/friendLeague/useFriendLeague';
 import type { GeneralSeasonChoice, GeneralSeasonEntryOfferDto } from '../../features/generalSeason/api';
 import { seasonEntryAssets } from '../../features/generalSeason/entryAssets';
 import { CHOICE_EFFECT, CHOICE_LABEL } from '../../features/generalSeason/rules';
@@ -22,6 +24,7 @@ import { getTradingAccountPortfolio, getTradingAccountWallets, type TradingAccou
 import { getPortfolioNotice } from '../../features/tradingAccount/portfolioMessage';
 import { portfolioReadPolicy } from '../../features/tradingAccount/portfolioReadPolicy';
 import PendingOrders from '../asset/PendingOrders';
+import LeagueResetNotice from '../friendLeague/LeagueResetNotice';
 import HomeHoldings, { useHomeHoldings } from '../home/HomeHoldings';
 import { DiamondSurface, ENTRY_ACTION, EntryActions, EntryButton, EntryHeader, useArrivalGuard, type EntryAnswer } from './entryStage';
 import { fitTitle } from './entryText';
@@ -52,6 +55,7 @@ export default function SeasonEntryChoice({ accountId, offer, settledBefore, sen
     queryFn: () => getTradingAccountPortfolio(accountId),
     ...portfolioReadPolicy,
   });
+  const leagues = useAccountLeagues(accountId, true);
   const [pick, setPick] = useState<GeneralSeasonChoice | null>(null);
   const [confirming, setConfirming] = useState(false);
   // Only a total the server could work out: never a part of it, and never 0 in its place.
@@ -115,7 +119,7 @@ export default function SeasonEntryChoice({ accountId, offer, settledBefore, sen
       <SheetPortal>
         <InlineBottomSheet testID="season-entry-reset-sheet" visible={sheet} dismissible={!working} dim="rgba(5, 13, 36, 0.62)"
           topInset={insets.top} onClose={() => setConfirming(false)}>
-          <ResetConfirm targetText={targetText} working={working} onCancel={() => setConfirming(false)}
+          <ResetConfirm targetText={targetText} leagues={leagues} working={working} onCancel={() => setConfirming(false)}
             onRun={() => { if (settledOnSheet()) onEnter('reset'); }} />
         </InlineBottomSheet>
       </SheetPortal>
@@ -241,8 +245,8 @@ const CLEARED = ['보유종목', '선물 포지션', '미체결·조건 주문',
 const KEPT = ['거래 기록', '지난 시즌 결과', '무료 초기화 1회'];
 
 /** 05: 초기화's own confirmation. One more press resets; until then nothing has. */
-function ResetConfirm({ targetText, working, onCancel, onRun }: {
-  targetText: string; working: boolean; onCancel: () => void; onRun: () => void;
+function ResetConfirm({ targetText, leagues, working, onCancel, onRun }: {
+  targetText: string; leagues: LeagueListItem[] | undefined; working: boolean; onCancel: () => void; onRun: () => void;
 }) {
   const title = `자산을 초기화하고\n${targetText}으로 시작할까요?`;
   return (
@@ -256,6 +260,7 @@ function ResetConfirm({ targetText, working, onCancel, onRun }: {
           <Panel testID="season-entry-cleared" title="정리돼요" lines={CLEARED} tone="cleared" />
           <Panel testID="season-entry-kept" title="남아요" lines={KEPT} tone="kept" />
         </View>
+        <LeagueResetNotice leagues={leagues} />
         <View style={styles.actions}>
           <View style={styles.cancel}>
             <CTAButton testID="season-entry-reset-cancel" label="취소" variant="secondary" large state={working ? 'disabled' : 'enabled'} onPress={onCancel} />

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 const require = createRequire(import.meta.url);
-const { tradeShareHarness, futuresTrade, spotTrade, deferred } = require('../../../test/tradeShareHarness.cjs');
+const { tradeShareHarness, futuresTrade, spotTrade, league, deferred } = require('../../../test/tradeShareHarness.cjs');
 const session = require(resolve('src/services/api/sessionOwnership.ts'));
 
 const FUTURES = 'futures:lifetime-1';
@@ -11,6 +11,9 @@ const SPOT = 'spot:asset-samsung';
 const card = (h: any, part: string) => h.words(`trade-share-card-${part}`);
 const disabled = (h: any, id: string) => h.node(id)?.props.disabled === true;
 const names = (h: any) => h.calls.map((call: any) => call.name).join(',');
+const ROOM = league('league-1', '주식 처음방');
+const refused = (code: string) => Object.assign(new Error(code), { response: { status: 409, data: { success: false, error: { code } } } });
+const sent = (h: any) => h.messages.map(([, message]: any) => message);
 
 async function opened(t: any, options: Record<string, unknown> = {}, key = FUTURES) {
   const h = tradeShareHarness(options);
@@ -116,11 +119,14 @@ test('nothing can be shared or saved before every picture of the card is drawn',
   assert.equal(h.has('trade-share-preparing'), false);
 });
 
-test('exactly two actions, 공유하기 and 이미지 저장: no per-app buttons', async (t) => {
+/** The sheet's actions, in order. */
+const actions = (h: any) => h.renderer.root.findAll((n: any) => typeof n.type === 'string' && /^trade-share-(?:chat|open|save|target-.*)$/u.test(n.props.testID ?? ''))
+  .map((n: any) => n.props.testID);
+
+test('공유하기 and 이미지 저장 alone for a member in no league: no per-app buttons', async (t) => {
   const h = await opened(t);
-  const buttons = h.renderer.root.findAll((n: any) => typeof n.type === 'string' && n.props.accessibilityRole === 'button'
-    && /^trade-share-(?:open|save|target-)/u.test(n.props.testID ?? ''));
-  assert.deepEqual(buttons.map((n: any) => n.props.testID), ['trade-share-open', 'trade-share-save']);
+  assert.deepEqual(actions(h), ['trade-share-open', 'trade-share-save']);
+  assert.match(h.words('trade-share-footnote') ?? '', /^이미지는 이 기기에서만/u);
   assert.equal(h.text(h.node('trade-share-open')), '공유하기');
   assert.equal(h.text(h.node('trade-share-save')), '이미지 저장');
   const sheetText = h.text(h.node('trade-share-body'));
@@ -252,4 +258,117 @@ test('no profile, no card: the sheet offers a retry instead of a card without th
   h.meFailure = null;
   await h.press('trade-share-profile-retry');
   assert.equal(card(h, 'nickname'), 'User-923a3');
+});
+
+// --- 친구 리그 채팅방에 공유 (2027-01-01) and 18 채팅방 선택 --------------------
+
+test('a member of a league may send the trade to its chat first, then 공유하기, then 이미지 저장', async (t) => {
+  const h = await opened(t, { leagues: [ROOM] });
+  assert.deepEqual(actions(h), ['trade-share-chat', 'trade-share-open', 'trade-share-save']);
+  assert.equal(h.node('trade-share-chat').props.label, '친구 리그 채팅방에 공유');
+  assert.match(h.words('trade-share-footnote') ?? '', /^채팅방에는 거래 기록이 전송돼요\./u, 'that button does send something');
+  // The picture is not needed for it: the room gets the trade, not the card.
+  assert.equal(h.enabled('trade-share-chat'), true);
+  const unread = await opened(t, { leagues: new Error('offline') as any });
+  assert.deepEqual(actions(unread), ['trade-share-open', 'trade-share-save'], 'an unknown list never offers a room');
+});
+
+test('a trade without a return rate cannot go to a chat', async (t) => {
+  const h = await opened(t, { leagues: [ROOM], trades: [futuresTrade({ returnRate: null })] });
+  assert.equal(h.enabled('trade-share-chat'), false);
+  assert.equal(h.words('trade-share-chat-unavailable'), '수익률이 없는 거래는 채팅방에 공유할 수 없어요.');
+  assert.equal(h.enabled('trade-share-open'), true, 'its card can still be shared');
+});
+
+test('the only room of this account is chosen already; only the trade’s key goes, and that room opens', async (t) => {
+  const h = await opened(t, { leagues: [ROOM, league('league-2', '코인방', { tradingAccountId: 'another-account' })] });
+  await h.press('trade-share-chat');
+  assert.deepEqual(h.openSheets(), ['league-trade'], '18 takes the share sheet’s place');
+  assert.equal(h.node('league-trade-room-league-1').props.accessibilityState.checked, true);
+  assert.equal(h.has('league-trade-room-league-2'), false, 'a league of another account is not offered');
+  assert.equal(h.text(h.node('league-trade-room-league-1')), '주식 처음방 5명 · 5일 남음');
+  assert.equal(h.node('league-trade-preview').props.accessibilityLabel, '보낼 매매, BTCUSDT 롱 종료, +3.4%');
+  assert.equal(/152\.34|4,454|80,958/u.test(h.text(h.node('league-trade-preview'))), false, 'no amount, margin or price');
+  await h.press('league-trade-send');
+  assert.equal(h.messages[0][0], 'league-1');
+  assert.deepEqual(Object.keys(sent(h)[0]).filter((key) => sent(h)[0][key] !== undefined).sort(), ['clientRequestId', 'tradeKey']);
+  assert.equal(sent(h)[0].tradeKey, FUTURES);
+  assert.match(sent(h)[0].clientRequestId, /^[A-Za-z0-9_-]{8,100}$/u);
+  assert.deepEqual(h.navigation, [['FriendLeague', { screen: 'LeagueChat', params: { leagueId: 'league-1' }, pop: true }]]);
+  assert.deepEqual(h.openSheets(), [], 'nothing is left open behind the room');
+});
+
+test('of several rooms none is chosen for the member; the words go along, trimmed', async (t) => {
+  const h = await opened(t, { leagues: [ROOM, league('league-3', '쉬는방', { status: 'paused', daysLeft: null, rank: null, memberCount: 1 })], trades: [spotTrade({ lastSellOrderId: 'sell-9' })] }, SPOT);
+  await h.press('trade-share-chat');
+  assert.equal(h.enabled('league-trade-send'), false);
+  assert.equal(h.ids(/^league-trade-room-/u).every((id: string) => h.node(id).props.accessibilityState.checked === false), true);
+  await h.press('league-trade-room-league-3');
+  assert.equal(h.node('league-trade-room-league-3').props.accessibilityState.checked, true);
+  await h.type('league-trade-words', '  오늘은 여기까지!  ');
+  await h.press('league-trade-send');
+  assert.deepEqual([h.messages[0][0], sent(h)[0].tradeKey, sent(h)[0].body], ['league-3', 'order:sell-9', '오늘은 여기까지!'], 'the SELL names this very trade');
+});
+
+test('no league with this account: it says so, and nothing can be sent', async (t) => {
+  const h = await opened(t, { leagues: [league('league-2', '코인방', { tradingAccountId: 'another-account' })] });
+  await h.press('trade-share-chat');
+  assert.equal(h.words('league-trade-none'), '이 계좌로 참가 중인 리그가 없어요.');
+  assert.equal(h.has('league-trade-send'), false);
+});
+
+test('a send that fails stays with its reason; the same press is the same message, a changed one is new', async (t) => {
+  const h = await opened(t, { leagues: [ROOM] });
+  await h.press('trade-share-chat');
+  h.answers.chat = new Error('network');
+  await h.press('league-trade-send');
+  assert.deepEqual([h.has('league-trade-error'), h.openSheets(), h.navigation], [true, ['league-trade'], []]);
+  await h.press('league-trade-send');
+  assert.equal(sent(h)[1].clientRequestId, sent(h)[0].clientRequestId, 'the lost answer may have been a success');
+  await h.type('league-trade-words', '축하!');
+  assert.equal(h.has('league-trade-error'), false);
+  h.answers.chat = refused('FRIEND_LEAGUE_TRADE_ALREADY_SHARED');
+  await h.press('league-trade-send');
+  assert.notEqual(sent(h)[2].clientRequestId, sent(h)[0].clientRequestId);
+  assert.equal(h.node('league-trade-error').props.error.response.data.error.code, 'FRIEND_LEAGUE_TRADE_ALREADY_SHARED');
+});
+
+test('a double tap sends once; the sheet waits for the answer', async (t) => {
+  const h = await opened(t, { leagues: [ROOM] });
+  await h.press('trade-share-chat');
+  const pending = deferred();
+  h.answers.chat = () => pending.promise;
+  await h.doublePress('league-trade-send');
+  assert.equal(h.messages.length, 1);
+  assert.equal(h.node('league-trade-send').props.state, 'loading');
+  await h.press('league-trade-backdrop');
+  assert.deepEqual(h.openSheets(), ['league-trade'], 'not dismissible while it is being sent');
+  pending.resolve({ messageId: 'm1' });
+  await h.flush();
+  assert.equal(h.navigation.length, 1);
+  // Shared once more later (its message was deleted there): a message of its own.
+  h.answers.chat = undefined;
+  await h.press(`completed-trade-${FUTURES}-share`);
+  await h.press('trade-share-chat');
+  await h.press('league-trade-send');
+  assert.equal(new Set(sent(h).map((message: any) => message.clientRequestId)).size, 2);
+});
+
+test('✕ on 18 returns to the card with the chosen figure', async (t) => {
+  const h = await opened(t, { leagues: [ROOM] });
+  await h.press('trade-share-metric-rate');
+  await h.press('trade-share-chat');
+  await h.press('league-trade-close');
+  assert.deepEqual(h.openSheets(), ['trade-share-sheet']);
+  assert.equal(card(h, 'headline'), '+3.42%');
+  assert.deepEqual([h.messages, h.navigation], [[], []]);
+});
+
+test('the card of a part says so after its code, or after its leverage', async (t) => {
+  const spot = await opened(t, { trades: [spotTrade({ partial: { percent: '30.00000000' } })] }, SPOT);
+  assert.equal(card(spot, 'subtitle'), '005930  |  일부 매도 30%');
+  const futures = await opened(t, { trades: [futuresTrade({ partial: { percent: '50.00000000' } })] });
+  assert.deepEqual([card(futures, 'leverage'), card(futures, 'part')], ['10x', '일부 종료 50%']);
+  const whole = await opened(t);
+  assert.equal(whole.has('trade-share-card-part'), false);
 });

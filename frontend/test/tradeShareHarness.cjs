@@ -1,5 +1,5 @@
 // 거래 내역 › 거래 완료 (CompletedTrades) with its 수익 공유 sheet and card, over
-// fake completed-trades and /me transports. The device share layer
+// fake completed-trades, /me and 친구 리그 transports. The device share layer
 // (features/share/shareImage) is a recording boundary: tests choose what each
 // native call answers and see exactly which calls were made.
 const React = require('react');
@@ -29,14 +29,24 @@ function spotTrade(overrides = {}) {
     averageSellPrice: '75000.00000000', displayPriceDecimals: null, ...overrides };
 }
 
-/** @param {{ platform?: string, supported?: boolean, trades?: object[], accountId?: string }} options */
+/** A league the member competes in with `tradingAccountId` (the account of these tests by default). */
+function league(leagueId, name, overrides = {}) {
+  return { leagueId, name, tradingAccountId: 'season-1', status: 'active', isOwner: false, memberCount: 5, daysLeft: 5, rank: 2, returnRate: '3.10', ...overrides };
+}
+
+/** @param {{ platform?: string, supported?: boolean, trades?: object[], accountId?: string, leagues?: object[] }} options */
 function tradeShareHarness(options = {}) {
   const h = {
     accountId: options.accountId ?? 'season-1',
     me: { id: 'user-1', email: 'a@b.c', nickname: 'User-923a3', profileImageUrl: null, role: 'user', status: 'active', createdAt: '2026-01-01T00:00:00.000Z', portfolioPublic: true },
     trades: options.trades ?? [futuresTrade(), spotTrade()],
+    /** The leagues the member is in (none unless a test joins some); an Error: the list cannot be read. */
+    leagues: options.leagues ?? [],
     reads: [],
     calls: [],
+    /** What was sent to a league chat ([leagueId, request]), and where the app went. */
+    messages: [],
+    navigation: [],
     /** Per native call: an outcome string, a function returning a promise, or an Error to throw. */
     answers: {},
   };
@@ -52,7 +62,7 @@ function tradeShareHarness(options = {}) {
     openShareSheet: (...args) => { h.calls.push({ name: 'sheet', image: args[0], args: args.length }); return answer('sheet', 'shared'); },
     saveToPhotos: (image) => { h.calls.push({ name: 'save', image }); return answer('save', 'saved'); },
   };
-  const native = Object.fromEntries(['View', 'Text', 'ScrollView', 'Pressable', 'Image', 'RefreshControl'].map((name) => [name, name]));
+  const native = Object.fromEntries(['View', 'Text', 'ScrollView', 'Pressable', 'Image', 'RefreshControl', 'TextInput'].map((name) => [name, name]));
   Object.assign(native, {
     Platform: { OS: options.platform ?? 'android' },
     PixelRatio: { get: () => 3 },
@@ -76,6 +86,14 @@ function tradeShareHarness(options = {}) {
         return { tradingAccountId: h.answerAccountId ?? accountId, items: h.trades, hasMore: !!h.hasMore };
       },
     },
+    '../../app/navigation/navigationHooks': { useRootNavigation: () => ({ navigate: (...args) => h.navigation.push(args) }) },
+    '../../features/friendLeague/api': {
+      getLeagues: async () => {
+        if (h.leagues instanceof Error) throw h.leagues;
+        return { leagues: h.leagues, maxLeagues: 3, maxMembers: 50, invites: [], unseenResults: [], hasFormerResults: false };
+      },
+      sendChatTrade: (leagueId, message) => { h.messages.push([leagueId, message]); return answer('chat', { messageId: 'm1' }); },
+    },
     '../../features/me/api': { getMe: async () => { if (h.meFailure) throw h.meFailure; return h.me; } },
     '../../features/share/shareImage': shareImage,
     '../../components/common/CTAButton': { default: 'CTAButton', __esModule: true },
@@ -89,6 +107,8 @@ function tradeShareHarness(options = {}) {
   h.update = async () => { await act(async () => h.renderer.update(tree())); await h.flush(); };
   h.node = (id) => h.renderer.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id)[0];
   h.has = (id) => h.node(id) !== undefined;
+  /** Every host with a testID, in drawing order. */
+  h.ids = (pattern) => h.renderer.root.findAll((n) => typeof n.type === 'string' && pattern.test(n.props.testID ?? '')).map((n) => n.props.testID);
   h.press = async (id) => { await act(async () => h.node(id).props.onPress()); await h.flush(); };
   /** Two presses in the same tick (a double tap), then settle. */
   h.doublePress = async (id) => { await act(async () => { const target = h.node(id).props; target.onPress(); target.onPress(); }); await h.flush(); };
@@ -109,8 +129,13 @@ function tradeShareHarness(options = {}) {
     await act(async () => sheet.props.onClose()); await h.flush();
   };
   h.status = () => h.words('trade-share-status');
+  /** The button (or its stand-in) can be pressed. */
+  h.enabled = (id) => { const target = h.node(id); return !!target && target.props.disabled !== true && !['disabled', 'loading'].includes(target.props.state); };
+  h.type = async (id, value) => { await act(async () => h.node(id).props.onChangeText(value)); };
+  /** Which of the two sheets takes touches: the harness's motion never ends, so a closed one stays drawn. */
+  h.openSheets = () => ['trade-share-sheet', 'league-trade'].filter((id) => h.node(id)?.props.pointerEvents === 'auto');
   h.close = async () => { await act(async () => h.renderer.unmount()); client.clear(); };
   return h;
 }
 
-module.exports = { tradeShareHarness, futuresTrade, spotTrade, deferred, act };
+module.exports = { tradeShareHarness, futuresTrade, spotTrade, league, deferred, act };

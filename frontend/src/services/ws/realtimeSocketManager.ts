@@ -24,7 +24,8 @@ export type RealtimeChannel =
   | 'asset_order_book'
   | 'asset_estimated_quote'
   | 'futures_order_book'
-  | 'fx_rate';
+  | 'fx_rate'
+  | 'friend_league';
 
 export type RealtimeSubscriptionSpec =
   | {
@@ -37,6 +38,7 @@ export type RealtimeSubscriptionSpec =
       interval?: string;
       pair?: never;
       instrumentId?: never;
+      leagueId?: never;
     }
   | {
       // A USDⓈ-M contract book is keyed by instrument, never by asset.
@@ -45,12 +47,23 @@ export type RealtimeSubscriptionSpec =
       assetId?: never;
       interval?: never;
       pair?: never;
+      leagueId?: never;
     }
   | {
       channel: 'fx_rate';
       pair: 'USD/KRW';
       assetId?: never;
       interval?: never;
+      instrumentId?: never;
+      leagueId?: never;
+    }
+  | {
+      // One friend league's chat and changes, for its members only.
+      channel: 'friend_league';
+      leagueId: string;
+      assetId?: never;
+      interval?: never;
+      pair?: never;
       instrumentId?: never;
     };
 
@@ -82,6 +95,7 @@ type RoutedPayload = {
   instrumentId?: string;
   interval?: string;
   pair?: string;
+  leagueId?: string;
   code?: string;
   [key: string]: unknown;
 };
@@ -110,17 +124,32 @@ export interface RealtimeSocketManagerDeps {
 }
 
 const DEFAULT_RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000, 30000] as const;
+/**
+ * The gateway listens only once it has checked the token, so a subscribe sent
+ * the moment the socket opens can be lost. Prices have their HTTP polls; a
+ * chat would stay silent, so its unanswered subscribe is sent again.
+ */
+const LEAGUE_ACK_RETRY_MS = [2000, 5000, 15000] as const;
+/** The `friend_league` frames beside its subscription answers. */
+const LEAGUE_EVENTS: ReadonlySet<string> = new Set([
+  'friend_league_messages',
+  'friend_league_message_deleted',
+  'friend_league_updated',
+  'friend_league_sync',
+]);
 
 type SubscriptionEntry = {
   spec: RealtimeSubscriptionSpec;
   listeners: Set<RealtimeSubscriptionListener>;
   sent: boolean;
   acked: boolean;
+  /** friend_league only: asks again while the server has not answered. */
+  ackTimer?: ReturnType<typeof setTimeout> | null;
   runtime: Omit<SubscriptionRuntime, 'subscriptionSent' | 'subscriptionAcked'>;
 };
 
 function subscriptionKey(spec: RealtimeSubscriptionSpec): string {
-  return `${spec.channel}|${spec.assetId ?? spec.instrumentId ?? spec.pair}|${spec.interval ?? ''}`;
+  return `${spec.channel}|${spec.assetId ?? spec.instrumentId ?? spec.pair ?? spec.leagueId}|${spec.interval ?? ''}`;
 }
 
 function appendToken(wsUrl: string, token: string | null): string {
@@ -216,7 +245,9 @@ export class RealtimeSocketManager {
             channel: entry.spec.channel,
             ...(entry.spec.channel === 'fx_rate'
               ? { pair: entry.spec.pair }
-              : { assetId: entry.spec.assetId }),
+              : entry.spec.channel === 'friend_league'
+                ? { leagueId: entry.spec.leagueId }
+                : { assetId: entry.spec.assetId }),
             ...(entry.spec.interval ? { interval: entry.spec.interval } : {}),
           },
         });
@@ -286,6 +317,7 @@ export class RealtimeSocketManager {
     if (entry.listeners.size > 0) return;
 
     this.subscriptions.delete(key);
+    this.stopAckTimer(entry);
     if (entry.sent && this.status === 'connected') {
       this.sendSubscription(entry, 'unsubscribe');
     }
@@ -415,6 +447,7 @@ export class RealtimeSocketManager {
       const entry = this.findEntry(payload);
       if (entry) {
         entry.acked = true;
+        this.stopAckTimer(entry);
         entry.runtime.acknowledgedAt = Date.now();
         entry.runtime.subscriptionError = false;
         this.emitEntryRuntime(entry);
@@ -451,6 +484,15 @@ export class RealtimeSocketManager {
       this.emitToMatches('fx_rate', payload, true);
       return;
     }
+    if (payload.channel === 'friend_league' || LEAGUE_EVENTS.has(payload.type ?? '')) {
+      // Of one league, or none: never shown to another room.
+      const entry = this.subscriptions.get(`friend_league|${payload.leagueId}|`);
+      if (!entry) return;
+      if (payload.type === 'subscription_error' || payload.type === 'unsubscribed') this.stopAckTimer(entry);
+      this.recordSubscriptionError(entry, payload);
+      this.emitToEntry(entry, { kind: 'message', payload });
+      return;
+    }
     if (
       payload.channel === 'asset_ticker' ||
       payload.channel === 'asset_candle' ||
@@ -474,7 +516,7 @@ export class RealtimeSocketManager {
   private findEntry(payload: RoutedPayload): SubscriptionEntry | undefined {
     if (typeof payload.channel !== 'string') return undefined;
     return this.subscriptions.get(
-      `${payload.channel}|${payload.assetId ?? payload.instrumentId ?? payload.pair ?? ''}|${payload.interval ?? ''}`,
+      `${payload.channel}|${payload.assetId ?? payload.instrumentId ?? payload.pair ?? payload.leagueId ?? ''}|${payload.interval ?? ''}`,
     );
   }
 
@@ -582,6 +624,7 @@ export class RealtimeSocketManager {
   private sendSubscription(
     entry: SubscriptionEntry,
     type: 'subscribe' | 'unsubscribe',
+    attempt = 0,
   ): void {
     if (!this.socket) return;
     try {
@@ -593,7 +636,9 @@ export class RealtimeSocketManager {
             ? { pair: entry.spec.pair }
             : entry.spec.channel === 'futures_order_book'
               ? { instrumentId: entry.spec.instrumentId }
-              : { assetId: entry.spec.assetId }),
+              : entry.spec.channel === 'friend_league'
+                ? { leagueId: entry.spec.leagueId }
+                : { assetId: entry.spec.assetId }),
           ...(entry.spec.interval ? { interval: entry.spec.interval } : {}),
         }),
       );
@@ -603,10 +648,26 @@ export class RealtimeSocketManager {
         entry.runtime.subscriptionSentAt = Date.now();
         entry.runtime.subscriptionError = false;
         this.emitEntryRuntime(entry);
+        if (entry.spec.channel === 'friend_league') this.awaitAck(entry, attempt);
       }
     } catch {
       // Best-effort; a reconnect re-sends active subscriptions.
     }
+  }
+
+  private awaitAck(entry: SubscriptionEntry, attempt: number): void {
+    this.stopAckTimer(entry);
+    const delay = LEAGUE_ACK_RETRY_MS[attempt];
+    if (delay === undefined) return;
+    entry.ackTimer = setTimeout(() => {
+      entry.ackTimer = null;
+      if (entry.sent && !entry.acked) this.sendSubscription(entry, 'subscribe', attempt + 1);
+    }, delay);
+  }
+
+  private stopAckTimer(entry: SubscriptionEntry): void {
+    if (entry.ackTimer) clearTimeout(entry.ackTimer);
+    entry.ackTimer = null;
   }
 
   private failAuth(
@@ -668,6 +729,7 @@ export class RealtimeSocketManager {
     for (const entry of this.subscriptions.values()) {
       entry.sent = false;
       entry.acked = false;
+      this.stopAckTimer(entry);
     }
   }
 

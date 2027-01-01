@@ -16,8 +16,9 @@ import { RankingView, type RankingSource } from './RankingScreen';
  */
 export default function GeneralRankingScreen({ navigation }: Pick<RankingScreenProps, 'navigation'>) {
   const queryClient = useQueryClient();
-  const { accountId, query, current } = useGeneralSeason();
-  const season = current?.season ?? null;
+  const { accountId, query, current, league } = useGeneralSeason();
+  // Between seasons `season` may already be the next one: only a running (or settling) season has a ranking.
+  const season = league ? current?.season ?? null : null;
   const seasonId = season?.id;
   const status = season?.status;
   const { refetch } = query;

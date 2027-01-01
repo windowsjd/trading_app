@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildPagination } from '../common/pagination';
+import { blockBetween, lockUserPair } from '../blocks/user-pair';
 import { friendshipPair } from './friendship.policy';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -217,9 +218,29 @@ export class FriendsService {
     if (!target || target.status !== 'active')
       this.fail(404, 'USER_NOT_FOUND', 'Active user not found.');
     try {
-      const row = await this.prisma.friendship.create({
-        data: { ...friendshipPair(viewer, targetId), requesterUserId: viewer },
-        select: { id: true },
+      const row = await this.prisma.$transaction(async (tx) => {
+        await lockUserPair(tx, viewer, targetId);
+        const block = await blockBetween(tx, viewer, targetId);
+        if (block === 'mine')
+          this.fail(
+            409,
+            'FRIEND_REQUEST_TO_BLOCKED_USER',
+            'Unblock this user before sending a friend request.',
+          );
+        // The other side's block is never named, here or anywhere else.
+        if (block === 'theirs')
+          this.fail(
+            409,
+            'FRIEND_REQUEST_UNAVAILABLE',
+            'A friend request cannot be sent right now.',
+          );
+        return tx.friendship.create({
+          data: {
+            ...friendshipPair(viewer, targetId),
+            requesterUserId: viewer,
+          },
+          select: { id: true },
+        });
       });
       return { success: true, data: { requestId: row.id } };
     } catch (error: unknown) {

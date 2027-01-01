@@ -22,10 +22,12 @@ import ModeSelectionScreen from '../../screens/entry/ModeSelectionScreen';
 import SeasonJoinScreen from '../../screens/season/SeasonJoinScreen';
 import SeasonFinalResultScreen from '../../screens/season/SeasonFinalResultScreen';
 import GeneralSeasonEntryScreen from '../../screens/season/GeneralSeasonEntryScreen';
+import FriendLeagueNavigator from './FriendLeagueNavigator';
 import ScreenErrorBoundary from '../../components/states/ScreenErrorBoundary';
 import OrderFillNotifier from '../../features/order/OrderFillNotifier';
 import FriendRequestNotifier from '../../features/friends/FriendRequestNotifier';
 import PushNotificationsHost from '../../features/notifications/PushNotificationsHost';
+import InviteLinkHost from '../../features/friendLeague/InviteLinkHost';
 import AdMeasurementHost from '../../features/adMeasurement/AdMeasurementHost';
 import AndroidExitConfirm from './AndroidExitConfirm';
 
@@ -97,6 +99,8 @@ export default function RootNavigator() {
           // Its own steps have their own ✕ and back; it opens dark in either appearance.
           contentStyle: { backgroundColor: '#050d24' },
         }} />
+        {/* Its screens draw their own header, under which their sheets open. */}
+        <Stack.Screen name="FriendLeague" component={FriendLeagueNavigator} layout={pushedRootLayout} options={stackTransition(reducedMotion, Platform.OS)} />
         <Stack.Screen name="AssetChart" component={AssetChartScreen} options={chartTransition(reducedMotion, Platform.OS)} />
         <Stack.Screen name="FuturesChart" component={FuturesChartScreen} options={chartTransition(reducedMotion, Platform.OS)} />
       </Stack.Navigator>
@@ -109,6 +113,8 @@ export default function RootNavigator() {
       {/* Push permission (first launch, before sign-in), device registration
           after sign-in, and tap routing. Draws nothing; no-op on web. */}
       <PushNotificationsHost />
+      {/* 친구 리그 초대 링크 that open the app: 05, once someone is signed in. */}
+      <InviteLinkHost />
       {/* Android: the Back that would leave the app asks first. Draws nothing. */}
       <AndroidExitConfirm />
       {/* 광고 성과 측정 (Meta): the device's choice applied at start, the one-time

@@ -22,15 +22,11 @@ import {
 import {
   ORDER_SHARE_NOTE,
   getOrderShareTarget,
+  orderTradeKey,
   resolveOrderShare,
   type OrderShareCheck,
 } from '../../features/share/orderShare';
-import {
-  getAccountPositionQuantity,
-  getCompletedTrades,
-  getTradingAccountPositions,
-  type CompletedTrade,
-} from '../../features/tradingAccount/api';
+import { getTradeResult, type CompletedTrade } from '../../features/tradingAccount/api';
 import { formatDisplayDecimal, formatKstDateTime } from '../../utils/format';
 import TradeShareSheet from '../history/TradeShareSheet';
 
@@ -49,7 +45,7 @@ interface OrderSuccessBottomSheetProps {
   quote?: OrderQuoteDto | null;
   /** Asset unit-price decimals; totals keep the currency default. */
   displayPriceDecimals?: number | null;
-  /** The order's own account: an executed SELL there may share the trade it completed. */
+  /** The order's own account: an executed SELL there may share its result. */
   accountId?: string;
 }
 
@@ -60,24 +56,20 @@ export type OrderSuccessShare = {
 };
 
 /**
- * The order's result. An executed SELL also offers 공유하기 with the completed
- * trade it closed (features/share/orderShare.ts): the account's completed
- * trades are read once this result shows, and the 수익 공유 sheet opens over
- * the order screen in its place — closing that sheet brings this result back.
- * Sharing never re-sends, repeats or changes the order.
+ * The order's result. An executed SELL also offers 공유하기 with what it made
+ * (features/share/orderShare.ts): the completed trade it closed, or this sale
+ * alone when part of the holding is left. It is read once this result shows,
+ * and the 수익 공유 sheet opens over the order screen in its place — closing
+ * that sheet brings this result back; a trade sent to a league chat leaves
+ * both for that room. Sharing never re-sends, repeats or changes the order.
  */
 export default function OrderSuccessBottomSheet({ accountId, ...props }: OrderSuccessBottomSheetProps) {
   const target = accountId ? getOrderShareTarget(accountId, props.payload) : null;
   const check = useQuery({
-    queryKey: QUERY_KEYS.tradingAccount.orderShare(target?.accountId ?? '', target?.orderId ?? ''),
+    queryKey: QUERY_KEYS.tradingAccount.tradeResult(target?.accountId ?? '', orderTradeKey(target?.orderId ?? '')),
     queryFn: async ({ signal }): Promise<OrderShareCheck> => {
       if (!target) throw new Error('No executed SELL to check.');
-      const [trades, positions] = await Promise.all([
-        getCompletedTrades(target.accountId, signal),
-        // Only names why a SELL cannot share yet; a failed read never decides it.
-        getTradingAccountPositions(target.accountId, { assetId: target.assetId, limit: 20, offset: 0 }).catch(() => null),
-      ]);
-      return resolveOrderShare(target, trades, positions ? getAccountPositionQuantity(positions, target.assetId) : null);
+      return resolveOrderShare(target, await getTradeResult(target.accountId, orderTradeKey(target.orderId), signal));
     },
     enabled: props.visible && !!target,
     retry: false,
@@ -97,7 +89,10 @@ export default function OrderSuccessBottomSheet({ accountId, ...props }: OrderSu
   return (
     <>
       <OrderSuccessSheet {...props} visible={props.visible && !trade} share={share} />
-      {accountId ? <TradeShareSheet accountId={accountId} trade={trade} onClose={() => setSharing(null)} /> : null}
+      {accountId ? (
+        <TradeShareSheet accountId={accountId} trade={trade} onClose={() => setSharing(null)}
+          onSent={() => { setSharing(null); props.onClose(); }} />
+      ) : null}
     </>
   );
 }
@@ -345,7 +340,7 @@ export function OrderSuccessSheet({
               }
               onPress={share.onPress}
             />
-            {share.state === 'holding' || share.state === 'unverified' || share.state === 'failed' ? (
+            {share.state === 'unverified' || share.state === 'failed' ? (
               <Text testID="order-success-share-note" accessibilityLiveRegion="polite" style={styles.shareNote}>
                 {ORDER_SHARE_NOTE[share.state]}
               </Text>

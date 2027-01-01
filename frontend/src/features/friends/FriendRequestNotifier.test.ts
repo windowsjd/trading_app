@@ -16,7 +16,7 @@ type Row = { userId: string; nickname: string; profileImageUrl: null; relationsh
 const row = (id: string): Row => ({ userId: `user-${id}`, nickname: id.toUpperCase(), profileImageUrl: null, relationship: 'received', requestId: `request-${id}` });
 const switches = (friendRequest: boolean, allEnabled: boolean | null = true) => ({
   allEnabled,
-  preferences: { tradeFill: true, futuresLiquidation: true, orderFailure: true, friendRequest, importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true },
+  preferences: { tradeFill: true, futuresLiquidation: true, orderFailure: true, friendRequest, importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true, friendLeague: true },
 });
 const safeArea = { 'react-native-safe-area-context': { SafeAreaInsetsContext: React.createContext(null), initialWindowMetrics: null } };
 

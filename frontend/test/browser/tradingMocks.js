@@ -375,6 +375,14 @@ export const apiClient = {
         markets: ['KRX', 'CRYPTO_SPOT', ...(usOfficial ? ['US'] : [])], maxLivePerAccount: 30 },
         conditionalOrders: page, pagination: { limit, offset, total: rows.length, returned: page.length, nextOffset: offset + page.length < rows.length ? offset + page.length : null } });
     }
+    // What a 포지션 종료 made (16), with the design's own figures; `?closed=long` stretches them.
+    if (/\/completed-trades\/execution/.test(path)) {
+      const long = params.get('closed') === 'long', part = state.closed === 'reduce';
+      return response({ tradingAccountId: state.accountId, trade: { kind: 'futures', key: part ? 'execution:execution-1' : 'futures:position', assetId: 'asset-btc', symbol: 'BTCUSDT', name: 'Bitcoin', market: 'BINANCE',
+        direction: 'long', currencyCode: 'USD', entryMargin: '92.00000000', realizedPnl: long ? '-1234567.89000000' : '17.47000000', returnRate: long ? '-12345.67000000' : '18.98913043', positionId: 'position', leverage: 10,
+        marginMode: 'isolated', closeKind: 'closed', completedAt: '2027-01-05T12:10:00.000Z', averageEntryPrice: long ? '123456.78901234' : '92000.00000000', averageExitPrice: '93840.00000000', displayPriceDecimals: long ? 8 : 1,
+        partial: part ? { percent: '50.00000000' } : null, closedQuantity: long ? '1234567.12345678' : '0.01000000', feeAmount: long ? '123456.78000000' : '0.93000000', closeCount: part ? 1 : long ? 12 : 1 } });
+    }
     state.reads.push(path);
     const u = new URL(path, 'http://fixture'),
       parts = u.pathname.split('/'),
@@ -518,6 +526,9 @@ export const apiClient = {
     if (parts[1] === 'trading-accounts')
       return response({ ...account, feePolicy: { tradeFeeRate: '0.001' } });
     if (path === '/market-favorites') return response({ assetIds: [], futuresInstrumentIds: [] });
+    // The member's leagues (수익 공유's 친구 리그 채팅방에 공유): one with this account when `?leagues=1`.
+    if (path === '/friend-leagues') return response({ maxLeagues: 3, maxMembers: 50, invites: [], unseenResults: [], hasFormerResults: false,
+      leagues: params.get('leagues') === '1' ? [{ leagueId: 'league-1', tradingAccountId: state.accountId, name: '주식 처음방', status: 'active', isOwner: false, memberCount: 5, daysLeft: 5, rank: 2, returnRate: '3.10' }] : [] });
     throw Error('Unexpected fixture read ' + path);
   },
   async post(path, body) {
@@ -551,6 +562,12 @@ export const apiClient = {
           triggerCondition: kind === 'stop_loss' ? 'at_or_below' : 'at_or_above', triggerPrice: leg.triggerPrice, ratioPercent: leg.ratio, status: 'pending' })) });
     if (path.includes('/conditional-sell-orders/') && path.endsWith('/cancel'))
       return response({ tradingAccountId: state.accountId, duplicate: false, conditionalOrder: null });
+    // 포지션 종료 (and 감소) at Futures Last: one fill, whose result is read back by its id.
+    if (path.endsWith('/futures/execute') && body.operation !== 'open' && body.operation !== 'increase') {
+      state.closed = body.operation;
+      return response({ tradingAccountId: state.accountId, commandId: 'command', execution: { id: 'execution-1', positionId: body.positionId, direction: 'long', leverage: 10, operation: body.operation,
+        quantity: body.quantity, executionPrice: '102.00000000', feeAmount: '0.20000000', realizedPnl: '4.00000000', positionAfter: { quantity: body.operation === 'close' ? '0.00000000' : '1.00000000' }, executedAt: new Date().toISOString() } });
+    }
     if (path.includes('/futures/positions/') && path.endsWith('/leverage')) {
       if (params.has('leverageRefused'))
         throw { response: { status: 409, data: { error: { code: 'INSUFFICIENT_FUTURES_FREE_COLLATERAL' } } } };

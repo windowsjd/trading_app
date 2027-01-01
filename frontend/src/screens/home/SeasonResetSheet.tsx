@@ -9,11 +9,13 @@ import InlineBottomSheet from '../../components/common/InlineBottomSheet';
 import { SheetPortal } from '../../components/common/ScreenSheetHost';
 import ErrorNotice from '../../components/states/ErrorNotice';
 import { resetGeneralSeasonAccount, type GeneralSeasonCurrentDto } from '../../features/generalSeason/api';
+import { useAccountLeagues } from '../../features/friendLeague/useFriendLeague';
 import { classifyResetFailure, resetBlockNote, resetRefusalText } from '../../features/generalSeason/rules';
 import { formatManwon } from '../../features/adRewards/rewardFlow';
 import { invalidateAfterSeasonReset } from '../../features/tradingAccount/invalidation';
 import { getSessionGeneration, isCurrentSession } from '../../services/api/sessionOwnership';
 import { createIdempotencyKey } from '../../utils/idempotency';
+import LeagueResetNotice from '../friendLeague/LeagueResetNotice';
 import HomeHeaderButton from './HomeHeaderButton';
 
 /** 초기화 in the general home's header while a season runs: it takes 보상's place. */
@@ -70,6 +72,8 @@ export default function SeasonResetSheet({ visible, accountId, current, onClose 
     if (!visible) setStep((now) => (now.kind === 'working' || now.kind === 'uncertain' ? now : { kind: 'intro' }));
   }, [visible]);
 
+  // Read while the first step is on screen, so that the last one already knows.
+  const leagues = useAccountLeagues(accountId, visible);
   const reset = current?.reset ?? null;
   const seasonId = current?.season?.id ?? null;
   const blocked = reset ? resetBlockNote(reset) : '진행 중인 시즌이 없어 초기화할 수 없어요.';
@@ -132,6 +136,7 @@ export default function SeasonResetSheet({ visible, accountId, current, onClose 
                 <Text style={styles.text}>
                   지금 가진 현금, 보유종목, 선물 포지션이 모두 사라지고 {target}으로 바뀌어요. 되돌릴 수 없어요.
                 </Text>
+                <LeagueResetNotice leagues={leagues} />
                 <View style={styles.actions}>
                   <View style={styles.flex}>
                     <CTAButton testID="season-reset-cancel" label="취소" variant="neutral" state={busy ? 'disabled' : 'enabled'}

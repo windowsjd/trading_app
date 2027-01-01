@@ -1,8 +1,10 @@
 # Completed trades for sharing (수익 공유) — API contract
 
-2026-11-06. Read only. Feeds the app's 수익 공유 card (거래 내역 › 거래 완료):
-the owner's own confirmed trade results, with the stored evidence the card
-shows. No schema change, no write, no cache, no server-side image.
+2026-11-06; one trade's result 2027-01-01. Read only. Feeds the app's 수익 공유
+card (거래 내역 › 거래 완료, an order's success screen, a futures close) and the
+trades shared in a league chat: the owner's own confirmed trade results, with
+the stored evidence the card shows. No schema change, no write, no cache, no
+server-side image.
 
 ## `GET /api/v1/trading-accounts/:accountId/completed-trades`
 
@@ -109,20 +111,62 @@ trade:
 | other | `assetType` | `positionId`, `leverage` (the lifetime's stored leverage, i.e. after an approved change), `marginMode`, `closeKind` (`closed` / `liquidated` / `season_closed`) |
 | `displayPriceDecimals` | Binance symbol tick decimals, else null (KRW/USD defaults) | the instrument's display decimals (futures catalog) |
 
-`lastSellOrderId` (2026-11-06, additive) lets the app's order success screen
-offer 공유하기 only for the SELL that completed this trade: the success
-response's order id must equal it on the same account and asset. A partial
-sell leaves the holding open (no item), a later round completes with another
-order id, and an older app ignores the field.
+`lastSellOrderId` (2026-11-06, additive) names the SELL that completed this
+trade. An app from before 2027-01-01 offers 공유하기 on an order's success
+screen only when that order's id equals it; a newer one reads the order's own
+result below. The list is unchanged for both.
 
 Prices are quantity-weighted averages of stored executions, 8 dp half up,
 display only — they are not the realized PnL basis (that is the policy above,
 with fees). A side with any order lacking its stored gross amount has a null
 price; the app shows no figure rather than an estimate.
 
+## One trade's result (2027-01-01)
+
+`GET /api/v1/trading-accounts/:accountId/completed-trades/:tradeKey` — same
+owner check, same snapshot. Answer `{ tradingAccountId, trade }`; `trade` is
+null when nothing under this key on this account has a provable result.
+A malformed key is 400 `INVALID_COMPLETED_TRADE_KEY`.
+
+| Key | What it is |
+| --- | --- |
+| `spot:<assetId>`, `futures:<positionId>` | an item of the list, by its own key |
+| `order:<orderId>` | one executed Spot SELL |
+| `execution:<executionId>` | one futures close (`close` or `reduce`) |
+
+An `order` or `execution` that closed the **whole** holding or position answers
+with that completed trade itself, figures and key unchanged. One that closed a
+**part** answers with that sale or close alone, in the same shape, with
+`partial: { percent }` (`partial` is null on every other result):
+
+- **Spot part** — `realizedPnl` = the order's own stored realized PnL
+  (`orders.realized_pnl`, written by the fill); `buyAmount` = its net amount
+  less that PnL, i.e. the cost of what was sold; `returnRate` = PnL ÷ cost ×
+  100. An order without a stored PnL (older than that column) has no result.
+- **Futures part** — `realizedPnl` = the close's realized PnL less its own fee
+  and less the entry fees that belong to the closed quantity; `entryMargin` =
+  ceil(quantity × average entry price ÷ leverage, 8 dp); `returnRate` as
+  everywhere. Entry fees follow the position the way its average entry price
+  does: every close takes its share of what is left, so the parts of a
+  lifetime add up to the lifetime's fees.
+- `percent` = how much of the holding just before it, 2 dp; null for a Spot
+  sale when the stored fills cannot prove it (two fills at one instant,
+  quantities that do not add up to what is held now).
+
+A futures result (this read only, never the list) also carries what the 종료
+완료 screen shows its owner: `closedQuantity`, `feeAmount` (every fee counted in
+the result) and `closeCount` (how many closes the average exit price is made
+of).
+
+**A league chat** (`POST /friend-leagues/:leagueId/messages/trades`,
+[friend-league-contract.md](friend-league-contract.md) §8.3) calls the same
+read with the key and the account the sender plays that league with, and
+stores the asset, the action and the return rate (2 dp). The app sends no
+figure, and the room never gets an amount, a price or a quantity.
+
 ## Not part of this contract
 
-No order, execution or ledger row, fee line, quantity, wallet or margin
-balance is returned. Nothing is pushed, stored, rendered or shared by the
+No order, execution or ledger row, wallet or margin balance is returned; a
+quantity and a fee only in the owner's own futures result above. Nothing is pushed, stored, rendered or shared by the
 server: the card image is made on the device, and posting is always the
 user's own action in the target app.

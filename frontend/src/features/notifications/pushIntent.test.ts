@@ -90,6 +90,20 @@ describe('push payloads', () => {
       assert.equal(parsePushData({ v: 1, type, uid: 'u', seasonId: 's-1' })?.kind, 'season_record');
   });
 
+  it('친구 리그: the league always, the round or the invitation when the push is about one', () => {
+    const league = (type: string, ids: object) => parsePushData({ v: 1, type, uid: 'user-a', ...ids });
+    for (const type of ['friend_league_message', 'friend_league_rank', 'friend_league_removed'])
+      assert.deepEqual(league(type, { leagueId: 'league-1', roundId: 'ignored' }), { kind: 'friend_league', type, uid: 'user-a', leagueId: 'league-1' });
+    assert.deepEqual(league('friend_league_result', { leagueId: 'league-1', roundId: 'round-1' }),
+      { kind: 'friend_league', type: 'friend_league_result', uid: 'user-a', leagueId: 'league-1', roundId: 'round-1' });
+    assert.deepEqual(league('friend_league_invite', { leagueId: 'league-1', inviteId: 'invite-1' }),
+      { kind: 'friend_league', type: 'friend_league_invite', uid: 'user-a', leagueId: 'league-1', inviteId: 'invite-1' });
+    assert.equal(league('friend_league_result', { leagueId: 'league-1' }), null);
+    assert.equal(league('friend_league_invite', { leagueId: 'league-1' }), null);
+    assert.equal(league('friend_league_message', { leagueId: 'a/b' }), null);
+    assert.equal(league('friend_league_poke', { leagueId: 'league-1' }), null, 'a type this version does not know opens nothing');
+  });
+
   it('rejects anything malformed or unknown', () => {
     for (const data of [
       null,
@@ -159,6 +173,10 @@ describe('applying a tapped push', () => {
     const notice = parsePushData({ v: 1, type: 'important_notice', uid: 'user-a', noticeId: 'n1' })!;
     assert.equal(resolvePushIntent(notice, context({ ownedAccountIds: null })).action, 'navigate');
     assert.equal(intentGuardName(notice), 'MyTab');
+    const message = parsePushData({ v: 1, type: 'friend_league_message', uid: 'user-a', leagueId: 'league-1' })!;
+    assert.equal(resolvePushIntent(message, context({ ownedAccountIds: null })).action, 'navigate');
+    assert.deepEqual(resolvePushIntent(message, context({ userId: 'user-b' })), { action: 'discard', reason: 'other_user' });
+    assert.equal(intentGuardName(message), 'FriendLeague');
     assert.equal(intentGuardName(intent), 'TradeHistory');
   });
 });
@@ -200,6 +218,12 @@ describe('foreground refresh', () => {
     refreshForPush(futuresFailure, parsePushData(failure)!, { seasonUi: false });
     assert.equal(futuresFailure.keys.includes(JSON.stringify(QUERY_KEYS.tradingAccount.futures.all('acct-1'))), true);
     assert.equal(futuresFailure.keys.some((key) => key.includes('acct-2')), false);
+    const chat = client();
+    refreshForPush(chat, parsePushData({ v: 1, type: 'friend_league_message', uid: 'u', leagueId: 'l' })!, { seasonUi: false });
+    assert.deepEqual(chat.keys, [JSON.stringify(QUERY_KEYS.friendLeague.league('u', 'l'))], 'only that league');
+    const rank = client();
+    refreshForPush(rank, parsePushData({ v: 1, type: 'friend_league_rank', uid: 'u', leagueId: 'l' })!, { seasonUi: false });
+    assert.equal(rank.keys.includes(JSON.stringify(QUERY_KEYS.friendLeague.list('u'))) && rank.keys.includes(JSON.stringify(QUERY_KEYS.friendLeague.home('u'))), true);
     const season = client();
     refreshForPush(season, parsePushData({ v: 1, type: 'season_ending_soon', uid: 'u', seasonId: 's' })!, { seasonUi: false });
     assert.equal(season.keys.includes(JSON.stringify(QUERY_KEYS.record.all)), true);

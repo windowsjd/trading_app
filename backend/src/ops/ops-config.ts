@@ -254,6 +254,7 @@ export function getOpsSchedulerConfig(
       [OpsJobName.community_photo_cleanup]: false, // Dedicated CommunityPhotoCleanupWorker.
       [OpsJobName.ad_reward_redemption]: false, // Dedicated AdMobRedemptionWorker.
       [OpsJobName.general_season_cycle]: false, // Dedicated GeneralSeasonWorker.
+      [OpsJobName.friend_league_cycle]: false, // Dedicated LeagueWorker.
       [OpsJobName.provider_fx_ingest]: providerFxEnabled,
       [OpsJobName.provider_binance_ingest]: providerBinanceEnabled,
       [OpsJobName.provider_kis_ingest]: providerKisEnabled,

@@ -52,5 +52,12 @@ export function refreshForPush(
       invalidate(QUERY_KEYS.record.all);
       invalidate(QUERY_KEYS.season.current);
       return;
+    case 'friend_league':
+      // The open room follows the socket; this is for the league behind another screen.
+      invalidate(QUERY_KEYS.friendLeague.league(intent.uid, intent.leagueId));
+      if (intent.type === 'friend_league_message') return;
+      invalidate(QUERY_KEYS.friendLeague.list(intent.uid));
+      invalidate(QUERY_KEYS.friendLeague.home(intent.uid));
+      return;
   }
 }

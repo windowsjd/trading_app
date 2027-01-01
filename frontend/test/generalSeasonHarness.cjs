@@ -72,6 +72,7 @@ function generalSeasonHarness({ current = active(), mode = 'general', platform =
   };
   h.transport = { __esModule: true, apiClient: {
     get: (path) => answer('GET', path), put: (path, body) => answer('PUT', path, body), post: (path, body) => answer('POST', path, body),
+    delete: (path) => answer('DELETE', path),
   } };
   h.client = new query.QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   h.client.setQueryData(['me'], { id: 'user-1' });

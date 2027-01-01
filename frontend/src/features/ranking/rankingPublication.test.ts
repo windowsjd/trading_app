@@ -27,7 +27,7 @@ async function setup(t, conflict = false, state = 'active') {
         throw { response: { data: { error: { code: 'RANKING_SNAPSHOT_CHANGED' } } } };
       }
       const data = publication();
-      if (params.scope === 'friends') data.rankings = [{ ...data.rankings[0], userId: 'friend-42', seasonParticipantId: 'sp-42', rank: 42 }];
+      if (params.scope === 'top10') data.rankings = [{ ...data.rankings[0], userId: 'scoped-42', seasonParticipantId: 'sp-42', rank: 42 }];
       return data;
     },
     // 순위 안내 row reads: no rows here (the slot keeps only what the publication shows).
@@ -71,10 +71,10 @@ it('tab changes keep the canonical publication and refresh adopts one new public
   assert.equal(h.podiumCards(), 0);
   const reads = h.publicationReads(), rank = h.myRank();
   assert.equal(rank, '#2');
-  await act(async () => h.node('ranking-tab-friends').props.onPress());
+  await act(async () => h.node('ranking-tab-top10').props.onPress());
   assert.equal(h.publicationReads(), reads);
   await h.flush();
-  assert.ok(h.node('ranking-item-friend-42'));
+  assert.ok(h.node('ranking-item-scoped-42'));
   assert.equal(h.publicationReads(), reads, 'a tab change never re-reads the publication');
   assert.equal(h.myRank(), rank);
   h.advance();
@@ -82,7 +82,7 @@ it('tab changes keep the canonical publication and refresh adopts one new public
     scope: 'all', seasonId: availableRankings.season!.id, rankType: 'daily', limit: 3, offset: 0,
   }) }); });
   await h.flush();
-  const newest = h.calls.filter(p => p.scope === 'friends').at(-1);
+  const newest = h.calls.filter(p => p.scope === 'top10').at(-1);
   assert.equal(newest.capturedAt, '2026-09-01T00:02:00.000Z');
   assert.equal(newest.rankingDate, availableRankings.rankingDate);
   assert.equal(newest.seasonId, availableRankings.season!.id);
@@ -103,10 +103,10 @@ it('a publication race recovers by refetching the canonical publication before t
 for (const state of ['active', 'settled']) it(`${state}: secondary tab state preserves the canonical and scoped publication`, async t => {
   const h = await setup(t, false, state);
   const reads = h.publicationReads(), rank = h.myRank();
-  for (const scope of ['all', 'friends', 'top10']) {
+  for (const scope of ['all', 'top10']) {
     act(() => h.node(`ranking-tab-${scope}`).props.onPress());
     await h.flush();
-    for (const [key, label] of [['all', '전체'], ['friends', '친구'], ['top10', 'TOP10']]) {
+    for (const [key, label] of [['all', '전체'], ['top10', 'TOP10']]) {
       const tab = h.node(`ranking-tab-${key}`), selected = key === scope;
       assert.equal(tab.props.accessibilityRole, 'tab');
       assert.equal(tab.props.accessibilityLabel, label);
@@ -125,7 +125,7 @@ for (const state of ['active', 'settled']) it(`${state}: secondary tab state pre
     assert.equal(list.capturedAt, '2026-09-01T00:01:00.000Z');
     assert.equal(list.rankingDate, availableRankings.rankingDate);
     assert.equal(list.seasonId, availableRankings.season.id);
-    if (scope === 'friends') assert.ok(h.node('ranking-item-friend-42'));
+    if (scope === 'top10') assert.ok(h.node('ranking-item-scoped-42'));
   }
   assert.ok(h.calls.filter(p => p.limit === 3).every(p => p.scope === 'all'));
 });

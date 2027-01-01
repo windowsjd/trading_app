@@ -36,6 +36,25 @@ function claimed(
 
 type Harness = ReturnType<typeof harness>;
 
+function member(
+  overrides: {
+    status?: string;
+    lastReadSeq?: number;
+    notifyMessages?: boolean | null;
+    notifyRank?: boolean;
+  } = {},
+) {
+  return {
+    leagueId: 'l1',
+    userId: 'u1',
+    status: 'active',
+    lastReadSeq: 6,
+    notifyMessages: null as boolean | null,
+    notifyRank: true,
+    ...overrides,
+  };
+}
+
 function harness(
   options: {
     rows?: ClaimedNotification[];
@@ -56,6 +75,9 @@ function harness(
     participants?: Array<{ seasonId: string; userId: string }>;
     notices?: Array<{ id: string }>;
     accounts?: Array<{ id: string; userId: string }>;
+    members?: Array<ReturnType<typeof member>>;
+    leagueSize?: number;
+    invites?: Array<{ id: string; inviteeUserId: string }>;
   } = {},
 ) {
   const updates: Array<{ where: unknown; data: Record<string, unknown> }> = [];
@@ -65,13 +87,29 @@ function harness(
   let deviceReads = 0;
   let deliveryFailures = options.deliveryFailOnce ? 1 : 0;
   const prisma = {
-    // claimRows: the boolean value selects the important-notice phase.
-    $queryRaw: jest.fn(async (_sql: unknown, ...values: unknown[]) => {
-      const notices = values.find((value) => typeof value === 'boolean');
-      return (options.rows ?? [claimed()]).filter(
-        (row) => (row.type === 'important_notice') === notices,
-      );
-    }),
+    // claimRows: one value names the group that is claimed.
+    $queryRaw: jest.fn(async (_sql: unknown, ...values: unknown[]) =>
+      (options.rows ?? [claimed()]).filter((row) =>
+        values.includes(
+          row.type === 'important_notice'
+            ? 'notice'
+            : row.type.startsWith('friend_league_')
+              ? 'league'
+              : 'first',
+        ),
+      ),
+    ),
+    friendLeagueMember: {
+      findMany: jest.fn().mockResolvedValue(options.members ?? []),
+      groupBy: jest
+        .fn()
+        .mockResolvedValue([
+          { leagueId: 'l1', _count: options.leagueSize ?? 10 },
+        ]),
+    },
+    friendLeagueInvite: {
+      findMany: jest.fn().mockResolvedValue(options.invites ?? []),
+    },
     user: {
       findMany: jest.fn(
         async () => options.users ?? [{ id: 'u1', status: 'active' }],
@@ -490,22 +528,98 @@ describe('PushDispatcher.dispatch', () => {
     });
   });
 
-  it('claims trading outcomes first and notices only with the room left', async () => {
-    const fill = claimed({ id: 'fill' });
+  it('claims trading outcomes first, chat and notices only with the room left', async () => {
+    const fill = claimed({ id: 'fill', title: 'fill' });
+    const chat = claimed({
+      id: 'chat',
+      title: 'chat',
+      type: 'friend_league_message',
+      sourceKey: 'league_message:l1:7',
+      data: { v: 1, type: 'friend_league_message', uid: 'u1', leagueId: 'l1' },
+    });
     const notice = claimed({
       id: 'notice',
+      title: 'notice',
       type: 'important_notice',
       sourceKey: 'notice:x',
     });
-    const full = harness({ rows: [fill, notice] });
+    const full = harness({ rows: [notice, chat, fill] });
     await full.dispatcher.dispatch(now, { ...config, dispatchBatchSize: 1 });
-    // The fill used the whole batch: the notice phase never ran.
+    // The fill used the whole batch: the other phases never ran.
     expect(full.prisma.$queryRaw).toHaveBeenCalledTimes(1);
-    const room = harness({ rows: [fill, notice], notices: [{ id: 'x' }] });
+    const room = harness({
+      rows: [notice, chat, fill],
+      notices: [{ id: 'x' }],
+      members: [member()],
+    });
     await room.dispatcher.dispatch(now, { ...config, dispatchBatchSize: 5 });
-    expect(room.prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    expect(statusOf(room, 'fill')).toMatchObject({ status: 'sent' });
-    expect(statusOf(room, 'notice')).toMatchObject({ status: 'sent' });
+    expect(room.prisma.$queryRaw).toHaveBeenCalledTimes(3);
+    for (const id of ['fill', 'chat', 'notice'])
+      expect(statusOf(room, id)).toMatchObject({ status: 'sent' });
+    // The same order in the request itself.
+    expect(
+      (room.sent[0] as Array<{ title: string }>).map(({ title }) => title),
+    ).toEqual(['fill', 'chat', 'notice']);
+  });
+
+  it('asks again whether a league push is still wanted', async () => {
+    const row = (
+      id: string,
+      type: ClaimedNotification['type'],
+      overrides: Partial<ClaimedNotification> = {},
+    ) =>
+      claimed({
+        id,
+        type,
+        sourceKey: `${id}:l1:7`,
+        data: { v: 1, type, uid: 'u1', leagueId: 'l1', inviteId: 'i1' },
+        ...overrides,
+      });
+    const rows = [
+      row('message', 'friend_league_message'),
+      row('rank', 'friend_league_rank'),
+      row('result', 'friend_league_result'),
+      row('removed', 'friend_league_removed'),
+      row('invite', 'friend_league_invite'),
+    ];
+    const sentWith = async (options: Parameters<typeof harness>[0]) => {
+      const h = harness({ rows, ...options });
+      await h.dispatcher.dispatch(now, config);
+      return rows
+        .map((item) => item.id)
+        .filter((id) => statusOf(h, id)?.status === 'sent');
+    };
+    const invites = [{ id: 'i1', inviteeUserId: 'u1' }];
+    expect(await sentWith({ members: [member()], invites })).toEqual([
+      'message',
+      'rank',
+      'result',
+      'invite',
+    ]);
+    // Read meanwhile, or this room switched off.
+    expect(await sentWith({ members: [member({ lastReadSeq: 7 })] })).toEqual([
+      'rank',
+      'result',
+    ]);
+    expect(
+      await sentWith({
+        members: [member({ notifyMessages: false, notifyRank: false })],
+      }),
+    ).toEqual(['result']);
+    // Off by default once more than ten are in.
+    expect(await sentWith({ members: [member()], leagueSize: 11 })).toEqual([
+      'rank',
+      'result',
+    ]);
+    // Removed meanwhile, or never a member: only the removal itself.
+    expect(await sentWith({ members: [member({ status: 'kicked' })] })).toEqual(
+      ['removed'],
+    );
+    expect(await sentWith({ members: [] })).toEqual([]);
+    // An invite of somebody else is never delivered.
+    expect(
+      await sentWith({ invites: [{ id: 'i1', inviteeUserId: 'u2' }] }),
+    ).toEqual([]);
   });
 
   it('does not send to a device released or taken over after the claim', async () => {
@@ -688,10 +802,10 @@ describe('PushDispatcher.checkReceipts', () => {
 });
 
 describe('PushDispatcher.prune', () => {
-  it('deletes rows past retention of every type, final results included', async () => {
+  it('deletes rows past retention of every type, chat rows after a week', async () => {
     const statements: string[] = [];
     const values: unknown[][] = [];
-    const counts = [config.retentionBatchSize, 3];
+    const counts = [config.retentionBatchSize, 3, 2];
     const prisma = {
       $executeRaw: jest.fn((sql: TemplateStringsArray, ...args: unknown[]) => {
         statements.push(sql.join('?'));
@@ -701,13 +815,15 @@ describe('PushDispatcher.prune', () => {
     };
     const dispatcher = new PushDispatcher(prisma as never, {} as never);
     expect(await dispatcher.prune(now, config)).toBe(
-      config.retentionBatchSize + 3,
+      config.retentionBatchSize + 5,
     );
     // A full batch continues; a short one ends the run.
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(3);
     expect(statements[0]).toContain('"created_at" < ?');
     expect(statements[0].includes('"type"')).toBe(false);
     expect(statements[0].includes('season_final_result')).toBe(false);
     expect(values[0][0]).toEqual(new Date(now.getTime() - config.retentionMs));
+    expect(statements[2]).toContain(`"type" = 'friend_league_message'`);
+    expect(values[2][1]).toEqual(new Date(now.getTime() - 7 * 24 * 3_600_000));
   });
 });

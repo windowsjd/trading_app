@@ -55,8 +55,9 @@ function harness() {
   rootMocks['../../features/order/OrderFillNotifier'] = { default: () => null, __esModule: true };
   rootMocks['../../features/notifications/PushNotificationsHost'] = { default: () => null, __esModule: true };
   rootMocks['../../features/friends/FriendRequestNotifier'] = { default: () => null, __esModule: true };
+  rootMocks['../../features/friendLeague/InviteLinkHost'] = { default: () => null, __esModule: true };
   rootMocks['../../features/adMeasurement/AdMeasurementHost'] = { default: () => null, __esModule: true };
-  for (const name of ['./AuthStack', './MainTabs', '../../screens/auth/SplashScreen',
+  for (const name of ['./AuthStack', './MainTabs', './FriendLeagueNavigator', '../../screens/auth/SplashScreen',
     '../../screens/history/TradeHistoryScreen', '../../screens/history/OrderFailureScreen', '../../screens/asset/AssetChartScreen', '../../screens/futures/FuturesChartScreen', '../../screens/entry/ModeSelectionScreen', '../../screens/season/SeasonJoinScreen', '../../screens/season/SeasonFinalResultScreen', '../../screens/season/GeneralSeasonEntryScreen', '../../screens/record/SeasonAccountHistoryScreen']) {
     rootMocks[name] = { default: name, __esModule: true };
   }

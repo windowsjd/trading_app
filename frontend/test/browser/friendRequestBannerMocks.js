@@ -12,7 +12,7 @@ export const navigateTo = (intent) => { fixture.navigations.push(intent); };
 export const rootNavigationRef = { isReady: () => true };
 export const questNavigationAllowed = () => true;
 const switches = { allEnabled: true, preferences: { tradeFill: true, futuresLiquidation: true, orderFailure: true, friendRequest: true,
-  importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true } };
+  importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true, friendLeague: true } };
 export const apiClient = { get: async (path) => {
   fixture.requests.push(path);
   if (path === '/notifications/preferences') return { data: { success: true, data: switches } };

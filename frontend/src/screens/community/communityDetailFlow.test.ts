@@ -137,6 +137,87 @@ describe('글 상세: likes', () => {
   });
 });
 
+describe('글 상세: 차단하기', () => {
+  /** The ⋯ menu of the post, or of one comment, as it is offered. */
+  const menu = async (h: any, commentId?: string) => {
+    if (commentId) await h.press(`community-comment-${commentId}-more`);
+    else { await act(async () => h.options.headerRight().props.onPress()); await h.flush(); }
+    return h.renderer.root.findAll((node: any) => node.type === 'ActionList')[0].props.actions;
+  };
+  const choose = async (h: any, key: string, commentId?: string) => {
+    const action = (await menu(h, commentId)).find((item: any) => item.key === key);
+    await act(async () => action.onPress()); await h.flush();
+  };
+  const sheet = (h: any) => h.text(h.node('community-block-sheet'));
+
+  it('a signed post’s author is blocked by name: the post leaves the feed and the screen closes', async (t) => {
+    const h = await detail((x) => {
+      x.server.addPost({ id: 'a', userId: 'u2' });
+      x.server.addPost({ id: 'other', userId: 'u3' });
+    }, { feed: true });
+    t.after(h.close);
+    await choose(h, 'block');
+    assert.match(sheet(h), /이 사람이 닉네임으로 쓴 글과 댓글.*친구 관계도 끝나요.*상대에게는 알리지 않아요/su);
+    assert.equal(h.node('community-block-sheet').props.title, 'bluechip님을 차단할까요?');
+    assert.deepEqual(h.server.sent('post', '/blocks'), [], 'asked first');
+    await h.press('community-block-confirm');
+    await h.flush(3);
+    assert.deepEqual(h.server.sent('post', '/blocks'), [{ postId: 'a' }]);
+    assert.deepEqual(h.navigations.at(-1), ['goBack']);
+    const feed = h.client.getQueryData(['community', 'feed', 'me', 'all', 'infinite']).pages[0].items.map((item: any) => item.id);
+    assert.deepEqual(feed, ['other']);
+  });
+
+  it('an anonymous author is never named, and only their anonymous writing is said to go', async (t) => {
+    const h = await detail((x) => {
+      x.server.addPost({ id: 'a', userId: 'u3' });
+      x.server.addComment({ postId: 'a', userId: 'u2', body: '익명으로 쓴 댓글', anonymous: true, ageMinutes: 2 });
+      x.server.addComment({ postId: 'a', userId: 'u2', body: '닉네임으로 쓴 댓글', ageMinutes: 1 });
+    });
+    t.after(h.close);
+    const [anonymous, signed] = h.server.comments;
+    await choose(h, 'block', anonymous.id);
+    assert.equal(h.node('community-block-sheet').props.title, '이 익명 작성자를 차단할까요?');
+    assert.match(sheet(h), /익명으로 쓴 글과 댓글만/u);
+    assert.doesNotMatch(sheet(h), /bluechip|친구/u);
+    await h.press('community-block-confirm');
+    await h.flush(3);
+    assert.deepEqual(h.server.sent('post', '/blocks'), [{ commentId: anonymous.id }]);
+    assert.deepEqual([h.exists(`community-comment-${anonymous.id}`), h.exists(`community-comment-${signed.id}`)], [false, true]);
+    assert.match(h.text(), /bluechip/u, 'what they signed stays');
+  });
+
+  it('a blocked comment with someone’s reply under it keeps only its place', async (t) => {
+    const h = await detail((x) => {
+      x.server.addPost({ id: 'a', userId: 'u2' });
+      const top = x.server.addComment({ postId: 'a', userId: 'u3', body: '가려질 말', ageMinutes: 3 });
+      x.server.addComment({ postId: 'a', userId: 'me', body: '내 답글', parentCommentId: top.id, ageMinutes: 1 });
+    });
+    t.after(h.close);
+    const [top, reply] = h.server.comments;
+    await choose(h, 'block', top.id);
+    await h.press('community-block-confirm');
+    await h.flush(3);
+    assert.match(h.text(h.node(`community-comment-${top.id}`)), /차단한 사용자의 댓글이에요/u);
+    assert.equal(/가려질 말|value-lab/u.test(h.text()), false);
+    assert.equal(h.exists(`community-comment-${reply.id}`), true);
+  });
+
+  it('a refusal keeps the question; my own writing is not offered it', async (t) => {
+    const h = await detail((x) => {
+      x.server.addPost({ id: 'a', userId: 'u2' });
+      x.server.addComment({ postId: 'a', userId: 'me', body: '내 댓글' });
+      x.server.fail('post', '/blocks', networkError());
+    });
+    t.after(h.close);
+    await choose(h, 'block');
+    await h.press('community-block-confirm');
+    assert.deepEqual([h.exists('community-block-error'), h.navigations.length], [true, 0]);
+    const mine = await menu(h, h.server.comments[0].id);
+    assert.deepEqual(mine.map((item: any) => item.key), ['delete']);
+  });
+});
+
 describe('글 상세: the member', () => {
   it('a failed member read is an error with 다시 시도; the retry opens the post', async (t) => {
     const h = await detail((x) => {

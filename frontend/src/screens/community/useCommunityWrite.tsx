@@ -61,8 +61,9 @@ export function useCommunityBootstrap(userId: string | null) {
  * consent and then runs the write the member had started. A restricted member
  * gets the restriction notice instead. The server still decides every write:
  * a 403 for either reason re-reads the bootstrap and shows the same steps.
+ * The league chat writes under the same rules; `subject` names what waits.
  */
-export function useCommunityWrite(userId: string | null) {
+export function useCommunityWrite(userId: string | null, subject: '커뮤니티' | '채팅' = '커뮤니티') {
   const queryClient = useQueryClient();
   const bootstrap = useCommunityBootstrap(userId);
   const gate = communityWriteGate(bootstrap.data, bootstrap.isError);
@@ -96,9 +97,9 @@ export function useCommunityWrite(userId: string | null) {
     if (gate.kind === 'rules') { pending.current = action; consent.reset(); setRulesOpen(true); return; }
     // Unknown: read it again; the member taps again once it is known.
     void bootstrap.refetch();
-    setNotice(gate.kind === 'loading' ? '커뮤니티 정보를 확인하고 있어요. 잠시 후 다시 시도해주세요.'
-      : '커뮤니티 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.');
-  }, [bootstrap, consent, gate]);
+    setNotice(gate.kind === 'loading' ? `${subject} 정보를 확인하고 있어요. 잠시 후 다시 시도해주세요.`
+      : `${subject} 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.`);
+  }, [bootstrap, consent, gate, subject]);
 
   /** A write refused for the rules or a restriction: refresh what the screen offers. */
   const handleWriteError = useCallback((error: unknown) => {

@@ -9,8 +9,13 @@ const { conditionalFixture } = require('./conditionalFixtures.cjs');
 const { generalSeasonModule } = require('./generalSeasonMock.cjs');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const MARGIN_LABELS = new Set(['격리(Isolated)', '교차(Cross)']);
+/** One close's result as the server reads it back (16): the whole fixture position (long 2 BTC, entry 100) at 102. */
+const closedTrade = (patch = {}) => ({ kind: 'futures', key: 'futures:A:position', assetId: 'asset-btc', symbol: 'BTCUSDT', name: 'Bitcoin', market: 'BINANCE',
+  direction: 'long', currencyCode: 'USD', entryMargin: '2.00000000', realizedPnl: '3.60000000', returnRate: '180.00000000', positionId: 'A:position',
+  leverage: 100, marginMode: 'isolated', closeKind: 'closed', completedAt: '2027-01-05T12:10:00.000Z', averageEntryPrice: '100.00000000',
+  averageExitPrice: '102.00000000', displayPriceDecimals: 1, partial: null, closedQuantity: '2.00000000', feeAmount: '0.40000000', closeCount: 1, ...patch });
 function futuresHarness(options = {}) {
-  const h = { accountId: options.accountId ?? 'A', routeAccountId: options.accountId ?? 'A', requests: [], reads: [], readConfigs: [], invalidations: [], navigation: [], orderBookRequests: [], alerts: [], options, session: 1,
+  const h = { accountId: options.accountId ?? 'A', routeAccountId: options.accountId ?? 'A', requests: [], reads: [], resultReads: [], readConfigs: [], invalidations: [], navigation: [], orderBookRequests: [], alerts: [], options, session: 1,
     // Screen focus (another screen in front when false) and the signed-in role (admin diagnostics).
     focused: true, role: options.role ?? (options.diagnostics ? 'admin' : 'user'),
     // The full-screen chart route's params (`screen: 'chart'`).
@@ -127,7 +132,7 @@ function futuresHarness(options = {}) {
             collateral: { balanceAmount: '10000', totalMarginUsed: h.changedPosition.isolatedMargin, freeCollateral: '9996' } } } };
         }
         return { data: { success: true, data: { tradingAccountId: path.split('/')[2], commandId: 'command',
-          ...(body.fromLeverage !== undefined ? { leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: '1' } } : {}), execution: { positionId: body.positionId ?? 'position', direction: body.direction ?? 'long', leverage: Number(body.leverage ?? 37), positionAfter: { quantity: body.operation === 'close' ? '0.00000000' : body.quantity ?? '1.00000000' }, operation: body.operation, feeAmount: '0.1' } } } };
+          ...(body.fromLeverage !== undefined ? { leverageChange: { fromLeverage: body.fromLeverage, toLeverage: body.leverage, isolatedMarginBefore: '2', isolatedMarginAfter: '1' } } : {}), execution: { id: 'execution-1', positionId: body.positionId ?? 'position', direction: body.direction ?? 'long', leverage: Number(body.leverage ?? 37), positionAfter: { quantity: body.operation === 'close' ? '0.00000000' : body.quantity ?? '1.00000000' }, operation: body.operation, feeAmount: '0.1' } } } };
       },
     } };
   const api = load(resolve(__dirname, '../src/features/futures/api.ts'), { '../../services/api/client': transport });
@@ -138,7 +143,9 @@ function futuresHarness(options = {}) {
   native.useWindowDimensions = () => options.dimensions ?? { width: 390, height: 844, fontScale: 1 };
   Object.assign(native, { Alert: { alert: (...args) => { h.alerts.push(args); } }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }, Platform: { OS: 'web' }, StyleSheet: { create: value => value }, Keyboard: { addListener: () => ({ remove() {} }), dismiss() { h.keyboardDismissals = (h.keyboardDismissals ?? 0) + 1; } },
     // Bottom sheets (주문방식, 선물 상품) mount these only while open.
-    Pressable: 'Pressable', BackHandler: { addEventListener: () => ({ remove() {} }) } });
+    Pressable: 'Pressable', BackHandler: { addEventListener: () => ({ remove() {} }) },
+    // The 수익 공유 card draws at device pixels, with its art.
+    PixelRatio: { get: () => 3 }, Image: 'Image' });
   const conditionalApi = load(resolve(__dirname, '../src/features/conditional/api.ts'), {
     '../../services/api/client': { apiClient: {
       get: async (path, config) => { const id = path.split('/')[2]; h.protectionReads ??= []; h.protectionReads.push({path,config}); return { data: { data: conditionalFixture(id, { domain:'futures', enabled: options.protectionEnabled === true, ...h.protectionOptions }) } }; },
@@ -172,12 +179,23 @@ function futuresHarness(options = {}) {
         if (h.questFailure) throw h.questFailure;
         return h.questProgress;
       },
+      // 포지션 종료's result (16) as the server reads it back: `h.tradeResult(accountId, tradeKey)`; a test may fail or hold it.
+      getTradeResult: async (id, tradeKey) => {
+        h.resultReads.push(`${id}:${tradeKey}`);
+        if (h.resultGate) await h.resultGate.promise;
+        if (h.resultFailure) throw h.resultFailure;
+        return h.tradeResult ? h.tradeResult(id, tradeKey) : closedTrade();
+      },
       // The account's trade fee policy (the futures ratio slider keeps room for the fee).
       getTradingAccount: async id => {
         h.accountReads = (h.accountReads ?? 0) + 1;
         if (h.feeFailure) throw h.feeFailure;
         return { id, tradingAccountId: id, mode: 'general', status: 'active', feePolicy: { tradeFeeRate: h.tradeFeeRate ?? '0.001000', fxFeeRate: '0.001000' } };
       } },
+    // 16's 공유하기: the member and the leagues their trade can go to.
+    '../../features/me/api': { getMe: async () => ({ id: 'user-1', nickname: 'mic', profileImageUrl: null }) },
+    '../../features/friendLeague/api': { getLeagues: async () => ({ leagues: h.leagues ?? [], maxLeagues: 3, maxMembers: 50, invites: [], unseenResults: [], hasFormerResults: false }),
+      sendChatTrade: async (leagueId, message) => { (h.chatTrades ??= []).push([leagueId, message]); return { messageId: 'm1' }; } },
     // The ratio slider's browser input (the native one needs gesture-handler).
     '../order/QuantityRatioSlider': load(resolve(__dirname, '../src/screens/order/QuantityRatioSlider.web.tsx'), {}),
     '../../features/record/api': load(resolve(__dirname, '../src/features/record/api.ts'), { '../../services/api/client': { apiClient: {} }, './openOrder': require('../src/features/record/openOrder.ts') }),
@@ -292,4 +310,4 @@ function futuresHarness(options = {}) {
   h.close = async () => { await act(async () => h.renderer.unmount()); client.clear(); };
   return h;
 }
-module.exports = { futuresHarness, futuresCandlesFixture, deferred };
+module.exports = { futuresHarness, futuresCandlesFixture, closedTrade, deferred };

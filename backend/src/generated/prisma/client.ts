@@ -670,3 +670,95 @@ export type CommunityRuleConsent = Prisma.CommunityRuleConsentModel
  * waits on (the account deletion clears userId before the member row goes).
  */
 export type CommunityPhotoCleanup = Prisma.CommunityPhotoCleanupModel
+/**
+ * Model FriendLeague
+ * A friend league. `ownerUserId` is null only once closed.
+ */
+export type FriendLeague = Prisma.FriendLeagueModel
+/**
+ * Model FriendLeagueMember
+ * One member of one league across all of its rounds, with the member's own
+ * chat position and notification choices. At most 50 active rows per league
+ * and 3 per member (checked under the league and user row locks).
+ */
+export type FriendLeagueMember = Prisma.FriendLeagueMemberModel
+/**
+ * Model FriendLeagueRound
+ * One two-week round: [startAt, endAt), endAt at 00:00 KST after 14 calendar
+ * days including the first. A finalized round never changes (trigger).
+ */
+export type FriendLeagueRound = Prisma.FriendLeagueRoundModel
+/**
+ * Model FriendLeagueEntry
+ * One member's performance in one round:
+ * return = carryIndex x (current index / baseIndex) - 1
+ * where the index is the account's time-weighted return factor inside the
+ * performance epoch `epochSequence` (0 = never reset, n = after its n-th
+ * reset). A reset multiplies carryIndex by closing / base and restarts the
+ * base at 1, so a loss survives the reset. `lastIndex` is the newest index
+ * seen in that epoch. userId/tradingAccountId are null only on a finished
+ * round whose member deleted their account ("탈퇴한 회원").
+ */
+export type FriendLeagueEntry = Prisma.FriendLeagueEntryModel
+/**
+ * Model FriendLeagueDailyRecord
+ * Standings of one KST day, stored just after its midnight; the last day is
+ * stored with the final result. Only ranked members have rows. Drives the
+ * graph, "한 계단 상승" and the winner sentence.
+ */
+export type FriendLeagueDailyRecord = Prisma.FriendLeagueDailyRecordModel
+/**
+ * Model FriendLeagueChat
+ * Message numbering of one league: lastSeq is raised in the transaction that
+ * inserts the message, so numbers have no gaps and commit in order (a reader
+ * that has seq n has every message up to n).
+ */
+export type FriendLeagueChat = Prisma.FriendLeagueChatModel
+/**
+ * Model FriendLeagueMessage
+ * One chat message. Kept 60 days (longer only as evidence of an open report,
+ * and then not shown to members). Deleting erases the body and photos and
+ * leaves the placeholder. A trade share stores what the SERVER read from the
+ * member's own fill: product, direction and return, never an amount.
+ */
+export type FriendLeagueMessage = Prisma.FriendLeagueMessageModel
+/**
+ * Model FriendLeagueMessagePhoto
+ * One photo of a message, positions 0-3: league-images/{random uuid v4}.jpg,
+ * validated and stripped like community photos; removal goes through
+ * community_photo_cleanups.
+ */
+export type FriendLeagueMessagePhoto = Prisma.FriendLeagueMessagePhotoModel
+/**
+ * Model FriendLeagueInviteLink
+ * A 24-hour invite link and its short code, one live pair per member and
+ * league (reused while it has time left). Dead once its creator is no longer
+ * an active member.
+ */
+export type FriendLeagueInviteLink = Prisma.FriendLeagueInviteLinkModel
+/**
+ * Model FriendLeagueInvite
+ * A direct invite to an app friend, valid 7 days; joining still needs the
+ * invitee's own choice of account. One row per league, inviter and invitee (a
+ * later invite renews it), so an invite of a blocked member can be hidden
+ * without hiding another member's.
+ */
+export type FriendLeagueInvite = Prisma.FriendLeagueInviteModel
+/**
+ * Model FriendLeagueCodeAttempt
+ * Wrong invite codes of one member in the current 10-minute window.
+ */
+export type FriendLeagueCodeAttempt = Prisma.FriendLeagueCodeAttemptModel
+/**
+ * Model FriendLeagueReport
+ * A report from a league chat or member list. `evidence` is what the target
+ * showed at that moment; an open report also keeps its message (and photo
+ * files) past the 60 days. Resolved by an administrator.
+ */
+export type FriendLeagueReport = Prisma.FriendLeagueReportModel
+/**
+ * Model UserBlock
+ * One member's block of another (docs/friend-league-contract.md §11). The
+ * other side is never told, and rankings are unaffected.
+ */
+export type UserBlock = Prisma.UserBlockModel

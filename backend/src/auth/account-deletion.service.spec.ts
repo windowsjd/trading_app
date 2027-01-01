@@ -4,12 +4,18 @@ jest.mock('../generated/prisma/client', () => {
   );
   return {
     PrismaClient: class {},
-    Prisma: { sql: runtime.sqltag, raw: runtime.raw, join: runtime.join },
+    Prisma: {
+      sql: runtime.sqltag,
+      raw: runtime.raw,
+      join: runtime.join,
+      Decimal: runtime.Decimal,
+    },
   };
 });
 
 import { Logger } from '@nestjs/common';
 import { createApiError } from '../common/api-error';
+import type { LeagueEventsService } from '../friend-leagues/league-events.service';
 import { AccountDeletionService } from './account-deletion.service';
 import type { AuthService } from './auth.service';
 import type { EmailVerificationService } from './email-verification.service';
@@ -48,6 +54,7 @@ function harness(
       waiting: 0,
       preserved: 0,
       rows: {},
+      leagueEvents: [],
     }),
   };
   const auth = {
@@ -63,14 +70,16 @@ function harness(
   const cleanups = {
     processAccountDeletion: jest.fn().mockResolvedValue(undefined),
   };
+  const leagueEvents = { publish: jest.fn() };
   const service = new AccountDeletionService(
     prisma as unknown as PrismaService,
     auth as unknown as AuthService,
     emailVerification as unknown as EmailVerificationService,
     {} as ProfileImageStorageService,
     cleanups as unknown as ProfileImageCleanupService,
+    leagueEvents as unknown as LeagueEventsService,
   );
-  return { service, prisma, auth, emailVerification, cleanups };
+  return { service, prisma, auth, emailVerification, cleanups, leagueEvents };
 }
 const app = (h: ReturnType<typeof harness>, body: Record<string, unknown>) =>
   h.service.deleteFromApp(
@@ -215,6 +224,7 @@ describe('AccountDeletionService', () => {
       waiting: 1,
       preserved: 0,
       rows: {},
+      leagueEvents: [],
     });
     h.cleanups.processAccountDeletion.mockRejectedValue(new Error('storage'));
     h.prisma.accountDeletion.findUniqueOrThrow.mockResolvedValue({
@@ -228,6 +238,31 @@ describe('AccountDeletionService', () => {
       deletedAt: '2026-10-18T00:00:00.000Z',
       completedAt: null,
     });
+  });
+
+  it('tells the friend leagues only once everything is committed', async () => {
+    const left = { type: 'member_removed', leagueId: 'league', userId };
+    const h = harness();
+    h.prisma.$transaction
+      .mockRejectedValueOnce(
+        Object.assign(new Error('deadlock'), { code: '40P01' }),
+      )
+      .mockImplementationOnce(() => {
+        expect(h.leagueEvents.publish).not.toHaveBeenCalled();
+        return Promise.resolve({
+          id: 'deletion',
+          waiting: 0,
+          preserved: 0,
+          rows: {},
+          leagueEvents: [left],
+        });
+      });
+    await app(h, {});
+    expect(h.leagueEvents.publish.mock.calls).toEqual([[left]]);
+    const failed = harness();
+    failed.prisma.$transaction.mockRejectedValue(new Error('gone'));
+    await app(failed, {}).catch(() => undefined);
+    expect(failed.leagueEvents.publish).not.toHaveBeenCalled();
   });
 
   it('checks the password and self-service eligibility without writing', async () => {

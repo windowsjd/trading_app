@@ -79,6 +79,8 @@ export type CommunityCommentDto = {
   parentCommentId: string | null;
   /** Deleted or hidden: the comment keeps only its place. */
   deleted: boolean;
+  /** `deleted` because I blocked its author; the place stays while others' replies are under it. */
+  blocked?: true;
   body: string | null;
   createdAt: string;
   author: CommunityCommentAuthor | null;
@@ -229,6 +231,7 @@ export function toCommunityComment(value: unknown): CommunityCommentDto {
   const adminAuthor = toAdminAuthor(value.adminAuthor);
   if (reportCount !== undefined) comment.reportCount = reportCount;
   if (adminAuthor) comment.adminAuthor = adminAuthor;
+  if (deleted && value.blocked === true) comment.blocked = true;
   return comment;
 }
 

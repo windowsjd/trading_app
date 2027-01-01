@@ -62,7 +62,7 @@ test('a share is the existing reduce sized on Futures Last; back at 100% (or a t
   assert.equal(submit(h).props.label, '포지션 감소');
   await h.press('futures-close-submit');
   assert.deepEqual([h.requests[0].body.operation, h.requests[0].body.quantity, h.requests[0].body.positionId], ['reduce', '1', 'A:position']);
-  assert.match(words(h.node('futures-close-notice')), /^포지션 감소 체결 완료/u);
+  assert.equal(words(h.node('futures-closed-title')), '포지션 일부를 종료했어요');
 
   const typed = await openSheet({}, t);
   await typed.change('futures-close-amount', '204');
@@ -149,11 +149,12 @@ test('a lost answer is confirmed with the same request (same key) from the sheet
   assert.match(text(h.node('futures-close-uncertain')), /같은 요청으로 결과를 확인/u);
   assert.equal(h.node('futures-retry') !== undefined, true, 'the form holds the same pending result');
   assert.equal(h.node('futures-close-amount').props.editable, false, 'the request keeps its amount');
+  assert.deepEqual([h.node('futures-closed') === undefined, h.resultReads.length], [true, 0], 'no result while it is unknown');
   h.failure = null;
   await h.press('futures-close-submit');
   assert.deepEqual(h.requests[1], h.requests[0]);
   assert.equal(sheetOpen(h), false);
-  assert.match(words(h.node('futures-close-notice')), /체결 완료/u);
+  assert.equal(words(h.node('futures-closed-title')), '포지션을 종료했어요', 'its result only once it is known');
 });
 
 test('a position gone while the sheet is open (closed elsewhere) only says so', async (t) => {

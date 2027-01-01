@@ -3,7 +3,9 @@
 // 실현 손익, and 손절가/익절가 설정 | 포지션 종료 side by side (stacked when the
 // screen is narrow for its font); 포지션 종료 opens its sheet (position, 시장가,
 // 100% amount, 포지션 규모 / 예상 손익 / 예상 수수료, confirm) on screen with its
-// confirm reachable; 손절가/익절가 shows the same position block. No text is cut
+// confirm reachable; 손절가/익절가 shows the same position block; the confirmed
+// close shows its result (friend-league 16: figures, 공유하기, 거래 내역, 확인) and
+// 공유하기 the 수익 공유 sheet in its place. No text is cut
 // and nothing scrolls sideways, at 320/360/390/430 × light/dark × font 1/2.
 // RN Web only — not a device check. Requires esbuild and Playwright (see README);
 // FUTURES_CLOSE_QUICK=1 checks 320 dark 2x and 390 light 1x only.
@@ -101,7 +103,8 @@ async function run() {
   try {
     const combos = [];
     for (const width of [320, 360, 390, 430]) for (const appearance of ['light', 'dark']) for (const fontScale of [1, 2]) combos.push([width, appearance, fontScale]);
-    for (const [width, appearance, fontScale] of process.env.FUTURES_CLOSE_QUICK === '1' ? [[320, 'dark', 2], [390, 'light', 1]] : combos) {
+    const sizes = process.env.FUTURES_CLOSE_QUICK === '1' ? [[320, 'dark', 2], [390, 'light', 1]] : combos;
+    const checkSize = async ([width, appearance, fontScale]) => {
       const height = fontScale === 2 ? 640 : 760;
       const page = await browser.newPage({ viewport: { width, height } });
       await page.addInitScript(() => localStorage.setItem('trading-app:appearance', 'system'));
@@ -177,9 +180,40 @@ async function run() {
       await id('tp-sl-summary').waitFor();
       assert.equal((await id('tp-sl-summary-direction').innerText()).trim(), 'L', tag);
       await shot('tp-sl-sheet');
+
+      // The close itself, then its result (16); 2x fonts with the longest figures.
+      const closed = fontScale === 2 ? 'long' : '1';
+      await page.goto(`${base}/?screen=futures&viewport=1&fontScale=${fontScale}&futuresPosition=1&leagues=1&closed=${closed}`);
+      await id('futures-tab-positions').click();
+      await id(`${card}-close`).scrollIntoViewIfNeeded();
+      await id(`${card}-close`).click();
+      await id('futures-close-submit').scrollIntoViewIfNeeded();
+      await id('futures-close-submit').click();
+      await id('futures-closed-pnl').waitFor();
+      await page.waitForTimeout(450);
+      assert.equal((await id('futures-closed-title').innerText()).trim(), '포지션을 종료했어요', tag);
+      if (closed === '1') assert.deepEqual([await id('futures-closed-pnl').innerText(), await id('futures-closed-rate').innerText()], ['+$17.47', '+18.99%'], tag);
+      for (const button of ['futures-closed-share', 'futures-closed-history', 'futures-closed-done']) {
+        inside(await id(button).boundingBox(), { x: 0, y: 0, width, height }, `${button} on screen`);
+        assert.deepEqual(await labelInside(page, button), [], tag);
+      }
+      inside(await id('futures-closed-scroll').boundingBox(), { x: 0, y: 0, width, height }, 'result inside the viewport');
+      await shot('closed');
+      await id('futures-closed-scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      const last = await id('futures-closed-rows').boundingBox(), frame = await id('futures-closed-scroll').boundingBox();
+      assert.ok(last.y + last.height <= frame.y + frame.height + 1, `every row is reachable (${tag})`);
+      await id('futures-closed-share').click();
+      await id('trade-share-chat').waitFor();
+      await shot('closed-share');
+      await id('trade-share-sheet-close').click();
+      await page.waitForTimeout(450);
+      await id('futures-closed-done').click();
+      await page.waitForFunction(() => !document.querySelector('[data-testid="futures-closed-title"]'));
       assert.deepEqual(errors, [], `${tag} page errors`);
       await page.close();
-    }
+    };
+    // Each size is its own page: a few run at a time.
+    await Promise.all(Array.from({ length: 4 }, async () => { while (sizes.length) await checkSize(sizes.shift()); }));
   } finally {
     await browser.close();
     server.close();

@@ -978,8 +978,14 @@ export async function acknowledgeBeginnerQuest(accountId: string, stepId: 'holdi
  * executions and null when the evidence is missing; the client never
  * estimates one.
  */
+/**
+ * A sale or close of a part: this trade's own result. `percent` is how much of
+ * the holding it was, null when the server cannot prove it; absent from the
+ * list of completed trades, which holds whole ones only.
+ */
+type TradePart = { partial?: { percent: string | null } | null };
 export type CompletedTrade =
-  | (Extract<FriendCompletedTrade, { kind: 'spot' }> & {
+  | (Extract<FriendCompletedTrade, { kind: 'spot' }> & TradePart & {
       key: string;
       completedAt: IsoDateTimeString;
       /**
@@ -991,7 +997,7 @@ export type CompletedTrade =
       averageSellPrice: MoneyString | null;
       displayPriceDecimals: number | null;
     })
-  | (Extract<FriendCompletedTrade, { kind: 'futures' }> & {
+  | (Extract<FriendCompletedTrade, { kind: 'futures' }> & TradePart & {
       key: string;
       positionId: string;
       leverage: number;
@@ -1002,6 +1008,10 @@ export type CompletedTrade =
       averageEntryPrice: MoneyString | null;
       averageExitPrice: MoneyString | null;
       displayPriceDecimals: number | null;
+      /** Only of one trade read by its key (`getTradeResult`): what was closed, every fee in the result, and in how many closes. */
+      closedQuantity?: MoneyString;
+      feeAmount?: MoneyString;
+      closeCount?: number;
     });
 
 export interface CompletedTradesDto {
@@ -1020,4 +1030,16 @@ export async function getCompletedTrades(accountId: string, signal?: AbortSignal
   if (data?.tradingAccountId !== accountId || !Array.isArray(data.items))
     throw new Error('거래 완료 내역을 확인할 수 없습니다.');
   return data;
+}
+
+/**
+ * GET .../completed-trades/:tradeKey: one trade's result as the server proves it
+ * (`order:<id>`, `execution:<id>`, or a completed trade's own key); null when it has none.
+ */
+export async function getTradeResult(accountId: string, tradeKey: string, signal?: AbortSignal): Promise<CompletedTrade | null> {
+  const response = await apiClient.get<ApiSuccessResponse<{ tradingAccountId: string; trade: CompletedTrade | null }>>(
+    accountPath(accountId, `/completed-trades/${encodeURIComponent(tradeKey)}`), { signal });
+  const data = assertAccountScope('GET /trading-accounts/:accountId/completed-trades/:tradeKey', accountId, response.data.data);
+  if (data?.tradingAccountId !== accountId || data.trade === undefined) throw new Error('거래 결과를 확인할 수 없습니다.');
+  return data.trade;
 }

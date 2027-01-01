@@ -17,6 +17,11 @@ import {
   readOwnCompletedTrades,
   type OwnCompletedTrade,
 } from '../src/completed-trades/own-completed-trades';
+import {
+  parseTradeKey,
+  readTradeResult,
+  type TradeResult,
+} from '../src/completed-trades/trade-result';
 import { readFriendCompletedTrades } from '../src/friends/friend-completed-trades';
 import { zeroCryptoCashWalletData } from '../src/wallets/canonical-cash-wallets';
 
@@ -451,6 +456,75 @@ async function run() {
     `two SELLs at the closing instant name neither ${JSON.stringify(tie)}`,
   );
 
+  // One trade by its key: the completed trades above, or a part of one.
+  const result = (accountId: string, key: string, spotSince: Date | null) =>
+    db.$transaction(
+      (tx) =>
+        readTradeResult(tx, accountId, parseTradeKey(key)!, {
+          spotSince,
+          spotDisplayDecimals: () => null,
+        }),
+      { isolationLevel: 'RepeatableRead' },
+    );
+  const closing = await result(seasonAccount, `order:${seasonOrders[2]}`, null);
+  check(
+    JSON.stringify(closing) === JSON.stringify({ ...spot, partial: null }),
+    `the closing SELL is the listed completed trade ${JSON.stringify(closing)}`,
+  );
+  const executions = await db.futuresExecution.findMany({
+    where: { positionId: lifetime.id },
+    orderBy: { executedAt: 'asc' },
+    select: { id: true },
+  });
+  const wholeLifetime = await result(
+    seasonAccount,
+    `execution:${executions[3].id}`,
+    null,
+  );
+  check(
+    JSON.stringify(wholeLifetime) ===
+      JSON.stringify({
+        ...futures,
+        closedQuantity: '1.00000000',
+        feeAmount: '124.60000000',
+        closeCount: 2,
+        partial: null,
+      }),
+    `the last close is the listed lifetime ${JSON.stringify(wholeLifetime)}`,
+  );
+  const reduced = (await result(
+    seasonAccount,
+    `execution:${executions[2].id}`,
+    null,
+  )) as Extract<TradeResult, { kind: 'futures' }>;
+  // 800 less its fee (25.2) and 40% of the entry fees (61); 0.4 × 61,000 at 10x.
+  check(
+    reduced.realizedPnl === '750.40000000' &&
+      reduced.entryMargin === '2440.00000000' &&
+      reduced.returnRate === '30.75409836' &&
+      reduced.feeAmount === '49.60000000' &&
+      reduced.averageEntryPrice === '61000.00000000' &&
+      reduced.averageExitPrice === '63000.00000000' &&
+      reduced.partial?.percent === '40.00',
+    `a partial close is its own part ${JSON.stringify(reduced)}`,
+  );
+  check(
+    (await result(seasonAccount, `execution:${executions[0].id}`, null)) ===
+      null,
+    'an entry is not a result',
+  );
+  check(
+    (await result(generalAccount, `order:${generalOrders[1]}`, resetAt)) ===
+      null &&
+      (await result(generalAccount, `order:${generalOrders[3]}`, resetAt))
+        ?.realizedPnl === '-20.78000000',
+    'a trade of the epoch a reset ended has no result any more',
+  );
+  check(
+    (await result(tieAccount, `spot:${krx.id}`, null))?.partial === null,
+    'the tied holding is still one completed trade',
+  );
+
   // HTTP: owner only, through the real guard and controller.
   const jwt = new JwtService();
   const config = new ConfigService({
@@ -483,9 +557,9 @@ async function run() {
       { sub: userId },
       { secret: config.get<string>('JWT_ACCESS_SECRET')! },
     );
-  const get = (accountId: string, userId?: string) => {
+  const get = (accountId: string, userId?: string, tradeKey = '') => {
     const call = request(server).get(
-      `/api/v1/trading-accounts/${accountId}/completed-trades`,
+      `/api/v1/trading-accounts/${accountId}/completed-trades${tradeKey && `/${encodeURIComponent(tradeKey)}`}`,
     );
     return userId ? call.auth(token(userId), { type: 'bearer' }) : call;
   };
@@ -515,6 +589,30 @@ async function run() {
       generalItems[0].kind === 'spot' &&
       generalItems[0].buyAmount === '400.40000000',
     'the service applies the latest general reset',
+  );
+  const saleKey = `order:${seasonOrders[2]}`;
+  await get(seasonAccount, undefined, saleKey).expect(401);
+  await get(seasonAccount, stranger, saleKey).expect(404);
+  const one = await get(seasonAccount, owner, saleKey).expect(200);
+  check(
+    JSON.stringify(one.body) ===
+      JSON.stringify({
+        success: true,
+        data: { tradingAccountId: seasonAccount, trade: closing },
+      }),
+    'HTTP answers one trade to its owner',
+  );
+  // Another account's order is not there, as an unknown one is not.
+  const none = await get(generalAccount, owner, saleKey).expect(200);
+  check(
+    (none.body as { data: { trade: unknown } }).data.trade === null,
+    'a trade of another account is null',
+  );
+  const bad = await get(seasonAccount, owner, 'ledger:1').expect(400);
+  check(
+    (bad.body as { error: { code: string } }).error.code ===
+      'INVALID_COMPLETED_TRADE_KEY',
+    'an unknown kind of key is refused',
   );
   const emptyAccount = await get(strangerAccount, stranger).expect(200);
   check(

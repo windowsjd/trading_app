@@ -81,14 +81,9 @@ async function run() {
         server.close();
         throw error;
       }),
-    page = await browser.newPage(),
     errors = [],
     results = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   const base = `http://127.0.0.1:${server.address().port}`;
-  await page.route("**/*", (r) =>
-    r.request().url().startsWith(base) ? r.continue() : r.abort(),
-  );
   // `sell:<state>`: an executed SELL whose 공유하기 check answers <state>, in both themes and up to 2× text.
   const scenarios = [];
   for (const width of [320, 360, 390, 430])
@@ -101,7 +96,7 @@ async function run() {
         "limit",
         "history",
         "sell:ready",
-        "sell:holding",
+        "sell:part",
         "sell:unverified",
         "sell:failed",
         "sell:checking",
@@ -110,13 +105,19 @@ async function run() {
           // The 16-digit `large` fixture clips its quantity at 2× text before 2026-11-06 too (HEAD copy).
           if (!(kind === "large" && fontScale === 2)) scenarios.push({ width, fontScale, kind, theme });
   const shareNotes = {
-    holding: /^보유 수량을 모두 매도해 거래가 완료되면 공유할 수 있어요\.$/,
-    unverified: /^이 매도로 완료된 거래를 확인하지 못했어요\. 거래 내역의 거래 완료에서 확인해 주세요\.$/,
+    unverified: /^이 매도의 결과를 확인하지 못해 공유할 수 없어요\. 거래 내역에서 확인해 주세요\.$/,
     failed: /^공유할 수 있는지 확인하지 못했어요\. 다시 눌러 주세요\.$/,
   };
-  await page.addInitScript(() => localStorage.setItem("trading-app:appearance", "system"));
-  try {
-    for (const { width, fontScale, kind: scenario, theme } of scenarios) {
+  // The layouts are independent: a few pages take them in turn.
+  const lane = async () => {
+    const page = await browser.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/*", (r) =>
+      r.request().url().startsWith(base) ? r.continue() : r.abort(),
+    );
+    await page.addInitScript(() => localStorage.setItem("trading-app:appearance", "system"));
+    while (scenarios.length) {
+          const { width, fontScale, kind: scenario, theme } = scenarios.shift();
           const [kind, share] = scenario.split(":");
           await page.setViewportSize({
             width,
@@ -147,10 +148,10 @@ async function run() {
                 await note.waitFor();
                 assert.match(await note.innerText(), shareNotes[share], scenario);
               } else assert.equal(await page.getByTestId("order-success-share-note").count(), 0, scenario);
-              if (share === "ready")
+              if (share === "ready" || share === "part")
                 await page.waitForFunction(() => document.querySelector('[data-testid="order-success-share"]')?.getAttribute("aria-disabled") !== "true");
               const disabled = await shareButton.getAttribute("aria-disabled");
-              assert.equal(disabled === "true", ["holding", "unverified", "checking"].includes(share), `${scenario}: 공유하기 disabled=${disabled}`);
+              assert.equal(disabled === "true", ["unverified", "checking"].includes(share), `${scenario}: 공유하기 disabled=${disabled}`);
             }
             await page.waitForTimeout(350);
             const title = await page.getByText(label, { exact: true }).boundingBox();
@@ -202,13 +203,13 @@ async function run() {
             path: path.join(out, `${scenario.replace(":", "-")}-${width}-${fontScale}-${theme}.png`),
             fullPage: true,
           });
-          if (scenario === "sell:ready") {
+          if (scenario === "sell:ready" || scenario === "sell:part") {
             // 공유하기 → the 수익 공유 sheet in place of the result; closing it brings the result back.
             await page.getByTestId("order-success-share").click();
             await page.getByTestId("trade-share-body").waitFor();
             await page.waitForFunction(() => !document.querySelector('[data-testid="order-success-actions"]'));
             await page.waitForTimeout(450);
-            await page.screenshot({ path: path.join(out, `sell-sharing-${width}-${fontScale}-${theme}.png`) });
+            await page.screenshot({ path: path.join(out, `sell-sharing-${share}-${width}-${fontScale}-${theme}.png`) });
             await page.getByTestId("trade-share-sheet-close").click();
             await page.getByTestId("order-success-actions").waitFor();
             assert.equal(await page.evaluate(() => window.fixtureClosed), false, `${scenario}: sharing never closes the result`);
@@ -225,7 +226,10 @@ async function run() {
             assert.equal(await page.evaluate(() => window.fixtureClosed), true);
           }
           results.push({ kind: scenario, width, fontScale, theme, status: "PASS" });
-        }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: 5 }, lane));
     assert.deepEqual(errors, []);
     fs.writeFileSync(
       path.join(out, "validation.json"),

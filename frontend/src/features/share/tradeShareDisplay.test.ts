@@ -126,6 +126,27 @@ test('spot card: the display name and code, average buy and sell prices, no futu
   assert.equal(card.completedAt, '2026-11-05 15:30:00');
 });
 
+test('a part says how much of the holding it was, in whole percents; only a proven share is named', () => {
+  const part = (percent: string | null) => getTradeShareCard(spot({ partial: { percent } }), 'rate').subtitle;
+  assert.equal(part('30.00000000'), '005930  |  일부 매도 30%');
+  assert.equal(part('33.33333333'), '005930  |  일부 매도 33%');
+  // Neither nothing nor everything: one decimal where a whole number would say so.
+  assert.equal(part('0.40000000'), '005930  |  일부 매도 0.4%');
+  assert.equal(part('99.70000000'), '005930  |  일부 매도 99.7%');
+  assert.equal(part('0.01000000'), '005930  |  일부 매도');
+  assert.equal(part('99.99000000'), '005930  |  일부 매도');
+  assert.equal(part(null), '005930  |  일부 매도', 'the server could not prove the share');
+  // A whole sale's card is as it was.
+  assert.equal(getTradeShareCard(spot({ partial: null }), 'rate').subtitle, '005930');
+  const closed = getTradeShareCard(futures({ partial: { percent: '50.00000000' } }), 'rate');
+  assert.equal(closed.position?.part, '일부 종료 50%');
+  assert.equal(closed.subtitle === null, true);
+  assert.equal(getTradeShareCard(futures(), 'rate').position?.part === null, true);
+  const read = (trade: any) => describeShareCard(getTradeShareCard(trade, 'rate'), 'mic');
+  assert.match(read(spot({ partial: { percent: '30' } })), /완료, 삼성전자 005930, 일부 매도 30%, \+5\.92%/u);
+  assert.match(read(futures({ partial: { percent: '50' } })), /BTCUSDT Perpetual Long 10x 일부 종료 50%, \+3\.42%/u);
+});
+
 test('a price without stored evidence is left out, never estimated', () => {
   const card = getTradeShareCard(futures({ averageEntryPrice: null }), 'amount');
   assert.deepEqual(card.prices.map((price) => price.label), ['평균 청산가']);

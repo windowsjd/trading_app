@@ -13,4 +13,14 @@ export class CompletedTradesController {
   list(@Req() req: AuthRequest, @Param('accountId') accountId: string) {
     return this.trades.list(req.user?.userId, accountId);
   }
+
+  /** One trade: a completed one, or one sale or close of a part. */
+  @Get(':tradeKey')
+  result(
+    @Req() req: AuthRequest,
+    @Param('accountId') accountId: string,
+    @Param('tradeKey') tradeKey: string,
+  ) {
+    return this.trades.result(req.user?.userId, accountId, tradeKey);
+  }
 }

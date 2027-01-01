@@ -169,6 +169,17 @@ function scannerHarness(
     futuresTpSlSetting: empty(),
     entryTpSlPlan: empty(),
     friendship: empty(),
+    friendLeagueInvite: empty(),
+    friendLeagueRound: empty(),
+    friendLeagueMessage: empty(),
+    // The chat step: nobody has anything new.
+    $transaction: jest.fn(
+      async (run: (tx: unknown) => Promise<number>): Promise<number> =>
+        run({
+          $executeRaw: jest.fn().mockResolvedValue(0),
+          $queryRaw: jest.fn().mockResolvedValue([]),
+        }),
+    ),
   };
   return {
     scanner: new PushNotificationScanner(prisma as never),

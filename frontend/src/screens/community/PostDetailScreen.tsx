@@ -30,6 +30,8 @@ import {
   type CommunityPostDto,
   type CommunityReasonCode,
 } from '../../features/community/api';
+import { blockUser } from '../../features/blocks/api';
+import { refreshAfterBlock } from '../../features/blocks/refreshAfterBlock';
 import { describeCommentAuthor, describePostAuthor } from '../../features/community/authorDisplay';
 import { dropCommunityPost, patchCommunityPost, refreshCommunityLists } from '../../features/community/communityCache';
 import { communityTextLength, formatCommunityTime } from '../../features/community/format';
@@ -42,6 +44,7 @@ import ActionPressable from '../../components/common/ActionPressable';
 import TopNoticeBanner from '../../components/common/TopNoticeBanner';
 import { SheetPortal } from '../../components/common/ScreenSheetHost';
 import CommunityIcon from '../../components/community/CommunityIcon';
+import ErrorNotice from '../../components/states/ErrorNotice';
 import ErrorState from '../../components/states/ErrorState';
 import InlineEmptyState from '../../components/states/InlineEmptyState';
 import WhaleLoader from '../../components/states/WhaleLoader';
@@ -59,6 +62,7 @@ type Sheet =
   | { kind: 'admin'; target: Target }
   | { kind: 'confirm-delete'; target: Target }
   | { kind: 'report'; target: Target }
+  | { kind: 'block'; target: Target }
   | { kind: 'moderate'; target: Target }
   | { kind: 'account'; userId: string }
   | null;
@@ -72,8 +76,8 @@ const REPORTED = { id: 'reported', title: '신고가 접수되었어요', detail
 /**
  * 글 상세 (contract §5.3): the post, its photos (paged), likes and the
  * comment thread with 최신순 · 좋아요순. The comment bar keeps 익명 on (locked)
- * for the anonymous post's own author. ⋯ offers 삭제 (mine), 신고 (others')
- * and, to operators, the removal with a reason and 계정 관리.
+ * for the anonymous post's own author. ⋯ offers 삭제 (mine), 신고 and 차단하기
+ * (others') and, to operators, the removal with a reason and 계정 관리.
  */
 export default function PostDetailScreen({ route }: { route: { params: { postId: string } } }) {
   const { postId } = route.params;
@@ -222,6 +226,16 @@ export default function PostDetailScreen({ route }: { route: { params: { postId:
     onSuccess: () => { setSheet(null); setBanner(REPORTED); },
     onError: (error) => { write.handleWriteError(error); },
   });
+  // The server decides the kind: signed writing blocks the member, anonymous writing only their anonymous writing.
+  const block = useMutation({
+    mutationFn: (target: Target) => blockUser(target.kind === 'post' ? { postId: target.post.id } : { commentId: target.comment.id }),
+    retry: false,
+    onSuccess: (_, target) => {
+      setSheet(null);
+      if (target.kind === 'post') { dropCommunityPost(client, viewer, postId); navigation.goBack(); }
+      refreshAfterBlock(client);
+    },
+  });
   const removeOwn = useMutation({
     mutationFn: async (target: Target) => (target.kind === 'post'
       ? { post: await deleteCommunityPost(target.post.id) }
@@ -267,9 +281,13 @@ export default function PostDetailScreen({ route }: { route: { params: { postId:
       setSheet(null);
       write.requireWrite(() => setSheet({ kind: 'report', target }));
     } });
+    if (!mine && writerOf(target)?.kind !== 'deleted_member') {
+      actions.push({ key: 'block', label: '차단하기', onPress: () => { block.reset(); setSheet({ kind: 'block', target }); } });
+    }
     if (canModerate) actions.push({ key: 'admin', label: '관리자 메뉴', admin: true, chevron: true, onPress: () => setSheet({ kind: 'admin', target }) });
     return actions;
   };
+  const writerOf = (target: Target) => (target.kind === 'post' ? target.post.author : target.comment.author);
   const authorOf = (target: Target): string | null => {
     if (target.kind === 'post') return target.post.author.kind === 'public' ? target.post.author.userId : target.post.adminAuthor?.userId ?? null;
     const author = target.comment.author;
@@ -301,6 +319,7 @@ export default function PostDetailScreen({ route }: { route: { params: { postId:
   // A closing sheet keeps showing its target until it has slid away.
   const target = sheet && 'target' in sheet ? sheet.target : lastTarget.current;
   if (sheet && 'target' in sheet) lastTarget.current = sheet.target;
+  const writer = target && writerOf(target);
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: semantic.screen }}>
       <KeyboardAvoidingView style={{ flex: 1 }} keyboardVerticalOffset={headerHeight} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -398,6 +417,16 @@ export default function PostDetailScreen({ route }: { route: { params: { postId:
           style={{ minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: semantic.alert }}>
           {removeOwn.isPending ? <WhaleLoader size={22} tone="onAction" /> : <Text style={{ fontSize: 16, fontWeight: '700', color: semantic.onAlert }}>삭제</Text>}
         </ActionPressable>
+      </CommunitySheet>
+      <CommunitySheet testID="community-block-sheet" title={writer?.kind === 'public' ? `${writer.nickname}님을 차단할까요?` : '이 익명 작성자를 차단할까요?'}
+        visible={sheet?.kind === 'block'} onClose={closeSheet} dismissible={!block.isPending}>
+        <Text style={{ fontSize: 14, lineHeight: 21, color: semantic.secondary }}>
+          {writer?.kind === 'public' ? '이 사람이 닉네임으로 쓴 글과 댓글, 리그 채팅의 메시지가 나에게만 보이지 않아요. 친구라면 친구 관계도 끝나요.'
+            : '이 사람이 익명으로 쓴 글과 댓글만 나에게 보이지 않아요.'} 상대에게는 알리지 않아요. 차단은 MY › 설정 › 차단한 사용자에서 풀 수 있어요.
+        </Text>
+        {block.isError ? <ErrorNotice testID="community-block-error" error={block.error} style={{ fontSize: 13, lineHeight: 19, color: semantic.warning }} /> : null}
+        <CTAButton testID="community-block-confirm" label="차단하기" state={block.isPending ? 'loading' : 'enabled'}
+          onPress={() => { if (target && !block.isPending) block.mutate(target); }} />
       </CommunitySheet>
       <ReportSheet visible={sheet?.kind === 'report'} reasons={reasons} busy={report.isPending}
         error={report.isError ? report.error : null}
@@ -535,7 +564,7 @@ function CommentRow({ comment, now, canModerate, busy, onLike, onReply, onMore, 
     <View testID={`community-comment-${comment.id}`} style={{ backgroundColor: semantic.surface, paddingLeft: reply ? 52 : 16, paddingRight: 8, paddingTop: 10 }}>
       {comment.deleted ? (
         <View style={{ minHeight: 36, justifyContent: 'center', paddingBottom: 8 }}>
-          <Text testID={`community-comment-${comment.id}-deleted`} style={{ fontSize: 13, color: semantic.muted }}>삭제된 댓글입니다</Text>
+          <Text testID={`community-comment-${comment.id}-deleted`} style={{ fontSize: 13, color: semantic.muted }}>{comment.blocked ? '차단한 사용자의 댓글이에요' : '삭제된 댓글입니다'}</Text>
           {canModerate && comment.adminAuthor ? <AdminAuthorPill nickname={comment.adminAuthor.nickname}
             onPress={() => onOpenAccount(comment.adminAuthor?.userId ?? '')} /> : null}
         </View>
@@ -569,7 +598,7 @@ function CommentRow({ comment, now, canModerate, busy, onLike, onReply, onMore, 
               <Text style={{ fontSize: 11, color: semantic.error }}>신고 {comment.reportCount}</Text>
             ) : null}
             <View style={{ flex: 1 }} />
-            {/* 삭제 (mine), 신고 (anyone else's, 탈퇴계정 included), operators' 관리자 메뉴. */}
+            {/* 삭제 (mine), 신고 (anyone else's, 탈퇴계정 included), 차단하기, operators' 관리자 메뉴. */}
             <ActionPressable testID={`community-comment-${comment.id}-more`} accessibilityRole="button" accessibilityLabel="댓글 더보기" onPress={onMore}
               style={{ minHeight: 32, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
               <CommunityIcon name="more" size={16} color={colors.muted} />

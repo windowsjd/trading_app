@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '../generated/prisma/client';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { ProfileImageStorageService } from '../auth/profile-image-storage.service';
+import {
+  type HiddenAuthors,
+  hiddenAuthors,
+  isHiddenWriting,
+  NOBODY_HIDDEN,
+} from '../blocks/user-block.reader';
 import { buildPagination } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { communityError } from './community-errors';
@@ -118,6 +124,22 @@ function unique<T>(values: Iterable<T>): T[] {
   return [...new Set(values)];
 }
 
+const hidesNobody = (hidden: HiddenAuthors) =>
+  hidden.members.length + hidden.anonymous.length === 0;
+
+/** Posts whose author this viewer did not block: signed posts answer to the
+ * nickname list, anonymous ones only to the anonymous list (contract §3.7). */
+function readablePosts(hidden: HiddenAuthors): Prisma.CommunityPostWhereInput {
+  return hidesNobody(hidden)
+    ? {}
+    : {
+        AND: [
+          { NOT: { anonymous: false, userId: { in: hidden.members } } },
+          { NOT: { anonymous: true, userId: { in: hidden.anonymous } } },
+        ],
+      };
+}
+
 /**
  * Member reads of the community (docs/community-api-contract.md §5): every
  * response's queries run in one RepeatableRead snapshot, pages are hydrated
@@ -205,10 +227,11 @@ export class CommunityReadService {
     const offset = pageNumber(query.offset, 0, 0, COMMUNITY_MAX_OFFSET);
     return this.read(async (tx) => {
       const now = await transactionNow(tx);
+      const hidden = await hiddenAuthors(tx, viewer.userId);
       let rows: PostRow[];
       let total: number;
       if (category === 'hot') {
-        const hot = await hotPostIds(tx);
+        const hot = await hotPostIds(tx, hidden);
         total = hot.length;
         const ids = hot.slice(offset, offset + limit);
         const found = await tx.communityPost.findMany({
@@ -224,6 +247,7 @@ export class CommunityReadService {
         const where: Prisma.CommunityPostWhereInput = {
           ...VISIBLE,
           ...(category === 'all' ? {} : { category }),
+          ...readablePosts(hidden),
         };
         [rows, total] = await sequential([
           () =>
@@ -240,6 +264,7 @@ export class CommunityReadService {
       const posts = await this.postViews(tx, rows, viewer, {
         includeAdminAuthor: false,
         now,
+        hidden,
       });
       return {
         success: true as const,
@@ -264,11 +289,13 @@ export class CommunityReadService {
     }));
   }
 
-  /** One visible post as the detail screen sees it (404 otherwise). */
+  /** One visible post as the detail screen sees it (404 otherwise, also for a
+   * post whose author the viewer blocked). */
   async renderPost(tx: Tx, viewer: Viewer, postId: string): Promise<PostView> {
+    const hidden = await hiddenAuthors(tx, viewer.userId);
     const row = isEntityId(postId)
       ? await tx.communityPost.findFirst({
-          where: { id: postId, ...VISIBLE },
+          where: { id: postId, ...VISIBLE, ...readablePosts(hidden) },
           select: POST_SELECT,
         })
       : null;
@@ -277,6 +304,7 @@ export class CommunityReadService {
     const [view] = await this.postViews(tx, [row], viewer, {
       includeAdminAuthor: true,
       now,
+      hidden,
     });
     return view;
   }
@@ -298,16 +326,17 @@ export class CommunityReadService {
     );
     const offset = pageNumber(query.offset, 0, 0, COMMUNITY_MAX_OFFSET);
     return this.read(async (tx) => {
+      const hidden = await hiddenAuthors(tx, viewer.userId);
       const post = isEntityId(postId)
         ? await tx.communityPost.findFirst({
-            where: { id: postId, ...VISIBLE },
+            where: { id: postId, ...VISIBLE, ...readablePosts(hidden) },
             select: { id: true, userId: true, anonymous: true },
           })
         : null;
       if (!post) throw communityError('COMMUNITY_POST_NOT_FOUND');
       const [total, ordered] = await sequential([
-        () => tx.communityComment.count({ where: { postId: post.id } }),
-        () => orderedCommentIds(tx, post.id, sort, limit, offset),
+        () => listedCommentCount(tx, post.id, hidden),
+        () => orderedCommentIds(tx, post.id, sort, limit, offset, hidden),
       ] as const);
       const found = await tx.communityComment.findMany({
         where: { id: { in: ordered } },
@@ -318,7 +347,7 @@ export class CommunityReadService {
         const row = byId.get(id);
         return row ? [row] : [];
       });
-      const comments = await this.commentViews(tx, rows, post, viewer);
+      const comments = await this.commentViews(tx, rows, post, viewer, hidden);
       return {
         success: true as const,
         data: {
@@ -345,7 +374,13 @@ export class CommunityReadService {
     });
     if (!row) throw communityError('COMMUNITY_COMMENT_NOT_FOUND');
     const { post, ...comment } = row;
-    const [view] = await this.commentViews(tx, [comment], post, viewer);
+    const [view] = await this.commentViews(
+      tx,
+      [comment],
+      post,
+      viewer,
+      NOBODY_HIDDEN,
+    );
     return view;
   }
 
@@ -356,8 +391,9 @@ export class CommunityReadService {
     tx: Tx,
     rows: PostRow[],
     viewer: Viewer,
-    options: { includeAdminAuthor: boolean; now: Date },
+    options: { includeAdminAuthor: boolean; now: Date; hidden: HiddenAuthors },
   ): Promise<PostView[]> {
+    const { members, anonymous } = options.hidden;
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.id);
     const publicAuthorIds = unique(
@@ -381,8 +417,11 @@ export class CommunityReadService {
             where: { userId: viewer.userId, postId: { in: ids } },
             select: { postId: true },
           }),
+        // The number the viewer can open; HOT keeps counting everyone's.
         () => tx.$queryRaw<{ postId: string; total: number; others: number }[]>`
-          SELECT c.post_id AS "postId", count(*)::int AS total,
+          SELECT c.post_id AS "postId",
+                 count(*) FILTER (WHERE (c.user_id = ANY(CASE WHEN c.anonymous
+                   THEN ${anonymous}::text[] ELSE ${members}::text[] END)) IS NOT TRUE)::int AS total,
                  count(*) FILTER (WHERE c.user_id IS DISTINCT FROM p.user_id)::int AS others
           FROM community_comments c
           JOIN community_posts p ON p.id = c.post_id
@@ -449,10 +488,13 @@ export class CommunityReadService {
     rows: CommentRow[],
     post: { id?: string; userId: string; anonymous: boolean },
     viewer: Viewer,
+    hidden: HiddenAuthors,
   ): Promise<CommentView[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.id);
-    const visible = rows.filter(isVisibleComment);
+    const visible = rows.filter(
+      (row) => isVisibleComment(row) && !isHiddenWriting(row, hidden),
+    );
     const visibleIds = visible.map((row) => row.id);
     const aliasUserIds = unique(
       visible
@@ -523,6 +565,7 @@ export class CommunityReadService {
           .filter((row) => row.commentId)
           .map((row) => [row.commentId as string, row._count._all]),
       ),
+      hidden,
     };
     return rows.map((row) => buildCommentView(row, context));
   }
@@ -546,7 +589,7 @@ export function activeSanctionOf(
 
 /** HOT ids in order (contract §7): one query over the visible posts of the
  * window; weights and thresholds come from COMMUNITY_HOT_POLICY. */
-async function hotPostIds(tx: Tx): Promise<string[]> {
+async function hotPostIds(tx: Tx, hidden: HiddenAuthors): Promise<string[]> {
   const policy = COMMUNITY_HOT_POLICY;
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT p.id
@@ -562,6 +605,8 @@ async function hotPostIds(tx: Tx): Promise<string[]> {
     WHERE p.deleted_at IS NULL AND p.hidden_by_sanction_id IS NULL
       AND p.created_at > timezone('UTC', transaction_timestamp())
         - make_interval(hours => ${policy.windowHours}::int)
+      AND p.user_id <> ALL(CASE WHEN p.anonymous
+        THEN ${hidden.anonymous}::text[] ELSE ${hidden.members}::text[] END)
       AND likes.n * ${policy.likeWeight}::int
         + comments.n * ${policy.commentWeight}::int >= ${policy.minScore}::int
     ORDER BY likes.n * ${policy.likeWeight}::int
@@ -571,15 +616,52 @@ async function hotPostIds(tx: Tx): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
+/** How many rows the comment list has for this viewer. */
+async function listedCommentCount(
+  tx: Tx,
+  postId: string,
+  hidden: HiddenAuthors,
+): Promise<number> {
+  if (hidesNobody(hidden))
+    return tx.communityComment.count({ where: { postId } });
+  const [row] = await tx.$queryRaw<{ total: number }[]>`
+    SELECT count(*)::int AS total FROM community_comments c
+    WHERE c.post_id = ${postId} AND ${listedFor(hidden)}`;
+  return row.total;
+}
+
+/**
+ * A comment is listed unless its author is blocked in the way it was written
+ * (contract §3.7). A blocked top-level comment keeps an empty place while
+ * someone else's reply hangs on it, and the place of a deleted comment never
+ * moves: that would tell who had written it. `c` is the comment.
+ */
+function listedFor({ members, anonymous }: HiddenAuthors): Prisma.Sql {
+  return Prisma.sql`(
+    c.deleted_at IS NOT NULL OR c.hidden_by_sanction_id IS NOT NULL
+    OR (c.user_id = ANY(CASE WHEN c.anonymous
+      THEN ${anonymous}::text[] ELSE ${members}::text[] END)) IS NOT TRUE
+    OR (c.parent_comment_id IS NULL AND EXISTS (
+      SELECT 1 FROM community_comments reply
+      WHERE reply.parent_comment_id = c.id
+        AND (reply.deleted_at IS NOT NULL
+          OR reply.hidden_by_sanction_id IS NOT NULL
+          OR (reply.user_id = ANY(CASE WHEN reply.anonymous
+            THEN ${anonymous}::text[] ELSE ${members}::text[] END)) IS NOT TRUE))))`;
+}
+
 /** Flat thread page (contract §5.3): top-level comments by `sort`, each
- * followed by its replies oldest first. Two fixed statements: no dynamic SQL. */
+ * followed by its replies oldest first. Fixed statements: only the listed-for
+ * condition above is composed, from bound arrays. */
 async function orderedCommentIds(
   tx: Tx,
   postId: string,
   sort: CommentSort,
   limit: number,
   offset: number,
+  hidden: HiddenAuthors,
 ): Promise<string[]> {
+  const listed = listedFor(hidden);
   const rows =
     sort === 'likes'
       ? await tx.$queryRaw<{ id: string }[]>`
@@ -592,7 +674,7 @@ async function orderedCommentIds(
             WHERE r.post_id = ${postId} AND r.parent_comment_id IS NULL)
           SELECT c.id FROM community_comments c
           JOIN roots ON roots.id = COALESCE(c.parent_comment_id, c.id)
-          WHERE c.post_id = ${postId}
+          WHERE c.post_id = ${postId} AND ${listed}
           ORDER BY roots.likes DESC, roots.created_at DESC, roots.id DESC,
             (c.parent_comment_id IS NOT NULL), c.created_at, c.id
           LIMIT ${limit}::int OFFSET ${offset}::int`
@@ -602,7 +684,7 @@ async function orderedCommentIds(
             WHERE r.post_id = ${postId} AND r.parent_comment_id IS NULL)
           SELECT c.id FROM community_comments c
           JOIN roots ON roots.id = COALESCE(c.parent_comment_id, c.id)
-          WHERE c.post_id = ${postId}
+          WHERE c.post_id = ${postId} AND ${listed}
           ORDER BY roots.created_at DESC, roots.id DESC,
             (c.parent_comment_id IS NOT NULL), c.created_at, c.id
           LIMIT ${limit}::int OFFSET ${offset}::int`;

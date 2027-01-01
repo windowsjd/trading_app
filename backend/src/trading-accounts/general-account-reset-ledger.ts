@@ -6,6 +6,10 @@ import {
   WalletTransactionType,
   type WalletScope,
 } from '../generated/prisma/client';
+import {
+  carryLeagueReturnsOverReset,
+  type EndedPerformanceEpoch,
+} from '../friend-leagues/league-reset-carry';
 import type { GeneralAccountPerformanceService } from '../portfolio/general-account-performance.service';
 import { MONEY_SCALE } from '../portfolio/general-performance.policy';
 import {
@@ -18,7 +22,8 @@ import { GENERAL_ACCOUNT_INITIAL_CAPITAL_KRW } from './general-account.policy';
  * The money half of every general-account reset, whatever allowed it (one ad
  * completion since 2026-10-20, a general season since 2026-12-25): four
  * wallets to their targets through `account_reset` ledger rows, emptied
- * holdings' realized PnL to 0, and the epoch-origin snapshot. The caller holds
+ * holdings' realized PnL to 0, and the epoch-origin snapshot; then the ended
+ * epoch's return is carried into the account's friend leagues. The caller holds
  * the account row lock, has made sure nothing is held or pending, and has
  * written the GeneralAccountReset row this references.
  */
@@ -147,6 +152,8 @@ export async function applyGeneralAccountReset(
     resetId: string;
     resetAt: Date;
     plan: GeneralAccountResetPlan;
+    /** What the reset ends; friend leagues carry its return over. */
+    endedEpoch: EndedPerformanceEpoch;
     performanceService: Pick<
       GeneralAccountPerformanceService,
       'buildResetOriginSnapshotData'
@@ -235,6 +242,13 @@ export async function applyGeneralAccountReset(
       resetAt,
     }),
     select: { id: true },
+  });
+
+  // Never fails, blocks or slows the reset (league-reset-carry.ts).
+  await carryLeagueReturnsOverReset(tx, {
+    tradingAccountId: account.id,
+    newEpochSequence: plan.sequence,
+    ended: input.endedEpoch,
   });
 }
 

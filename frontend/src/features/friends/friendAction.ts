@@ -1,3 +1,4 @@
+import { getErrorMessageFromCode } from '../../services/api/errorMapper.ts';
 import type { FriendAction, FriendRelationship, FriendUser } from './api';
 
 /**
@@ -21,8 +22,15 @@ export function friendCommandUser(
   };
 }
 
+/** A request between two members one of whom blocked the other. That they blocked me is never said. */
+export function blockedRequestMessage(code: string | null) {
+  return code === 'FRIEND_REQUEST_TO_BLOCKED_USER' || code === 'FRIEND_REQUEST_UNAVAILABLE' ? getErrorMessageFromCode(code) : null;
+}
+
 /** What a refused command says; the relationship is read again either way. */
 export function friendActionFailureMessage(action: FriendAction['action'], code: string | null) {
+  const blocked = blockedRequestMessage(code);
+  if (blocked) return blocked;
   if (code === 'FRIENDSHIP_EXISTS') return '이미 친구이거나 대기 중인 요청이 있어요. 최신 상태로 다시 확인했어요.';
   if (code === 'USER_NOT_FOUND') return '현재 친구 요청을 할 수 없는 사용자예요.';
   if (code === 'FRIEND_REQUEST_NOT_FOUND')

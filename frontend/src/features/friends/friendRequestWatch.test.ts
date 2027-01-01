@@ -84,7 +84,7 @@ describe('친구 요청 배너: one on screen, at most one waiting', () => {
 it('the banner follows the member\'s switches: 전체 알림 and 친구 요청 on; unknown settings show nothing', () => {
   const settings = (allEnabled: boolean | null, friendRequest: boolean) => ({
     allEnabled,
-    preferences: { tradeFill: true, futuresLiquidation: true, orderFailure: true, friendRequest, importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true },
+    preferences: { tradeFill: true, futuresLiquidation: true, orderFailure: true, friendRequest, importantNotice: true, seasonFinalResult: true, seasonEndingSoon: true, friendLeague: true },
   });
   assert.equal(friendRequestBannerAllowed(settings(true, true)), true);
   assert.equal(friendRequestBannerAllowed(settings(null, true)), true, 'a server without 전체 알림');

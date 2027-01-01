@@ -475,7 +475,7 @@ export class GeneralAccountResetService {
         // The reset must start from a trustworthy state: full structure,
         // trading/FX row scope, and a latest snapshot that matches the
         // verified funding ledger of the current epoch.
-        const { snapshot, funding } =
+        const { snapshot, state, funding } =
           await this.performanceService.requireContinuousPerformanceState({
             account,
             client: tx,
@@ -541,6 +541,7 @@ export class GeneralAccountResetService {
           resetId: reset.id,
           resetAt,
           plan,
+          endedEpoch: { state, closingTotalKrw: closing },
           performanceService: this.performanceService,
         });
 
