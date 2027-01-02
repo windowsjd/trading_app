@@ -1,0 +1,676 @@
+{
+  "generated_at_utc": "2027-01-02T09:03:42Z",
+  "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-30",
+    "first_krx_session": "20260102",
+    "last_krx_session": "20261230",
+    "total_krx_sessions": 244
+  },
+  "universe": {
+    "kind_total": 2667,
+    "stocks_eligible": 2574,
+    "stocks_eligible_by_market": {
+      "KOSPI": 803,
+      "KOSDAQ": 1771
+    },
+    "stocks_excluded_from_kind": {
+      "REIT": 22,
+      "listed_fund": 3,
+      "SPAC": 68
+    },
+    "kis_preferred_excluded": 108,
+    "kis_etn_excluded": 362,
+    "kis_other_excluded": {
+      "BC": 75,
+      "PF": 2,
+      "SW": 4
+    },
+    "kis_common_missing_from_kind": [],
+    "etfs_total": 1207,
+    "etfs_by_category": {
+      "기타": 129,
+      "국내업종/테마": 348,
+      "미분류": 1,
+      "해외주식": 396,
+      "채권": 173,
+      "국내시장지수": 100,
+      "원자재": 23,
+      "국내파생": 37
+    },
+    "oct_delisted_etfs_extra_check": 11,
+    "app_registered_total": 70,
+    "app_registered_in_eligible_stocks": 70,
+    "app_registered_missing": [],
+    "stocks_listed_2026": 67,
+    "stocks_halted_now_eligible": 111,
+    "stocks_foreign_DR": 10,
+    "stocks_foreign_FS": 12
+  },
+  "stage1_y_run": {
+    "stage": "stage1_y",
+    "started": "2027-01-02T08:54:55Z",
+    "token": "HTTP 200; expires_at=2027-01-03 17:43:26",
+    "total_codes": 573,
+    "finished": "2027-01-02T08:57:45Z",
+    "calls": 573,
+    "rate_limited": 0,
+    "stocks_ok": 261,
+    "stocks_fail": [],
+    "etfs_ok": 312,
+    "etfs_fail": []
+  },
+  "stage2_d_run": {
+    "stage": "stage2_d",
+    "started": "2027-01-02T08:58:39Z",
+    "token": "HTTP 200; expires_at=2027-01-03 17:43:26",
+    "stocks_count": 121,
+    "etfs_count": 120,
+    "total_codes": 241,
+    "finished": "2027-01-02T09:02:29Z",
+    "calls": 758,
+    "rate_limited": 1,
+    "stocks_ok": 121,
+    "stocks_fail": [],
+    "stocks_d_vs_y_mismatch": [],
+    "etfs_ok": 120,
+    "etfs_fail": [],
+    "etfs_d_vs_y_mismatch": []
+  },
+  "totals": {
+    "stocks_top10_krw": 4081021629579733,
+    "stocks_top10_tn": 4081.022,
+    "etfs_top10_krw": 2455987695739119,
+    "etfs_top10_tn": 2455.988,
+    "etf_top10_over_stock_top10_pct": 60.18,
+    "stocks_top100_krw": 6662373747412284,
+    "stocks_top100_tn": 6662.374,
+    "etfs_top100_krw": 4608777806059850,
+    "etfs_top100_tn": 4608.778,
+    "etf_top100_over_stock_top100_pct": 69.18,
+    "stocks_top10_share_of_top100_pct": 61.25,
+    "etfs_top10_share_of_top100_pct": 53.29
+  },
+  "cutoffs": {
+    "stock_100": {
+      "code": "086280",
+      "name_ko": "현대글로비스",
+      "actual_krw": 15298510318806,
+      "actual_tn": "15.299"
+    },
+    "stock_101": {
+      "code": "128940",
+      "name_ko": "한미약품",
+      "actual_krw": 14773747001000,
+      "actual_tn": "14.774"
+    },
+    "stock_100_101_gap_bn": 5247.6,
+    "etf_100": {
+      "code": "456600",
+      "name_ko": "TIME 글로벌AI인공지능액티브",
+      "actual_krw": 5361825696677,
+      "actual_tn": "5.362"
+    },
+    "etf_101": {
+      "code": "102780",
+      "name_ko": "KODEX 삼성그룹",
+      "actual_krw": 5306692941575,
+      "actual_tn": "5.307"
+    },
+    "etf_100_101_gap_bn": 551.3
+  },
+  "completeness": {
+    "stocks_est_ratio_median": 1.0005,
+    "stocks_est_ratio_min": 0.9623,
+    "stocks_est_ratio_max": 1.0691,
+    "stocks_max_outside_code": "032640",
+    "stocks_max_outside_name": "LG유플러스",
+    "stocks_max_outside_est_tn": 4.333,
+    "stocks_max_outside_upper_bound_tn": 4.632,
+    "etfs_est_ratio_median": 1.0004,
+    "etfs_est_ratio_min": 0.9927,
+    "etfs_est_ratio_max": 1.0201,
+    "etfs_max_outside_code": "261070",
+    "etfs_max_outside_name": "TIGER 코스닥150바이오테크",
+    "etfs_max_outside_est_tn": 1.146,
+    "etfs_max_outside_upper_bound_tn": 1.169
+  },
+  "integrity_checks": {
+    "stocks_top100_all_daily_verified": true,
+    "etfs_top100_all_daily_verified": true,
+    "stocks_top100_d_vs_y_mismatch": [],
+    "etfs_top100_d_vs_y_mismatch": [],
+    "all_stage2_d_vs_y_mismatch": {
+      "stocks": [],
+      "etfs": []
+    },
+    "stocks_top100_missing_sessions": [],
+    "etfs_top100_missing_sessions": [],
+    "stocks_top100_extra_sessions": [],
+    "etfs_top100_extra_sessions": [],
+    "stocks_top100_dup_dates": [],
+    "etfs_top100_dup_dates": [],
+    "stocks_top100_dup_codes": 0,
+    "etfs_top100_dup_codes": 0,
+    "stock_etf_top100_code_overlap": [],
+    "nxt_checks": [
+      {
+        "kind": "stock",
+        "code": "000660",
+        "name_ko": "SK하이닉스",
+        "J_krw": 1660564442839153,
+        "NX_krw": 1073394494714500,
+        "UN_krw": 2733958937553653,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 64.64
+      },
+      {
+        "kind": "stock",
+        "code": "005930",
+        "name_ko": "삼성전자",
+        "J_krw": 1464347550394919,
+        "NX_krw": 1078396838897550,
+        "UN_krw": 2542744389292469,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 73.64
+      },
+      {
+        "kind": "stock",
+        "code": "009150",
+        "name_ko": "삼성전기",
+        "J_krw": 232960661418989,
+        "NX_krw": 178343983561250,
+        "UN_krw": 411304644980239,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 76.56
+      },
+      {
+        "kind": "stock",
+        "code": "402340",
+        "name_ko": "SK스퀘어",
+        "J_krw": 177032954352822,
+        "NX_krw": 73185911037000,
+        "UN_krw": 250218865389822,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 41.34
+      },
+      {
+        "kind": "stock",
+        "code": "005380",
+        "name_ko": "현대자동차",
+        "J_krw": 164791320660640,
+        "NX_krw": 157043590078250,
+        "UN_krw": 321834910738890,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 95.3
+      },
+      {
+        "kind": "etf",
+        "code": "069500",
+        "name_ko": "KODEX 200",
+        "J_krw": 530309386290211,
+        "NX_krw": 0,
+        "UN_krw": 530309386290211,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 0.0
+      },
+      {
+        "kind": "etf",
+        "code": "122630",
+        "name_ko": "KODEX 레버리지",
+        "J_krw": 475498999165562,
+        "NX_krw": 0,
+        "UN_krw": 475498999165562,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 0.0
+      },
+      {
+        "kind": "etf",
+        "code": "252670",
+        "name_ko": "KODEX 200선물인버스2X",
+        "J_krw": 220172069663921,
+        "NX_krw": 0,
+        "UN_krw": 220172069663921,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 0.0
+      },
+      {
+        "kind": "etf",
+        "code": "0193T0",
+        "name_ko": "KODEX SK하이닉스단일종목레버리지",
+        "J_krw": 210680933052760,
+        "NX_krw": 0,
+        "UN_krw": 210680933052760,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 0.0
+      },
+      {
+        "kind": "etf",
+        "code": "114800",
+        "name_ko": "KODEX 인버스",
+        "J_krw": 206027612565609,
+        "NX_krw": 0,
+        "UN_krw": 206027612565609,
+        "J_plus_NX_equals_UN": true,
+        "NX_over_J_pct": 0.0
+      }
+    ],
+    "adj_checks": [
+      {
+        "kind": "stock",
+        "code": "010170",
+        "adj_day": "20260108",
+        "window": "20260101..20260430",
+        "days_compared": 81,
+        "diff_days": 0
+      },
+      {
+        "kind": "stock",
+        "code": "196170",
+        "adj_day": "20260805",
+        "window": "20260501..20260831",
+        "days_compared": 81,
+        "diff_days": 0
+      },
+      {
+        "kind": "stock",
+        "code": "006800",
+        "adj_day": "20260316",
+        "window": "20260101..20260430",
+        "days_compared": 81,
+        "diff_days": 0
+      },
+      {
+        "kind": "etf",
+        "code": "069500",
+        "adj_day": "20260129",
+        "window": "20260101..20260430",
+        "days_compared": 81,
+        "diff_days": 0
+      },
+      {
+        "kind": "etf",
+        "code": "122630",
+        "adj_day": "20261229",
+        "window": "20260901..20261230",
+        "days_compared": 82,
+        "diff_days": 0
+      }
+    ]
+  },
+  "composition": {
+    "top100_stocks_market": {
+      "KOSPI": 73,
+      "KOSDAQ": 27
+    },
+    "top100_etfs_category": {
+      "국내시장지수": 15,
+      "국내파생": 8,
+      "국내업종/테마": 49,
+      "해외주식": 18,
+      "채권": 4,
+      "기타": 4,
+      "원자재": 2
+    },
+    "top100_etfs_style": {
+      "국내시장지수": 14,
+      "레버리지": 12,
+      "레버리지/인버스": 3,
+      "인버스": 2,
+      "해외지수/해외주식": 18,
+      "국내업종/테마": 40,
+      "채권/금리": 5,
+      "혼합형(주식+채권)": 4,
+      "원자재": 2
+    },
+    "top100_stocks_new2026_or_partial": [],
+    "top100_etfs_new2026_or_partial": [
+      {
+        "rank": 4,
+        "code": "0193T0",
+        "name_ko": "KODEX SK하이닉스단일종목레버리지",
+        "etf_style": "레버리지",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "210.681"
+      },
+      {
+        "rank": 13,
+        "code": "0197X0",
+        "name_ko": "SOL SK하이닉스선물단일종목인버스2X",
+        "etf_style": "레버리지/인버스",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "111.434"
+      },
+      {
+        "rank": 14,
+        "code": "0195S0",
+        "name_ko": "TIGER SK하이닉스단일종목레버리지",
+        "etf_style": "레버리지",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "101.379"
+      },
+      {
+        "rank": 17,
+        "code": "0193W0",
+        "name_ko": "KODEX 삼성전자단일종목레버리지",
+        "etf_style": "레버리지",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "91.256"
+      },
+      {
+        "rank": 20,
+        "code": "0167A0",
+        "name_ko": "SOL AI반도체TOP2플러스",
+        "etf_style": "국내업종/테마",
+        "first_trade_date": "20260317",
+        "sessions": 196,
+        "actual_tn": "74.645"
+      },
+      {
+        "rank": 22,
+        "code": "0195R0",
+        "name_ko": "TIGER 삼성전자단일종목레버리지",
+        "etf_style": "레버리지",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "51.600"
+      },
+      {
+        "rank": 31,
+        "code": "0162Z0",
+        "name_ko": "RISE 삼성전자SK하이닉스채권혼합50",
+        "etf_style": "혼합형(주식+채권)",
+        "first_trade_date": "20260226",
+        "sessions": 208,
+        "actual_tn": "25.184"
+      },
+      {
+        "rank": 38,
+        "code": "0148J0",
+        "name_ko": "TIGER 코리아휴머노이드로봇산업",
+        "etf_style": "국내업종/테마",
+        "first_trade_date": "20260106",
+        "sessions": 242,
+        "actual_tn": "18.610"
+      },
+      {
+        "rank": 48,
+        "code": "0177N0",
+        "name_ko": "KODEX 삼성전자SK하이닉스채권혼합50",
+        "etf_style": "혼합형(주식+채권)",
+        "first_trade_date": "20260407",
+        "sessions": 181,
+        "actual_tn": "14.168"
+      },
+      {
+        "rank": 54,
+        "code": "0193L0",
+        "name_ko": "PLUS 삼성전자선물단일종목인버스2X",
+        "etf_style": "레버리지/인버스",
+        "first_trade_date": "20260527",
+        "sessions": 148,
+        "actual_tn": "12.036"
+      },
+      {
+        "rank": 58,
+        "code": "0183J0",
+        "name_ko": "TIGER 미국우주테크",
+        "etf_style": "해외지수/해외주식",
+        "first_trade_date": "20260414",
+        "sessions": 176,
+        "actual_tn": "11.497"
+      },
+      {
+        "rank": 85,
+        "code": "0167Z0",
+        "name_ko": "KODEX 미국우주항공",
+        "etf_style": "해외지수/해외주식",
+        "first_trade_date": "20260317",
+        "sessions": 196,
+        "actual_tn": "6.227"
+      },
+      {
+        "rank": 86,
+        "code": "0219E0",
+        "name_ko": "KODEX 200커버드콜액티브",
+        "etf_style": "국내업종/테마",
+        "first_trade_date": "20260714",
+        "sessions": 115,
+        "actual_tn": "6.190"
+      },
+      {
+        "rank": 87,
+        "code": "0177R0",
+        "name_ko": "TIGER 반도체TOP10커버드콜액티브",
+        "etf_style": "국내업종/테마",
+        "first_trade_date": "20260421",
+        "sessions": 171,
+        "actual_tn": "6.079"
+      },
+      {
+        "rank": 91,
+        "code": "0163Y0",
+        "name_ko": "KoAct 코스닥액티브",
+        "etf_style": "국내시장지수",
+        "first_trade_date": "20260310",
+        "sessions": 201,
+        "actual_tn": "5.893"
+      }
+    ],
+    "top100_stocks_zero_vol_days": [
+      {
+        "rank": 25,
+        "code": "010120",
+        "name_ko": "엘에스일렉트릭",
+        "zero_vol_days": 3,
+        "dates": "20260408;20260409;20260410"
+      },
+      {
+        "rank": 54,
+        "code": "090710",
+        "name_ko": "휴림로봇",
+        "zero_vol_days": 2,
+        "dates": "20260120;20260122"
+      },
+      {
+        "rank": 84,
+        "code": "319400",
+        "name_ko": "현대무벡스",
+        "zero_vol_days": 1,
+        "dates": "20260122"
+      },
+      {
+        "rank": 96,
+        "code": "440110",
+        "name_ko": "파두",
+        "zero_vol_days": 22,
+        "dates": "20260102;20260105;20260106;20260107;20260108;20260109;20260112;20260113;20260114;20260115;20260116;20260119;20260120;20260121;20260122;20260123;20260126;20260127;20260128;20260129;20260130;20260202"
+      }
+    ],
+    "top100_etfs_zero_vol_days": []
+  },
+  "app_overlap": {
+    "app_registered_domestic_stocks_total": 70,
+    "app_registered_domestic_etfs_total": 0,
+    "app_in_stock_top100_count": 69,
+    "app_in_stock_top10_count": 10,
+    "app_outside_stock_top100": [
+      {
+        "rank": 138,
+        "code": "028300",
+        "name_ko": "HLB",
+        "app_phase": "first_phase_15",
+        "actual_tn": "10.340"
+      }
+    ],
+    "top100_stocks_not_in_app_count": 31,
+    "top100_stocks_not_in_app_top15": [
+      {
+        "rank": 65,
+        "code": "207940",
+        "name_ko": "삼성바이오로직스",
+        "market": "KOSPI",
+        "actual_tn": "22.127"
+      },
+      {
+        "rank": 68,
+        "code": "222800",
+        "name_ko": "심텍",
+        "market": "KOSDAQ",
+        "actual_tn": "21.201"
+      },
+      {
+        "rank": 69,
+        "code": "018260",
+        "name_ko": "삼성에스디에스",
+        "market": "KOSPI",
+        "actual_tn": "20.821"
+      },
+      {
+        "rank": 70,
+        "code": "009540",
+        "name_ko": "HD한국조선해양",
+        "market": "KOSPI",
+        "actual_tn": "19.820"
+      },
+      {
+        "rank": 72,
+        "code": "100790",
+        "name_ko": "미래에셋벤처투자",
+        "market": "KOSDAQ",
+        "actual_tn": "19.779"
+      },
+      {
+        "rank": 74,
+        "code": "098460",
+        "name_ko": "고영",
+        "market": "KOSDAQ",
+        "actual_tn": "19.340"
+      },
+      {
+        "rank": 76,
+        "code": "178320",
+        "name_ko": "서진시스템",
+        "market": "KOSDAQ",
+        "actual_tn": "18.968"
+      },
+      {
+        "rank": 77,
+        "code": "316140",
+        "name_ko": "우리금융지주",
+        "market": "KOSPI",
+        "actual_tn": "18.861"
+      },
+      {
+        "rank": 78,
+        "code": "043260",
+        "name_ko": "성호전자",
+        "market": "KOSDAQ",
+        "actual_tn": "18.650"
+      },
+      {
+        "rank": 79,
+        "code": "003670",
+        "name_ko": "포스코퓨처엠",
+        "market": "KOSPI",
+        "actual_tn": "18.543"
+      },
+      {
+        "rank": 80,
+        "code": "352820",
+        "name_ko": "하이브",
+        "market": "KOSPI",
+        "actual_tn": "18.205"
+      },
+      {
+        "rank": 81,
+        "code": "089030",
+        "name_ko": "테크윙",
+        "market": "KOSDAQ",
+        "actual_tn": "18.077"
+      },
+      {
+        "rank": 82,
+        "code": "000810",
+        "name_ko": "삼성화재해상보험",
+        "market": "KOSPI",
+        "actual_tn": "18.048"
+      },
+      {
+        "rank": 83,
+        "code": "066970",
+        "name_ko": "엘앤에프",
+        "market": "KOSPI",
+        "actual_tn": "17.994"
+      },
+      {
+        "rank": 84,
+        "code": "319400",
+        "name_ko": "현대무벡스",
+        "market": "KOSDAQ",
+        "actual_tn": "17.979"
+      }
+    ]
+  },
+  "oct_delisted_etfs_checked": {
+    "0040S0": {
+      "name": "HANARO 글로벌피지컬AI액티브",
+      "fchart_est_tn": 0.2167,
+      "kis_y_rows": 0
+    },
+    "0117L0": {
+      "name": "KODEX 26-12 금융채(AA-이상)액티브",
+      "fchart_est_tn": 0.0553,
+      "kis_y_rows": 0
+    },
+    "0122W0": {
+      "name": "RISE 26-11 회사채(AA-이상)액티브",
+      "fchart_est_tn": 0.0321,
+      "kis_y_rows": 0
+    },
+    "0123S0": {
+      "name": "HANARO 26-12 은행채(AA+이상)액티브",
+      "fchart_est_tn": 0.0064,
+      "kis_y_rows": 0
+    },
+    "244660": {
+      "name": "KODEX 퀄리티Plus",
+      "fchart_est_tn": 0.0019,
+      "kis_y_rows": 0
+    },
+    "261920": {
+      "name": "ACE MSCI필리핀(합성)",
+      "fchart_est_tn": 0.0014,
+      "kis_y_rows": 0
+    },
+    "280320": {
+      "name": "ACE 미국IT인터넷(합성 H)",
+      "fchart_est_tn": 0.0025,
+      "kis_y_rows": 0
+    },
+    "321410": {
+      "name": "KODEX 멀티에셋하이인컴(H)",
+      "fchart_est_tn": 0.0011,
+      "kis_y_rows": 0
+    },
+    "465620": {
+      "name": "ACE 미국빅테크TOP7 Plus인버스(합성)",
+      "fchart_est_tn": 0.0032,
+      "kis_y_rows": 0
+    },
+    "473290": {
+      "name": "KODEX 26-12 회사채(AA-이상)액티브",
+      "fchart_est_tn": 0.1215,
+      "kis_y_rows": 0
+    },
+    "488980": {
+      "name": "SOL 26-12 회사채(AA-이상)액티브",
+      "fchart_est_tn": 0.0173,
+      "kis_y_rows": 0
+    }
+  }
+}
