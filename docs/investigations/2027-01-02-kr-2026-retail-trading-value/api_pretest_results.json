@@ -1,0 +1,280 @@
+{
+  "krx_probes": [
+    {
+      "bld": "dbms/MDC/STAT/standard/MDCSTAT02401",
+      "label": "투자자별 거래실적 (MDCSTAT02401)",
+      "http": 200,
+      "bytes": 193172,
+      "snippet": "{\"output\":[{\"ISU_SRT_CD\":\"005930\",\"ISU_NM\":\"삼성전자\",\"ASK_TRDVOL\":\"90,768,123\",\"BID_TRDVOL\":\"100,271,342\",\"NETBID_T"
+    },
+    {
+      "bld": "dbms/MDC/STAT/standard/MDCSTAT02402",
+      "label": "투자자별 순매수상위종목 (MDCSTAT02402)",
+      "http": 500,
+      "bytes": 0,
+      "snippet": ""
+    }
+  ],
+  "kis_github_example": {
+    "http": 200,
+    "bytes": 6039
+  },
+  "tiingo_supported_tickers": {
+    "http": 200,
+    "bytes": 811462,
+    "files": [
+      "supported_tickers.csv"
+    ]
+  },
+  "pretest_7_summary": [
+    {
+      "code": "005930",
+      "label": "삼성전자",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "910287",
+      "prsn_seln_tr_pbmn_million_krw": "220674",
+      "acml_tr_pbmn_krw": "1945185208350",
+      "ref_fhkst_acml_tr_pbmn_krw": 1945185208350
+    },
+    {
+      "code": "086520",
+      "label": "에코프로",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "41784",
+      "prsn_seln_tr_pbmn_million_krw": "77180",
+      "acml_tr_pbmn_krw": "110999705100",
+      "ref_fhkst_acml_tr_pbmn_krw": 110999705100
+    },
+    {
+      "code": "069500",
+      "label": "KODEX 200",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "271718",
+      "prsn_seln_tr_pbmn_million_krw": "235817",
+      "acml_tr_pbmn_krw": "1320659179276",
+      "ref_fhkst_acml_tr_pbmn_krw": 1320659179276
+    },
+    {
+      "code": "122630",
+      "label": "KODEX 레버리지",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "380414",
+      "prsn_seln_tr_pbmn_million_krw": "370514",
+      "acml_tr_pbmn_krw": "818269253818",
+      "ref_fhkst_acml_tr_pbmn_krw": 818269253818
+    },
+    {
+      "code": "252670",
+      "label": "KODEX 200선물인버스2X",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "42350",
+      "prsn_seln_tr_pbmn_million_krw": "89424",
+      "acml_tr_pbmn_krw": "252910810281",
+      "ref_fhkst_acml_tr_pbmn_krw": 252910810281
+    },
+    {
+      "code": "0193T0",
+      "label": "KODEX SK하이닉스단일종목레버리지",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "22547",
+      "prsn_seln_tr_pbmn_million_krw": "21522",
+      "acml_tr_pbmn_krw": "58389998583",
+      "ref_fhkst_acml_tr_pbmn_krw": 58389998583
+    },
+    {
+      "code": "459580",
+      "label": "KODEX CD금리액티브(합성)",
+      "ok": true,
+      "rows_per_call": 30,
+      "date_span_1call": "20261118..20261230",
+      "sample_date": "20261230",
+      "prsn_shnu_tr_pbmn_million_krw": "96656",
+      "prsn_seln_tr_pbmn_million_krw": "89023",
+      "acml_tr_pbmn_krw": "179716031852",
+      "ref_fhkst_acml_tr_pbmn_krw": 179716031852
+    }
+  ],
+  "market_j_nx_un": {
+    "005930": {
+      "J": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261230",
+        "acml_tr_pbmn": "1945185208350",
+        "acml_vol": "11050802",
+        "prsn_shnu_tr_pbmn": "910287",
+        "prsn_seln_tr_pbmn": "220674"
+      },
+      "NX": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261230",
+        "acml_tr_pbmn": "1066995561950",
+        "acml_vol": "6050894",
+        "prsn_shnu_tr_pbmn": "1005668",
+        "prsn_seln_tr_pbmn": "799569"
+      },
+      "UN": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261230",
+        "acml_tr_pbmn": "3012180770300",
+        "acml_vol": "17101696",
+        "prsn_shnu_tr_pbmn": "1915956",
+        "prsn_seln_tr_pbmn": "1020244"
+      }
+    },
+    "069500": {
+      "J": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261230",
+        "acml_tr_pbmn": "1320659179276",
+        "acml_vol": "16631572",
+        "prsn_shnu_tr_pbmn": "271718",
+        "prsn_seln_tr_pbmn": "235817"
+      },
+      "NX": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261229",
+        "acml_tr_pbmn": "",
+        "acml_vol": "",
+        "prsn_shnu_tr_pbmn": "0",
+        "prsn_seln_tr_pbmn": "0"
+      },
+      "UN": {
+        "ok": true,
+        "rows": 30,
+        "msg_cd": null,
+        "msg1": null,
+        "date": "20261230",
+        "acml_tr_pbmn": "1320659179276",
+        "acml_vol": "16631572",
+        "prsn_shnu_tr_pbmn": "271718",
+        "prsn_seln_tr_pbmn": "235817"
+      }
+    }
+  },
+  "full_2026_krx_vs_kis_7": [
+    {
+      "code": "005930",
+      "name_ko": "삼성전자",
+      "kind": "stock",
+      "krx_prsn_total_krw": 886052286816150,
+      "kis_prsn_total_krw": 886052285000000,
+      "diff_krw": -1816150,
+      "diff_pct": -0.0,
+      "krx_total_krw": 1464347550394919,
+      "kis_total_krw": 1464347550394919,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    },
+    {
+      "code": "086520",
+      "name_ko": "에코프로",
+      "kind": "stock",
+      "krx_prsn_total_krw": 54790457335600,
+      "kis_prsn_total_krw": 54790464000000,
+      "diff_krw": 6664400,
+      "diff_pct": 1.2e-05,
+      "krx_total_krw": 48778665081750,
+      "kis_total_krw": 48778665081750,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    },
+    {
+      "code": "069500",
+      "name_ko": "KODEX 200",
+      "kind": "etf",
+      "krx_prsn_total_krw": 188687062605056,
+      "kis_prsn_total_krw": 188687059000000,
+      "diff_krw": -3605056,
+      "diff_pct": -2e-06,
+      "krx_total_krw": 530309386290211,
+      "kis_total_krw": 530309386290211,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    },
+    {
+      "code": "122630",
+      "name_ko": "KODEX 레버리지",
+      "kind": "etf",
+      "krx_prsn_total_krw": 392688116261571,
+      "kis_prsn_total_krw": 392688114000000,
+      "diff_krw": -2261571,
+      "diff_pct": -1e-06,
+      "krx_total_krw": 475498999165562,
+      "kis_total_krw": 475498999165562,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    },
+    {
+      "code": "252670",
+      "name_ko": "KODEX 200선물인버스2X",
+      "kind": "etf",
+      "krx_prsn_total_krw": 151793182593777,
+      "kis_prsn_total_krw": 151793193000000,
+      "diff_krw": 10406223,
+      "diff_pct": 7e-06,
+      "krx_total_krw": 220172069663921,
+      "kis_total_krw": 220172069663921,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    },
+    {
+      "code": "0193T0",
+      "name_ko": "KODEX SK하이닉스단일종목레버리지",
+      "kind": "etf",
+      "krx_prsn_total_krw": 152010908337028,
+      "kis_prsn_total_krw": 152010909000000,
+      "diff_krw": 662972,
+      "diff_pct": 0.0,
+      "krx_total_krw": 210680933052760,
+      "kis_total_krw": 210680933052760,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 150
+    },
+    {
+      "code": "459580",
+      "name_ko": "KODEX CD금리액티브(합성)",
+      "kind": "etf",
+      "krx_prsn_total_krw": 112939369356327,
+      "kis_prsn_total_krw": 112939369000000,
+      "diff_krw": -356327,
+      "diff_pct": -0.0,
+      "krx_total_krw": 112073147872660,
+      "kis_total_krw": 112073147872660,
+      "total_diff_krw": 0,
+      "kis_sessions_2026": 244
+    }
+  ]
+}

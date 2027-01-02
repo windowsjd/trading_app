@@ -1,0 +1,288 @@
+{
+  "generated_at_utc": "2027-01-02T09:52:45Z",
+  "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-30",
+    "krx_sessions": 244
+  },
+  "counts": {
+    "stocks_eligible_total": 2574,
+    "stocks_with_2026_retail_data": 2536,
+    "etfs_active_total": 1206,
+    "etfs_queried_retail": 274,
+    "etfs_krx_source": 178,
+    "etfs_kis_source": 96,
+    "etfs_failed": 0,
+    "kis_api_calls_pretest": 40,
+    "kis_api_calls_main": 869,
+    "kis_api_calls_total": 909,
+    "kis_rate_limited_total": 0
+  },
+  "top100_totals": {
+    "stocks_top100_prsn_krw": 5172284651391547,
+    "stocks_top100_prsn_tn": 5172.285,
+    "stocks_top100_total_krw": 6488309835541944,
+    "stocks_top100_weighted_retail_share_pct": 39.86,
+    "etfs_top100_prsn_krw": 2421678624001915,
+    "etfs_top100_prsn_tn": 2421.679,
+    "etfs_top100_total_krw": 4513458011278604,
+    "etfs_top100_weighted_retail_share_pct": 26.83,
+    "etfs_top100_lev_inv_count": 21,
+    "etfs_top100_lev_inv_prsn_tn": 1473.097,
+    "etfs_top100_lev_inv_prsn_share_pct": 60.83,
+    "etf_type_breakdown": {
+      "국내시장지수": {
+        "count": 10,
+        "prsn_total_krw": 314084021671337,
+        "prsn_total_tn": 314.084,
+        "total_krw": 991657797420692,
+        "weighted_retail_share_pct": 15.84
+      },
+      "국내업종/테마": {
+        "count": 32,
+        "prsn_total_krw": 265090990066132,
+        "prsn_total_tn": 265.091,
+        "total_krw": 774701390241460,
+        "weighted_retail_share_pct": 17.11
+      },
+      "국내커버드콜": {
+        "count": 8,
+        "prsn_total_krw": 71043272633044,
+        "prsn_total_tn": 71.043,
+        "total_krw": 89907321564983,
+        "weighted_retail_share_pct": 39.51
+      },
+      "레버리지": {
+        "count": 14,
+        "prsn_total_krw": 997228704485335,
+        "prsn_total_tn": 997.229,
+        "total_krw": 1300580257853060,
+        "weighted_retail_share_pct": 38.34
+      },
+      "레버리지/인버스(곱버스)": {
+        "count": 4,
+        "prsn_total_krw": 266796604115170,
+        "prsn_total_tn": 266.797,
+        "total_krw": 347216526314995,
+        "weighted_retail_share_pct": 38.42
+      },
+      "원자재": {
+        "count": 3,
+        "prsn_total_krw": 29049103428746,
+        "prsn_total_tn": 29.049,
+        "total_krw": 31286633356849,
+        "weighted_retail_share_pct": 46.42
+      },
+      "인버스": {
+        "count": 3,
+        "prsn_total_krw": 209071907548568,
+        "prsn_total_tn": 209.072,
+        "total_krw": 239437490011249,
+        "weighted_retail_share_pct": 43.66
+      },
+      "채권/금리/파킹": {
+        "count": 8,
+        "prsn_total_krw": 150104600243327,
+        "prsn_total_tn": 150.105,
+        "total_krw": 167454126898127,
+        "weighted_retail_share_pct": 44.82
+      },
+      "해외주식/해외지수": {
+        "count": 18,
+        "prsn_total_krw": 119209419810256,
+        "prsn_total_tn": 119.209,
+        "total_krw": 571216467617189,
+        "weighted_retail_share_pct": 10.43
+      }
+    }
+  },
+  "app_overlap": {
+    "app_registered_stocks": 70,
+    "app_in_retail_top100": 62,
+    "app_outside_retail_top100": [
+      {
+        "retail_rank": 103,
+        "total_rank": 49,
+        "code": "034730",
+        "name_ko": "SK",
+        "prsn_total_tn": "13.920",
+        "retail_share_pct": 24.66
+      },
+      {
+        "retail_rank": 110,
+        "total_rank": 71,
+        "code": "058470",
+        "name_ko": "리노공업",
+        "prsn_total_tn": "12.998",
+        "retail_share_pct": 32.86
+      },
+      {
+        "retail_rank": 145,
+        "total_rank": 17,
+        "code": "105560",
+        "name_ko": "KB금융",
+        "prsn_total_tn": "9.604",
+        "retail_share_pct": 10.47
+      },
+      {
+        "retail_rank": 147,
+        "total_rank": 61,
+        "code": "051910",
+        "name_ko": "LG화학",
+        "prsn_total_tn": "9.548",
+        "retail_share_pct": 21.24
+      },
+      {
+        "retail_rank": 150,
+        "total_rank": 138,
+        "code": "028300",
+        "name_ko": "HLB",
+        "prsn_total_tn": "9.442",
+        "retail_share_pct": 45.65
+      },
+      {
+        "retail_rank": 198,
+        "total_rank": 51,
+        "code": "032830",
+        "name_ko": "삼성생명",
+        "prsn_total_tn": "6.937",
+        "retail_share_pct": 12.55
+      },
+      {
+        "retail_rank": 244,
+        "total_rank": 38,
+        "code": "055550",
+        "name_ko": "신한지주",
+        "prsn_total_tn": "5.357",
+        "retail_share_pct": 8.75
+      },
+      {
+        "retail_rank": 262,
+        "total_rank": 58,
+        "code": "086790",
+        "name_ko": "하나금융지주",
+        "prsn_total_tn": "5.018",
+        "retail_share_pct": 10.03
+      }
+    ],
+    "unregistered_in_retail_top100": 38
+  },
+  "candidate_20_comparison": {
+    "stock_add_20_50_50": {
+      "prsn_total_krw": 286766007839100,
+      "prsn_total_tn": 286.766,
+      "prsn_normalized_tn": 143.383,
+      "total_2026_krw": 322999495914097,
+      "total_2026_tn": 322.999,
+      "weighted_retail_share_pct": 44.39,
+      "prsn_total_vol": 8224992899,
+      "mktcap_sum_tn": 234.973,
+      "market_split": {
+        "KOSPI": 18,
+        "KOSDAQ": 2
+      }
+    },
+    "stock_unreg_retail_20": {
+      "prsn_total_tn": 472.146,
+      "total_2026_tn": 332.375,
+      "weighted_retail_share_pct": 71.03
+    },
+    "prev_total_value_unreg_20": {
+      "prsn_total_tn": 366.986,
+      "total_2026_tn": 375.433,
+      "weighted_retail_share_pct": 48.88,
+      "overlap_with_50_50_count": 8,
+      "overlap_with_retail20_count": 10,
+      "in_50_50_only": [
+        "000500",
+        "003230",
+        "006260",
+        "006360",
+        "010060",
+        "010950",
+        "0126Z0",
+        "018880",
+        "053800",
+        "062040",
+        "086280",
+        "128940"
+      ],
+      "in_prev20_only": [
+        "000810",
+        "009540",
+        "024060",
+        "043260",
+        "067310",
+        "089030",
+        "098460",
+        "100790",
+        "178320",
+        "316140",
+        "319400",
+        "347850"
+      ]
+    },
+    "etf_add_20_ex_tiingo": {
+      "prsn_total_krw": 1944620214230028,
+      "prsn_total_tn": 1944.62,
+      "prsn_normalized_tn": 972.31,
+      "total_2026_krw": 3122026977465301,
+      "total_2026_tn": 3122.027,
+      "weighted_retail_share_pct": 31.14,
+      "prsn_total_vol": 1316189023582,
+      "aum_sum_tn": 73.914,
+      "type_split": {
+        "레버리지": 8,
+        "국내시장지수": 3,
+        "인버스": 2,
+        "레버리지/인버스(곱버스)": 2,
+        "채권/금리/파킹": 1,
+        "국내업종/테마": 3,
+        "국내커버드콜": 1
+      },
+      "lev_inv_count": 12
+    },
+    "etf20_over_stock20_retail_multiple": 6.78,
+    "etf20_over_stock20_total_multiple": 9.67
+  },
+  "upper_bound_completeness": {
+    "stocks_coverage": "100% of all 2,574 eligible common stocks queried via KRX MDCSTAT02401 (0 omitted)",
+    "etfs_retail_100th_krw": 2308083463462,
+    "etfs_retail_100th_tn": "2.308",
+    "etfs_next_kis_verified_upper_bound_krw": 1178177159924,
+    "etfs_max_unqueried_fchart_code": "261070",
+    "etfs_max_unqueried_fchart_name": "TIGER 코스닥150바이오테크",
+    "etfs_max_unqueried_fchart_est_tn": 1.146,
+    "etfs_max_unqueried_2x_est_tn": 2.292
+  },
+  "integrity_checks": {
+    "stocks_top100_net_eq_buy_minus_sell_errors": [],
+    "etfs_top100_net_eq_buy_minus_sell_errors": [],
+    "stocks_top100_bound_gt_2x_total_errors": [],
+    "etfs_top100_bound_gt_2x_total_errors": [],
+    "krx_etf_investor_sum_eq_total_errors": [],
+    "stocks_top100_dup_codes": 0,
+    "etfs_top100_dup_codes": 0,
+    "stock_etf_overlap": [],
+    "stocks_top100_new2026": [
+      {
+        "retail_rank": 52,
+        "code": "439960",
+        "name_ko": "코스모로보틱스",
+        "listing_date": "2026-05-11",
+        "sessions": 159,
+        "prsn_total_tn": "24.570"
+      },
+      {
+        "retail_rank": 86,
+        "code": "0091L0",
+        "name_ko": "엔키화이트햇",
+        "listing_date": "2026-12-11",
+        "sessions": 13,
+        "prsn_total_tn": "16.913"
+      }
+    ],
+    "etfs_top100_new2026_count": 16,
+    "tiingo_excluded_in_top100_count": 8
+  }
+}
